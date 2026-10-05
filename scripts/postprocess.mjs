@@ -53,6 +53,19 @@ for (const f of text) {
     if (/(href|src)=["']\/(?!\/)/.test(s)) errs.push(`${path.relative(dir, f)} still has a root-absolute path`);
   }
 }
+// the site may only talk to these hosts (the page is published on a shared origin)
+const HOSTS = /^(?:[a-z0-9-]+\.)?(?:web3forms\.com|google\.com|lumen-chat\.bsalama144\.workers\.dev|lumennyc\.studio|w3\.org|schema\.org|gstatic\.com|goo\.gl|g\.page|maps\.app\.goo\.gl)$/i;
+for (const f of text) {
+  const s = fs.readFileSync(f, "utf8");
+  for (const m of s.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
+    if (!HOSTS.test(m[1]) && !/\.html$/.test(f)) errs.push(`${path.relative(dir, f)} reaches ${m[1]}`);
+  }
+  if (/\.html$/.test(f)) {
+    for (const m of s.matchAll(/<(?:script|iframe|link|img|source)\b[^>]*\b(?:src|href)=["']https?:\/\/([a-z0-9.-]+)/gi)) {
+      if (!HOSTS.test(m[1])) errs.push(`${path.relative(dir, f)} loads ${m[1]}`);
+    }
+  }
+}
 if (fs.existsSync(path.join(dir, "FAILURE.txt"))) errs.push("FAILURE.txt present");
 for (const f of files) if (/CONTENT_PACK|notes\.md|client-assets/i.test(f)) errs.push(`${path.relative(dir, f)} must not ship`);
 if (!/noindex/i.test(fs.readFileSync(path.join(dir, "review/index.html"), "utf8"))) errs.push("review/index.html is not noindex");
