@@ -11,4 +11,4 @@ GHL_LOCATION_ID = "bPeNoF2IkR5JPolb6ofW"
 # KV id is filled in by the setup step (wrangler kv namespace create).
 [[kv_namespaces]]
 binding = "SEEN"
-id = "__KV_ID__"
+id = "ae2c96ee15834103a40dfb3146f29f7d"
