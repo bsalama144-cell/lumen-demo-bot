@@ -8,11 +8,11 @@ GOOGLE_LINK, CONTACT_ID, BUSINESS_NAME, CITY, STATE, PHONE, TRADE, SLUG, APIFY_T
 BUSINESS_NAME, CITY, STATE, PHONE and TRADE come from GoHighLevel and are hints only. The Google profile is the truth for every fact on the site.
 
 ## What the workflow does, so you do not
-You only build. The workflow, after you finish, does these deterministic steps: relative paths, demo key swap, leftover search, 390px check, Worker deploy, six chat tests, Pages deploy, live check, GoHighLevel update. Never run wrangler, never deploy, never touch GoHighLevel or Notion.
+You only build. The workflow, after you finish, does these deterministic steps (from trusted scripts you cannot change; your edits to scripts/ or the Worker are discarded): relative paths, demo key swap, leftover search, 390px check, Worker deploy, six chat tests, Pages deploy, live check, GoHighLevel update. Never run wrangler, never deploy, never touch GoHighLevel or Notion.
 
 ## Where things are
 - reference/ is the reference build (Joe Towing). Never edit it.
-- lumen-chat/ is the chat Worker source. You add one facts file and one sites.js entry. Touch nothing else in it.
+- lumen-chat/ is the chat Worker source. You add one facts file, lumen-chat/facts/SLUG.json, and touch nothing else in it.
 - notion-snapshot/README.md is the offer as of its date. Read it first. Notion is not reachable from here.
 - Work inside work/lumen-SLUG/ (create it). The workflow takes it from there.
 
@@ -47,7 +47,7 @@ Exactly as in reference/: homepage section id="feedback" "How did we do?" betwee
 
 ## STEP 4. Chat facts
 1. Copy lumen-chat/facts/_template.json to lumen-chat/facts/SLUG.json and fill it from CONTENT_PACK.md only. Add hours_reply: one fixed sentence built from the Google hours (the chat sends it word for word for any hours question). review_link is the Google profile URL. owner_first_name stays empty. Nothing from DO NOT PUT ON THE SITE. Never reuse another client's facts file.
-2. In lumen-chat/src/sites.js add `import SLUGCAMEL from "../facts/SLUG.json";` and an entry keyed "SLUG" with origins ["https://demo.lumennyc.studio"]. No allowLocal, no allowWorkersDev, no test hooks. Do not alter any other entry. If the key SLUG already exists, only replace its facts file.
+2. Do not edit lumen-chat/src/sites.js or anything else in lumen-chat. The workflow registers the site with origin https://demo.lumennyc.studio. Facts keys allowed: business_name, owner_first_name, phone, hours, hours_reply, service_area, services, review_link. Strings, or lists of strings for hours, service_area, services.
 3. Every page that carries Joe's chat tag gets data-site="SLUG". Do not add a tag where Joe's build has none (review/index.html). No page may end with two chat tags.
 
 ## STEP 5. Leftover search
