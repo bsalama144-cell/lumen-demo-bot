@@ -1,0 +1,58 @@
+{
+  "business_name": "Joe Towing & Recovery",
+  "owner_first_name": "",
+  "phone": "(502) 702-6706",
+  "hours": [
+    "Open every day, 5am to 12am (midnight).",
+    "Available for emergencies 24/7, any day. Outside 5am to 12am, if it is an emergency, call (502) 702-6706 now."
+  ],
+  "hours_reply": "We are open every day, 5am to 12am (midnight), and available for emergencies 24/7, any day. If it is an emergency, call (502) 702-6706 now.",
+  "service_area": [
+    "Louisville, KY",
+    "Shively, KY",
+    "Middletown, KY",
+    "St. Matthews, KY",
+    "Jeffersontown, KY",
+    "Shepherdsville, KY",
+    "Highview, KY",
+    "Okolona, KY",
+    "Fern Creek, KY",
+    "Pleasure Ridge Park, KY",
+    "Valley Station, KY"
+  ],
+  "services": [
+    "Emergency towing: broken down or in an accident, call for a tow",
+    "Roadside assistance",
+    "Jump starts: for a dead battery, we come to you with a jump start so you can get moving again",
+    "Tire changes: for a flat tire on the side of the road, we come to you and change it",
+    "Fuel delivery: ran out of gas, we bring fuel to where you are",
+    "Lockouts: keys locked in the car, we help you get back in (unlocking a car)",
+    "Vehicle recovery: stuck, stranded or off the road",
+    "Long-distance towing: moving a vehicle a long way",
+    "Vehicles towed: cars, SUVs, trucks and light commercial vehicles, including flatbed towing. Any other vehicle, or not sure: call (502) 702-6706 to ask."
+  ],
+  "vehicles_reply": "We tow cars, SUVs, trucks and light commercial vehicles, including flatbed towing. Not sure about yours? Call (502) 702-6706.",
+  "service_replies": [
+    {
+      "pattern": "\\b(unlock|unlocking|lockout|lock out|locked out|locked (my |the )?keys|keys? (are |is )?(locked|stuck) in|keys? in (the|my) (car|truck|vehicle)|(open|get into|get in) (my|the) (car|truck|vehicle|door))\\b",
+      "reply": "Yes, lockouts are one of our services. Keys locked in the car? Call (502) 702-6706 and we will help you get back in. Or leave your name and number here and the owner will get back to you."
+    },
+    {
+      "pattern": "\\b(jump|jumps|jumpstart|jump start|jump started|dead battery|battery)\\b",
+      "reply": "Yes, jump starts are one of our services. Dead battery? Call (502) 702-6706 and we come to you with a jump start so you can get moving again. Or leave your name and number here and the owner will get back to you."
+    },
+    {
+      "pattern": "\\b(flat|flat tire|tire|tires|tyre|blowout|blew a tire|spare)\\b",
+      "reply": "Yes, tire changes are one of our services. Flat on the side of the road? Call (502) 702-6706 and we come to you and change it. Or leave your name and number here and the owner will get back to you."
+    },
+    {
+      "pattern": "\\b(out of (gas|fuel|diesel)|ran out|run out|running out|no gas|empty tank|fuel delivery|(bring|need|get) (me |some )?(gas|fuel|diesel))\\b",
+      "reply": "Yes, fuel delivery is one of our services. Ran out of gas? Call (502) 702-6706 and we bring fuel to where you are. Or leave your name and number here and the owner will get back to you."
+    },
+    {
+      "pattern": "\\b(stuck|ditch|off the road|mud|snowbank|snow bank|winch|recovery|recover my)\\b",
+      "reply": "Yes, vehicle recovery is one of our services. Stuck, stranded or off the road? Call (502) 702-6706 and tell us where the vehicle is. Or leave your name and number here and the owner will get back to you."
+    }
+  ],
+  "review_link": "https://g.page/r/CZz3VSYPhdaHEAE/review"
+}

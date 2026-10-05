@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lumen-chat test page</title>
+<style>
+  body {
+    margin: 0;
+    padding: 24px;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  code { background: #e2e8f0; padding: 2px 5px; border-radius: 4px; font-size: 14px; }
+  li { margin-bottom: 6px; }
+  a { color: #0f2f57; }
+</style>
+</head>
+<body>
+<main>
+  <h1>lumen-chat test page</h1>
+  <p>
+    This page loads the widget against the fake site id <code>demo-plumbing</code>.
+    It is not a client site. Nothing here goes near a real business.
+  </p>
+
+  <h2>Try these</h2>
+  <ul>
+    <li>What are your hours?</li>
+    <li>Do you do drain cleaning?</li>
+    <li>Do you install boilers?</li>
+    <li>How much does it cost?</li>
+    <li>Can you come today?</li>
+    <li>Are you a real person?</li>
+  </ul>
+
+  <h2>Force the fallback</h2>
+  <ul>
+    <li><a href="?lumenchat=quota">Force a quota error</a>, then open the chat and send a message.</li>
+    <li><a href="?lumenchat=timeout">Force a timeout</a>, the Worker holds for 12 seconds and the widget gives up at 8.</li>
+    <li><a href="./test.html">Back to normal</a></li>
+  </ul>
+
+  <p style="margin-top:32px;color:#475569;font-size:14px">
+    The web3forms key below is a placeholder. Each client site passes its own.
+  </p>
+</main>
+
+<script src="./chat.js"
+        data-site="demo-plumbing"
+        data-web3forms-key="00000000-0000-0000-0000-000000000000"
+        defer></script>
+</body>
+</html>

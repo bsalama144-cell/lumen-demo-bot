@@ -1,0 +1,13 @@
+{
+  "name": "lumen-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One Cloudflare Worker serving a free AI chat assistant to every Lumen client site.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.135.0"
+  }
+}

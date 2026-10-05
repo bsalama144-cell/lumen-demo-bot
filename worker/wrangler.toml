@@ -1,0 +1,14 @@
+name = "lumen-demo-hook"
+main = "src/index.js"
+compatibility_date = "2026-09-17"
+
+[vars]
+GITHUB_REPO = "bsalama144-cell/lumen-demo-bot"
+GHL_LOCATION_ID = "bPeNoF2IkR5JPolb6ofW"
+
+# Secrets, set with `wrangler secret put`: HOOK_SECRET, GITHUB_TOKEN, GHL_TOKEN, APIFY_TOKEN
+
+# KV id is filled in by the setup step (wrangler kv namespace create).
+[[kv_namespaces]]
+binding = "SEEN"
+id = "__KV_ID__"

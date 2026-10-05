@@ -1,0 +1,390 @@
+/* lumen-chat widget
+   Every class is prefixed lmc- and every property is set explicitly, so this
+   survives being dropped onto a site that runs Tailwind preflight or any other
+   reset. Client sites have their own styles/tokens.css. This widget ships to
+   many sites at once and cannot read any one of them, so it carries its own
+   token block below and every value in this file comes from it. */
+
+.lmc-root {
+  --lmc-ink: #0f172a;
+  --lmc-ink-soft: #475569;
+  --lmc-line: #cbd5e1;
+  --lmc-surface: #ffffff;
+  --lmc-surface-alt: #f1f5f9;
+  --lmc-accent: #0f2f57;
+  --lmc-accent-ink: #ffffff;
+  --lmc-danger: #b91c1c;
+  --lmc-ok: #166534;
+
+  --lmc-space-1: 4px;
+  --lmc-space-2: 8px;
+  --lmc-space-3: 12px;
+  --lmc-space-4: 16px;
+  --lmc-space-5: 24px;
+
+  --lmc-text-sm: 14px;
+  --lmc-text-base: 16px;
+  --lmc-text-lg: 18px;
+
+  --lmc-radius: 10px;
+  --lmc-tap: 44px;
+  --lmc-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
+
+  position: fixed;
+  right: var(--lmc-space-4);
+  bottom: var(--lmc-space-4);
+  z-index: 2147483000;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: var(--lmc-text-base);
+  line-height: 1.45;
+  color: var(--lmc-ink);
+}
+
+.lmc-root *,
+.lmc-root *::before,
+.lmc-root *::after {
+  box-sizing: border-box;
+}
+
+/* Every display rule below is explicit, so hidden has to be explicit too. */
+.lmc-root [hidden] {
+  display: none !important;
+}
+
+.lmc-root button,
+.lmc-root input,
+.lmc-root textarea {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+
+.lmc-root :focus-visible {
+  outline: 3px solid var(--lmc-accent);
+  outline-offset: 2px;
+}
+
+/* Bubble */
+.lmc-bubble {
+  display: flex;
+  align-items: center;
+  gap: var(--lmc-space-2);
+  min-height: var(--lmc-tap);
+  min-width: var(--lmc-tap);
+  padding: 0 var(--lmc-space-4);
+  border: 0;
+  border-radius: 999px;
+  background: var(--lmc-accent);
+  color: var(--lmc-accent-ink);
+  font-size: var(--lmc-text-base);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--lmc-shadow);
+}
+
+.lmc-bubble:hover {
+  filter: brightness(1.12);
+}
+
+.lmc-bubble[hidden] {
+  display: none;
+}
+
+/* Panel */
+.lmc-panel {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  max-width: calc(100vw - (var(--lmc-space-4) * 2));
+  height: 520px;
+  max-height: calc(100vh - (var(--lmc-space-4) * 2));
+  background: var(--lmc-surface);
+  border: 1px solid var(--lmc-line);
+  border-radius: var(--lmc-radius);
+  box-shadow: var(--lmc-shadow);
+  overflow: hidden;
+}
+
+.lmc-panel[hidden] {
+  display: none;
+}
+
+.lmc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lmc-space-2);
+  padding: var(--lmc-space-3) var(--lmc-space-4);
+  background: var(--lmc-accent);
+  color: var(--lmc-accent-ink);
+}
+
+.lmc-head-title {
+  font-size: var(--lmc-text-base);
+  font-weight: 700;
+}
+
+.lmc-head-note {
+  display: block;
+  font-size: var(--lmc-text-sm);
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.lmc-close {
+  min-height: var(--lmc-tap);
+  min-width: var(--lmc-tap);
+  border: 0;
+  border-radius: var(--lmc-radius);
+  background: transparent;
+  color: var(--lmc-accent-ink);
+  font-size: var(--lmc-text-lg);
+  cursor: pointer;
+}
+
+.lmc-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.lmc-log[hidden],
+.lmc-foot[hidden] {
+  display: none;
+}
+
+.lmc-log {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--lmc-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmc-space-3);
+  background: var(--lmc-surface-alt);
+}
+
+.lmc-msg {
+  max-width: 85%;
+  padding: var(--lmc-space-3);
+  border-radius: var(--lmc-radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lmc-msg-bot {
+  align-self: flex-start;
+  background: var(--lmc-surface);
+  border: 1px solid var(--lmc-line);
+}
+
+.lmc-msg-user {
+  align-self: flex-end;
+  background: var(--lmc-accent);
+  color: var(--lmc-accent-ink);
+}
+
+.lmc-msg a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.lmc-msg-bot a {
+  color: var(--lmc-accent);
+}
+
+.lmc-typing {
+  align-self: flex-start;
+  color: var(--lmc-ink-soft);
+  font-size: var(--lmc-text-sm);
+}
+
+/* Composer */
+.lmc-foot {
+  border-top: 1px solid var(--lmc-line);
+  background: var(--lmc-surface);
+  padding: var(--lmc-space-3);
+}
+
+.lmc-form {
+  display: flex;
+  gap: var(--lmc-space-2);
+  align-items: flex-end;
+}
+
+.lmc-input {
+  flex: 1 1 auto;
+  min-height: var(--lmc-tap);
+  padding: var(--lmc-space-3);
+  border: 1px solid var(--lmc-line);
+  border-radius: var(--lmc-radius);
+  background: var(--lmc-surface);
+  font-size: var(--lmc-text-base);
+  resize: none;
+}
+
+.lmc-send {
+  min-height: var(--lmc-tap);
+  min-width: var(--lmc-tap);
+  padding: 0 var(--lmc-space-4);
+  border: 0;
+  border-radius: var(--lmc-radius);
+  background: var(--lmc-accent);
+  color: var(--lmc-accent-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lmc-send:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.lmc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lmc-space-2);
+  margin-top: var(--lmc-space-2);
+}
+
+.lmc-action {
+  flex: 1 1 auto;
+  min-height: var(--lmc-tap);
+  padding: 0 var(--lmc-space-3);
+  border: 1px solid var(--lmc-accent);
+  border-radius: var(--lmc-radius);
+  background: var(--lmc-surface);
+  color: var(--lmc-accent);
+  font-size: var(--lmc-text-sm);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.lmc-action:hover {
+  background: var(--lmc-surface-alt);
+}
+
+.lmc-action[hidden] {
+  display: none;
+}
+
+/* Lead form, used for handoff and for the fallback */
+.lmc-lead {
+  padding: var(--lmc-space-4);
+  overflow-y: auto;
+  background: var(--lmc-surface);
+  flex: 1 1 auto;
+}
+
+.lmc-lead[hidden] {
+  display: none;
+}
+
+.lmc-lead-intro {
+  margin: 0 0 var(--lmc-space-4) 0;
+  color: var(--lmc-ink-soft);
+  font-size: var(--lmc-text-sm);
+}
+
+.lmc-field {
+  display: block;
+  margin-bottom: var(--lmc-space-3);
+}
+
+.lmc-label {
+  display: block;
+  margin-bottom: var(--lmc-space-1);
+  font-size: var(--lmc-text-sm);
+  font-weight: 600;
+}
+
+.lmc-control {
+  display: block;
+  width: 100%;
+  min-height: var(--lmc-tap);
+  padding: var(--lmc-space-3);
+  border: 1px solid var(--lmc-line);
+  border-radius: var(--lmc-radius);
+  background: var(--lmc-surface);
+  font-size: var(--lmc-text-base);
+}
+
+textarea.lmc-control {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.lmc-submit {
+  width: 100%;
+  min-height: var(--lmc-tap);
+  border: 0;
+  border-radius: var(--lmc-radius);
+  background: var(--lmc-accent);
+  color: var(--lmc-accent-ink);
+  font-size: var(--lmc-text-base);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lmc-submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.lmc-status {
+  margin-top: var(--lmc-space-3);
+  font-size: var(--lmc-text-sm);
+}
+
+.lmc-status-error {
+  color: var(--lmc-danger);
+}
+
+.lmc-status a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.lmc-status-ok {
+  color: var(--lmc-ok);
+}
+
+.lmc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 420px) {
+  .lmc-root {
+    right: var(--lmc-space-2);
+    bottom: var(--lmc-space-2);
+    left: var(--lmc-space-2);
+  }
+
+  .lmc-panel {
+    width: auto;
+    max-width: none;
+    height: min(560px, calc(100vh - (var(--lmc-space-2) * 2)));
+  }
+
+  .lmc-bubble {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lmc-root * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
