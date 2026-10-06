@@ -37,10 +37,23 @@ for (const f of fs.readdirSync(dl).filter((n) => /^ghl_.*\.csv$/.test(n))) {
 console.log("phones with a Google link on this Mac:", map.size);
 if (!T) { console.log("no GHL_TOKEN, stopping after the match table"); process.exit(0); }
 
+let lastAt = 0;
+async function gfetch(url, opts) {
+  for (let attempt = 0; attempt <= 5; attempt++) {
+    const wait = lastAt + 200 - Date.now(); // 5 requests a second
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastAt = Date.now();
+    const r = await fetch(url, opts);
+    if (r.status !== 429) return r;
+    if (attempt === 5) return r;
+    console.error(`429, waiting 10 seconds (retry ${attempt + 1} of 5)`);
+    await new Promise((x) => setTimeout(x, 10000));
+  }
+}
 const H = { Authorization: `Bearer ${T}`, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" };
 let after = "", total = 0, has = 0, matched = 0, noPhone = 0, unmatched = 0, written = 0;
 for (;;) {
-  const r = await fetch(`https://services.leadconnectorhq.com/contacts/?locationId=${LOC}&limit=100${after}`, { headers: H });
+  const r = await gfetch(`https://services.leadconnectorhq.com/contacts/?locationId=${LOC}&limit=100${after}`, { headers: H });
   if (!r.ok) { console.error("list failed", r.status, (await r.text()).slice(0, 200)); process.exit(1); }
   const j = await r.json();
   for (const c of j.contacts || []) {
@@ -53,7 +66,7 @@ for (;;) {
     if (!link) { unmatched++; continue; }
     matched++;
     if (WRITE) {
-      const w = await fetch(`https://services.leadconnectorhq.com/contacts/${c.id}`, { method: "PUT", headers: H, body: JSON.stringify({ customFields: [{ id: FIELD, field_value: link }] }) });
+      const w = await gfetch(`https://services.leadconnectorhq.com/contacts/${c.id}`, { method: "PUT", headers: H, body: JSON.stringify({ customFields: [{ id: FIELD, field_value: link }] }) });
       if (w.ok) written++; else console.error("write failed", c.id, w.status);
     }
   }

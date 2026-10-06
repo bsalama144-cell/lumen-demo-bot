@@ -19,7 +19,9 @@ if (cmd === "ready") {
   const got = (c.contact.customFields || []).find((f) => f.id === DEMO_LINK_FIELD);
   if (!got || got.value !== arg) fail("demo_link did not read back; tag NOT added");
   await call("POST", `/contacts/${id}/tags`, { tags: ["demo-ready"] });
-  console.log("demo_link written and read back, tag demo-ready added");
+  // a success clears an earlier failure tag; only after the link and demo-ready are in
+  await call("DELETE", `/contacts/${id}/tags`, { tags: ["demo-failed"] });
+  console.log("demo_link written and read back, tag demo-ready added, demo-failed removed");
 } else if (cmd === "failed") {
   await call("POST", `/contacts/${id}/notes`, { body: "Demo build failed: " + arg });
   await call("POST", `/contacts/${id}/tags`, { tags: ["demo-failed"] });

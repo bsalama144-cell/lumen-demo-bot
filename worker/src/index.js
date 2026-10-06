@@ -4,9 +4,12 @@
 const GOOGLE_LINK_FIELD_ID = "5JsaUKD1KXK4pjcFwnX2";
 const DEDUPE_SECONDS = 30 * 60;
 
+// Business name only, at most 3 words, without "and", "&", "LLC", "Inc" and the like.
 function slugify(name) {
-  return String(name || "").toLowerCase().replace(/&/g, "and")
-    .replace(/\b(llc|inc|co|corp|ltd)\b\.?/g, " ").replace(/[^a-z0-9]/g, "").slice(0, 30);
+  const drop = new Set(["and", "llc", "inc", "co", "corp", "ltd"]);
+  const words = String(name || "").toLowerCase().replace(/['’]/g, "").replace(/&/g, " ").replace(/[^a-z0-9]+/g, " ").trim().split(" ")
+    .filter((w) => w && !drop.has(w));
+  return words.slice(0, 3).join("").slice(0, 30);
 }
 
 const digits = (s) => String(s || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");

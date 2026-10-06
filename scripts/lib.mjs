@@ -4,10 +4,10 @@ export const DEMO_ORIGIN = "https://demo.lumennyc.studio";
 export const CHAT_WORKER = "https://lumen-chat.bsalama144.workers.dev";
 
 export function slugify(name) {
-  let s = String(name || "").toLowerCase().replace(/&/g, "and")
-    .replace(/\b(llc|inc|co|corp|ltd|l\.l\.c)\b\.?/g, " ")
-    .replace(/[^a-z0-9]/g, "");
-  return s.slice(0, 30);
+  const drop = new Set(["and", "llc", "inc", "co", "corp", "ltd"]);
+  const words = String(name || "").toLowerCase().replace(/['’]/g, "").replace(/&/g, " ").replace(/[^a-z0-9]+/g, " ").trim().split(" ")
+    .filter((w) => w && !drop.has(w));
+  return words.slice(0, 3).join("").slice(0, 30);
 }
 
 export function fail(msg) {
