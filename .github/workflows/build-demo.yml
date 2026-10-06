@@ -5,7 +5,7 @@ name: build-demo
 #
 # No chat assistant on auto demos, and nothing here ever deploys lumen-chat.
 # Three jobs, so the model never sits next to a deploy token:
-#   build   (read-only, only APIFY_TOKEN): Claude builds the site, nothing else
+#   build   (read-only): a script fetches the profile, then Claude builds the site from it. Claude holds no key except its own.
 #   ship    (write): trusted scripts from main validate and deploy what build produced
 #   notify  (GoHighLevel token): tag demo-failed with the reason
 
@@ -73,11 +73,16 @@ jobs:
           echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
           mkdir -p work
 
+      - name: Fetch the Google profile and photos
+        id: scrape
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: node scripts/scrape.mjs "$GOOGLE_LINK" 2> >(tee reason/build.txt >&2) || exit 1
+
       - name: Build the demo with Claude
         id: claude
         uses: anthropics/claude-code-action@cab360f6565aa35a51d6ce9e43f1f4287c0a32ea # v1
         env:
-          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           WEB3FORMS_DEMO_KEY: ${{ secrets.WEB3FORMS_DEMO_KEY }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

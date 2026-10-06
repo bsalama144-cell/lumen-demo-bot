@@ -4,7 +4,7 @@ You run headless in GitHub Actions. Nobody answers questions. Never ask; decide,
 This is the recipe from "Lumen Clients /CLAUDE.md" (the "build a demo for [Google link]" recipe), adapted to run with no questions and to host under one domain.
 
 ## Inputs (environment variables, already set)
-GOOGLE_LINK, CONTACT_ID, BUSINESS_NAME, CITY, STATE, PHONE, TRADE, SLUG, APIFY_TOKEN, WEB3FORMS_DEMO_KEY.
+GOOGLE_LINK, CONTACT_ID, BUSINESS_NAME, CITY, STATE, PHONE, TRADE, SLUG (given in the prompt), WEB3FORMS_DEMO_KEY.
 BUSINESS_NAME, CITY, STATE, PHONE and TRADE come from GoHighLevel and are hints only. The Google profile is the truth for every fact on the site.
 
 ## What the workflow does, so you do not
@@ -20,7 +20,8 @@ If something cannot be had from the Google profile or cannot be done as written,
 
 ## STEP 1. Content pack
 Copy reference/index.html, styles/, scripts/, assets/fonts/, assets/ (favicon.png, apple-touch-icon.png, logo-mark.webp are Joe's, replace or drop), review/ into work/lumen-SLUG/. Do not copy anything else.
-Build work/lumen-SLUG/CONTENT_PACK.md before any other edit. Get the data with the Apify REST API, actor compass~crawler-google-places, run-sync-get-dataset-items, token from $APIFY_TOKEN, startUrls [{url: GOOGLE_LINK}], maxReviews 20, maxImages 30, language en. If Apify returns nothing or errors (including a monthly limit), write FAILURE.txt "Apify: <the message>" and stop.
+The workflow already fetched the Google profile: work/profile.json (Apify compass/crawler-google-places output) and every photo it found in work/photos/ (photo-1.jpg and so on). Do not call Apify or any API; you have no key. If work/profile.json is missing or has no usable data, write FAILURE.txt and stop.
+Build work/lumen-SLUG/CONTENT_PACK.md before any other edit, from work/profile.json.
 Pack contents: exact business name, address or a note that it is a service area business, phone in display form and E.164, hours, category, rating (not for the site), review count (not for the site), verbatim review text with reviewer first names, review tags, the owner's own description, the place ID, every owner photo and customer photo URL (keep one of each when they are copies).
 Add a flags list for Baraa, never for the site: Google posts or owner replies that name other cities or another business, near identical reviews, a broken current website.
 End with DO NOT PUT ON THE SITE: anything the profile does not show: years in business, jobs completed, response times, certifications, licensed or insured, warranties, free estimates, prices, staff bios, the owner's name unless confirmed, extra locations, anything from Google posts, any AI generated image, the review count, the star rating.
