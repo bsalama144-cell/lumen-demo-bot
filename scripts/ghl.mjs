@@ -3,7 +3,7 @@
 //   node ghl.mjs failed <contactId> <reason>  adds a note, then tag demo-failed
 import { fail } from "./lib.mjs";
 const [cmd, id, arg] = process.argv.slice(2);
-const T = process.env.GHL_TOKEN;
+const T = (process.env.GHL_TOKEN || "").replace(/\s+/g, "");
 const DEMO_LINK_FIELD = "6YaVS8wkSAfYlub88CRm";
 if (!T) fail("GHL_TOKEN not set");
 const H = { Authorization: `Bearer ${T}`, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" };
