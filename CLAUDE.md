@@ -34,7 +34,7 @@ Keep Joe's structure, section order, components and code. Change content and col
 - No review count and no star rating anywhere (page text, titles, descriptions, share image, search data). The review quotes stay.
 - Colours live only in styles/tokens.css, sampled from the logo or sign. Text and buttons 4.5:1 or better.
 - Logo from the Google profile, shown exactly as designed, background box cut away, never recoloured. White lettering: keep the ink header. Dark lettering: switch the header to white in styles.css. No logo on the profile: a text wordmark and a TODO.
-- Photos: every photo URL into images/, converted to WebP (use sharp via npx or cwebp), originals deleted. Real photos only. Strip ALL metadata from every image, GPS included. Name them owner-1.webp and so on.
+- Photos: every file in work/photos/ into images/, converted to WebP (use sharp via npx or cwebp), originals deleted (sharp via npx works; cwebp may not be installed). Real photos only. Strip ALL metadata from every image, GPS included. Name them owner-1.webp and so on.
 - Phone is click to call with the E.164 number. Set PHONE_DISPLAY and PHONE_TEL in scripts/app.js.
 - Forms post to Web3Forms. Leave the literal text __WEB3FORMS_DEMO_KEY__ wherever Joe's build has it (app.js, review/index.html). The workflow swaps it in. Never write a real key.
 - Reviews: verbatim text and first names only. No em dashes or en dashes in any copy.
