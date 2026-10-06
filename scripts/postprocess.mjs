@@ -1,7 +1,7 @@
 // Runs after the Claude build. Usage: node postprocess.mjs <folder> <SLUG>
 // 1. root-absolute paths become relative (the demo lives under /SLUG/)
 // 2. demo key swapped in, from env WEB3FORMS_DEMO_KEY
-// 3. hard checks: leftovers from Joe's build, one chat tag per page, no placeholder key left
+// 3. hard checks: leftovers from Joe's build, no chat tag, no placeholder key left
 import fs from "node:fs";
 import path from "node:path";
 import { fail } from "./lib.mjs";
@@ -47,14 +47,12 @@ for (const f of text) {
   for (const re of LEFT) if (re.test(s)) errs.push(`${path.relative(dir, f)} matches ${re}`);
   if (/—|–/.test(s)) errs.push(`${path.relative(dir, f)} has an em or en dash`);
   if (/\.html$/.test(f)) {
-    const tags = (s.match(/chat\.js/g) || []).length;
-    if (tags > 1) errs.push(`${path.relative(dir, f)} has ${tags} chat tags`);
-    if (tags === 1 && !s.includes(`data-site="${slug}"`)) errs.push(`${path.relative(dir, f)} chat tag not data-site="${slug}"`);
+    if (/chat\.js|lumen-chat/.test(s)) errs.push(`${path.relative(dir, f)} carries the chat assistant; auto demos have none`);
     if (/(href|src)=["']\/(?!\/)/.test(s)) errs.push(`${path.relative(dir, f)} still has a root-absolute path`);
   }
 }
 // the site may only talk to these hosts (the page is published on a shared origin)
-const HOSTS = /^(?:[a-z0-9-]+\.)?(?:web3forms\.com|google\.com|lumen-chat\.bsalama144\.workers\.dev|lumennyc\.studio|w3\.org|schema\.org|gstatic\.com|goo\.gl|g\.page|maps\.app\.goo\.gl)$/i;
+const HOSTS = /^(?:[a-z0-9-]+\.)?(?:web3forms\.com|google\.com|lumennyc\.studio|w3\.org|schema\.org|gstatic\.com|goo\.gl|g\.page|maps\.app\.goo\.gl)$/i;
 for (const f of text) {
   const s = fs.readFileSync(f, "utf8");
   for (const m of s.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {

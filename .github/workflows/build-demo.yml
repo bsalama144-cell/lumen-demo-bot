@@ -3,6 +3,7 @@ name: build-demo
 # Fired by the lumen-demo-hook Worker: repository_dispatch, event "build-demo".
 # client_payload: contact_id, google_link, business_name, city, state, phone, trade, slug
 #
+# No chat assistant on auto demos, and nothing here ever deploys lumen-chat.
 # Three jobs, so the model never sits next to a deploy token:
 #   build   (read-only, only APIFY_TOKEN): Claude builds the site, nothing else
 #   ship    (write): trusted scripts from main validate and deploy what build produced
@@ -64,8 +65,7 @@ jobs:
           echo "$CONTACT_ID" | grep -Eq '^[A-Za-z0-9]{6,40}$' || bad "bad contact id"
           SLUG="$BASE_SLUG"
           # a slug already used by another contact, or by an existing client, gets the city (or contact id) added
-          if { [ -f "demos-site/$SLUG/.contact" ] && [ "$(cat demos-site/$SLUG/.contact)" != "$CONTACT_ID" ]; } \
-             || { [ -f "lumen-chat/facts/$SLUG.json" ] && [ ! -f "demos-site/$SLUG/.contact" ]; }; then
+          if { [ -f "demos-site/$SLUG/.contact" ] && [ "$(cat demos-site/$SLUG/.contact)" != "$CONTACT_ID" ]; }; then
             C=$(echo "$CITY" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
             [ -n "$C" ] || C=$(echo "$CONTACT_ID" | tr 'A-Z' 'a-z' | tail -c 5)
             SLUG="$(echo "$SLUG$C" | cut -c1-30)"
@@ -103,7 +103,6 @@ jobs:
           [ "${{ steps.claude.outcome }}" = "failure" ] && [ ! -f reason/build.txt ] && echo "the Claude build step failed or ran out of turns" > reason/build.txt
           [ -d "work/lumen-$SLUG" ] && cp -R "work/lumen-$SLUG" handoff/site
           [ -f "work/REPORT.md" ] && cp work/REPORT.md handoff/REPORT.md
-          [ -f "lumen-chat/facts/$SLUG.json" ] && cp "lumen-chat/facts/$SLUG.json" handoff/facts.json
           true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -140,9 +139,6 @@ jobs:
           bad() { echo "$1" > reason/ship.txt; exit 1; }
           [ -f incoming/reason/build.txt ] && bad "$(head -c 500 incoming/reason/build.txt)"
           [ -d incoming/handoff/site ] || bad "the build produced no site folder"
-          [ -f incoming/handoff/facts.json ] || bad "the build produced no chat facts file"
-          cp incoming/handoff/facts.json "lumen-chat/facts/$SLUG.json"
-          node scripts/register-site.mjs "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
           rm -rf stage && mkdir -p "stage/$SLUG"
           rsync -a --exclude CONTENT_PACK.md --exclude notes.md --exclude client-assets --exclude '.DS_Store' --exclude '.*' incoming/handoff/site/ "stage/$SLUG/"
           node scripts/postprocess.mjs "stage/$SLUG" "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
@@ -153,19 +149,6 @@ jobs:
           npm i --no-save playwright@1.49 >/dev/null 2>&1
           npx playwright install --with-deps chromium >/dev/null 2>&1
           node scripts/check-390.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
-
-      - name: Deploy chat Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          cd lumen-chat
-          npm i --no-audit --no-fund >/dev/null 2>&1
-          npx wrangler deploy 2> >(tee ../reason/ship.txt >&2) || exit 1
-
-      - name: Chat tests against the live Worker
-        run: |
-          sleep 5
-          node scripts/chat-test.mjs "$SLUG" "lumen-chat/facts/$SLUG.json" 2> >(tee reason/ship.txt >&2) || exit 1
 
       - name: Deploy demos site
         env:
@@ -181,19 +164,16 @@ jobs:
       - name: Prove the live page
         run: node scripts/live-check.mjs "$SLUG" "$BUSINESS_NAME" 2> >(tee reason/ship.txt >&2) || exit 1
 
-      - name: Save demo and chat facts
+      - name: Save demo
         run: |
           git config --global user.name "lumen-demo-bot"; git config --global user.email "bot@lumennyc.studio"
           (cd demos-site && git add -A && git commit -qm "add demo $SLUG" && git push origin HEAD:demos)
-          git add lumen-chat/facts lumen-chat/src/sites.js && git commit -qm "add chat facts for $SLUG" || true
-          git pull -q --rebase origin main && git push origin HEAD:main
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: evidence
           path: |
-            chat-answers.md
             shot-*.png
             incoming/handoff/REPORT.md
             reason
