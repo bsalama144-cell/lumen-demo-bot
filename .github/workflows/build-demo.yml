@@ -104,8 +104,8 @@ jobs:
           SLUG: ${{ steps.slug.outputs.slug }}
         run: |
           mkdir -p handoff reason
-          [ -f FAILURE.txt ] && cp FAILURE.txt reason/build.txt
-          [ "${{ steps.claude.outcome }}" = "failure" ] && [ ! -f reason/build.txt ] && echo "the Claude build step failed or ran out of turns" > reason/build.txt
+          [ -s FAILURE.txt ] && cp FAILURE.txt reason/build.txt
+          [ "${{ steps.claude.outcome }}" = "failure" ] && [ ! -s reason/build.txt ] && echo "the Claude build step failed or ran out of turns" > reason/build.txt
           [ -d "work/lumen-$SLUG" ] && cp -R "work/lumen-$SLUG" handoff/site
           [ -f "work/REPORT.md" ] && cp work/REPORT.md handoff/REPORT.md
           true
@@ -142,7 +142,7 @@ jobs:
         run: |
           mkdir -p reason
           bad() { echo "$1" > reason/ship.txt; exit 1; }
-          [ -f incoming/reason/build.txt ] && bad "$(head -c 500 incoming/reason/build.txt)"
+          [ -s incoming/reason/build.txt ] && bad "$(head -c 500 incoming/reason/build.txt)"
           [ -d incoming/handoff/site ] || bad "the build produced no site folder"
           rm -rf stage && mkdir -p "stage/$SLUG"
           rsync -a --exclude CONTENT_PACK.md --exclude notes.md --exclude client-assets --exclude '.DS_Store' --exclude '.*' incoming/handoff/site/ "stage/$SLUG/"
