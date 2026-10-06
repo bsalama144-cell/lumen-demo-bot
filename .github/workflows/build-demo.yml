@@ -82,6 +82,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          show_full_output: true
           prompt: |
             Read CLAUDE.md in the repo root and follow it exactly. Build the demo for this prospect. Nobody can answer questions.
             SLUG=${{ steps.slug.outputs.slug }}
