@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Michael Cresap Handyman, Philadelphia PA
+   Design tokens. Nothing in styles.css may hardcode a colour, size or space.
+
+   Dark maroon (the lettering and parquet), brown (the ring) and orange (the
+   sun lines) are sampled off his own logo. --c-accent #7A4419 is 7.8:1 on
+   white, so it carries type and buttons; --c-accent-lt, the logo orange, is
+   for type on ink. The logo's orange survives in --c-accent-sign, which is
+   only ever a fill.
+   ========================================================================== */
+:root {
+  --c-accent:      #7A4419;
+  --c-accent-dk:   #5C3010;
+  --c-accent-lt:   #F0B060;
+  --c-accent-sign: #F0B060;
+  --c-accent-tint: #F7EBDD;
+  --c-on-accent:   #FFFFFF;
+  --c-accent-ink:  #7A4419;
+
+  --c-ink:        #400406;
+  --c-ink-2:      #4F0A0D;
+  --c-steel:      #8A8F82;
+  --c-white:      #FFFFFF;
+  --c-paper:      #F8F5F1;
+  --c-grey:       #EFEAE3;
+  --c-body:       #4A413D;
+  --c-muted:      #5E544F;
+  --c-line:       #E0D9D0;
+  --c-line-dk:      rgba(255,255,255,.16);
+  --c-on-dark:      rgba(255,255,255,.86);
+  --c-on-dark-soft: rgba(255,255,255,.74);
+  --c-on-dark-mute: rgba(255,255,255,.68);
+  --c-glass:        rgba(255,255,255,.07);
+  --c-focus:      rgba(122,68,25,.55);
+  --c-star:       #F5B301;
+
+  --font-display: "Bai Jamjuree", "Arial Narrow", Impact, sans-serif;
+  --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+
+  --fs-1: 0.6875rem;
+  --fs-2: 0.8125rem;
+  --fs-3: 1rem;
+  --fs-4: 1.75rem;
+  --fs-5: clamp(2.1rem, 1.1rem + 3.4vw, 3.75rem);
+  --fs-6: clamp(2.2rem, 0.8rem + 4.6vw, 4rem);
+
+  --fw-bold:   600;
+  --fw-black:  700;
+  --lh-tight:  0.96;
+  --lh-snug:   1.05;
+  --lh-body:   1.65;
+  --ls-wide:   .18em;
+  --ls-wider:  .26em;
+  --ls-tight:  -.01em;
+
+  --sp-1: .25rem;  --sp-2: .5rem;   --sp-3: .75rem;  --sp-4: 1rem;
+  --sp-5: 1.5rem;  --sp-6: 2rem;    --sp-7: 2.75rem; --sp-8: 4rem;
+  --sp-9: 5.5rem;  --sp-10: 7.5rem;
+
+  --wrap: 78rem;
+  --gutter: var(--sp-4);
+  --radius: 3px;
+  --rule: 4px;
+  --header-h: 6.5rem;
+
+  --scrim-hero:
+    linear-gradient(100deg, rgba(40,3,5,.95) 0%, rgba(40,3,5,.91) 34%,
+                            rgba(40,3,5,.68) 52%, rgba(40,3,5,.22) 74%,
+                            rgba(40,3,5,.08) 100%),
+    linear-gradient(to bottom, rgba(40,3,5,.42) 0%, rgba(40,3,5,0) 32%);
+  --scrim-hero-sm:
+    linear-gradient(to bottom, rgba(40,3,5,.93) 0%, rgba(40,3,5,.85) 46%, rgba(40,3,5,.91) 100%);
+  --scrim-caption: linear-gradient(to top, rgba(40,3,5,.96), rgba(40,3,5,0));
+
+  --shadow-sm: 0 2px 10px -4px rgba(40,3,5,.2);
+  --shadow-md: 0 18px 34px -22px rgba(40,3,5,.5);
+  --shadow-lg: 0 28px 60px -30px rgba(40,3,5,.6);
+
+  --t-fast: .18s ease;
+  --t-base: .28s ease;
+  --t-slow: .5s cubic-bezier(.22,.61,.36,1);
+}
