@@ -36,8 +36,13 @@ for (const f of text) {
 
 // hard checks
 const errs = [];
+// Joe's area code and city are leftovers only when the client does not share them
+const clientDigits = (process.env.PHONE || "").replace(/\D/g, "").replace(/^1/, "");
+const clientCity = (process.env.CITY || "").trim().toLowerCase();
 const LEFT = [
-  /joe\s*towing/i, /joetowing/i, /502[\s.\-)]*702[\s.\-]*6706/, /\(502\)/, /louisville/i,
+  /joe\s*towing/i, /joetowing/i, /502[\s.\-)]*702[\s.\-]*6706/,
+  ...(clientDigits.startsWith("502") ? [] : [/\(502\)/]),
+  ...(clientCity === "louisville" ? [] : [/louisville/i]),
   /ChIJV0HPz7PLiYQRnPdVJg/, /took really good care/i, /came fast and was very helpful/i, /i blew two tires/i,
   /wagner/i, /power house/i, /premium restoration/i,
 ];
