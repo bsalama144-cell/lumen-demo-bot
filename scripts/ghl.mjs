@@ -1,10 +1,21 @@
 // GoHighLevel updates. Usage:
-//   node ghl.mjs ready <contactId> <url>      writes contact.demo_link, then adds tag demo-ready
-//   node ghl.mjs failed <contactId> <reason>  adds a note, then tag demo-failed
+//   node ghl.mjs ready <contactId> <url> [pics]  writes contact.demo_link (and the 3 picture links if "pics"), then adds tag demo-ready
+//   node ghl.mjs pics <contactId> <url>          writes only the 3 picture links (backfill for demos built before pictures)
+//   node ghl.mjs failed <contactId> <reason>     adds a note, then tag demo-failed
+// Picture links are <url>pics/1.jpg to 3.jpg (scripts/pics.mjs). The Send workflow attaches them to the picture texts.
 import { fail } from "./lib.mjs";
-const [cmd, id, arg] = process.argv.slice(2);
+const [cmd, id, arg, flag] = process.argv.slice(2);
 const T = (process.env.GHL_TOKEN || "").replace(/\s+/g, "");
 const DEMO_LINK_FIELD = "6YaVS8wkSAfYlub88CRm";
+const PIC_FIELDS = ["idkKpqpiWnzK5bveyZSA", "wm5EjUEaaM5FrmueNDjS", "jIApOK4bYctO1aAoNMmw"]; // Demo Pic 1, 2, 3
+const picValues = async (url) => {
+  const vals = PIC_FIELDS.map((f, i) => ({ id: f, field_value: `${url}pics/${i + 1}.jpg` }));
+  for (const v of vals) { // only point the texts at pictures that are really live
+    const r = await fetch(v.field_value + "?v=" + Date.now()).catch(() => null);
+    if (!r || r.status !== 200 || !(r.headers.get("content-type") || "").startsWith("image/jpeg")) return null;
+  }
+  return vals;
+};
 if (!T) fail("GHL_TOKEN not set");
 const H = { Authorization: `Bearer ${T}`, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" };
 const call = async (method, path, body) => {
@@ -14,14 +25,27 @@ const call = async (method, path, body) => {
   return t ? JSON.parse(t) : {};
 };
 if (cmd === "ready") {
-  await call("PUT", `/contacts/${id}`, { customFields: [{ id: DEMO_LINK_FIELD, field_value: arg }] });
+  // pictures are extra: if they are not live, the picture fields are emptied (so a text never points at an old or
+  // missing picture) and the demo still goes out. An empty field_value clears a field (tested 2026-10-24).
+  const pics = flag === "pics" ? await picValues(arg) : null;
+  const picFields = pics || PIC_FIELDS.map((f) => ({ id: f, field_value: "" }));
+  await call("PUT", `/contacts/${id}`, { customFields: [{ id: DEMO_LINK_FIELD, field_value: arg }, ...picFields] });
   const c = await call("GET", `/contacts/${id}`);
   const got = (c.contact.customFields || []).find((f) => f.id === DEMO_LINK_FIELD);
   if (!got || got.value !== arg) fail("demo_link did not read back; tag NOT added");
+  console.log(pics ? "picture links written" : "no live pictures; picture fields emptied");
   await call("POST", `/contacts/${id}/tags`, { tags: ["demo-ready"] });
   // a success clears an earlier failure tag; only after the link and demo-ready are in
   await call("DELETE", `/contacts/${id}/tags`, { tags: ["demo-failed"] });
   console.log("demo_link written and read back, tag demo-ready added, demo-failed removed");
+} else if (cmd === "pics") {
+  const pics = await picValues(arg);
+  if (!pics) fail(`pictures for ${arg} are not live`);
+  await call("PUT", `/contacts/${id}`, { customFields: pics });
+  const c = await call("GET", `/contacts/${id}`);
+  const ok = pics.every((p) => (c.contact.customFields || []).some((f) => f.id === p.id && f.value === p.field_value));
+  if (!ok) fail("picture links did not read back");
+  console.log("picture links written and read back");
 } else if (cmd === "failed") {
   await call("POST", `/contacts/${id}/notes`, { body: "Demo build failed: " + arg });
   await call("POST", `/contacts/${id}/tags`, { tags: ["demo-failed"] });
