@@ -1,0 +1,81 @@
+name: backfill-pics
+
+# Run by hand. Takes the 3 site pictures (scripts/pics.mjs) for demos built before pictures existed,
+# deploys the demos site, saves the demos branch, then writes each contact's picture links in GoHighLevel.
+# Same concurrency group as build-demo, so it never deploys at the same time as a live build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slugs: { description: "Demo slugs separated by spaces, or all", required: true, default: all }
+
+concurrency:
+  group: build-demo
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: demos, path: demos-site }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Install the browser
+        run: |
+          npm i --no-save playwright@1.49 >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+
+      - name: Take pictures
+        env:
+          SLUGS: ${{ inputs.slugs }}
+        run: |
+          : > done.txt
+          if [ "$SLUGS" = "all" ]; then LIST=$(cd demos-site && ls -d */ | tr -d /); else LIST="$SLUGS"; fi
+          for s in $LIST; do
+            echo "$s" | grep -Eq '^[a-z0-9]{2,30}$' || { echo "$s: bad slug, skipped"; continue; }
+            [ -f "demos-site/$s/index.html" ] || { echo "$s: no demo, skipped"; continue; }
+            if [ -f "demos-site/$s/pics/3.jpg" ]; then echo "$s: already has pictures"; echo "$s" >> done.txt; continue; fi
+            if node scripts/pics.mjs demos-site "$s" "demos-site/$s/pics"; then echo "$s" >> done.txt; else echo "$s: no pictures"; fi
+          done
+          echo "with pictures:"; cat done.txt
+
+      - name: Deploy demos site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          rm -rf out && mkdir out
+          rsync -a --exclude .git --exclude .contact --exclude README.md demos-site/ out/
+          cp -R site-root/. out/
+          npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch main
+
+      - name: Save demos
+        run: |
+          git config --global user.name "lumen-demo-bot"; git config --global user.email "bot@lumennyc.studio"
+          (cd demos-site && git add -A && { git commit -qm "add site pictures" || true; } && git push origin HEAD:demos)
+
+      - name: Tell GoHighLevel
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: |
+          sleep 45
+          while read -r s; do
+            [ -f "demos-site/$s/.contact" ] || { echo "$s: no contact id, skipped"; continue; }
+            node scripts/ghl.mjs pics "$(cat "demos-site/$s/.contact")" "https://demo.lumennyc.studio/$s/" || echo "$s: picture links not written"
+          done < done.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: demos-site/*/pics/*.jpg
+          if-no-files-found: ignore
