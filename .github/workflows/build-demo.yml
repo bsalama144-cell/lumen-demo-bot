@@ -25,7 +25,7 @@ on:
 
 concurrency:
   group: build-demo
-  cancel-in-progress: false
+  queue: max
 
 env:
   CONTACT_ID: ${{ github.event.client_payload.contact_id || inputs.contact_id }}

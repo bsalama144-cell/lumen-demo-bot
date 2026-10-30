@@ -11,7 +11,7 @@ on:
 
 concurrency:
   group: build-demo
-  cancel-in-progress: false
+  queue: max
 
 env:
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
