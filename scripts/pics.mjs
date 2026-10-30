@@ -5,25 +5,16 @@
 // Writes <outDir>/1.jpg, 2.jpg, 3.jpg. Each stays under MAX bytes: AT&T takes about 0.6 MB per picture text
 // (HighLevel help: "How To Attach Files to MMS Using Custom Values", MMS size table), and 3 go in one text.
 import { chromium } from "playwright";
-import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { fail } from "./lib.mjs";
+import { fail, serve } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 let url, out, server;
 if (args.length === 3) {
   const [parent, slug] = args;
   out = args[2];
-  const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".json": "application/json", ".svg": "image/svg+xml" };
-  server = http.createServer((req, res) => {
-    const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    let f = path.join(parent, p);
-    if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
-    if (!fs.existsSync(f)) { res.writeHead(404); return res.end("nf"); }
-    res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" });
-    fs.createReadStream(f).pipe(res);
-  }).listen(0);
+  server = await serve(parent);
   url = `http://127.0.0.1:${server.address().port}/${slug}/`;
 } else if (args.length === 2) {
   [url, out] = args;

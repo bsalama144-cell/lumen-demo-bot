@@ -1,21 +1,10 @@
 // Serves <parent>/<slug> and checks / and /review/ at 390px: loads, no sideways scroll, no console errors from the page.
 // Usage: node check-390.mjs <parentDir> <slug>
 import { chromium } from "playwright";
-import http from "node:http";
-import fs from "node:fs";
-import path from "node:path";
-import { fail } from "./lib.mjs";
+import { fail, serve } from "./lib.mjs";
 
 const [parent, slug] = process.argv.slice(2);
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json", ".svg": "image/svg+xml" };
-const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-  let f = path.join(parent, p);
-  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
-  if (!fs.existsSync(f)) { res.writeHead(404); return res.end("nf"); }
-  res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" });
-  fs.createReadStream(f).pipe(res);
-}).listen(0);
+const server = await serve(parent);
 const port = server.address().port;
 const browser = await chromium.launch();
 const errs = [];

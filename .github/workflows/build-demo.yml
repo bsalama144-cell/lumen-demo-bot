@@ -130,8 +130,9 @@ jobs:
       SLUG: ${{ needs.build.outputs.slug }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { ref: demos, path: demos-site }
+        with: { ref: demos, path: demos-site, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
@@ -177,9 +178,13 @@ jobs:
         run: node scripts/live-check.mjs "$SLUG" "$BUSINESS_NAME" 2> >(tee reason/ship.txt >&2) || exit 1
 
       - name: Save demo
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config --global user.name "lumen-demo-bot"; git config --global user.email "bot@lumennyc.studio"
-          (cd demos-site && git add -A && git commit -qm "add demo $SLUG" && git push origin HEAD:demos)
+          # the token stays off disk while pages run (persist-credentials: false); only this push gets it
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          (cd demos-site && git add -A && git commit -qm "add demo $SLUG" && git -c http.https://github.com/.extraheader="$AUTH" push origin HEAD:demos)
 
       - uses: actions/upload-artifact@v4
         if: always()

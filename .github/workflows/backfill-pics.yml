@@ -24,8 +24,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { ref: demos, path: demos-site }
+        with: { ref: demos, path: demos-site, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
@@ -59,9 +60,13 @@ jobs:
           npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch main
 
       - name: Save demos
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config --global user.name "lumen-demo-bot"; git config --global user.email "bot@lumennyc.studio"
-          (cd demos-site && git add -A && { git commit -qm "add site pictures" || true; } && git push origin HEAD:demos)
+          # the token stays off disk while pages run (persist-credentials: false); only this push gets it
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          (cd demos-site && git add -A && { git commit -qm "add site pictures" || true; } && git -c http.https://github.com/.extraheader="$AUTH" push origin HEAD:demos)
 
       - name: Tell GoHighLevel
         env:
