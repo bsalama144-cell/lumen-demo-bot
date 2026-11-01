@@ -1,0 +1,203 @@
+/* WJP Heating & Cooling, page behaviour.
+   Vanilla JS, no dependencies, no build step.
+   - current year in the footer
+   - mobile nav toggle
+   - scroll reveal
+   - one FAQ answer open at a time
+   - lead forms posted to Web3Forms, with a loud failure state
+*/
+(function () {
+  'use strict';
+
+  /* Demo key: never ships on a live site. At launch swap in the client's own
+     Web3Forms key. If the placeholder is ever put back the form refuses to submit and shows the phone
+     number as a link, so a not-yet-wired form still turns into a call
+     instead of quietly swallowing the enquiry. */
+  var WEB3FORMS_ACCESS_KEY = 'd5cb4eab-1c8f-4a52-bc0c-73b692f1fb19';
+  var PHONE_DISPLAY = '(585) 284-6537';
+  var PHONE_TEL = 'tel:+15852846537';
+
+  var yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+  /* ---- mobile nav ---- */
+  var toggle = document.getElementById('nav-toggle');
+  var mobileNav = document.getElementById('mobile-nav');
+  if (toggle && mobileNav) {
+    var setNav = function (open) {
+      mobileNav.setAttribute('data-open', open ? 'true' : 'false');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    };
+    toggle.addEventListener('click', function () {
+      setNav(mobileNav.getAttribute('data-open') !== 'true');
+    });
+    mobileNav.querySelectorAll('a').forEach(function (link) {
+      link.addEventListener('click', function () { setNav(false); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && mobileNav.getAttribute('data-open') === 'true') {
+        setNav(false);
+        toggle.focus();
+      }
+    });
+  }
+
+  /* ---- scroll reveal ---- */
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var targets = document.querySelectorAll('.card, .tile, .step, .review, .value-item, .feature, .fit');
+  if (!reduced && 'IntersectionObserver' in window) {
+    targets.forEach(function (el) { el.classList.add('reveal'); });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        io.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -60px 0px', threshold: 0.08 });
+    targets.forEach(function (el) { io.observe(el); });
+
+    /* Two safety nets so nothing stays hidden for anyone who never scrolls:
+       print, and any renderer that captures the page without moving it. */
+    var revealAll = function () {
+      targets.forEach(function (el) { el.classList.add('is-visible'); io.unobserve(el); });
+    };
+    window.addEventListener('beforeprint', revealAll);
+    window.setTimeout(revealAll, 4000);
+  }
+
+  /* ---- FAQ, one open at a time ---- */
+  var faqs = document.querySelectorAll('details.faq');
+  faqs.forEach(function (item) {
+    item.addEventListener('toggle', function () {
+      if (!item.open) return;
+      faqs.forEach(function (other) { if (other !== item) other.open = false; });
+    });
+  });
+
+  /* ---- lead forms ---- */
+  /* Status messages are built as nodes rather than text so the phone number
+     is a real click to call link inside the failure message. */
+  function setStatus(el, state, before, withPhone, after) {
+    if (!el) return;
+    el.setAttribute('data-state', state);
+    while (el.firstChild) el.removeChild(el.firstChild);
+    el.appendChild(document.createTextNode(before));
+    if (withPhone) {
+      var a = document.createElement('a');
+      a.href = PHONE_TEL;
+      a.textContent = PHONE_DISPLAY;
+      el.appendChild(a);
+      el.appendChild(document.createTextNode(after || '.'));
+    }
+  }
+
+  function send(form, payload) {
+    var body = {
+      access_key: WEB3FORMS_ACCESS_KEY,
+      subject: form.getAttribute('data-subject') || 'New request from the WJP Heating & Cooling website',
+      from_name: 'WJP Heating & Cooling website'
+    };
+    Object.keys(payload).forEach(function (key) { body[key] = payload[key]; });
+
+    return fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().then(function (json) {
+        if (!res.ok || !json.success) throw new Error('submission rejected');
+        return json;
+      });
+    });
+  }
+
+  document.querySelectorAll('.js-lead-form').forEach(function (form) {
+    var status = form.querySelector('.js-form-status');
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      /* honeypot: real people never see or tick this */
+      var trap = form.querySelector('[name="botcheck"]');
+      if (trap && trap.checked) return;
+
+      var name = form.querySelector('[name="name"]');
+      var phone = form.querySelector('[name="phone"]');
+      if (!name.value.trim() || !phone.value.trim()) {
+        setStatus(status, 'err', 'Please add your name and phone number so we can call you back.');
+        (name.value.trim() ? phone : name).focus();
+        return;
+      }
+
+      if (WEB3FORMS_ACCESS_KEY === 'YOUR_WEB3FORMS_ACCESS_KEY') {
+        setStatus(status, 'err', 'This form is not connected yet. Please call us on ', true, '.');
+        return;
+      }
+
+      var payload = {};
+      new FormData(form).forEach(function (value, key) { if (key !== 'botcheck') payload[key] = value; });
+
+      var button = form.querySelector('button[type="submit"]');
+      var label = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Sending...';
+
+      send(form, payload).then(function () {
+        form.reset();
+        setStatus(status, 'ok', form.getAttribute('data-success') || 'Thank you. Your message was sent and we will call you back. If it cannot wait, call ', true, '.');
+      }).catch(function () {
+        setStatus(status, 'err', 'That did not go through. Please call us on ', true, ' and we will sort it on the phone.');
+      }).then(function () {
+        button.disabled = false;
+        button.textContent = label;
+      });
+    });
+  });
+})();
+
+/* ---- rate us: 4 or 5 stars go to Google, 3 or fewer go to the owner ---- */
+(function () {
+  'use strict';
+  var root = document.querySelector('.js-rate');
+  if (!root) return;
+  var stars = [].slice.call(root.querySelectorAll('.rate__star'));
+  var hint = root.querySelector('.rate__hint');
+  var good = root.querySelector('[data-panel="good"]');
+  var bad = root.querySelector('[data-panel="bad"]');
+  var value = root.querySelector('.js-rate-value');
+  var words = ['Tap to rate', 'Poor', 'Not great', 'Okay', 'Good', 'Excellent'];
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var chosen = 0;
+
+  function light(n) { stars.forEach(function (s, i) { s.classList.toggle('is-lit', i < n); }); }
+
+  stars.forEach(function (star, i) {
+    var n = i + 1;
+    star.addEventListener('pointerenter', function () { light(n); hint.textContent = words[n]; });
+    star.addEventListener('pointerleave', function () { light(chosen); hint.textContent = words[chosen]; });
+    star.addEventListener('click', function () {
+      chosen = n;
+      light(n);
+      hint.textContent = words[n];
+      stars.forEach(function (o, k) { o.setAttribute('aria-pressed', String(k === i)); });
+      var happy = n >= 4;
+      good.hidden = !happy;
+      bad.hidden = happy;
+      if (value) value.value = String(n);
+      var panel = happy ? good : bad;
+      panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+    });
+  });
+
+  var go = root.querySelector('.js-rate-google');
+  var note = root.querySelector('.js-rate-note');
+  var text = root.querySelector('#rate-text');
+  go.addEventListener('click', function () {
+    var words = (text.value || '').trim();
+    if (words && navigator.clipboard) { navigator.clipboard.writeText(words).catch(function () {}); }
+    note.textContent = words
+      ? 'Your review is copied. On Google, pick your stars, tap the box, paste it and tap Post.'
+      : 'Google opened in a new tab. Pick your stars, write a few words and tap Post.';
+  });
+})();
