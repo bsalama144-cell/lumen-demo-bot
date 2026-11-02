@@ -2,24 +2,23 @@ name: backfill-pics
 
 # Run by hand. Takes the 3 site pictures (scripts/pics.mjs) for demos built before pictures existed,
 # deploys the demos site, saves the demos branch, then writes each contact's picture links in GoHighLevel.
-# Same concurrency group as build-demo, so it never deploys at the same time as a live build.
+# Same concurrency group as build-demo's ship job, so it never deploys at the same time as a live build.
 
 on:
   workflow_dispatch:
     inputs:
       slugs: { description: "Demo slugs separated by spaces, or all", required: true, default: all }
 
-concurrency:
-  group: build-demo
-  queue: max
-
 env:
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
 
 jobs:
   backfill:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
+    concurrency:
+      group: build-demo
+      queue: max
     permissions:
       contents: write
     steps:
@@ -30,10 +29,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
-      - name: Install the browser
-        run: |
-          npm i --no-save playwright@1.49 >/dev/null 2>&1
-          npx playwright install --with-deps chromium >/dev/null 2>&1
+      # pics.mjs drives the Google Chrome already on the runner, so only the Playwright package is installed
+      - name: Install Playwright
+        run: npm i --no-save playwright@1.49 >/dev/null 2>&1
 
       - name: Take pictures
         env:

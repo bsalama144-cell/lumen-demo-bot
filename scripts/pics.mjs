@@ -22,7 +22,7 @@ if (args.length === 3) {
 
 const MAX = 190 * 1024;
 fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: "chrome" }); // the Google Chrome already on the runner, no browser download
 try {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 })).newPage();
   await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });

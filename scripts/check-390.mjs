@@ -6,7 +6,7 @@ import { fail, serve } from "./lib.mjs";
 const [parent, slug] = process.argv.slice(2);
 const server = await serve(parent);
 const port = server.address().port;
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: "chrome" }); // the Google Chrome already on the runner, no browser download
 const errs = [];
 for (const p of ["", "review/"]) {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
