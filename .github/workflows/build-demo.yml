@@ -107,19 +107,19 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           FORCE_FAST_FAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.force_fast_fail }}
         run: |
-          off() { echo "$1" > work/fast-fail.txt; echo "fast build off: $1"; exit 1; }
+          off() { echo "$1" > "$RUNNER_TEMP/fast-fail.txt"; echo "fast build off: $1"; exit 1; }
           waitfor() { for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/$1.done" ] && break; sleep 0.5; done; [ "$(cat "$RUNNER_TEMP/$1.done" 2>/dev/null)" = "0" ] || { tail -5 "$RUNNER_TEMP/$1.log"; off "could not install $1"; }; }
           [ "$FORCE_FAST_FAIL" = "true" ] && off "forced by the force_fast_fail test input"
           T0=$(date +%s)
           waitfor sharp
-          node scripts/prep.mjs 2> work/prep.err || off "prep: $(tail -c 300 work/prep.err)"
+          node scripts/prep.mjs 2> "$RUNNER_TEMP/prep.err" || off "prep: $(tail -c 300 "$RUNNER_TEMP/prep.err")"
           T1=$(date +%s)
           waitfor cc
-          CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> work/ask.err || off "Claude: $(tail -c 300 work/ask.err)"
+          CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
           T2=$(date +%s)
-          RC=0; node scripts/fastcheck.mjs work/fast 2> work/check.err || RC=$?
+          RC=0; node scripts/fastcheck.mjs work/fast 2> "$RUNNER_TEMP/check.err" || RC=$?
           [ $RC = 3 ] && off "the profile has a real logo, so the agent build cuts it out and picks the header colour"
-          [ $RC = 0 ] || off "checks: $(tail -c 400 work/check.err)"
+          [ $RC = 0 ] || off "checks: $(tail -c 400 "$RUNNER_TEMP/check.err")"
           echo "fast build ok: prep $((T1-T0))s, Claude $((T2-T1))s, checks $(( $(date +%s)-T2 ))s"
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
@@ -220,7 +220,7 @@ jobs:
             [ "$LAST" = "failure" ] && [ ! -s reason/build.txt ] && echo "the Claude build step failed or ran out of turns" > reason/build.txt
             [ -d "work/lumen-$SLUG" ] && cp -R "work/lumen-$SLUG" handoff/site
             [ -f "work/REPORT.md" ] && cp work/REPORT.md handoff/REPORT.md
-            [ -s work/fast-fail.txt ] && printf '\n## Fast build\nNot used, so the agent build ran: %s\n' "$(cat work/fast-fail.txt)" >> handoff/REPORT.md
+            [ -s "$RUNNER_TEMP/fast-fail.txt" ] && printf '\n## Fast build\nNot used, so the agent build ran: %s\n' "$(cat "$RUNNER_TEMP/fast-fail.txt")" >> handoff/REPORT.md
           fi
           true
       - uses: actions/upload-artifact@v4
