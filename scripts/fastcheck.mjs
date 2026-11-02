@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { SCHEMA } from "./fast-schema.mjs";
-import { facts, reviewList } from "./facts.mjs";
+import { facts, reviewList, reviewTarget } from "./facts.mjs";
 import { offNames, textProblems, reviewProblems, shownClaims } from "./fast-rules.mjs";
 
 // the subset of JSON Schema that SCHEMA uses
@@ -89,15 +89,16 @@ export function check(answer, profile, photoCount) {
     const r = R.find((x) => x.n === n);
     if (!r) { dropped.push(`R${n}: no such review`); continue; }
     if (picks.includes(n)) continue;
-    const p = reviewProblems(r, names);
+    const p = reviewProblems(r);
     if (p.length) { dropped.push(`R${n} (${r.first}): ${p.join(", ")}`); continue; }
     picks.push(n);
   }
-  a.reviews.picks = picks.length > 1 && picks.length % 2 ? picks.slice(0, -1) : picks.slice(0, 8); // even rows, as the agent does
+  const top = picks.slice(0, reviewTarget(R)); // Claude ranks, the agent's count decides how many show
+  a.reviews.picks = top.length > 1 && top.length % 2 ? top.slice(0, -1) : top; // even rows, as the agent does
   return { ok: errors.length === 0, errors: errors.slice(0, 12), answer: a, dropped, logo: false };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dir = process.argv[2];
   const answer = JSON.parse(fs.readFileSync(path.join(dir, "answer.json"), "utf8"));
   const profile = JSON.parse(fs.readFileSync(path.join(dir, "profile.json"), "utf8"));

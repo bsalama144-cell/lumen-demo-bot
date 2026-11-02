@@ -69,10 +69,19 @@ export function facts(p) {
     hoursText: hours ? hoursLines.join("; ") : "",
     description: String(p.ownerDescription || p.description || "").trim(),
     tags: (p.reviewsTags || []).map((t) => clean(t.title)).filter(Boolean).slice(0, 8),
+    tagCounts: (p.reviewsTags || []).filter((t) => t && t.title).map((t) => ({ title: clean(t.title), count: Number(t.count) || 0 })).sort((a, b) => b.count - a.count),
     placeId: String(p.placeId || ""),
     website: String(p.website || ""),
     lat: p.location && p.location.lat, lng: p.location && p.location.lng,
   };
+}
+
+// how many reviews the agent shows, read off its demos: 8 when there are at least 8 five-star reviews with words and
+// at least 70% of them are short (200 characters or less), else 6, else 4 or 2 when fewer exist
+export function reviewTarget(list) {
+  const five = list.filter((r) => r.stars === 5);
+  const short = five.length ? five.filter((r) => r.text.length <= 200).length / five.length : 0;
+  return five.length >= 8 && short >= 0.7 ? 8 : five.length >= 6 ? 6 : five.length >= 4 ? 4 : five.length >= 2 ? 2 : five.length;
 }
 
 // reviews with words, numbered in profile order. First names only; the text stays exactly as written.

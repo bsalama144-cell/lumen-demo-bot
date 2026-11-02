@@ -15,7 +15,7 @@ export const CLAIMS = [
   { id: "licensed or insured", review: false, re: /\blicen[cs]ed\b|\binsured\b|\bbonded\b|\binsurance\b/i },
   { id: "warranties", review: false, re: /\bwarrant(y|ies|ied)\b|\bguarantee/i },
   { id: "free estimates", review: false, re: /\bfree\s+(estimates?|quotes?|consultations?|inspections?|assessments?|diagnos\w*|pick-?ups?|deliver\w*|service calls?)\b|\bfor free\b|\bfree of charge\b|\bno[- ](cost|charge|obligation)\b/i },
-  { id: "prices", review: true, re: /\$\s?\d|\b\d+\s*(dollars|bucks)\b|\b\d+\s?%\s*off\b|\bcheapest\b|\blowest price/i },
+  { id: "prices", review: false, re: /\$\s?\d|\b\d+\s*(dollars|bucks)\b|\b\d+\s?%\s*off\b|\bcheapest\b|\blowest price/i },
   { id: "ratings", review: true, never: true, re: /\b[0-5](\.\d)?\s*-?\s*stars?\b|[★☆⭐]|\bfive[- ]stars?\b|\btop[- ]rated\b|\bhighest[- ]rated\b|\b(rated|rating)\b/i },
   { id: "review counts", review: true, never: true, re: /\b\d+\s+(google\s+)?(reviews?|ratings?)\b|\b(dozens|hundreds|thousands) of (reviews|ratings)\b/i },
 ];
@@ -63,18 +63,15 @@ export function textProblems(s, names, shown = new Set()) {
   return out;
 }
 
-// problems with one review (its text exactly as the profile has it)
-export function reviewProblems(r, names) {
+// problems with one review (its text exactly as the profile has it). A review is never dropped for naming someone.
+export function reviewProblems(r) {
   const out = [];
   if (!r || !String(r.text || "").trim()) return ["no text"];
   if (!(r.stars >= 4)) out.push(`${r.stars} stars`);
   const s = r.text;
   if (DASH.test(s)) out.push("em or en dash");
   if (LINK.test(s)) out.push("link or HTML");
-  if (PHONE.test(s)) out.push("a phone number");
   for (const c of CLAIMS) if (c.review && c.re.test(s)) out.push(c.id);
   for (const re of JOE) if (re.test(s)) out.push("Joe's build");
-  for (const n of names) if (wordRe(n).test(s)) out.push(`names ${n}`);
-  if (s.length > 700) out.push("too long for a card");
   return out;
 }

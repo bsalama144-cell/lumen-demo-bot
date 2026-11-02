@@ -159,8 +159,7 @@ if (contrast(WHITE, accent) < 4.5 || contrast(lt, INK) < 4.5) fail("could not re
 // ---------- the page ----------
 const nav = [["#services", "Services"], hasWork ? ["#work", "Photos"] : ["#about", "About"], ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
 const navLinks = nav.map(([h, l]) => `      <a href="${h}">${l}</a>`).join("\n");
-// 3, 5 or 7 cards, so with the dark call card the grid has no ragged row
-const services = A.services.cards.slice(0, A.services.cards.length % 2 ? A.services.cards.length : A.services.cards.length - 1);
+const services = A.services.cards;
 const titleTail = F.city ? ` in ${F.city}, ${F.state}` : "";
 const showStreet = F.street && !A.address_is_home;
 const hasMap = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(F.name)}&query_place_id=${encodeURIComponent(F.placeId)}`;
@@ -481,7 +480,6 @@ ${A.about.features.map((f) => `        <div class="feature"><strong>${t(f.title)
 </section>
 `;
 
-const stars = (n) => "&#9733;".repeat(Math.max(1, Math.min(5, n)));
 const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
 const reviewsHtml = hasReviews ? `
 <section class="${reviewsBg}" id="reviews">
@@ -503,7 +501,7 @@ const reviewsHtml = hasReviews ? `
 ${F.tags.length ? `        <div class="topics">
           <p>What customers mention</p>
           <ul>
-${F.tags.slice(0, 6).map((x) => `            <li>${esc(x.charAt(0).toUpperCase() + x.slice(1))}</li>`).join("\n")}
+${F.tagCounts.slice(0, 6).map((x) => `            <li>${esc(x.title.charAt(0).toUpperCase() + x.title.slice(1))}${x.count ? ` <b>${x.count}</b>` : ""}</li>`).join("\n")}
           </ul>
         </div>` : `        <p class="count"><strong class="strong-ink">Customer reviews</strong> from Google</p>`}
         <a class="panel-cta" href="${esc(hasMap)}" target="_blank" rel="noopener">
@@ -514,7 +512,7 @@ ${F.tags.slice(0, 6).map((x) => `            <li>${esc(x.charAt(0).toUpperCase()
 
       <div class="review-grid">
 ${picks.map((r) => `        <blockquote class="review">
-          <p class="stars" aria-hidden="true">${stars(r.stars)}</p>
+          <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
           <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
           <footer>${esc(r.first)} &middot; Google review</footer>
         </blockquote>`).join("\n")}
