@@ -30,7 +30,11 @@ const EMPTY = /^\s*$|\b(undefined|null|NaN)\b|lorem ipsum|\bTODO\b|\bTBD\b|\[[A-
 const PHONE = /\(?\b\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/;
 const TOKEN = /\{(?!(NAME|CITY|PLACE|PHONE)\})[A-Z_]+\}/;
 
-const wordRe = (n) => new RegExp(`(^|[^\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "iu");
+// names match as written or in capitals ("Mike", "MIKE"), so a reviewer called "SupeR" never knocks out "super nice"
+const wordRe = (n) => {
+  const q = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\p{L}])(${q(n)}|${q(n.toUpperCase())})($|[^\\p{L}])`, "u");
+};
 
 // names that must stay off the page: Claude's list, minus any word that is part of the business name (confirmed by it)
 export function offNames(list, businessName) {

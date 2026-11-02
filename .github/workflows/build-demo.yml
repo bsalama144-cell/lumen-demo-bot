@@ -58,8 +58,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/checkout@v4
-        with: { ref: demos, path: demos-site, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
@@ -67,12 +65,11 @@ jobs:
       # to the version the agent build uses
       - name: Start installing the fast build tools
         run: |
-          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 > "$RUNNER_TEMP/sharp.log" 2>&1; echo $? > "$RUNNER_TEMP/sharp.done" ) &
-          ( npm i -g --prefix "$RUNNER_TEMP/cc" --cache "$RUNNER_TEMP/cc-cache" --no-audit --no-fund @anthropic-ai/claude-code@2.1.289 > "$RUNNER_TEMP/cc.log" 2>&1; echo $? > "$RUNNER_TEMP/cc.done" ) &
+          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 > "$RUNNER_TEMP/sharp.log" 2>&1; echo $? > "$RUNNER_TEMP/sharp.done" ) < /dev/null > /dev/null 2>&1 &
+          ( npm i -g --prefix "$RUNNER_TEMP/cc" --cache "$RUNNER_TEMP/cc-cache" --no-audit --no-fund @anthropic-ai/claude-code@2.1.289 > "$RUNNER_TEMP/cc.log" 2>&1; echo $? > "$RUNNER_TEMP/cc.done" ) < /dev/null > /dev/null 2>&1 &
           echo "started at $(date -u +%T)"
 
-      - name: Validate input and pick the slug
-        id: slug
+      - name: Validate input
         run: |
           [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
           mkdir -p reason
@@ -81,9 +78,6 @@ jobs:
           echo "$BASE_SLUG" | grep -Eq '^[a-z0-9]{2,30}$' || bad "bad slug"
           echo "$GOOGLE_LINK" | grep -Eq '^https://' || bad "google link is not https"
           echo "$CONTACT_ID" | grep -Eq '^[A-Za-z0-9]{6,40}$' || bad "bad contact id"
-          # the agent build writes the slug into the page, so it picks it here; a fast build picks it again in ship
-          SLUG="$(bash scripts/slug.sh "$BASE_SLUG" "$CONTACT_ID" "$CITY")"
-          echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
           mkdir -p work
 
       - name: Apify limits (dry runs only)
@@ -133,6 +127,17 @@ jobs:
       - name: Make room for the agent build
         if: steps.fast.outputs.ok != 'true'
         run: rm -rf work/fast
+
+      # the agent build writes the slug into the page, so it picks it here with today's rule; a fast build picks it in ship
+      - uses: actions/checkout@v4
+        if: steps.fast.outputs.ok != 'true'
+        with: { ref: demos, path: demos-site, persist-credentials: false }
+      - name: Pick the slug
+        id: slug
+        if: steps.fast.outputs.ok != 'true'
+        run: |
+          [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
+          echo "slug=$(bash scripts/slug.sh "$BASE_SLUG" "$CONTACT_ID" "$CITY")" >> "$GITHUB_OUTPUT"
 
       - name: Build the demo with Claude
         id: claude
@@ -247,7 +252,7 @@ jobs:
         with: { node-version: 22 }
       # the browser package and wrangler install while the demos branch checks out
       - name: Start installing Playwright and wrangler
-        run: ( npm i --no-save --no-audit --no-fund playwright@1.49 wrangler@4 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done" ) &
+        run: ( npm i --no-save --no-audit --no-fund playwright@1.49 wrangler@4 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done" ) < /dev/null > /dev/null 2>&1 &
       - uses: actions/checkout@v4
         with: { ref: demos, path: demos-site, persist-credentials: false }
       - uses: actions/download-artifact@v4
@@ -284,16 +289,21 @@ jobs:
           node scripts/postprocess.mjs "stage/$SLUG" "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
           if grep -rIlE 'sk-ant|ghp_|github_pat_|pit-[0-9a-f]{8}' "stage/$SLUG"; then bad "a secret-looking string is in the site"; fi
 
+      # the 3 site pictures start beside the 390px check; the next step waits for them
       - name: Check at 390px
         run: |
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
           npm i --no-save playwright@1.49 >/dev/null 2>&1
+          ( node scripts/pics.mjs stage "$SLUG" "stage/$SLUG/pics" > "$RUNNER_TEMP/pics.log" 2>&1; echo $? > "$RUNNER_TEMP/pics.done" ) < /dev/null > /dev/null 2>&1 &
           node scripts/check-390.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
 
       # 3 pictures of the site for the picture texts (Alex's way). Extra: if they fail, the demo still ships without them.
       - name: Take site pictures
         continue-on-error: true
-        run: node scripts/pics.mjs stage "$SLUG" "stage/$SLUG/pics"
+        run: |
+          for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/pics.done" ] && break; sleep 0.5; done
+          cat "$RUNNER_TEMP/pics.log"
+          [ "$(cat "$RUNNER_TEMP/pics.done" 2>/dev/null)" = "0" ]
 
       - name: Deploy demos site
         env:
