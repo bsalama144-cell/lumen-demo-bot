@@ -63,22 +63,27 @@ export function check(answer, profile, photoCount) {
     for (const x of p) errors.push(`${at}: ${x} ("${s.slice(0, 80)}")`);
   }
 
-  // photos: real numbers, not skipped, not the logo
+  // photos: real numbers, not skipped, not the logo. A bad photo choice is dropped like a bad review pick, never fatal.
+  const dropped = [];
   const skip = new Set(a.skip_photos);
   const okPhoto = (n) => Number.isInteger(n) && n >= 1 && n <= photoCount && !skip.has(n);
-  if (a.hero.photo && !okPhoto(a.hero.photo)) errors.push(`hero.photo ${a.hero.photo} is not a usable photo`);
-  if (a.about.photo && !okPhoto(a.about.photo)) errors.push(`about.photo ${a.about.photo} is not a usable photo`);
+  if (a.hero.photo && !okPhoto(a.hero.photo)) { dropped.push(`hero photo ${a.hero.photo}: not a usable photo`); a.hero.photo = 0; }
+  const seen = new Set();
+  a.work.tiles = a.work.tiles.filter((t) => {
+    if (!okPhoto(t.photo) || seen.has(t.photo)) { dropped.push(`tile photo ${t.photo}: not usable or used twice`); return false; }
+    seen.add(t.photo);
+    return true;
+  });
+  if (a.about.photo && !okPhoto(a.about.photo)) {
+    dropped.push(`about photo ${a.about.photo}: not a usable photo, the hero photo stands in`);
+    a.about.photo = a.hero.photo;
+    a.about.alt = a.hero.photo ? a.hero.alt : "";
+    a.about.caption = "";
+  }
   if (a.hero.photo && !a.hero.alt) errors.push("hero.alt is empty");
   if (a.about.photo && !a.about.alt) errors.push("about.alt is empty");
-  const seen = new Set();
-  for (const t of a.work.tiles) {
-    if (!okPhoto(t.photo)) errors.push(`work tile photo ${t.photo} is not a usable photo`);
-    if (seen.has(t.photo)) errors.push(`work tile photo ${t.photo} is used twice`);
-    seen.add(t.photo);
-  }
 
   // reviews: by number only; one that breaks a rule is dropped, never edited
-  const dropped = [];
   const picks = [];
   for (const n of a.reviews.picks) {
     const r = R.find((x) => x.n === n);
@@ -106,12 +111,12 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 What changed: Joe's template filled from the Google profile (facts, hours, reviews by number) and one Claude answer (words, photo and review choices, colours).
 Photos: ${count} distinct on the profile; skipped as not real job photos: ${(answer.skip_photos || []).join(", ") || "none"}.
 Reviews shown: ${r.answer.reviews.picks.map((n) => "R" + n).join(", ") || "none"}.
-Reviews dropped by the checks: ${r.dropped.join("; ") || "none"}.
+Dropped by the checks (reviews and photo choices): ${r.dropped.join("; ") || "none"}.
 ${r.ok ? "" : `Checks failed: ${r.errors.join("; ")}\n`}
 ## Flags for Baraa (never on the site)
 ${flags.map((x) => `- ${x}`).join("\n") || "- none"}
 `);
-  if (r.dropped.length) console.log("reviews dropped: " + r.dropped.join("; "));
+  if (r.dropped.length) console.log("dropped: " + r.dropped.join("; "));
   if (r.logo) { console.log(`photo ${answer.logo_photo} is a real logo: the agent build takes this one`); process.exit(3); }
   if (!r.ok) { console.error("FAIL: fast checks: " + r.errors.join("; ")); process.exit(1); }
   console.log(`fast checks ok: ${r.answer.reviews.picks.length} reviews, ${r.answer.work.tiles.length} tiles`);
