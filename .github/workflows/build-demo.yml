@@ -250,11 +250,12 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      # the browser package, then wrangler, install while the demos branch checks out
+      # Playwright installs and wrangler warms npx's own cache while the demos branch checks out. wrangler must not go
+      # into node_modules: a second "npm i --no-save" there would prune Playwright.
       - name: Start installing Playwright and wrangler
         run: |
-          ( npm i --no-save --no-audit --no-fund playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
-            npm i --no-save --no-audit --no-fund wrangler@4 > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
+          ( npm i --no-save --no-audit --no-fund playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done" ) < /dev/null > /dev/null 2>&1 &
+          ( npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
       - uses: actions/checkout@v4
         with: { ref: demos, path: demos-site, persist-credentials: false }
       - uses: actions/download-artifact@v4
