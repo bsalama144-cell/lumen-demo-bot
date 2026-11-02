@@ -24,6 +24,7 @@ if (!r.ok) fail(`Apify: ${r.status} ${t.replace(token, "***").slice(0, 300)}`);
 const items = JSON.parse(t);
 if (!items.length) fail("Apify: returned no place for that Google link");
 const p = items[0];
+if (!p || !p.title) fail("the Google link did not lead to a business profile (Apify returned no name)");
 fs.mkdirSync("work/photos", { recursive: true });
 fs.writeFileSync("work/profile.json", JSON.stringify(p, null, 2));
 const urls = [...new Set([p.imageUrl, ...(p.imageUrls || [])].filter(Boolean))].slice(0, 30);
