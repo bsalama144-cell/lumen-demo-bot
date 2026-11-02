@@ -1,0 +1,110 @@
+// Fast build, step 1 (build job, before Claude). Reads work/profile.json and work/photos/, writes work/fast/:
+//   images/owner-N.webp  every distinct photo as WebP, all metadata stripped (GPS included), near duplicates dropped
+//   sheet.jpg            one numbered contact sheet of those photos, the only thing Claude looks at
+//   brief.txt            the facts, hours, category, owner's description, review tags and numbered reviews
+//   photos.json          [{ n, w, h }] for the fill script
+// Usage: node prep.mjs
+import fs from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
+import { fail } from "./lib.mjs";
+import { facts, reviewList } from "./facts.mjs";
+
+const OUT = "work/fast";
+const flags = []; // for Baraa, never for the site
+if (!fs.existsSync("work/profile.json")) fail("no work/profile.json");
+const p = JSON.parse(fs.readFileSync("work/profile.json", "utf8"));
+if (!p || !p.title) fail("the Google profile has no business name");
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(path.join(OUT, "images"), { recursive: true });
+
+// difference hash: the same picture at two sizes, or recompressed, lands within a few bits
+const dhash = async (buf) => {
+  const px = await sharp(buf).rotate().greyscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
+  let h = 0n;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) h = (h << 1n) | (px[y * 9 + x] > px[y * 9 + x + 1] ? 1n : 0n);
+  return h;
+};
+const bits = (a, b) => { let x = a ^ b, n = 0; while (x) { n += Number(x & 1n); x >>= 1n; } return n; };
+
+const files = fs.existsSync("work/photos")
+  ? fs.readdirSync("work/photos").filter((f) => /^photo-\d+\.jpg$/.test(f)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)))
+  : [];
+const kept = []; // { buf, w, h, hash }
+for (const f of files) {
+  const buf = fs.readFileSync(path.join("work/photos", f));
+  let meta;
+  try { meta = await sharp(buf).rotate().metadata(); } catch { continue; } // not an image
+  if (!meta.width || !meta.height) continue;
+  const w = meta.orientation >= 5 ? meta.height : meta.width, h = meta.orientation >= 5 ? meta.width : meta.height;
+  if (Math.min(w, h) < 120) continue; // icons and broken thumbnails
+  const hash = await dhash(buf);
+  const dup = kept.findIndex((k) => bits(k.hash, hash) <= 6);
+  if (dup >= 0) { if (w * h > kept[dup].w * kept[dup].h) kept[dup] = { buf, w, h, hash }; continue; }
+  kept.push({ buf, w, h, hash });
+}
+
+const photos = [];
+for (const [i, k] of kept.entries()) {
+  const n = i + 1;
+  // rotate() bakes in the camera orientation; sharp writes no EXIF, XMP, ICC or GPS unless asked to
+  const { data, info } = await sharp(k.buf).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+  fs.writeFileSync(path.join(OUT, "images", `owner-${n}.webp`), data);
+  photos.push({ n, w: info.width, h: info.height });
+}
+fs.writeFileSync(path.join(OUT, "photos.json"), JSON.stringify(photos));
+fs.copyFileSync("work/profile.json", path.join(OUT, "profile.json"));
+
+// contact sheet: up to 5 across, each photo boxed to 280px with its number in the corner
+if (photos.length) {
+  const T = 280, GAP = 8, cols = Math.min(5, photos.length), rows = Math.ceil(photos.length / cols);
+  const tiles = [];
+  for (const [i, ph] of photos.entries()) {
+    const img = await sharp(path.join(OUT, "images", `owner-${ph.n}.webp`)).resize(T, T, { fit: "contain", background: "#ffffff" }).toBuffer();
+    const label = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="40"><rect width="56" height="40" fill="#000"/><text x="28" y="29" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="bold" fill="#fff" text-anchor="middle">${ph.n}</text></svg>`);
+    const x = GAP + (i % cols) * (T + GAP), y = GAP + Math.floor(i / cols) * (T + GAP);
+    tiles.push({ input: img, left: x, top: y }, { input: label, left: x, top: y });
+  }
+  await sharp({ create: { width: GAP + cols * (T + GAP), height: GAP + rows * (T + GAP), channels: 3, background: "#d0d0d0" } })
+    .composite(tiles).jpeg({ quality: 82 }).toFile(path.join(OUT, "sheet.jpg"));
+}
+
+// flags the pack used to carry: a broken current website, near-identical reviews
+const site = String(p.website || "");
+if (site) {
+  const ok = await fetch(site, { redirect: "follow", signal: AbortSignal.timeout(6000), headers: { "user-agent": "Mozilla/5.0" } }).then((r) => r.status < 400).catch(() => false);
+  if (!ok) flags.push(`the current website on Google (${site}) did not load`);
+}
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const texts = (p.reviews || []).map((r) => norm(r.text)).filter((x) => x.length > 25);
+for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+  if (texts[i] === texts[j] || texts[i].includes(texts[j]) || texts[j].includes(texts[i])) { flags.push("two or more reviews are near identical"); i = texts.length; break; }
+}
+fs.writeFileSync(path.join(OUT, "prep-flags.json"), JSON.stringify(flags));
+
+// the brief: facts come from the profile and are only shown to Claude for context; the fill script takes them from the profile again
+const F = facts(p);
+const R = reviewList(p);
+const lines = [];
+lines.push(`Business name: ${F.name}`);
+lines.push(`Google category: ${F.categories.join(", ") || "none"}`);
+lines.push(F.serviceArea ? `Service area business (no street address shown).${F.city ? ` Based in ${F.city}, ${F.state}.` : F.state ? ` State: ${F.state}.` : ""}`
+  : `Address: ${F.address}`);
+lines.push(`City for the page: ${F.city || "none on Google (do not name a city; say 'your area' or use the state)"}`);
+lines.push(`Hours: ${F.hoursText || "not on Google"}`);
+if (F.description) lines.push(`Owner's description on Google: ${F.description}`);
+if (F.tags.length) lines.push(`Review tags Google shows: ${F.tags.join(", ")}`);
+lines.push(photos.length ? `Photos on the contact sheet (number: width x height): ${photos.map((x) => `${x.n}: ${x.w}x${x.h}`).join(", ")}` : "Photos: none.");
+lines.push("");
+lines.push(`Reviews with text (${R.length}), numbered. Pick by number only:`);
+for (const r of R) lines.push(`R${r.n} [${r.stars} stars, ${r.first}]: ${r.text}${r.reply ? `\n   (owner reply: ${r.reply.slice(0, 220)})` : ""}`);
+if (!R.length) lines.push("(none)");
+const posts = (p.ownerUpdates || []).map((u) => String(u.text || u.description || "").replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 5);
+if (posts.length) {
+  lines.push("");
+  lines.push("Google posts by the owner. FOR FLAGS ONLY: never use anything from these on the page.");
+  for (const x of posts) lines.push(`- ${x.slice(0, 200)}`);
+}
+fs.writeFileSync(path.join(OUT, "brief.txt"), lines.join("\n") + "\n");
+console.log(`prep ok: ${files.length} photos in, ${photos.length} distinct kept as WebP; ${R.length} reviews with text`);
