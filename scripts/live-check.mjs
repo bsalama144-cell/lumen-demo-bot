@@ -7,10 +7,10 @@ const errs = [];
 let html = "";
 for (const p of ["", "review/"]) {
   let r;
-  for (let i = 0; i < 12; i++) { // custom domain and new deploy can take a minute
+  for (let i = 0; i < 60; i++) { // a new deploy can take a moment to answer: every 2 seconds, up to 2 minutes
     r = await fetch(base + p + "?v=" + Date.now(), { headers: { "user-agent": UA } }).catch(() => null);
     if (r && r.status === 200) break;
-    await new Promise((s) => setTimeout(s, 10000));
+    await new Promise((s) => setTimeout(s, 2000));
   }
   if (!r || r.status !== 200) { errs.push(`${base + p} answered ${r ? r.status : "no response"}`); continue; }
   const t = await r.text();
