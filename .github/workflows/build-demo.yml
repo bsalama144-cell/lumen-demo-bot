@@ -8,6 +8,10 @@ name: build-demo
 #   build   (read-only): a script fetches the profile, then Claude builds the site from it. Claude holds no key except its own.
 #   ship    (write): trusted scripts from main validate and deploy what build produced
 #   notify  (GoHighLevel token): tag demo-failed with the reason
+# Test mode: run by hand with dry_run ticked. DRY_RUN below is the only switch. A dry run uses contact DRYRUN0000001
+# and slug "test" + slug, deploys to a preview branch of that name (never main), skips Save demo, never calls
+# GoHighLevel, and queues behind other tests only (build-demo-test), never behind a real build.
+# A run started by GoHighLevel is a repository_dispatch, so DRY_RUN is always false for it.
 
 on:
   repository_dispatch:
@@ -22,12 +26,16 @@ on:
       phone: { required: false, default: "" }
       trade: { required: false, default: "" }
       slug: { required: true }
+      dry_run: { description: "Test only: preview link, no GoHighLevel, no Save demo", type: boolean, default: false }
+      force_fast_fail: { description: "Test only: make the fast build fail so the agent build runs", type: boolean, default: false }
 
+# tests queue separately so they never hold up a real demo
 concurrency:
-  group: build-demo
+  group: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && 'build-demo-test' || 'build-demo' }}
   queue: max
 
 env:
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
   CONTACT_ID: ${{ github.event.client_payload.contact_id || inputs.contact_id }}
   GOOGLE_LINK: ${{ github.event.client_payload.google_link || inputs.google_link }}
   BUSINESS_NAME: ${{ github.event.client_payload.business_name || inputs.business_name }}
@@ -57,6 +65,7 @@ jobs:
       - name: Validate input and pick the slug
         id: slug
         run: |
+          [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
           mkdir -p reason
           bad() { echo "$1" > reason/build.txt; exit 1; }
           for v in CONTACT_ID GOOGLE_LINK BUSINESS_NAME BASE_SLUG; do [ -n "${!v}" ] || bad "missing $v"; done
@@ -166,21 +175,36 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
+          [ "$DRY_RUN" = "true" ] && CONTACT_ID=DRYRUN0000001
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
           rm -rf "demos-site/$SLUG" && cp -R "stage/$SLUG" "demos-site/$SLUG"
           echo "$CONTACT_ID" > "demos-site/$SLUG/.contact"
           rm -rf out && mkdir out
           rsync -a --exclude .git --exclude .contact --exclude README.md demos-site/ out/
           cp -R site-root/. out/
-          npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch main 2> >(tee reason/ship.txt >&2) || exit 1
+          if [ "$DRY_RUN" = "true" ]; then
+            # a test goes to a preview branch named after its slug, never to main
+            npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch "$SLUG" > deploy.log 2> >(tee reason/ship.txt >&2) || { cat deploy.log; exit 1; }
+            cat deploy.log
+            PREVIEW="$(grep -i 'alias' deploy.log | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | tail -1)"
+            [ -n "$PREVIEW" ] || PREVIEW="$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1)"
+            [ -n "$PREVIEW" ] || { echo "no preview link in the wrangler output" > reason/ship.txt; exit 1; }
+            echo "PREVIEW_ORIGIN=$PREVIEW" >> "$GITHUB_ENV"
+            echo "::notice title=Preview link::$PREVIEW/$SLUG/"
+          else
+            npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch main 2> >(tee reason/ship.txt >&2) || exit 1
+          fi
 
       - name: Prove the live page
-        run: node scripts/live-check.mjs "$SLUG" "$BUSINESS_NAME" 2> >(tee reason/ship.txt >&2) || exit 1
+        run: |
+          ORIGIN=""; [ "$DRY_RUN" = "true" ] && ORIGIN="$PREVIEW_ORIGIN"
+          node scripts/live-check.mjs "$SLUG" "$BUSINESS_NAME" $ORIGIN 2> >(tee reason/ship.txt >&2) || exit 1
 
       - name: Save demo
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$DRY_RUN" = "true" ]; then echo "dry run: Save demo skipped, the demos branch is unchanged"; exit 0; fi
           git config --global user.name "lumen-demo-bot"; git config --global user.email "bot@lumennyc.studio"
           # the token stays off disk while pages run (persist-credentials: false); only this push gets it
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
@@ -200,7 +224,14 @@ jobs:
       - name: Tell GoHighLevel (link first, tag second)
         env:
           GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
-        run: node scripts/ghl.mjs ready "$CONTACT_ID" "https://demo.lumennyc.studio/$SLUG/" "$([ -f "stage/$SLUG/pics/3.jpg" ] && echo pics)" 2> >(tee reason/ship.txt >&2) || exit 1
+        run: |
+          PICS="$([ -f "stage/$SLUG/pics/3.jpg" ] && echo pics)"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry run: GoHighLevel not called. Would run: ghl.mjs ready DRYRUN0000001 https://demo.lumennyc.studio/$SLUG/ $PICS"
+            echo "demo-ready point reached at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            exit 0
+          fi
+          node scripts/ghl.mjs ready "$CONTACT_ID" "https://demo.lumennyc.studio/$SLUG/" "$PICS" 2> >(tee reason/ship.txt >&2) || exit 1
 
   notify-failure:
     needs: [build, ship]
@@ -220,4 +251,8 @@ jobs:
           R="$(cat arts/evidence/reason/ship.txt arts/handoff/reason/build.txt 2>/dev/null | head -c 600)"
           [ -n "$R" ] || R="a step stopped before it could say why"
           URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry run: GoHighLevel not called. Would add a note and tag demo-failed on DRYRUN0000001: $R ($URL)"
+            exit 0
+          fi
           [ -n "$CONTACT_ID" ] && node scripts/ghl.mjs failed "$CONTACT_ID" "$R ($URL)"

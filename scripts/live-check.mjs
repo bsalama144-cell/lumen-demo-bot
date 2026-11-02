@@ -1,7 +1,8 @@
-// Fetches the live demo like a visitor and proves it is this client's page. Usage: node live-check.mjs <slug> <businessName>
+// Fetches the live demo like a visitor and proves it is this client's page.
+// Usage: node live-check.mjs <slug> <businessName> [origin]   (origin defaults to the demos domain; a dry run passes its preview link)
 import { UA, DEMO_ORIGIN, fail } from "./lib.mjs";
-const [slug, name] = process.argv.slice(2);
-const base = `${DEMO_ORIGIN}/${slug}/`;
+const [slug, name, origin] = process.argv.slice(2);
+const base = `${(origin || DEMO_ORIGIN).replace(/\/+$/, "")}/${slug}/`;
 const errs = [];
 let html = "";
 for (const p of ["", "review/"]) {
