@@ -1,7 +1,7 @@
 /* __NAME__, page behaviour. Vanilla JS, no dependencies, no build step.
    - current year, mobile menu, one FAQ answer open at a time
-   - quote, callback and private feedback forms post to /api/lead (the demos site's own endpoint), which texts the
-     owner the request; on any failure the form shows the phone number as a link, so nothing is quietly lost
+   - quote, callback and private feedback forms open the visitor's texting app with the request written to the
+     business's number; a device that cannot text shows the number to call or text
    - the review funnel: 4 or 5 stars go to Google, 3 or fewer go privately to the owner */
 (function () {
   'use strict';
@@ -48,37 +48,30 @@
     }
   }
 
+  // the visitor's own phone texts the business (Baraa, 2026-11-06): no server, no key, nothing to sign up for.
+  // Same number as the call buttons. A device that cannot text (a laptop) gets the number to call or text instead.
+  var SMS_TO = PHONE_TEL.replace(/^tel:/, '');
+  var canText = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   document.querySelectorAll('.js-lead-form').forEach(function (form) {
+    if (!/\d{7}/.test(SMS_TO.replace(/\D/g, ''))) { form.hidden = true; return; } // no phone number, no form
     var status = form.querySelector('.js-form-status');
     form.addEventListener('submit', function (event) {
       event.preventDefault();
-      var trap = form.querySelector('[name="botcheck"]');
-      var name = form.querySelector('[name="name"]');
-      var phone = form.querySelector('[name="phone"]');
-      if (!name.value.trim() || !phone.value.trim()) {
+      var get = function (n) { var f = form.querySelector('[name="' + n + '"]'); return f ? String(f.value || '').trim() : ''; };
+      if (!get('name') || !get('phone')) {
         setStatus(status, 'err', 'Please add your name and phone number so we can call you back.');
-        (name.value.trim() ? phone : name).focus();
+        form.querySelector(get('name') ? '[name="phone"]' : '[name="name"]').focus();
         return;
       }
-      var get = function (n) { var f = form.querySelector('[name="' + n + '"]'); return f ? (f.type === 'checkbox' ? (f.checked ? 'yes' : '') : f.value) : ''; };
+      if (!canText) { setStatus(status, 'ok', 'Call or text us at ', true, '.'); return; }
       var reasons = [].slice.call(form.querySelectorAll('.rate__issues input:checked')).map(function (i) { return i.value; }).join(', ');
-      var body = {
-        page: window.location.pathname, kind: form.getAttribute('data-kind') || 'quote',
-        name: name.value, phone: phone.value, where: get('where'), message: get('message'),
-        consent: get('consent'), rating: get('rating'), reasons: reasons, botcheck: trap && trap.checked ? 'on' : ''
-      };
-      var button = form.querySelector('button[type="submit"]');
-      var label = button.textContent;
-      button.disabled = true;
-      button.textContent = 'Sending...';
-      fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-        .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.ok) throw new Error('rejected'); }); })
-        .then(function () {
-          form.reset();
-          setStatus(status, 'ok', form.getAttribute('data-success') || 'Thank you. Your request was sent and we will call you back. If it cannot wait, call ', true, '.');
-        })
-        .catch(function () { setStatus(status, 'err', 'That did not go through. Please call us on ', true, ' and we will sort it on the phone.'); })
-        .then(function () { button.disabled = false; button.textContent = label; });
+      var lines = form.getAttribute('data-kind') === 'feedback'
+        ? ['Private feedback from your review page' + (get('rating') ? ' (' + get('rating') + ' stars)' : ''), reasons && 'What went wrong: ' + reasons,
+           get('message') && '"' + get('message') + '"', 'From ' + get('name') + ', ' + get('phone')]
+        : ['New quote request from your website', 'Name: ' + get('name'), 'Phone: ' + get('phone'), get('where') && 'Where: ' + get('where'),
+           get('message') && 'Needs: ' + get('message')];
+      setStatus(status, 'ok', 'Your texting app is opening with this ready for ', true, '. Tap send there.');
+      window.location.href = 'sms:' + SMS_TO + '?&body=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
     });
   });
 })();

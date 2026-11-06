@@ -254,7 +254,6 @@ const field = (id, label, name, attrs = "", type = "text") =>
   `<div><label class="field-label" for="${id}">${label}</label><input class="field" id="${id}" name="${name}" type="${type}" ${attrs}></div>`;
 const consent = (id) => `<label class="consent" for="${id}"><input type="checkbox" id="${id}" name="consent" value="yes"><span>I agree to receive text messages from ${NAME} about my request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>`;
 const quoteForm = (prefix, msgPlaceholder, submit) => `<form class="form js-lead-form" novalidate data-kind="quote">
-        <label class="hp" aria-hidden="true">Leave this field empty<input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></label>
         ${field(`${prefix}-name`, "Full name *", "name", 'autocomplete="name" placeholder="John Smith" required')}
         ${field(`${prefix}-phone`, "Phone *", "phone", 'autocomplete="tel" placeholder="(555) 555-1234" required', "tel")}
         ${A.form.where_label ? field(`${prefix}-where`, t(A.form.where_label), "where", 'autocomplete="street-address"') : ""}
@@ -487,7 +486,7 @@ ${picks.map((r, i) => `      <blockquote class="review${reviewSpan[i]}">
 </section>
 ` : `\n${todo("reviews section removed. No review on the Google profile could be shown word for word. The rating funnel below stays.")}\n`;
 
-// the review funnel: the same behaviour as Joe's build; private feedback now goes to the owner through /api/lead
+// the review funnel: the same behaviour as Joe's build; private feedback opens the visitor's texting app to the owner
 const reasons = [...A.feedback.reasons.filter((x) => !/^something else$/i.test(x)), "Something else"];
 const funnel = (h) => `    <div class="rate js-rate">
       <div class="rate__stars" role="group" aria-label="Rate ${NAME} from 1 to 5 stars">
@@ -509,7 +508,6 @@ ${[1, 2, 3, 4, 5].map((n) => `        <button type="button" class="rate__star" d
         <p>This goes to the owner privately, not to Google.</p>
         <form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
           <input type="hidden" name="rating" class="js-rate-value" value="">
-          <label class="hp" aria-hidden="true">Leave this field empty<input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></label>
           <fieldset class="rate__issues">
             <legend>What went wrong? Tap any that apply.</legend>
 ${reasons.map((x) => `            <label class="rate__chip"><input type="checkbox" name="reason" value="${t(x)}"> ${t(x)}</label>`).join("\n")}

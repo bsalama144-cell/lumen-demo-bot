@@ -4,19 +4,23 @@
 // there is no logo, from the scenes Claude wrote. Never people, faces, hands, logos, lettering or signs. The client's
 // real photos and logo replace them at launch (fill.mjs leaves a TODO). Never fatal: on any trouble it writes nothing
 // and the page falls back to icon cards, the plain hero and an initials badge.
-// Runs in the ship job before fill.mjs (no model runs in that job). Usage: node aiart.mjs <fastDir>
+// Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
+// Usage: node aiart.mjs <fastDir>
 // env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/.
 import fs from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
 import { check } from "./fastcheck.mjs";
 
 const dir = process.argv[2] || "work/fast";
 const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
 const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-const MODEL = "@cf/black-forest-labs/flux-2-klein-4b"; // about 80 of the 10,000 free daily neurons per picture
+// The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account. flux-2-klein-4b
+// costs 26.05 neurons per started 512x512 tile (measured 2026-11-06: 1024x640 used 104), so pictures are drawn at
+// 768x512 or 1024x512 (2 tiles, about 52 neurons), cheaper than flux-1-schnell's fixed 1024x1024 (about 58), and at
+// most MAX per demo (about 312 neurons). A used-up pool or any error only means no AI pictures; the build goes on.
+const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+const MAX = 6;
 const OUT = path.join(dir, "ai");
-if (!TOKEN || !ACCOUNT) { console.log("ai pictures: no CF_AI_TOKEN, skipped"); process.exit(0); }
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
 const imgs = fs.existsSync(path.join(dir, "images")) ? fs.readdirSync(path.join(dir, "images")).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
@@ -34,15 +38,20 @@ const seen = new Set();
 A.services.items.forEach((it, i) => {
   const own = it.photo && !seen.has(it.photo);
   if (it.photo) seen.add(it.photo);
-  if (!own) jobs.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`), w: 1024, h: 640 });
+  if (!own) jobs.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`), w: 768, h: 512 });
 });
+// service pictures are all or nothing (one missing turns every card into an icon card), so they only go ahead if they all fit
+if (jobs.length > MAX) jobs.length = 0;
 if (!A.hero.photo || (A.collages || []).includes(A.hero.photo)) {
-  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), w: 1280, h: 768 });
+  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), w: 1024, h: 512 });
 }
 if (!A.logo_photo) {
   jobs.push({ file: "emblem.webp", prompt: `A simple flat icon of ${clean(A.emblem) || "a house with a check mark"}, one solid white shape on a pure black background, small in the middle of the frame with wide empty margins on every side, bold clean lines. No text, no letters, no border.`, w: 512, h: 512, emblem: true });
 }
-if (!jobs.length) { console.log("ai pictures: none needed"); process.exit(0); }
+jobs.length = Math.min(jobs.length, MAX);
+if (!jobs.length) { console.log("ai pictures: none needed, the real photos cover every section"); process.exit(0); }
+if (!TOKEN || !ACCOUNT) { console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")}), no CF_AI_TOKEN, none drawn`); process.exit(0); }
+const sharp = (await import("sharp")).default;
 
 async function draw(job) {
   const form = new FormData();

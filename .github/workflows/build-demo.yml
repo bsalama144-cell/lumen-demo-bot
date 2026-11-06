@@ -301,10 +301,11 @@ jobs:
             T0=$(date +%s)
             # AI pictures (demos only) are drawn here, never taken from the build job
             rm -rf incoming/handoff/fast/ai
-            if [ -n "$CF_AI_TOKEN" ]; then
-              for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
-              timeout 120 node scripts/aiart.mjs incoming/handoff/fast || echo "ai pictures: none (the script stopped)"
-            fi
+            # sharp is only needed when there is a token to draw with
+            [ -n "$CF_AI_TOKEN" ] && for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
+            A0=$(date +%s)
+            timeout 120 node scripts/aiart.mjs incoming/handoff/fast || echo "ai pictures: none (the script stopped)"
+            echo "ai pictures took $(( $(date +%s)-A0 ))s"
             node scripts/fill.mjs incoming/handoff/fast "stage/$SLUG" "$SLUG" incoming/handoff/REPORT.md 2> >(tee reason/ship.txt >&2) || exit 1
             echo "fill took $(( $(date +%s)-T0 ))s"
           else

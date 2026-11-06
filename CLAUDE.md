@@ -24,7 +24,7 @@ The workflow already fetched the Google profile: work/profile.json (Apify compas
 Build work/lumen-SLUG/CONTENT_PACK.md before any other edit, from work/profile.json.
 Pack contents: exact business name, address or a note that it is a service area business, phone in display form and E.164, hours, category, rating (not for the site), review count (not for the site), verbatim review text with reviewer first names, review tags, the owner's own description, the place ID, every owner photo and customer photo URL (keep one of each when they are copies).
 Add a flags list for Baraa, never for the site: Google posts or owner replies that name other cities or another business, near identical reviews, a broken current website.
-End with DO NOT PUT ON THE SITE: anything the profile does not show: years in business, jobs completed, response times, certifications, licensed or insured, warranties, free estimates, prices, staff bios, the owner's name unless confirmed, extra locations, anything from Google posts, any AI generated image, the review count, the star rating.
+End with DO NOT PUT ON THE SITE: anything the profile does not show: years in business, jobs completed, response times, certifications, licensed or insured, warranties, free estimates, prices, staff bios, the owner's name unless confirmed, extra locations, anything from Google posts, any AI generated image (the one exception is the fallback pictures in the Photos rule below, which the workflow makes, never you), the review count, the star rating.
 The pack never deploys.
 
 ## STEP 2. Build
@@ -34,7 +34,7 @@ Keep Joe's structure, section order, components and code. Change content and col
 - No review count and no star rating anywhere (page text, titles, descriptions, share image, search data). The review quotes stay.
 - Colours live only in styles/tokens.css, sampled from the logo or sign. Text and buttons 4.5:1 or better.
 - Logo from the Google profile, shown exactly as designed, background box cut away, never recoloured. White lettering: keep the ink header. Dark lettering: switch the header to white in styles.css. No logo on the profile: a text wordmark and a TODO.
-- Photos: every file in work/photos/ into images/, converted to WebP (use sharp via npx or cwebp), originals deleted (sharp via npx works; cwebp may not be installed). Real photos only. Strip ALL metadata from every image, GPS included. Name them owner-1.webp and so on.
+- Photos: every file in work/photos/ into images/, converted to WebP (use sharp via npx or cwebp), originals deleted (sharp via npx works; cwebp may not be installed). Real photos only, with one exception (Baraa, 2026-11-06): AI pictures only as a fallback, when the business's public photos (its Google listing) are missing, or too few or the wrong type for a section of the layout. You never make AI pictures; the workflow makes them for fast builds. Strip ALL metadata from every image, GPS included. Name them owner-1.webp and so on.
 - Phone is click to call with the E.164 number. Set PHONE_DISPLAY and PHONE_TEL in scripts/app.js.
 - Forms post to Web3Forms. Leave the literal text __WEB3FORMS_DEMO_KEY__ wherever Joe's build has it (app.js, review/index.html). The workflow swaps it in. Never write a real key.
 - Reviews: verbatim text and first names only. No em dashes or en dashes in any copy.
