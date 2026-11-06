@@ -26,7 +26,9 @@ export async function onRequestPost({ request, env }) {
 
   const url = new URL(request.url);
   const token = String(env.GHL_FORMS_TOKEN || "").trim();
-  if (url.origin !== ORIGIN || !token) return json({ ok: true, test: true });
+  if (url.origin !== ORIGIN) return json({ ok: true, test: true }); // previews are tests and text no one
+  // from here on, whenever nothing goes out the page is told so, and it shows the business phone instead of "sent"
+  if (!token) return json({ ok: false, error: "not connected" }, 503);
   const origin = request.headers.get("origin");
   if (origin && origin !== ORIGIN) return json({ ok: false, error: "wrong site" }, 403);
 
@@ -45,8 +47,8 @@ export async function onRequestPost({ request, env }) {
   });
   if (!found.ok) return json({ ok: false, error: "lookup failed" }, 502);
   const c = ((await found.json()).contacts || [])[0];
-  if (!c) return json({ ok: true, test: true }); // a demo with no prospect behind it
-  if (c.dnd) return json({ ok: true, held: true });
+  if (!c) return json({ ok: false, error: "no prospect for this demo" }, 404);
+  if (c.dnd) return json({ ok: false, error: "do not disturb" }, 409);
 
   const link = `${ORIGIN}/${slug}/`;
   let payload;
