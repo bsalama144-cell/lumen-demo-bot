@@ -14,11 +14,11 @@ import { check } from "./fastcheck.mjs";
 const dir = process.argv[2] || "work/fast";
 const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
 const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-// The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account, so the cheap
-// model: flux-1-schnell, 1024x1024 at 4 steps, about 58 neurons a picture (flux-2-klein-4b measured 104 a picture at any
-// size, 2026-11-06), cropped here to the shape each slot needs, and at most MAX per demo (about 350 neurons).
+// The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account, so the cheapest
+// model as measured on this account (2026-11-06, Cloudflare's own usage figures): flux-2-klein-4b, 104 neurons a picture
+// at any size, against 173 for flux-1-schnell. At most MAX per demo (about 625 neurons).
 // A used-up pool or any error only means no AI pictures; the build goes on.
-const MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const MAX = 6;
 const OUT = path.join(dir, "ai");
 
@@ -38,12 +38,12 @@ const seen = new Set();
 A.services.items.forEach((it, i) => {
   const own = it.photo && !seen.has(it.photo);
   if (it.photo) seen.add(it.photo);
-  if (!own) jobs.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`), w: 768, h: 512 });
+  if (!own) jobs.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`), w: 1024, h: 640 });
 });
 // service pictures are all or nothing (one missing turns every card into an icon card), so they only go ahead if they all fit
 if (jobs.length > MAX) jobs.length = 0;
 if (!A.hero.photo || (A.collages || []).includes(A.hero.photo)) {
-  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), w: 1024, h: 512 });
+  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), w: 1280, h: 768 });
 }
 if (!A.logo_photo) {
   jobs.push({ file: "emblem.webp", prompt: `A simple flat icon of ${clean(A.emblem) || "a house with a check mark"}, one solid white shape on a pure black background, small in the middle of the frame with wide empty margins on every side, bold clean lines. No text, no letters, no border.`, w: 512, h: 512, emblem: true });
@@ -54,9 +54,12 @@ if (!TOKEN || !ACCOUNT) { console.log(`ai pictures: ${jobs.length} wanted (${job
 const sharp = (await import("sharp")).default;
 
 async function draw(job) {
+  const form = new FormData();
+  form.append("prompt", job.prompt);
+  form.append("width", String(job.w));
+  form.append("height", String(job.h));
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${MODEL}`, {
-    method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: job.prompt, steps: 4 }), signal: AbortSignal.timeout(60000),
+    method: "POST", headers: { Authorization: `Bearer ${TOKEN}` }, body: form, signal: AbortSignal.timeout(60000),
   });
   const text = await r.text();
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
