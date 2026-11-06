@@ -168,7 +168,7 @@ if (!F.placeId) fail("the Google profile has no place id, so the review funnel h
 if (A.address_is_home && F.street) todos.push("the Google street address looks like a home, so it is left off the page");
 
 // JSON-LD, built as data
-const ld = { "@context": "https://schema.org", "@type": A.schema_type, name: F.name, url: `${DEMO_ORIGIN}/${slug}/`, description: sub(A.hero.lede) };
+const ld = { "@context": "https://schema.org", "@type": A.schema_type, name: F.fullName, url: `${DEMO_ORIGIN}/${slug}/`, description: sub(A.hero.lede) };
 if (order.length) ld.image = `${DEMO_ORIGIN}/${slug}/images/owner-1.webp`;
 ld.telephone = `+1-${F.phoneDigits.slice(0, 3)}-${F.phoneDigits.slice(3, 6)}-${F.phoneDigits.slice(6)}`;
 if (showStreet) ld.address = { "@type": "PostalAddress", streetAddress: F.street, addressLocality: F.city, addressRegion: F.state, postalCode: F.postalCode, addressCountry: "US" };

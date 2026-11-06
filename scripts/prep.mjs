@@ -87,7 +87,7 @@ fs.writeFileSync(path.join(OUT, "prep-flags.json"), JSON.stringify(flags));
 const F = facts(p);
 const R = reviewList(p);
 const lines = [];
-lines.push(`Business name: ${F.name}`);
+lines.push(`Business name: ${F.name}${F.fullName !== F.name ? ` (full Google listing name: ${F.fullName})` : ""}`);
 lines.push(`Google category: ${F.categories.join(", ") || "none"}`);
 lines.push(F.serviceArea ? `Service area business (no street address shown).${F.city ? ` Based in ${F.city}, ${F.state}.` : F.state ? ` State: ${F.state}.` : ""}`
   : `Address: ${F.address}`);
