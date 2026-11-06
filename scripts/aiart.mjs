@@ -14,11 +14,11 @@ import { check } from "./fastcheck.mjs";
 const dir = process.argv[2] || "work/fast";
 const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
 const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-// The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account. flux-2-klein-4b
-// costs 26.05 neurons per started 512x512 tile (measured 2026-11-06: 1024x640 used 104), so pictures are drawn at
-// 768x512 or 1024x512 (2 tiles, about 52 neurons), cheaper than flux-1-schnell's fixed 1024x1024 (about 58), and at
-// most MAX per demo (about 312 neurons). A used-up pool or any error only means no AI pictures; the build goes on.
-const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+// The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account, so the cheap
+// model: flux-1-schnell, 1024x1024 at 4 steps, about 58 neurons a picture (flux-2-klein-4b measured 104 a picture at any
+// size, 2026-11-06), cropped here to the shape each slot needs, and at most MAX per demo (about 350 neurons).
+// A used-up pool or any error only means no AI pictures; the build goes on.
+const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const MAX = 6;
 const OUT = path.join(dir, "ai");
 
@@ -31,7 +31,7 @@ const p = read("profile.json");
 const trade = String(A.trade || p.categoryName || "local trade").toLowerCase();
 const clean = (s) => String(s || "").replace(/[^\w ,.'&/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
 
-const NO = "No people, no faces, no hands, no text, no letters, no numbers, no logos, no signs, no watermarks.";
+const NO = "No people, no faces, no hands, no gloves, nothing being held, no text, no letters, no numbers, no logos, no signs, no watermarks.";
 const photo = (scene) => `A realistic photo for a local ${trade} business website: ${scene}. Natural light, sharp focus, true colours, clean composition, looks like a real job photo. ${NO}`;
 const jobs = [];
 const seen = new Set();
@@ -54,18 +54,15 @@ if (!TOKEN || !ACCOUNT) { console.log(`ai pictures: ${jobs.length} wanted (${job
 const sharp = (await import("sharp")).default;
 
 async function draw(job) {
-  const form = new FormData();
-  form.append("prompt", job.prompt);
-  form.append("width", String(job.w));
-  form.append("height", String(job.h));
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${MODEL}`, {
-    method: "POST", headers: { Authorization: `Bearer ${TOKEN}` }, body: form, signal: AbortSignal.timeout(60000),
+    method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt: job.prompt, steps: 4 }), signal: AbortSignal.timeout(60000),
   });
   const text = await r.text();
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
   const b64 = JSON.parse(text)?.result?.image;
   if (!b64) throw new Error("no image in the answer");
-  let img = sharp(Buffer.from(b64, "base64"), { failOn: "none" });
+  let img = sharp(Buffer.from(b64, "base64"), { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" }); // keep the subject when the square is cropped
   if (job.emblem) {
     // white on black becomes white on clear, so the badge shows it in its own colour; sharp writes no metadata
     const { data, info } = await img.resize(256, 256).greyscale().raw().toBuffer({ resolveWithObject: true });
