@@ -25,6 +25,7 @@
   --c-glass:        rgba(255,255,255,.08);
   --c-glass-strong: rgba(255,255,255,.14);
   --c-star:         #F5B301;
+  --c-star-off:     #8A919C;
   --c-photo-wash:   rgba(31,95,168,.12);
 
   --hero-plain:    radial-gradient(120% 90% at 85% 10%, rgba(31,95,168,.55) 0%, rgba(31,95,168,0) 60%), linear-gradient(135deg, #0F1318 0%, #1A2027 100%);

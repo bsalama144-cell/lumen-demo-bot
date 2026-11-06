@@ -47,6 +47,13 @@ const SVG = (inner, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="cur
 const PHONE_SVG = SVG('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>');
 const ARROW_SVG = SVG('<path d="M5 12h14M13 6l6 6-6 6"/>');
 const STARS = "&#9733;&#9733;&#9733;&#9733;&#9733;";
+// rows of at most m cells, fuller rows first (5 is 3 + 2, 7 is 4 + 3), so no grid ever leaves a cell alone or a gap at
+// the end of a row. Each cell gets its span of the 12 column desktop grid (styles.css, .g12)
+const spans = (n, m) => {
+  const r = Math.ceil(n / m), base = Math.floor(n / r), extra = n % r;
+  return Array.from({ length: r }, (_, i) => base + (i < extra ? 1 : 0)).flatMap((k) => Array(k).fill(` s${12 / k}`));
+};
+const perRow = (n) => (n === 4 || n >= 7 ? 4 : 3);
 
 // ---------- hours, always "to", never a dash ----------
 const SHORT = { Monday: "Mon", Tuesday: "Tue", Wednesday: "Wed", Thursday: "Thu", Friday: "Fri", Saturday: "Sat", Sunday: "Sun" };
@@ -97,17 +104,38 @@ function webpInfo(file) {
 fs.mkdirSync(path.join(out, "images"), { recursive: true });
 const order = [];
 const use = (n) => { if (n && !order.includes(n)) order.push(n); };
+// the hero is never a collage: under the scrim its two halves and its BEFORE and AFTER labels show as clutter. A wide
+// real photo nothing else uses stands in, else an about photo (which then leaves the about section), else the plain hero
+const collage = new Set(A.collages || []);
+if (collage.has(A.hero.photo)) {
+  const off = new Set([...A.skip_photos, ...collage, A.logo_photo]);
+  const used = new Set([A.about.photo, A.about.photo2, ...A.services.items.map((it) => it.photo), ...A.work.tiles.map((x) => x.photo)]);
+  const wide = [];
+  for (let n = 1; n <= photoCount; n++) { const i = !off.has(n) && webpInfo(path.join(imgDir, `owner-${n}.webp`)); if (i && i.w >= i.h) wide.push(n); }
+  const n = wide.find((x) => !used.has(x)) || wide.find((x) => x === A.about.photo || x === A.about.photo2) || 0;
+  A.hero.photo = n;
+  A.hero.alt = "";
+  if (n && n === A.about.photo) { [A.about.photo, A.about.alt, A.about.photo2, A.about.alt2] = [A.about.photo2, A.about.alt2, 0, ""]; }
+  else if (n && n === A.about.photo2) { A.about.photo2 = 0; A.about.alt2 = ""; }
+}
+// the about section never repeats the hero photo
+if (A.hero.photo && A.about.photo2 === A.hero.photo) { A.about.photo2 = 0; A.about.alt2 = ""; }
+if (A.hero.photo && A.about.photo === A.hero.photo) { [A.about.photo, A.about.alt, A.about.photo2, A.about.alt2] = [A.about.photo2, A.about.alt2, 0, ""]; }
 use(A.hero.photo);
 // the gallery leaves out the hero photo (unless there are few) and, while 4 or more others are left, the photos the
 // service cards right above it already show
-const svcPhotos = new Set(A.services.items.map((it) => it.photo).filter(Boolean));
+// a service shows a picture only when every service has one (its own real photo, or an AI picture from ship); else they
+// are all icon cards and their photos are free for the gallery
+const svcSeen = new Set();
+const svcOwn = A.services.items.map((it) => { const own = !!it.photo && !svcSeen.has(it.photo); if (it.photo) svcSeen.add(it.photo); return own; });
+const svcShowsPhotos = A.services.items.every((it, i) => svcOwn[i] || webpInfo(path.join(dir, "ai", `svc-${i + 1}.webp`)));
+const svcPhotos = new Set(svcShowsPhotos ? A.services.items.filter((it, i) => svcOwn[i]).map((it) => it.photo) : []);
 let tiles = A.work.tiles.filter((x) => x.photo !== A.hero.photo || A.work.tiles.length <= 3);
 if (tiles.filter((x) => !svcPhotos.has(x.photo)).length >= 4) tiles = tiles.filter((x) => !svcPhotos.has(x.photo));
 const hasWork = tiles.length >= 2;
-// 7 drops to 6: every count shown has a grid with no tile left alone on a row
-const shownTiles = hasWork ? tiles.slice(0, tiles.length >= 8 ? 8 : tiles.length >= 6 ? 6 : tiles.length) : [];
+const shownTiles = hasWork ? tiles.slice(0, 8) : [];
 use(A.about.photo); use(A.about.photo2);
-for (const it of A.services.items) use(it.photo);
+A.services.items.forEach((it, i) => { if (svcShowsPhotos && svcOwn[i]) use(it.photo); });
 for (const x of shownTiles) use(x.photo);
 const img = {}; // claude number -> { file, w, h }
 for (const [i, n] of order.entries()) {
@@ -116,6 +144,9 @@ for (const [i, n] of order.entries()) {
   fs.copyFileSync(path.join(imgDir, `owner-${n}.webp`), path.join(out, "images", `owner-${i + 1}.webp`));
   img[n] = { file: `images/owner-${i + 1}.webp`, ...info };
 }
+// a before and after collage is shown whole in its box, never cropped through its halves or its BEFORE and AFTER labels
+for (const x of A.work.tiles) if (x.before_after) collage.add(x.photo);
+const fit = (n) => (collage.has(n) ? ' class="is-collage"' : "");
 const extra = (name) => { // logo and AI pictures, when the build made them
   const info = webpInfo(path.join(dir, name));
   if (!info) return null;
@@ -209,8 +240,9 @@ const keywords = services.slice(0, 8).map((c) => `${sub(c.title).toLowerCase()}$
 const brandText = `<span class="brand__text"><span class="brand__name">${NAME}</span><span class="brand__sub">${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}</span></span>`;
 // a wide logo carries the name itself; a square or round one is too small in a header to read, so the name goes beside it
 const logoMark = !!logo && logo.w / logo.h < 1.8;
+const logoCls = logoMeta.boxed ? " is-boxed" : "";
 const brand = () => {
-  if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
+  if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo${logoCls}" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
   const badge = emblem
     ? `<span class="brand__badge" aria-hidden="true"><img src="${emblem.file}" alt="" width="${emblem.w}" height="${emblem.h}"></span>`
     : `<span class="brand__badge" aria-hidden="true">${esc(initials || "+")}</span>`;
@@ -300,7 +332,7 @@ const h1 = (() => {
   const full = A.hero.h1, em = A.hero.h1_em;
   if (!em) return t(full);
   const i = full.indexOf(em);
-  return `${t(full.slice(0, i))}<em>${t(em)}</em>${t(full.slice(i + em.length))}`;
+  return `${t(full.slice(0, i))}<em${[...sub(em)].length <= 14 ? ' class="nw"' : ""}>${t(em)}</em>${t(full.slice(i + em.length))}`;
 })();
 const hero = `
 <main id="main">
@@ -322,7 +354,7 @@ const hero = `
     </div>
 
     <div class="quote-card" id="request">
-      ${logo && !lightHeader ? `<img class="quote-card__logo" src="${logo.file}" alt="" width="${logo.w}" height="${logo.h}">` : ""}
+      ${logo && !lightHeader ? `<img class="quote-card__logo${logoCls}" src="${logo.file}" alt="" width="${logo.w}" height="${logo.h}">` : ""}
       <h2>${t(A.form.heading)}</h2>
       ${quoteForm("lead", A.form.message_placeholder, A.form.submit)}
     </div>
@@ -346,40 +378,30 @@ const band = `
 `;
 
 const ticks = (it) => (it.bullets.length ? `<ul class="ticks">${it.bullets.map((b) => `<li>${t(b)}</li>`).join("")}</ul>` : "");
-const allPhotos = services.every((it) => it.photo);
-const somePhotos = services.some((it) => it.photo);
-const callrow = `<div class="callrow">
-      <div><h3>${t(A.services.call_title)}</h3><p>${t(A.services.call_text)}</p></div>
-      <a class="btn btn--accent" href="${TEL}">${PHONE_SVG}${PHONE}</a>
-    </div>`;
-const servicesBody = allPhotos
-  ? `<div class="rows">
-${services.map((it) => `      <article class="row">
-        <figure class="row__media"><img src="${img[it.photo].file}" alt="" width="${img[it.photo].w}" height="${img[it.photo].h}" loading="lazy" decoding="async"></figure>
-        <div>
-          <h3>${t(it.title)}</h3>
-          <p>${t(it.text)}</p>
-          ${ticks(it)}
-          <a class="more" href="#request">${t(A.form.heading)}${ARROW_SVG}</a>
-        </div>
-      </article>`).join("\n")}
-    </div>
-    ${callrow}`
-  : `<div class="cards">
-${services.map((it) => somePhotos
-    ? `      <article class="card card--media">
-        ${it.photo
-          ? `<figure class="card__media"><img src="${img[it.photo].file}" alt="" width="${img[it.photo].w}" height="${img[it.photo].h}" loading="lazy" decoding="async"></figure>`
-          : `<div class="card__media card__media--icon" aria-hidden="true">${icon(it.icon)}</div>`}
+// every service card shows a picture only when every service has one: its own real photo, or an AI picture drawn in ship
+// (scripts/aiart.mjs) for a service with none. One card with an empty picture box reads as a missing photo, so otherwise
+// every card is an icon card and the photos go to the gallery. The dark call card closes the grid.
+const allPhotos = svcShowsPhotos;
+const svcPic = services.map((it, i) => (!allPhotos ? null : svcOwn[i] ? { ...img[it.photo], cls: fit(it.photo), ai: false } : { ...extra(`ai/svc-${i + 1}.webp`), cls: "", ai: true }));
+if (allPhotos && svcPic.some((x) => x.ai)) todo("some service pictures are AI drawn (no real photo of that service on the Google profile, no people in them). Replace them with the client's own photos at launch.");
+const cardSpan = spans(services.length + 1, perRow(services.length + 1));
+const servicesBody = `<div class="cards g12">
+${services.map((it, i) => allPhotos
+    ? `      <article class="card card--media${cardSpan[i]}">
+        <figure class="card__media"><img${svcPic[i].cls} src="${svcPic[i].file}" alt="" width="${svcPic[i].w}" height="${svcPic[i].h}" loading="lazy" decoding="async"></figure>
         <div class="card__body"><h3>${t(it.title)}</h3><p>${t(it.text)}</p>${ticks(it)}<a class="more" href="#request">${t(A.form.heading)}${ARROW_SVG}</a></div>
       </article>`
-    : `      <article class="card">
+    : `      <article class="card${cardSpan[i]}">
         <span class="card__icon" aria-hidden="true">${icon(it.icon)}</span>
         <h3>${t(it.title)}</h3><p>${t(it.text)}</p>${ticks(it)}
         <a class="more" href="#request">${t(A.form.heading)}${ARROW_SVG}</a>
       </article>`).join("\n")}
-    </div>
-    ${callrow}`;
+      <div class="card card--dark${cardSpan[services.length]}">
+        <span class="card__icon" aria-hidden="true">${PHONE_SVG}</span>
+        <h3>${t(A.services.call_title)}</h3><p>${t(A.services.call_text)}</p>
+        <a class="btn btn--accent" href="${TEL}">${PHONE_SVG}${PHONE}</a>
+      </div>
+    </div>`;
 const servicesHtml = `
 <section class="section section--paper" id="services">
   <div class="wrap">
@@ -392,7 +414,8 @@ const servicesHtml = `
 </section>
 `;
 
-const galleryCls = { 2: " gallery--two", 3: " gallery--three", 5: " gallery--feature", 6: " gallery--six" }[shownTiles.length] || "";
+const tileSpan = spans(shownTiles.length, perRow(shownTiles.length));
+const tagged = shownTiles.some((x) => x.before_after) && !shownTiles.every((x) => x.before_after);
 const workHtml = hasWork ? `
 <section class="section" id="work">
   <div class="wrap">
@@ -400,8 +423,8 @@ const workHtml = hasWork ? `
       <div class="head"><p class="eyebrow">Our work</p><h2>${t(A.work.heading)}</h2><p>${t(A.work.intro)}</p></div>
       <div class="actions"><a class="btn btn--ink" href="#request">${t(A.form.heading)}</a></div>
     </div>
-    <div class="gallery${galleryCls}">
-${shownTiles.map((x) => `      <figure class="shot">${x.before_after ? '<span class="tag">Before &amp; after</span>' : ""}<img src="${img[x.photo].file}" alt="${t(x.alt)}" width="${img[x.photo].w}" height="${img[x.photo].h}" loading="lazy" decoding="async"><figcaption><strong>${t(x.title)}</strong>${x.detail ? t(x.detail) : ""}</figcaption></figure>`).join("\n")}
+    <div class="gallery g12 g12--pairs">
+${shownTiles.map((x, i) => `      <figure class="shot${tileSpan[i]}"><div class="shot__media"><img${fit(x.photo)} src="${img[x.photo].file}" alt="${t(x.alt)}" width="${img[x.photo].w}" height="${img[x.photo].h}" loading="lazy" decoding="async"></div><figcaption>${tagged && x.before_after ? '<span class="tag">Before &amp; after</span>' : ""}<strong>${t(x.title)}</strong>${x.detail ? `<span>${t(x.detail)}</span>` : ""}</figcaption></figure>`).join("\n")}
     </div>
   </div>
 </section>
@@ -421,8 +444,8 @@ ${A.steps.map((s) => `      <li class="step"><h3>${t(s.title)}</h3><p>${t(s.text
 const aboutPhotos = [A.about.photo, A.about.photo2].filter(Boolean);
 const aboutMedia = aboutPhotos.length
   ? `<div class="collage${aboutPhotos.length === 1 ? " collage--one" : ""}">
-      <figure class="collage__main"><img src="${img[aboutPhotos[0]].file}" alt="${t(A.about.alt)}" width="${img[aboutPhotos[0]].w}" height="${img[aboutPhotos[0]].h}" loading="lazy" decoding="async"></figure>
-      ${aboutPhotos[1] ? `<figure class="collage__side"><img src="${img[aboutPhotos[1]].file}" alt="${t(A.about.alt2)}" width="${img[aboutPhotos[1]].w}" height="${img[aboutPhotos[1]].h}" loading="lazy" decoding="async"></figure>` : ""}
+      <figure class="collage__main"><img${fit(aboutPhotos[0])} src="${img[aboutPhotos[0]].file}" alt="${t(A.about.alt)}" width="${img[aboutPhotos[0]].w}" height="${img[aboutPhotos[0]].h}" loading="lazy" decoding="async"></figure>
+      ${aboutPhotos[1] ? `<figure class="collage__side"><img${fit(aboutPhotos[1])} src="${img[aboutPhotos[1]].file}" alt="${t(A.about.alt2)}" width="${img[aboutPhotos[1]].w}" height="${img[aboutPhotos[1]].h}" loading="lazy" decoding="async"></figure>` : ""}
     </div>`
   : "";
 const aboutHtml = `
@@ -443,6 +466,7 @@ const aboutHtml = `
 `;
 
 const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
+const reviewSpan = spans(picks.length, 3);
 const reviewsHtml = hasReviews ? `
 <section class="section${hasWork ? "" : " section--paper"}" id="reviews">
   <div class="wrap">
@@ -451,8 +475,8 @@ const reviewsHtml = hasReviews ? `
       <div class="actions"><a class="btn btn--accent" href="#feedback">Rate your experience</a></div>
     </div>
     ${F.tagCounts.length ? `<ul class="topics" aria-label="What customers mention">${F.tagCounts.slice(0, 6).map((x) => `<li>${esc(x.title.charAt(0).toUpperCase() + x.title.slice(1))}${x.count ? ` <b>${x.count}</b>` : ""}</li>`).join("")}</ul>` : ""}
-    <div class="quotes">
-${picks.map((r) => `      <blockquote class="review">
+    <div class="quotes g12">
+${picks.map((r, i) => `      <blockquote class="review${reviewSpan[i]}">
         <p class="stars" aria-hidden="true">${STARS}</p>
         <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
         <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span>${esc(r.first)} &middot; Google review</footer>
@@ -601,7 +625,7 @@ ${company.map(([h, l]) => `        <li><a href="${h}">${l}</a></li>`).join("\n")
       <p>${F.hours ? (F.all24 ? ["24 hours a day", "7 days a week"] : hourLines).map(esc).join("<br>") : `<a href="${TEL}">${PHONE}</a>`}</p>
     </div>
   </div>
-  <div class="wrap"><p class="footer-mark" aria-hidden="true">${NAME}</p></div>
+  <div class="wrap footer-mark-wrap"><p class="footer-mark" aria-hidden="true" style="--chars: ${[...F.name].length}">${NAME}</p></div>
   <div class="wrap footer-bottom">
     <p>&copy; <span id="year"></span> ${NAME}. All rights reserved.</p>
     <p>${t(A.trade)}${placeFull ? ` &middot; ${where}` : ""}</p>
@@ -684,8 +708,13 @@ for (const [k, v] of [["/* __NAME__,", `/* ${cssSafe(F.name)},`], ["'__PHONE_DIS
   js = js.replace(k, v);
 }
 for (const d of ["review", "styles", "scripts", "assets/fonts"]) fs.mkdirSync(path.join(out, d), { recursive: true });
-fs.writeFileSync(path.join(out, "index.html"), index);
-fs.writeFileSync(path.join(out, "review", "index.html"), reviewPage);
+const keepPhone = (html) => {
+  const b = html.indexOf("<body");
+  return html.slice(0, b) + html.slice(b).split(/(<script[\s\S]*?<\/script>)/).map((part, k) => (k % 2 ? part
+    : part.replace(/>([^<]+)</g, (m, txt) => `>${txt.split(PHONE).join(`<span class="nw">${PHONE}</span>`)}<`))).join("");
+};
+fs.writeFileSync(path.join(out, "index.html"), keepPhone(index));
+fs.writeFileSync(path.join(out, "review", "index.html"), keepPhone(reviewPage));
 fs.writeFileSync(path.join(out, "styles", "tokens.css"), tk);
 fs.copyFileSync(path.join(TPL, "styles.css"), path.join(out, "styles", "styles.css"));
 fs.writeFileSync(path.join(out, "scripts", "app.js"), js);

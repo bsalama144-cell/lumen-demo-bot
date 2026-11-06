@@ -73,6 +73,37 @@ if (photos.length) {
     .composite(tiles).jpeg({ quality: 82 }).toFile(path.join(OUT, "sheet.jpg"));
 }
 
+// graphics.jpg: the photos that look like artwork (nearly all of the edge one colour: logos, flyers), up to two, shown
+// large with a grid in tenths, so Claude can read the logo's crop box off it instead of guessing from a 280px tile
+const graphics = [];
+for (const ph of photos) {
+  const { data, info } = await sharp(path.join(OUT, "images", `owner-${ph.n}.webp`)).resize(200, 200, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const at = (x, y) => [data[(y * info.width + x) * 3], data[(y * info.width + x) * 3 + 1], data[(y * info.width + x) * 3 + 2]];
+  const edge = [];
+  for (let i = 0; i < 200; i++) edge.push(at(i, 0), at(i, 199), at(0, i), at(199, i));
+  const med = [0, 1, 2].map((k) => edge.map((c) => c[k]).sort((a, b) => a - b)[edge.length >> 1]);
+  if (edge.filter((c) => Math.hypot(c[0] - med[0], c[1] - med[1], c[2] - med[2]) < 40).length > edge.length * 0.85) graphics.push(ph.n);
+  if (graphics.length === 2) break;
+}
+if (graphics.length) {
+  const G = 640, M = 36, parts = [];
+  for (const [i, n] of graphics.entries()) {
+    const { data, info } = await sharp(path.join(OUT, "images", `owner-${n}.webp`)).resize(G, G, { fit: "inside" }).png().toBuffer({ resolveWithObject: true });
+    const w = info.width, h = info.height, x0 = M + i * (G + 2 * M), y0 = M;
+    const lines = [], labels = [];
+    for (let k = 0; k <= 10; k++) {
+      const x = Math.round((w * k) / 10), y = Math.round((h * k) / 10);
+      lines.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}"/><line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`);
+      labels.push(`<text x="${M + x}" y="${M - 10}" text-anchor="middle">${k / 10}</text><text x="${M - 6}" y="${M + y + 6}" text-anchor="end">${k / 10}</text>`);
+    }
+    const grid = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><g stroke="#ff00cc" stroke-width="1.5" stroke-opacity=".75">${lines.join("")}</g></svg>`);
+    const frame = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w + 2 * M}" height="${h + 2 * M}"><g font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="bold" fill="#000">${labels.join("")}</g><rect x="${w + M - 64}" y="${h + M + 4}" width="64" height="28" fill="#000"/><text x="${w + M - 32}" y="${h + M + 25}" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">${n}</text></svg>`);
+    parts.push({ input: frame, left: x0 - M, top: 0 }, { input: data, left: x0, top: y0 }, { input: grid, left: x0, top: y0 });
+  }
+  await sharp({ create: { width: graphics.length * (G + 2 * M), height: G + 2 * M, channels: 3, background: "#ffffff" } })
+    .composite(parts).jpeg({ quality: 85 }).toFile(path.join(OUT, "graphics.jpg"));
+}
+
 // flags the pack used to carry: a broken current website, near-identical reviews
 const site = String(p.website || "");
 if (site) {

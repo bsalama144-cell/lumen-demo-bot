@@ -13,6 +13,9 @@ const content = [];
 if (fs.existsSync(`${DIR}/sheet.jpg`)) {
   content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: fs.readFileSync(`${DIR}/sheet.jpg`).toString("base64") } });
 }
+if (fs.existsSync(`${DIR}/graphics.jpg`)) { // logo-like photos, large, with a grid for logo_crop
+  content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: fs.readFileSync(`${DIR}/graphics.jpg`).toString("base64") } });
+}
 content.push({ type: "text", text: `${PROMPT}\n\n<profile>\n${brief}</profile>` });
 const input = JSON.stringify({ type: "user", message: { role: "user", content } }) + "\n";
 

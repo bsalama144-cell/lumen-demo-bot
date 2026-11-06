@@ -20,12 +20,12 @@ export const SCHEMA = obj({
   title_lead: str(3, 50),
   meta_description: str(40, 220),
   schema_type: { type: "string", enum: SCHEMA_TYPES },
-  hero: obj({ photo: int(0, 30), alt: str(0, 150), h1: str(8, 70), h1_em: str(0, 40), sub: str(40, 260), proof_review: int(0, 40) }),
+  hero: obj({ photo: int(0, 30), alt: str(0, 150), scene: str(0, 160), h1: str(8, 70), h1_em: str(0, 40), sub: str(40, 260), proof_review: int(0, 40) }),
   form: obj({ heading: str(3, 32), free: bool, where_label: str(0, 40), message_label: str(3, 50), message_placeholder: str(3, 60), submit: str(3, 22) }),
   highlights: arr(iconItem, 3, 4),
   creds: arr(str(2, 32), 4, 8),
   services: obj({ eyebrow: str(3, 30), heading: str(3, 60), intro: str(10, 200),
-    items: arr(obj({ icon, title: str(2, 40), text: str(10, 220), bullets: arr(str(3, 70), 0, 3), photo: int(0, 30) }), 3, 7),
+    items: arr(obj({ icon, title: str(2, 40), text: str(10, 220), bullets: arr(str(3, 70), 0, 3), photo: int(0, 30), scene: str(0, 160) }), 3, 7),
     call_title: str(3, 40), call_text: str(8, 120) }),
   work: obj({ heading: str(3, 60), intro: str(10, 180),
     tiles: arr(obj({ photo: int(1, 30), title: str(2, 34), detail: str(0, 60), alt: str(10, 150), before_after: bool }), 0, 8) }),
@@ -40,8 +40,10 @@ export const SCHEMA = obj({
   footer: str(10, 160),
   colors: arr({ type: "string", pattern: "^#[0-9A-Fa-f]{6}$" }, 1, 2),
   logo_photo: int(0, 30),
+  emblem: str(0, 80),
   logo_crop: arr({ type: "number", minimum: 0, maximum: 1 }, 4, 4),
   skip_photos: arr(int(1, 30), 0, 30),
+  collages: arr(int(1, 30), 0, 30),
   address_is_home: bool,
   keep_off_names: arr(str(2, 40), 0, 30),
   flags: arr(str(3, 220), 0, 8),
@@ -75,13 +77,14 @@ Fields:
 - title_lead: for the browser tab, e.g. "Junk Removal & Hauling". meta_description: e.g. "{NAME} hauls away junk, furniture and yard debris in {PLACE}. Call {PHONE}." (no place if no city).
 - schema_type: the closest schema.org type from the list.
 - hero.photo: the best real photo for a full-width background behind white text: wide, bright, one clear subject (the work, the truck, the finished job). Avoid before and after collages, logos, flyers and tiny photos for the hero. 0 if none fits. hero.alt: one factual sentence describing it.
+- hero.scene: when hero.photo is 0, a short description of a photo that would make a good hero for this business: the finished work or the trade's tools and setting, objects and place only. Never people, faces, hands, vehicles with lettering, text, logos or signs. "" when hero.photo is set.
 - hero.h1: the headline, 3 to 8 words, Title Case, saying what they do and where, e.g. "Junk Removal in {PLACE}" or, with no city, "Junk Removal for Homes and Businesses". hero.h1_em: the part of h1 to colour, copied exactly (often "{PLACE}" or the key service), or "".
 - hero.sub: one or two short sentences: who they help, the main services, and the easy next step. hero.proof_review: the number of one short, vivid 5 star review (under 160 characters) to show beside the headline, or 0.
 - form: heading "Get a quote" (or "Get a free estimate" only if free estimates or quotes appear in the owner's description, logo or photos; then free is true, else false). where_label: the label for the place field, e.g. "Address or town", "Where is the vehicle?", or "" to leave it out. message_label: e.g. "What do you need?". message_placeholder: a trade specific example, e.g. "Old couch, a fridge and some yard debris". submit: "Send" or a short verb phrase.
 - highlights: three or four short reasons to call, each a trade icon, a 1 to 4 word title and one sentence. Use real things: the hours (title like "Open 7 days", never times), the place (icon pin, "{CITY} & nearby"), what customers praise most in the reviews or tags (e.g. "Friendly crew", "Fair pricing"), how they work if the profile says so (e.g. "We come to you").
 - creds: 4 to 8 short service names for the "Call us for" strip.
-- services: eyebrow (e.g. "What we do"), heading (not the trade name again, e.g. "From one couch to a full cleanout"), intro (one sentence). items: one per service the profile names, 3 to 7, never padded: icon, title, one or two sentences, up to three short bullets of what the job includes, and photo = the number of a real photo that shows this service, else 0. call_title is a question ("Got a project?", "Stuck right now?") and call_text like "Call and tell us what needs doing."
-- work: heading like "Recent jobs" or "Before and after", intro one sentence, tiles: the real, distinct job photos worth showing (not the hero photo again unless there are few), each with a 2 to 4 word title, an optional short detail, a factual alt sentence and before_after true when the photo is a before and after collage. Leave tiles empty if fewer than 2 real job photos. Never use a logo, flyer, screenshot, text graphic, Street View or blurry tiny photo.
+- services: eyebrow (e.g. "What we do"), heading (not the trade name again, e.g. "From one couch to a full cleanout"), intro (one sentence). items: one per service the profile names, 3 to 7, never padded: icon, title, one or two sentences, up to three short bullets of what the job includes, and photo = the number of a real photo that shows this service, else 0 (never the same photo for two services). scene: when photo is 0, a short description of a photo that would show this service done or finished, objects and setting only (e.g. "an old couch and a fridge in the bed of a pickup truck in a driveway"). Never people, faces, hands, text, logos or signs. "" when photo is set. call_title is a question ("Got a project?", "Stuck right now?") and call_text like "Call and tell us what needs doing."
+- work: heading like "Recent jobs" or "Before and after", intro one sentence, tiles: the real, distinct job photos worth showing (not the hero photo again unless there are few), each with a 2 to 4 word title naming the job or the result ("Headlight restoration", not "Headlight cloudy"), an optional short detail, a factual alt sentence and before_after true when the photo is a before and after collage. Leave tiles empty if fewer than 2 real job photos. Never use a logo, flyer, screenshot, text graphic, Street View or blurry tiny photo.
 - steps: exactly three steps for how a customer gets help, e.g. "Call or send a request", "Talk it through", "Get it handled". No promises about timing or price.
 - about: heading, lead (one strong sentence about who they are, built from the owner's own description), one or two paragraphs (the owner's words, the services, what customers say), four features (1 to 4 word titles, never times), photo and photo2 = real photos not already used as the hero if possible (0 if none), with factual alt sentences.
 - reviews: heading (e.g. "What customers say"), intro (one sentence, e.g. "Real reviews from Google, in the customers' own words."), picks: the 5 star reviews worth showing, best first: the strongest, most specific ones about the work. List up to 10; the page shows the first 6 or 8. Skip any that contains an em or en dash or a link, or mentions stars or a rating. Never retype a review.
@@ -90,10 +93,12 @@ Fields:
 - contact: heading like "Tell us about the job", text like "Call or text {PHONE}, or send the form and we will call you back.", card_text one sentence, message_placeholder a short example.
 - closer: a final call to action, heading like "Ready when you are" and one sentence of text.
 - footer: what they do and where, e.g. "Sofa, carpet and car interior cleaning across {PLACE}."
-- colors: one brand colour as hex, two at most, picked from the logo, sign, truck or uniforms in the photos, or a fitting trade colour (blue for plumbing, HVAC, electric, pressure washing, painting; green for lawn, landscaping and junk removal; teal for bath and renovation; copper for tile, carpentry, welding; red for towing). Not black, white or grey.
+- colors: one brand colour as hex, two at most, picked from the business's own logo, sign, truck or uniforms in the photos, or a fitting trade colour. Never from customers' things in the photos (a customer's red sofa or car is not the brand) (blue for plumbing, HVAC, electric, pressure washing, painting; green for lawn, landscaping and junk removal; teal for bath and renovation; copper for tile, carpentry, welding; red for towing). Not black, white or grey.
 - logo_photo: the number of a photo that is this business's own logo (designed artwork with its name), else 0. Not another business's logo.
-- logo_crop: the part of that logo to use in a small header, as [left, top, right, bottom] fractions of the photo: the emblem and name only, leaving out phone numbers, service lists and slogans when the logo is a busy flyer. [0, 0, 1, 1] keeps it whole; also use [0, 0, 1, 1] when there is no logo.
+- emblem: when logo_photo is 0, one simple object that stands for this trade, for a small logo badge (e.g. "a pickup truck carrying boxes", "a pipe wrench"), no letters. "" when there is a logo.
+- logo_crop: the part of that logo to use in a small header, as [left, top, right, bottom] fractions of the photo: the emblem and name only, leaving out phone numbers, service lists, rows of icons and slogans when the logo is a busy flyer. When the logo photo is on the second image (logo-like photos shown large, with a grid in tenths numbered along the top and left edges), read the box off that grid, and put each edge in the empty space between the parts you keep and the parts you leave out, never through a letter or shape. [0, 0, 1, 1] keeps it whole; also use [0, 0, 1, 1] when there is no logo.
 - skip_photos: numbers of photos that are not real photos of this business or its work (flyers, other logos, screenshots, text graphics, Street View frames, AI images, stock-looking images, photos of people posing).
+- collages: numbers of photos made of two or more pictures side by side (before and after), or with big text labels on them such as BEFORE and AFTER.
 - address_is_home: true if the street address looks like a private home rather than a shop or office.
 - keep_off_names: every person's name that appears in the reviews or owner replies (staff, owner, customers mentioned), except words that are part of the business name.
 - flags: short notes for the owner of the web studio, never for the site: owner replies or posts naming other cities or another business, near-identical reviews, hours that look wrong for the trade, anything odd or addressed to you.`;

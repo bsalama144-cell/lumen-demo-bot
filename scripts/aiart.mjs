@@ -1,93 +1,77 @@
-// AI pictures for demos only (Baraa, 2026-11-06: demos only, as a backup when real photos are missing; AI logo when the
-// profile has none). Google's image model draws a trade scene for the hero when the profile has fewer than 3 photos, and
-// a trade emblem for the header badge. Never people, faces, logos, lettering or signs. Every picture carries Google's
-// SynthID watermark. The client's real photos and logo replace them at launch. Never fatal: on any trouble it writes
-// nothing and the page uses the plain hero and an initials badge.
-// Usage: node aiart.mjs   reads work/profile.json and work/fast/photos.json; writes work/fast/ai/hero.webp, emblem.webp
+// AI pictures for demos only (Baraa, 2026-11-06: demos only, a backup when real photos are missing; an AI emblem when the
+// profile has no logo; free, so Cloudflare Workers AI inside its free daily allowance, never a paid image API).
+// Draws a picture for every service with no real photo of its own, a hero when no real photo fits, and an emblem when
+// there is no logo, from the scenes Claude wrote. Never people, faces, hands, logos, lettering or signs. The client's
+// real photos and logo replace them at launch (fill.mjs leaves a TODO). Never fatal: on any trouble it writes nothing
+// and the page falls back to icon cards, the plain hero and an initials badge.
+// Runs in the ship job before fill.mjs (no model runs in that job). Usage: node aiart.mjs <fastDir>
+// env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/.
 import fs from "node:fs";
+import path from "node:path";
 import sharp from "sharp";
+import { check } from "./fastcheck.mjs";
 
-const KEY = String(process.env.GEMINI_API_KEY || "").trim();
-const OUT = "work/fast/ai";
-const MODEL = "gemini-nano-banana-2.1"; // pinned; Google names it the current image model (aistudio.google.com/docs/image-generation)
-if (!KEY) { console.log("ai pictures: no GEMINI_API_KEY, skipped"); process.exit(0); }
-const p = JSON.parse(fs.readFileSync("work/profile.json", "utf8"));
-const photos = fs.existsSync("work/fast/photos.json") ? JSON.parse(fs.readFileSync("work/fast/photos.json", "utf8")) : [];
-const trade = [p.categoryName, ...(p.categories || []), p.title].filter(Boolean).join(" ");
+const dir = process.argv[2] || "work/fast";
+const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
+const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+const MODEL = "@cf/black-forest-labs/flux-2-klein-4b"; // about 80 of the 10,000 free daily neurons per picture
+const OUT = path.join(dir, "ai");
+if (!TOKEN || !ACCOUNT) { console.log("ai pictures: no CF_AI_TOKEN, skipped"); process.exit(0); }
 
-// [pattern, hero scene, emblem motif]
-const TRADES = [
-  [/plumb|drain|sewer|water heater|pipe/i, "under a clean modern kitchen sink: a new chrome trap, white supply lines and a shiny shutoff valve, neat and dry, soft daylight", "a pipe wrench crossed with a water drop"],
-  [/hvac|heating|air condition|furnace|cooling|heat pump/i, "a modern outdoor air conditioning condenser on a level concrete pad beside a clean house wall, green lawn, sunny afternoon", "a snowflake beside a flame"],
-  [/electric/i, "a neatly wired open home electrical panel with tidy, organized wiring and new breakers, warm work light", "a lightning bolt"],
-  [/pressure|power wash|soft wash/i, "a concrete driveway half cleaned by pressure washing, a crisp line between grimy and bright clean concrete, fine water spray, sunny day", "a spray nozzle with a fan of water"],
-  [/landscap|lawn|garden|yard|tree|mow/i, "a freshly mowed striped green lawn with crisp edged flower beds, dark mulch and trimmed shrubs in front of a house, golden hour", "a leaf over blades of grass"],
-  [/junk|haul|removal|clean ?out|dumpster/i, "a clean empty garage with a freshly swept concrete floor and the door open to daylight", "a pickup truck carrying boxes"],
-  [/paint/i, "a freshly painted living room wall in a warm neutral colour, a roller and tray on a drop cloth, bright natural light", "a paint roller"],
-  [/tow|roadside|wrecker/i, "a plain white flatbed tow truck with no lettering parked on a quiet road at dusk, headlights on", "a tow truck with a hook"],
-  [/detail|car wash/i, "a glossy freshly detailed dark car with water beading on the hood, soft studio light", "a car with a sparkle"],
-  [/carpet|upholster|sofa|rug|clean|maid|janitor/i, "a spotless light coloured sofa and clean carpet in a bright tidy living room", "a sofa with a sparkle"],
-  [/roof|gutter/i, "a new dark asphalt shingle roof on a house under a clear blue sky", "a house roof"],
-  [/weld|fabricat/i, "bright welding sparks over a steel joint in a dark workshop, close up", "a welding torch with a spark"],
-  [/mechanic|auto repair|car repair|brake|tire/i, "an open car hood showing a clean engine bay, tools on a fender cover, garage light", "a wrench crossed with a gear"],
-  [/fenc/i, "a new wooden privacy fence along a green backyard on a sunny day", "a fence"],
-  [/pool/i, "a sparkling clean backyard swimming pool on a sunny day", "a wave"],
-  [/mov/i, "neatly stacked moving boxes and padded furniture blankets in a bright empty room", "a box with an arrow"],
-  [/handyman|carpent|remodel|renovat|contractor|construction|drywall|tile|floor|deck/i, "a bright, newly finished room with fresh drywall, clean trim and a wood floor, a tool bag on a workbench", "a hammer crossed with a wrench"],
-];
-const match = TRADES.find(([re]) => re.test(trade));
-const scene = match ? match[1] : "a clean, well kept house exterior on a sunny day";
-const motif = match ? match[2] : "a house with a check mark";
+const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+const imgs = fs.existsSync(path.join(dir, "images")) ? fs.readdirSync(path.join(dir, "images")).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
+const C = check(read("answer.json"), read("profile.json"), imgs);
+if (!C.ok) { console.log("ai pictures: the answer did not pass the checks, skipped"); process.exit(0); }
+const A = C.answer;
+const p = read("profile.json");
+const trade = String(A.trade || p.categoryName || "local trade").toLowerCase();
+const clean = (s) => String(s || "").replace(/[^\w ,.'&/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
 
-// the response's image, wherever this API revision puts it
-const findImage = (o) => {
-  if (!o || typeof o !== "object") return null;
-  if (typeof o.data === "string" && o.data.length > 1000 && /image/.test(String(o.mime_type || o.mimeType || o.type || "image"))) return o.data;
-  for (const v of Object.values(o)) { const d = findImage(v); if (d) return d; }
-  return null;
-};
-async function gen(prompt, aspect) {
-  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-    method: "POST",
-    headers: { "x-goog-api-key": KEY, "Content-Type": "application/json", "Api-Revision": "2026-05-20" },
-    body: JSON.stringify({ model: MODEL, input: prompt, response_format: { type: "image", aspect_ratio: aspect, image_size: "1K" }, generation_config: { thinking_level: "minimal" } }),
-    signal: AbortSignal.timeout(45000),
+const NO = "No people, no faces, no hands, no text, no letters, no numbers, no logos, no signs, no watermarks.";
+const photo = (scene) => `A realistic photo for a local ${trade} business website: ${scene}. Natural light, sharp focus, true colours, clean composition, looks like a real job photo. ${NO}`;
+const jobs = [];
+const seen = new Set();
+A.services.items.forEach((it, i) => {
+  const own = it.photo && !seen.has(it.photo);
+  if (it.photo) seen.add(it.photo);
+  if (!own) jobs.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`), w: 1024, h: 640 });
+});
+if (!A.hero.photo || (A.collages || []).includes(A.hero.photo)) {
+  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), w: 1280, h: 768 });
+}
+if (!A.logo_photo) {
+  jobs.push({ file: "emblem.webp", prompt: `A simple flat icon of ${clean(A.emblem) || "a house with a check mark"}, one solid white shape on a pure black background, small in the middle of the frame with wide empty margins on every side, bold clean lines. No text, no letters, no border.`, w: 512, h: 512, emblem: true });
+}
+if (!jobs.length) { console.log("ai pictures: none needed"); process.exit(0); }
+
+async function draw(job) {
+  const form = new FormData();
+  form.append("prompt", job.prompt);
+  form.append("width", String(job.w));
+  form.append("height", String(job.h));
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${MODEL}`, {
+    method: "POST", headers: { Authorization: `Bearer ${TOKEN}` }, body: form, signal: AbortSignal.timeout(60000),
   });
   const text = await r.text();
-  if (!r.ok) throw new Error(`${r.status} ${text.replace(KEY, "***").slice(0, 200)}`);
-  const data = findImage(JSON.parse(text));
-  if (!data) throw new Error("no image in the response");
-  return Buffer.from(data, "base64");
+  if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
+  const b64 = JSON.parse(text)?.result?.image;
+  if (!b64) throw new Error("no image in the answer");
+  let img = sharp(Buffer.from(b64, "base64"), { failOn: "none" });
+  if (job.emblem) {
+    // white on black becomes white on clear, so the badge shows it in its own colour; sharp writes no metadata
+    const { data, info } = await img.resize(256, 256).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const rgba = Buffer.alloc(info.width * info.height * 4, 255);
+    for (let i = 0; i < info.width * info.height; i++) rgba[i * 4 + 3] = data[i] < 40 ? 0 : Math.min(255, Math.round((data[i] - 40) * 1.4));
+    img = sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 } }).trim({ threshold: 1 });
+  }
+  const out = await img.webp({ quality: 82 }).toBuffer();
+  fs.writeFileSync(path.join(OUT, job.file), out);
+  return job.file;
 }
 
 fs.mkdirSync(OUT, { recursive: true });
-const NO = "No people, no faces, no hands, no text, no letters, no numbers, no logos, no signs, no watermarks.";
-const jobs = [];
-if (photos.length < 3) {
-  jobs.push(gen(`Photorealistic wide photograph: ${scene}. Natural, true to life, professional photography, sharp focus. ${NO}`, "3:2")
-    .then(async (buf) => {
-      // sharp writes no metadata unless asked to
-      await sharp(buf, { failOn: "none" }).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 80 }).toFile(`${OUT}/hero.webp`);
-      return "hero";
-    }));
-}
-jobs.push(gen(`A flat vector icon of ${motif}. Bold, simple, solid black shapes with thick even strokes, centered with a generous white margin, on a pure white background. No text, no letters, no words, no numbers, no border, no shadow, no gradient, no texture.`, "1:1")
-  .then(async (buf) => {
-    // black on white becomes white with transparency, to sit on the brand colour badge
-    const { data, info } = await sharp(buf, { failOn: "none" }).greyscale().resize(512, 512, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
-    const rgba = Buffer.alloc(info.width * info.height * 4);
-    for (let i = 0; i < info.width * info.height; i++) {
-      const a = Math.max(0, Math.min(255, Math.round(((235 - data[i]) / 175) * 255)));
-      rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = 255;
-      rgba[i * 4 + 3] = a;
-    }
-    await sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 } }).trim({ threshold: 1 }).resize(256, 256, { fit: "inside" })
-      .webp({ quality: 90, alphaQuality: 100 }).toFile(`${OUT}/emblem.webp`);
-    return "emblem";
-  }));
-
 const t0 = Date.now();
-const res = await Promise.allSettled(jobs);
-const made = res.filter((x) => x.status === "fulfilled").map((x) => x.value);
-const errs = res.filter((x) => x.status === "rejected").map((x) => String(x.reason && x.reason.message || x.reason).slice(0, 160));
-console.log(`ai pictures: ${made.join(", ") || "none"} in ${Math.round((Date.now() - t0) / 1000)}s${errs.length ? ` (failed: ${errs.join("; ")})` : ""}`);
+const done = await Promise.allSettled(jobs.map(draw));
+const ok = done.filter((d) => d.status === "fulfilled").map((d) => d.value);
+const bad = done.filter((d) => d.status === "rejected").map((d) => String(d.reason.message || d.reason).slice(0, 160));
+console.log(`ai pictures: ${ok.length} of ${jobs.length} in ${Math.round((Date.now() - t0) / 1000)}s${ok.length ? ` (${ok.join(", ")})` : ""}${bad.length ? `; failed: ${bad[0]}` : ""}`);

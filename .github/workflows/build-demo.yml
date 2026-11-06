@@ -116,7 +116,6 @@ jobs:
         continue-on-error: true
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FORCE_FAST_FAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.force_fast_fail }}
         run: |
           off() { echo "$1" > "$RUNNER_TEMP/fast-fail.txt"; echo "fast build off: $1"; exit 1; }
@@ -127,8 +126,6 @@ jobs:
           waitfor gphotos
           cat "$RUNNER_TEMP/gphotos.log" 2>/dev/null | tail -1
           node scripts/prep.mjs 2> "$RUNNER_TEMP/prep.err" || off "prep: $(tail -c 300 "$RUNNER_TEMP/prep.err")"
-          # AI pictures (demos only) draw in the background while Claude writes
-          ( node scripts/aiart.mjs > "$RUNNER_TEMP/aiart.log" 2>&1; echo 0 > "$RUNNER_TEMP/aiart.done" ) < /dev/null > /dev/null 2>&1 &
           T1=$(date +%s)
           waitfor cc
           CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
@@ -140,8 +137,6 @@ jobs:
           if [ "${LOGO%% *}" != "0" ]; then
             node scripts/logo.mjs "work/fast/images/owner-${LOGO%% *}.webp" work/fast/logo.webp "${LOGO#* }" > work/fast/logo.json 2> "$RUNNER_TEMP/logo.err" || { rm -f work/fast/logo.webp work/fast/logo.json; echo "logo not used: $(tail -c 200 "$RUNNER_TEMP/logo.err")"; }
           fi
-          for i in $(seq 1 60); do [ -f "$RUNNER_TEMP/aiart.done" ] && break; sleep 0.5; done
-          tail -1 "$RUNNER_TEMP/aiart.log" 2>/dev/null
           echo "fast build ok: prep $((T1-T0))s, Claude $((T2-T1))s, checks $(( $(date +%s)-T2 ))s"
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
@@ -240,7 +235,6 @@ jobs:
             mkdir -p handoff/fast
             cp work/fast/answer.json work/fast/profile.json handoff/fast/
             [ -f work/fast/logo.webp ] && cp work/fast/logo.webp work/fast/logo.json handoff/fast/
-            [ -d work/fast/ai ] && cp -R work/fast/ai handoff/fast/ai
             [ -d work/fast/images ] && cp -R work/fast/images handoff/fast/images
             cp work/fast/REPORT.md handoff/REPORT.md
           else
@@ -283,7 +277,7 @@ jobs:
       # into node_modules: a second "npm i --no-save" there would prune Playwright.
       - name: Start installing Playwright and wrangler
         run: |
-          ( npm i --no-save --no-audit --no-fund playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
+          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
             npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
       - uses: actions/checkout@v4
         with: { ref: demos, path: demos-site, persist-credentials: false }
@@ -293,6 +287,8 @@ jobs:
       - name: Gate the build
         env:
           WEB3FORMS_DEMO_KEY: ${{ secrets.WEB3FORMS_DEMO_KEY }}
+          # can only run Workers AI models (the free daily allowance), nothing else; no model runs in this job
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
         run: |
           [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
           mkdir -p reason
@@ -303,6 +299,12 @@ jobs:
             # fast build: this job holds the lock and the fresh demos branch, so the slug is picked here with today's rule
             SLUG="$(bash scripts/slug.sh "$BASE_SLUG" "$CONTACT_ID" "$CITY")"
             T0=$(date +%s)
+            # AI pictures (demos only) are drawn here, never taken from the build job
+            rm -rf incoming/handoff/fast/ai
+            if [ -n "$CF_AI_TOKEN" ]; then
+              for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
+              timeout 120 node scripts/aiart.mjs incoming/handoff/fast || echo "ai pictures: none (the script stopped)"
+            fi
             node scripts/fill.mjs incoming/handoff/fast "stage/$SLUG" "$SLUG" incoming/handoff/REPORT.md 2> >(tee reason/ship.txt >&2) || exit 1
             echo "fill took $(( $(date +%s)-T0 ))s"
           else
