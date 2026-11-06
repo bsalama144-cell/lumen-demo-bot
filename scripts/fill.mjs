@@ -152,20 +152,27 @@ const hsl2rgb = ([hh, s, l]) => {
 };
 const WHITE = [255, 255, 255], PAPER = hex2rgb("#F4F5F7"), INK = hex2rgb("#0F1318");
 const B = hex2rgb(A.colors[0]);
-let [H, S, L] = rgb2hsl(B);
-let accent = B;
-while ((contrast(accent, PAPER) < 4.5 || contrast(accent, WHITE) < 4.6) && L > 5) { L -= 1; accent = hsl2rgb([H, S, L]); } // text and buttons at 4.5:1 or better
-let dk = accent.map((x) => x * 0.8);
+const [H, S, L] = rgb2hsl(B);
+// accent-ink: the brand colour darkened until it reads as text on white and paper at 4.5:1 or better
+let ink = B;
+for (let iL = L; (contrast(ink, PAPER) < 4.5 || contrast(ink, WHITE) < 4.6) && iL > 5;) { iL -= 1; ink = hsl2rgb([H, S, iL]); }
+// a bright brand colour (gold, yellow, orange, lime) keeps its own shade with ink text on it, instead of turning muddy
+// under white text; any other colour is the darkened one, with white text
+const bright = contrast(B, WHITE) < 3 && contrast(B, INK) >= 5.5;
+const accent = bright ? B : ink;
+const onAccent = bright ? INK : WHITE;
+let dk = accent.map((x) => x * (bright ? 0.9 : 0.8)); // button hover, under the same text colour
+while (bright && contrast(dk, INK) < 4.5) dk = dk.map((x) => x + (255 - x) * 0.1);
 const tintC = accent.map((x) => x + (255 - x) * 0.9);
-while (contrast(dk, tintC) < 4.5) dk = dk.map((x) => x * 0.95);
 let lt, lL = 55;
 do { lt = hsl2rgb([H, Math.max(S, 65), lL]); lL += 1; } while (contrast(lt, INK) < 7 && lL < 95);
-if (contrast(WHITE, accent) < 4.5 || contrast(lt, INK) < 4.5) fail("could not reach 4.5:1 for the accent colours");
+if (contrast(onAccent, accent) < 4.5 || contrast(onAccent, dk) < 4.5 || contrast(ink, WHITE) < 4.5 || contrast(lt, INK) < 4.5) fail("could not reach 4.5:1 for the accent colours");
 const ACC = rgb2hex(accent);
 const rgba = (c, a) => `rgba(${c.map(Math.round).join(",")},${a})`;
 const tokens = {
   "--c-accent": ACC, "--c-accent-dk": rgb2hex(dk), "--c-accent-lt": rgb2hex(lt), "--c-accent-tint": rgb2hex(tintC),
-  "--c-accent-ink": ACC, "--c-on-accent": "#FFFFFF", "--c-focus": rgba(accent, ".45"), "--c-photo-wash": rgba(accent, ".12"),
+  "--c-accent-ink": rgb2hex(ink), "--c-on-accent": rgb2hex(onAccent), "--c-focus": rgba(accent, ".45"), "--c-photo-wash": rgba(accent, ".12"),
+  "--emblem-filter": bright ? "brightness(0)" : "none", // the white AI emblem turns dark on a bright badge
   "--hero-plain": `radial-gradient(120% 90% at 85% 10%, ${rgba(accent, ".55")} 0%, ${rgba(accent, "0")} 60%), linear-gradient(135deg, #0F1318 0%, #1A2027 100%)`,
 };
 
@@ -199,12 +206,15 @@ const ldText = JSON.stringify(ld, null, 2).replace(/</g, "\\u003c");
 const keywords = services.slice(0, 8).map((c) => `${sub(c.title).toLowerCase()}${F.city ? ` ${F.city} ${F.state}` : ""}`).join(", ");
 
 // ---------- pieces ----------
+const brandText = `<span class="brand__text"><span class="brand__name">${NAME}</span><span class="brand__sub">${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}</span></span>`;
+// a wide logo carries the name itself; a square or round one is too small in a header to read, so the name goes beside it
+const logoMark = !!logo && logo.w / logo.h < 1.8;
 const brand = () => {
-  if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo" src="${logo.file}" alt="${NAME}" width="${logo.w}" height="${logo.h}" decoding="async"></a>`;
+  if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
   const badge = emblem
     ? `<span class="brand__badge" aria-hidden="true"><img src="${emblem.file}" alt="" width="${emblem.w}" height="${emblem.h}"></span>`
     : `<span class="brand__badge" aria-hidden="true">${esc(initials || "+")}</span>`;
-  return `<a class="brand" href="./" aria-label="${NAME}, home">${badge}<span class="brand__text"><span class="brand__name">${NAME}</span><span class="brand__sub">${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}</span></span></a>`;
+  return `<a class="brand" href="./" aria-label="${NAME}, home">${badge}${brandText}</a>`;
 };
 const nav = [["#services", "Services"], ...(hasWork ? [["#work", "Our work"]] : [["#about", "About"]]), ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
 const navLinks = nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("\n      ");
@@ -661,7 +671,7 @@ tk = tk.replace(/\/\* =+[\s\S]*?=+ \*\//, `/* ==================================
    ${cssSafe(F.name)}${F.city ? `, ${cssSafe(F.city)} ${F.state}` : ""}
    Design tokens. Nothing in styles.css may hardcode a colour, size or space.
    ${logo ? "Accent picked from the client's own logo and photos." : "TODO: no logo on the Google profile. The accent is picked from the owner's photos or the trade; resample from the logo once the client has one."}
-   --c-accent is ${contrast(WHITE, accent).toFixed(1)}:1 on white; --c-accent-lt is ${contrast(lt, INK).toFixed(1)}:1 on ink.
+   --c-accent carries ${bright ? "ink" : "white"} text at ${contrast(onAccent, accent).toFixed(1)}:1; --c-accent-ink is ${contrast(ink, WHITE).toFixed(1)}:1 on white; --c-accent-lt is ${contrast(lt, INK).toFixed(1)}:1 on ink.
    ========================================================================== */`);
 for (const [k, v] of Object.entries(tokens)) {
   const re = new RegExp(`(${k}:\\s*)[^;]+;`);

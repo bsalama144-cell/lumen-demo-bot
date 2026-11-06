@@ -101,7 +101,12 @@ jobs:
         id: scrape
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-        run: node scripts/scrape.mjs "$GOOGLE_LINK" 2> >(tee reason/build.txt >&2) || exit 1
+        run: |
+          # only a failed fetch is a reason: ship stops on any text in reason/build.txt, and a good fetch can still print
+          # "Apify busy, retrying" on the way
+          rc=0; node scripts/scrape.mjs "$GOOGLE_LINK" 2> "$RUNNER_TEMP/scrape.err" || rc=$?
+          cat "$RUNNER_TEMP/scrape.err" >&2
+          [ "$rc" = 0 ] || { tail -c 500 "$RUNNER_TEMP/scrape.err" > reason/build.txt; exit 1; }
 
       # One Claude request (scripts/ask.mjs: no tools, at most 3 turns, JSON matching scripts/fast-schema.mjs), then the
       # checks. Any failure here only switches this run to the agent build; the reason goes to REPORT.md, never to
