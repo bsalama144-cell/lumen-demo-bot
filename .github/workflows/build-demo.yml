@@ -7,10 +7,10 @@ name: build-demo
 # Three jobs, so the model never sits next to a deploy token:
 #   build   (read-only): a script fetches the profile. Fast build: scripts convert the photos and write a brief, then one
 #           Claude request with no tools returns words and choices as JSON, and scripts check it. If anything in the fast
-#           build fails, or the profile has a real logo, today's agent build (Claude with CLAUDE.md) runs instead.
+#           build fails, today's agent build (Claude with CLAUDE.md) runs instead.
 #           Claude holds no key except its own.
 #   ship    (write): trusted scripts from main validate and deploy what build produced; for a fast build they pick the
-#           slug and fill Joe's template from the checked JSON first
+#           slug and fill the template in template/ from the checked JSON first
 #   notify  (GoHighLevel token): tag demo-failed with the reason
 # Builds run side by side. Only ship (deploy, Save demo, GoHighLevel) runs one at a time, in the order the builds finish.
 #
