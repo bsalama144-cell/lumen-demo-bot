@@ -56,8 +56,9 @@ for (const f of text) {
     if (/(href|src)=["']\/(?!\/)/.test(s)) errs.push(`${path.relative(dir, f)} still has a root-absolute path`);
   }
 }
-// the site may only talk to these hosts (the page is published on a shared origin)
-const HOSTS = /^(?:[a-z0-9-]+\.)?(?:web3forms\.com|google\.com|lumennyc\.studio|w3\.org|schema\.org|gstatic\.com|goo\.gl|g\.page|maps\.app\.goo\.gl)$/i;
+// the site may only talk to these hosts (the page is published on a shared origin); the one workers.dev host is Lumen's
+// feedback email sender (feedback-worker/)
+const HOSTS = /^(?:(?:[a-z0-9-]+\.)?(?:web3forms\.com|google\.com|lumennyc\.studio|w3\.org|schema\.org|gstatic\.com|goo\.gl|g\.page|maps\.app\.goo\.gl)|lumen-demo-feedback\.bsalama144\.workers\.dev)$/i;
 for (const f of text) {
   const s = fs.readFileSync(f, "utf8");
   for (const m of s.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
