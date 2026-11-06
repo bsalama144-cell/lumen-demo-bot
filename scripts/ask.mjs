@@ -1,6 +1,6 @@
 // Fast build, step 2 (build job). One Claude request: the contact sheet image plus the brief in, words and choices out.
-// Claude gets no tools at all (--tools ""), so it cannot run commands, write files, reach the network or open any
-// other file; the only thing it sees is this message. The answer must match scripts/fast-schema.mjs.
+// Claude gets no tools at all (--tools ""), so it cannot run commands, write files, reach the network or open any other
+// file; the only thing it sees is this message. At most 5 turns: an answer that breaks the schema is sent back to it. The answer must match scripts/fast-schema.mjs.
 // A refusal for a rate limit is retried once after 20 seconds. Usage: node ask.mjs   (CLAUDE_BIN = path to claude)
 import fs from "node:fs";
 import { spawn } from "node:child_process";
@@ -20,7 +20,7 @@ content.push({ type: "text", text: `${PROMPT}\n\n<profile>\n${brief}</profile>` 
 const input = JSON.stringify({ type: "user", message: { role: "user", content } }) + "\n";
 
 const args = ["-p", "--model", "claude-sonnet-5-5", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-  "--tools", "", "--max-turns", "3", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
+  "--tools", "", "--max-turns", "5", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
   "--system-prompt", "You write the words for a small local business website from its Google profile. You answer only through the structured output.",
   "--json-schema", JSON.stringify(SCHEMA)];
 
@@ -28,7 +28,6 @@ function once() {
   return new Promise((resolve) => {
     const t0 = Date.now();
     const env = { ...process.env };
-    delete env.GEMINI_API_KEY; // Claude gets no key but its own
     if (env.CLAUDE_CODE_OAUTH_TOKEN) env.CLAUDE_CODE_OAUTH_TOKEN = env.CLAUDE_CODE_OAUTH_TOKEN.trim();
     const kid = spawn(process.env.CLAUDE_BIN || "claude", args, { stdio: ["pipe", "pipe", "pipe"], env });
     let out = "", err = "";

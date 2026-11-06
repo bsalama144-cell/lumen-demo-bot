@@ -29,7 +29,7 @@ if (!C.ok) { console.log("ai pictures: the answer did not pass the checks, skipp
 const A = C.answer;
 const p = read("profile.json");
 const trade = String(A.trade || p.categoryName || "local trade").toLowerCase();
-const clean = (s) => String(s || "").replace(/[^\w ,.'&/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+const clean = (s) => String(s || "").replace(/[^\w ,.'&/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
 
 const NO = "No people, no faces, no hands, no text, no letters, no numbers, no logos, no signs, no watermarks.";
 const photo = (scene) => `A realistic photo for a local ${trade} business website: ${scene}. Natural light, sharp focus, true colours, clean composition, looks like a real job photo. ${NO}`;

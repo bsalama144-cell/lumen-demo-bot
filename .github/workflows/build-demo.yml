@@ -108,7 +108,7 @@ jobs:
           cat "$RUNNER_TEMP/scrape.err" >&2
           [ "$rc" = 0 ] || { tail -c 500 "$RUNNER_TEMP/scrape.err" > reason/build.txt; exit 1; }
 
-      # One Claude request (scripts/ask.mjs: no tools, at most 3 turns, JSON matching scripts/fast-schema.mjs), then the
+      # One Claude request (scripts/ask.mjs: no tools, at most 5 turns, JSON matching scripts/fast-schema.mjs), then the
       # checks. Any failure here only switches this run to the agent build; the reason goes to REPORT.md, never to
       # reason/build.txt, so ship does not stop on it.
       - name: Fast build
