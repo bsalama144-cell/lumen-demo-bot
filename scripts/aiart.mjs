@@ -1,0 +1,86 @@
+// AI pictures for demos only (Baraa, 2026-11-06: demos only, a backup when real photos are missing; an AI emblem when the
+// profile has no logo; free, so Cloudflare Workers AI inside its free daily allowance, never a paid image API).
+// Draws a picture for every service with no real photo of its own, a hero when no real photo fits, and an emblem when
+// there is no logo, from the scenes Claude wrote. Never people, faces, hands, logos, lettering or signs. The client's
+// real photos and logo replace them at launch (fill.mjs leaves a TODO). Never fatal: on any trouble it writes nothing
+// and the page falls back to icon cards, the plain hero and an initials badge.
+// Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
+// Usage: node aiart.mjs <fastDir>
+// env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/.
+import fs from "node:fs";
+import path from "node:path";
+import { check } from "./fastcheck.mjs";
+
+const dir = process.argv[2] || "work/fast";
+const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
+const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+// The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account, so the cheapest
+// model as measured on this account (2026-11-06, Cloudflare's own usage figures): flux-2-klein-4b, 104 neurons a picture
+// at any size, against 173 for flux-1-schnell. At most MAX per demo (about 625 neurons).
+// A used-up pool or any error only means no AI pictures; the build goes on.
+const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+const MAX = 6;
+const OUT = path.join(dir, "ai");
+
+const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+const imgs = fs.existsSync(path.join(dir, "images")) ? fs.readdirSync(path.join(dir, "images")).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
+const C = check(read("answer.json"), read("profile.json"), imgs);
+if (!C.ok) { console.log("ai pictures: the answer did not pass the checks, skipped"); process.exit(0); }
+const A = C.answer;
+const p = read("profile.json");
+const trade = String(A.trade || p.categoryName || "local trade").toLowerCase();
+const clean = (s) => String(s || "").replace(/[^\w ,.'&/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
+
+const NO = "No people, no faces, no hands, no gloves, nothing being held, no text, no letters, no numbers, no logos, no signs, no watermarks.";
+const photo = (scene) => `A realistic photo for a local ${trade} business website: ${scene}. Natural light, sharp focus, true colours, clean composition, looks like a real job photo. ${NO}`;
+const jobs = [];
+const seen = new Set();
+A.services.items.forEach((it, i) => {
+  const own = it.photo && !seen.has(it.photo);
+  if (it.photo) seen.add(it.photo);
+  if (!own) jobs.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`), w: 1024, h: 640 });
+});
+// service pictures are all or nothing (one missing turns every card into an icon card), so they only go ahead if they all fit
+if (jobs.length > MAX) jobs.length = 0;
+if (!A.hero.photo || (A.collages || []).includes(A.hero.photo)) {
+  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), w: 1280, h: 768 });
+}
+if (!A.logo_photo) {
+  jobs.push({ file: "emblem.webp", prompt: `A simple flat icon of ${clean(A.emblem) || "a house with a check mark"}, one solid white shape on a pure black background, small in the middle of the frame with wide empty margins on every side, bold clean lines. No text, no letters, no border.`, w: 512, h: 512, emblem: true });
+}
+jobs.length = Math.min(jobs.length, MAX);
+if (!jobs.length) { console.log("ai pictures: none needed, the real photos cover every section"); process.exit(0); }
+if (!TOKEN || !ACCOUNT) { console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")}), no CF_AI_TOKEN, none drawn`); process.exit(0); }
+const sharp = (await import("sharp")).default;
+
+async function draw(job) {
+  const form = new FormData();
+  form.append("prompt", job.prompt);
+  form.append("width", String(job.w));
+  form.append("height", String(job.h));
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${MODEL}`, {
+    method: "POST", headers: { Authorization: `Bearer ${TOKEN}` }, body: form, signal: AbortSignal.timeout(60000),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
+  const b64 = JSON.parse(text)?.result?.image;
+  if (!b64) throw new Error("no image in the answer");
+  let img = sharp(Buffer.from(b64, "base64"), { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" }); // keep the subject when the square is cropped
+  if (job.emblem) {
+    // white on black becomes white on clear, so the badge shows it in its own colour; sharp writes no metadata
+    const { data, info } = await img.resize(256, 256).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const rgba = Buffer.alloc(info.width * info.height * 4, 255);
+    for (let i = 0; i < info.width * info.height; i++) rgba[i * 4 + 3] = data[i] < 40 ? 0 : Math.min(255, Math.round((data[i] - 40) * 1.4));
+    img = sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 } }).trim({ threshold: 1 });
+  }
+  const out = await img.webp({ quality: 82 }).toBuffer();
+  fs.writeFileSync(path.join(OUT, job.file), out);
+  return job.file;
+}
+
+fs.mkdirSync(OUT, { recursive: true });
+const t0 = Date.now();
+const done = await Promise.allSettled(jobs.map(draw));
+const ok = done.filter((d) => d.status === "fulfilled").map((d) => d.value);
+const bad = done.filter((d) => d.status === "rejected").map((d) => String(d.reason.message || d.reason).slice(0, 160));
+console.log(`ai pictures: ${ok.length} of ${jobs.length} in ${Math.round((Date.now() - t0) / 1000)}s${ok.length ? ` (${ok.join(", ")})` : ""}${bad.length ? `; failed: ${bad[0]}` : ""}`);

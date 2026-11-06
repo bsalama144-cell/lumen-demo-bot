@@ -37,7 +37,9 @@ export function validate(v, s, at = "answer") {
 }
 
 // every piece of Claude's words that reaches the page, with where it sits
-const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "logo_photo", "address_is_home", "picks"]);
+const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "collages", "scene", "emblem", "logo_photo", "logo_crop", "address_is_home", "picks"]);
+// fields that may be left empty
+const MAY_BE_EMPTY = /^(hero\.alt|hero\.h1_em|form\.where_label|about\.alt|about\.alt2|work\.tiles\[\d+\]\.detail)$/;
 function words(v, at = "", out = []) {
   if (typeof v === "string") out.push([at, v]);
   else if (Array.isArray(v)) v.forEach((x, i) => words(x, `${at}[${i}]`, out));
@@ -52,20 +54,46 @@ export function check(answer, profile, photoCount) {
   const R = reviewList(profile);
   const a = structuredClone(answer);
   if (!F.phoneTel) errors.push("the Google profile has no US phone number");
-  if (a.logo_photo > 0 && a.logo_photo <= photoCount) return { ok: true, errors: [], answer: a, dropped: [], logo: true };
+  if (a.logo_photo > photoCount) a.logo_photo = 0;
 
   const names = offNames(a.keep_off_names, F.name);
   const shown = shownClaims(`${F.description} ${F.tags.join(". ")}`);
+  const bad = [];
   for (const [at, s] of words(a)) {
-    if (s === "" && /(^hero\.alt|^form\.location|^form\.kind|^about\.caption|^about\.alt)$/.test(at)) continue; // may be empty
+    if (s === "" && MAY_BE_EMPTY.test(at)) continue;
     const p = textProblems(s, names, shown);
     if (!F.city && /\{(CITY|PLACE)\}/.test(s)) p.push("uses {CITY} or {PLACE} but the profile has no city");
-    for (const x of p) errors.push(`${at}: ${x} ("${s.slice(0, 80)}")`);
+    for (const x of p) bad.push([at, x, s]);
+  }
+  // a list item that breaks a rule is dropped, like a review, while the list keeps its minimum; anything else fails
+  const dropped = [];
+  const LISTS = [["highlights", 3], ["faq", 1], ["creds", 3], ["about.features", 2], ["services.items", 3], ["work.tiles", 0], ["steps", 3]];
+  const getList = (p) => p.split(".").reduce((o, k) => {
+    const m = k.match(/^(\w+)\[(\d+)\]$/);
+    return o == null ? o : m ? o[m[1]]?.[+m[2]] : o[k];
+  }, a);
+  const byList = new Map();
+  for (const [at, x, s] of bad) {
+    let list = null, idx = -1, min = 0;
+    const b = at.match(/^(services\.items\[\d+\]\.bullets)\[(\d+)\]$/);
+    if (b) { list = b[1]; idx = +b[2]; }
+    else for (const [name, mn] of LISTS) {
+      const m = at.match(new RegExp(`^${name.replace(".", "\\.")}\\[(\\d+)\\]`));
+      if (m) { list = name; idx = +m[1]; min = mn; break; }
+    }
+    if (!list) { errors.push(`${at}: ${x} ("${s.slice(0, 80)}")`); continue; }
+    if (!byList.has(list)) byList.set(list, { min, idx: new Map() });
+    byList.get(list).idx.set(idx, `${x} ("${s.slice(0, 60)}")`);
+  }
+  for (const [list, { min, idx }] of byList) {
+    const arr = getList(list);
+    if (!Array.isArray(arr) || arr.length - idx.size < min) { for (const [i, why] of idx) errors.push(`${list}[${i}]: ${why}`); continue; }
+    for (const i of [...idx.keys()].sort((p, q) => q - p)) { arr.splice(i, 1); dropped.push(`${list}[${i}] dropped: ${idx.get(i)}`); }
   }
 
   // photos: real numbers, not skipped, not the logo. A bad photo choice is dropped like a bad review pick, never fatal.
-  const dropped = [];
   const skip = new Set(a.skip_photos);
+  if (a.logo_photo) skip.add(a.logo_photo); // the logo goes in the header, never in the photo slots
   const okPhoto = (n) => Number.isInteger(n) && n >= 1 && n <= photoCount && !skip.has(n);
   if (a.hero.photo && !okPhoto(a.hero.photo)) { dropped.push(`hero photo ${a.hero.photo}: not a usable photo`); a.hero.photo = 0; }
   const seen = new Set();
@@ -78,10 +106,13 @@ export function check(answer, profile, photoCount) {
     dropped.push(`about photo ${a.about.photo}: not a usable photo, the hero photo stands in`);
     a.about.photo = a.hero.photo;
     a.about.alt = a.hero.photo ? a.hero.alt : "";
-    a.about.caption = "";
   }
+  if (a.about.photo2 && (!okPhoto(a.about.photo2) || a.about.photo2 === a.about.photo)) { dropped.push(`second about photo ${a.about.photo2}: not usable`); a.about.photo2 = 0; a.about.alt2 = ""; }
+  for (const it of a.services.items) if (it.photo && !okPhoto(it.photo)) { dropped.push(`service photo ${it.photo}: not usable`); it.photo = 0; }
   if (a.hero.photo && !a.hero.alt) errors.push("hero.alt is empty");
   if (a.about.photo && !a.about.alt) errors.push("about.alt is empty");
+  if (a.about.photo2 && !a.about.alt2) { a.about.photo2 = 0; }
+  if (a.hero.h1_em && !a.hero.h1.includes(a.hero.h1_em)) a.hero.h1_em = ""; // the coloured part must be in the headline
 
   // reviews: by number only; one that breaks a rule is dropped, never edited
   const picks = [];
@@ -95,7 +126,10 @@ export function check(answer, profile, photoCount) {
   }
   const top = picks.slice(0, reviewTarget(R)); // Claude ranks, the agent's count decides how many show
   a.reviews.picks = top.length > 1 && top.length % 2 ? top.slice(0, -1) : top; // even rows, as the agent does
-  return { ok: errors.length === 0, errors: errors.slice(0, 12), answer: a, dropped, logo: false };
+  // the one review beside the headline follows the same rules
+  const pr = R.find((x) => x.n === a.hero.proof_review);
+  if (a.hero.proof_review && (!pr || reviewProblems(pr).length || pr.stars !== 5 || pr.text.length > 220)) { dropped.push(`hero review R${a.hero.proof_review}: not used`); a.hero.proof_review = 0; }
+  return { ok: errors.length === 0, errors: errors.slice(0, 12), answer: a, dropped, logo: a.logo_photo > 0 };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -118,7 +152,6 @@ ${r.ok ? "" : `Checks failed: ${r.errors.join("; ")}\n`}
 ${flags.map((x) => `- ${x}`).join("\n") || "- none"}
 `);
   if (r.dropped.length) console.log("dropped: " + r.dropped.join("; "));
-  if (r.logo) { console.log(`photo ${answer.logo_photo} is a real logo: the agent build takes this one`); process.exit(3); }
   if (!r.ok) { console.error("FAIL: fast checks: " + r.errors.join("; ")); process.exit(1); }
   console.log(`fast checks ok: ${r.answer.reviews.picks.length} reviews, ${r.answer.work.tiles.length} tiles`);
 }

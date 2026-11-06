@@ -20,38 +20,41 @@ fs.mkdirSync(path.join(OUT, "images"), { recursive: true });
 
 // difference hash: the same picture at two sizes, or recompressed, lands within a few bits
 const dhash = async (buf) => {
-  const px = await sharp(buf).rotate().greyscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
+  const px = await sharp(buf, { failOn: "none" }).rotate().greyscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
   let h = 0n;
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) h = (h << 1n) | (px[y * 9 + x] > px[y * 9 + x + 1] ? 1n : 0n);
   return h;
 };
 const bits = (a, b) => { let x = a ^ b, n = 0; while (x) { n += Number(x & 1n); x >>= 1n; } return n; };
 
-const files = fs.existsSync("work/photos")
-  ? fs.readdirSync("work/photos").filter((f) => /^photo-\d+\.jpg$/.test(f)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)))
-  : [];
+// photos from the Google profile page itself (work/gphotos, scripts/gphotos.mjs) and from the scraper (work/photos)
+const listDir = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => /^photo-\d+\.jpg$/.test(f))
+  .sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6))).map((f) => path.join(d, f)) : []);
+const files = [...listDir("work/gphotos"), ...listDir("work/photos")];
 const kept = []; // { buf, w, h, hash }
 for (const f of files) {
-  const buf = fs.readFileSync(path.join("work/photos", f));
-  let meta;
-  try { meta = await sharp(buf).rotate().metadata(); } catch { continue; } // not an image
+  const buf = fs.readFileSync(f);
+  let meta, hash;
+  try { meta = await sharp(buf, { failOn: "none" }).rotate().metadata(); hash = await dhash(buf); } catch { continue; } // not an image, or too damaged to read
   if (!meta.width || !meta.height) continue;
   const w = meta.orientation >= 5 ? meta.height : meta.width, h = meta.orientation >= 5 ? meta.width : meta.height;
   if (Math.min(w, h) < 120) continue; // icons and broken thumbnails
-  const hash = await dhash(buf);
   const dup = kept.findIndex((k) => bits(k.hash, hash) <= 6);
   if (dup >= 0) { if (w * h > kept[dup].w * kept[dup].h) kept[dup] = { buf, w, h, hash }; continue; }
   kept.push({ buf, w, h, hash });
 }
 
 const photos = [];
-for (const [i, k] of kept.entries()) {
-  const n = i + 1;
+for (const k of kept) {
+  const n = photos.length + 1;
   // rotate() bakes in the camera orientation; sharp writes no EXIF, XMP, ICC or GPS unless asked to
-  const { data, info } = await sharp(k.buf).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
-  fs.writeFileSync(path.join(OUT, "images", `owner-${n}.webp`), data);
-  photos.push({ n, w: info.width, h: info.height });
+  let out;
+  try {
+    out = await sharp(k.buf, { failOn: "none" }).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+  } catch { continue; } // one damaged photo never stops the build
+  fs.writeFileSync(path.join(OUT, "images", `owner-${n}.webp`), out.data);
+  photos.push({ n, w: out.info.width, h: out.info.height });
 }
 fs.writeFileSync(path.join(OUT, "photos.json"), JSON.stringify(photos));
 fs.copyFileSync("work/profile.json", path.join(OUT, "profile.json"));
@@ -68,6 +71,37 @@ if (photos.length) {
   }
   await sharp({ create: { width: GAP + cols * (T + GAP), height: GAP + rows * (T + GAP), channels: 3, background: "#d0d0d0" } })
     .composite(tiles).jpeg({ quality: 82 }).toFile(path.join(OUT, "sheet.jpg"));
+}
+
+// graphics.jpg: the photos that look like artwork (nearly all of the edge one colour: logos, flyers), up to two, shown
+// large with a grid in tenths, so Claude can read the logo's crop box off it instead of guessing from a 280px tile
+const graphics = [];
+for (const ph of photos) {
+  const { data, info } = await sharp(path.join(OUT, "images", `owner-${ph.n}.webp`)).resize(200, 200, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const at = (x, y) => [data[(y * info.width + x) * 3], data[(y * info.width + x) * 3 + 1], data[(y * info.width + x) * 3 + 2]];
+  const edge = [];
+  for (let i = 0; i < 200; i++) edge.push(at(i, 0), at(i, 199), at(0, i), at(199, i));
+  const med = [0, 1, 2].map((k) => edge.map((c) => c[k]).sort((a, b) => a - b)[edge.length >> 1]);
+  if (edge.filter((c) => Math.hypot(c[0] - med[0], c[1] - med[1], c[2] - med[2]) < 40).length > edge.length * 0.85) graphics.push(ph.n);
+  if (graphics.length === 2) break;
+}
+if (graphics.length) {
+  const G = 640, M = 36, parts = [];
+  for (const [i, n] of graphics.entries()) {
+    const { data, info } = await sharp(path.join(OUT, "images", `owner-${n}.webp`)).resize(G, G, { fit: "inside" }).png().toBuffer({ resolveWithObject: true });
+    const w = info.width, h = info.height, x0 = M + i * (G + 2 * M), y0 = M;
+    const lines = [], labels = [];
+    for (let k = 0; k <= 10; k++) {
+      const x = Math.round((w * k) / 10), y = Math.round((h * k) / 10);
+      lines.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}"/><line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`);
+      labels.push(`<text x="${M + x}" y="${M - 10}" text-anchor="middle">${k / 10}</text><text x="${M - 6}" y="${M + y + 6}" text-anchor="end">${k / 10}</text>`);
+    }
+    const grid = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><g stroke="#ff00cc" stroke-width="1.5" stroke-opacity=".75">${lines.join("")}</g></svg>`);
+    const frame = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w + 2 * M}" height="${h + 2 * M}"><g font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="bold" fill="#000">${labels.join("")}</g><rect x="${w + M - 64}" y="${h + M + 4}" width="64" height="28" fill="#000"/><text x="${w + M - 32}" y="${h + M + 25}" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">${n}</text></svg>`);
+    parts.push({ input: frame, left: x0 - M, top: 0 }, { input: data, left: x0, top: y0 }, { input: grid, left: x0, top: y0 });
+  }
+  await sharp({ create: { width: graphics.length * (G + 2 * M), height: G + 2 * M, channels: 3, background: "#ffffff" } })
+    .composite(parts).jpeg({ quality: 85 }).toFile(path.join(OUT, "graphics.jpg"));
 }
 
 // flags the pack used to carry: a broken current website, near-identical reviews
@@ -87,7 +121,7 @@ fs.writeFileSync(path.join(OUT, "prep-flags.json"), JSON.stringify(flags));
 const F = facts(p);
 const R = reviewList(p);
 const lines = [];
-lines.push(`Business name: ${F.name}`);
+lines.push(`Business name: ${F.name}${F.fullName !== F.name ? ` (full Google listing name: ${F.fullName})` : ""}`);
 lines.push(`Google category: ${F.categories.join(", ") || "none"}`);
 lines.push(F.serviceArea ? `Service area business (no street address shown).${F.city ? ` Based in ${F.city}, ${F.state}.` : F.state ? ` State: ${F.state}.` : ""}`
   : `Address: ${F.address}`);

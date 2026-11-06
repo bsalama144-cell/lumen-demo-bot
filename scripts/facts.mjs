@@ -31,6 +31,16 @@ function parseHours(list) {
   return DAYS.map((d) => ({ day: d, hours: by[d] || "Closed" }));
 }
 
+// business names: a spaced dash or bar separates the brand from keywords Google lets owners stuff in
+// ("Professional Cleaning Group – Sofa, Carpet & Auto Detailing Albany"). The page shows the brand; the dash never
+// becomes "to", which is only right for opening hours.
+const DASHES = /[\u2012\u2013\u2014\u2015]/g;
+const fullName = (t) => String(t || "").replace(/\s+[\u2012-\u2015]\s+/g, ": ").replace(DASHES, "-").replace(/\s+/g, " ").trim();
+const brandName = (t) => {
+  const first = String(t || "").split(/\s+[\u2012-\u2015|]\s+/)[0];
+  return fullName(first.length >= 3 ? first : t);
+};
+
 export function facts(p) {
   const hours = parseHours(p.openingHours);
   const all24 = !!hours && hours.every((h) => /open 24 hours/i.test(h.hours));
@@ -48,7 +58,8 @@ export function facts(p) {
   const digits = String(p.phoneUnformatted || p.phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   const cats = [...new Set([p.categoryName, ...(p.categories || [])].filter(Boolean).map(clean))];
   return {
-    name: clean(p.title),
+    name: brandName(p.title),
+    fullName: fullName(p.title),
     categories: cats,
     category: cats[0] || "",
     address: p.street ? clean(p.address) : "",
@@ -92,7 +103,7 @@ export function reviewList(p) {
     const text = String(r.text || "").replace(/\r/g, "").replace(/<br\s*\/?>/gi, "\n").trim();
     if (!text) continue;
     const first = String(r.name || "").trim().split(/\s+/)[0].replace(/[^\p{L}\p{M}'.-]/gu, "");
-    out.push({ n: out.length + 1, first: first || "A customer", text, stars: Number(r.stars || r.rating || 0), reply: clean(r.responseFromOwnerText || "") });
+    out.push({ n: out.length + 1, first: first || "A customer", text, stars: Number(r.stars || r.rating || 0), reply: clean(r.responseFromOwnerText || ""), date: String(r.publishedAtDate || "") });
   }
   return out;
 }

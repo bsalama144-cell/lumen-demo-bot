@@ -1,0 +1,16 @@
+# Private feedback from demo review pages (1 to 3 stars) to Baraa's inbox (Baraa, 2026-11-06).
+# Cloudflare Email Service, free: this binding can only send to the one address verified in Email Routing.
+name = "lumen-demo-feedback"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[send_email]]
+name = "EMAIL"
+destination_address = "bsalama144@gmail.com"
+
+# at most 5 sends a minute from one visitor
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1061"
+simple = { limit = 5, period = 60 }

@@ -7,10 +7,10 @@ name: build-demo
 # Three jobs, so the model never sits next to a deploy token:
 #   build   (read-only): a script fetches the profile. Fast build: scripts convert the photos and write a brief, then one
 #           Claude request with no tools returns words and choices as JSON, and scripts check it. If anything in the fast
-#           build fails, or the profile has a real logo, today's agent build (Claude with CLAUDE.md) runs instead.
+#           build fails, today's agent build (Claude with CLAUDE.md) runs instead.
 #           Claude holds no key except its own.
 #   ship    (write): trusted scripts from main validate and deploy what build produced; for a fast build they pick the
-#           slug and fill Joe's template from the checked JSON first
+#           slug and fill the template in template/ from the checked JSON first
 #   notify  (GoHighLevel token): tag demo-failed with the reason
 # Builds run side by side. Only ship (deploy, Save demo, GoHighLevel) runs one at a time, in the order the builds finish.
 #
@@ -61,11 +61,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
-      # installs run in the background while the profile is fetched: sharp for the photos, and the Claude CLI pinned
-      # to the version the agent build uses
+      # installs run in the background while the profile is fetched: sharp for the photos, Playwright for the photo
+      # collector, and the Claude CLI pinned to the version the agent build uses. Then the collector takes the photos
+      # straight from the Google profile page (scripts/gphotos.mjs), beside the scraper, which misses most of them.
       - name: Start installing the fast build tools
         run: |
-          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 > "$RUNNER_TEMP/sharp.log" 2>&1; echo $? > "$RUNNER_TEMP/sharp.done" ) < /dev/null > /dev/null 2>&1 &
+          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/sharp.log" 2>&1; echo $? > "$RUNNER_TEMP/sharp.done"
+            mkdir -p work
+            if echo "$GOOGLE_LINK" | grep -Eq '^https://((www|maps)\.google\.[a-z.]+/maps|maps\.app\.goo\.gl/|goo\.gl/maps/|g\.page/)'; then
+              node scripts/gphotos.mjs "$GOOGLE_LINK" > "$RUNNER_TEMP/gphotos.log" 2>&1
+            fi
+            echo 0 > "$RUNNER_TEMP/gphotos.done" ) < /dev/null > /dev/null 2>&1 &
           ( npm i -g --prefix "$RUNNER_TEMP/cc" --cache "$RUNNER_TEMP/cc-cache" --no-audit --no-fund @anthropic-ai/claude-code@2.1.289 > "$RUNNER_TEMP/cc.log" 2>&1; echo $? > "$RUNNER_TEMP/cc.done" ) < /dev/null > /dev/null 2>&1 &
           echo "started at $(date -u +%T)"
 
@@ -95,9 +101,14 @@ jobs:
         id: scrape
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-        run: node scripts/scrape.mjs "$GOOGLE_LINK" 2> >(tee reason/build.txt >&2) || exit 1
+        run: |
+          # only a failed fetch is a reason: ship stops on any text in reason/build.txt, and a good fetch can still print
+          # "Apify busy, retrying" on the way
+          rc=0; node scripts/scrape.mjs "$GOOGLE_LINK" 2> "$RUNNER_TEMP/scrape.err" || rc=$?
+          cat "$RUNNER_TEMP/scrape.err" >&2
+          [ "$rc" = 0 ] || { tail -c 500 "$RUNNER_TEMP/scrape.err" > reason/build.txt; exit 1; }
 
-      # One Claude request (scripts/ask.mjs: no tools, at most 3 turns, JSON matching scripts/fast-schema.mjs), then the
+      # One Claude request (scripts/ask.mjs: no tools, at most 5 turns, JSON matching scripts/fast-schema.mjs), then the
       # checks. Any failure here only switches this run to the agent build; the reason goes to REPORT.md, never to
       # reason/build.txt, so ship does not stop on it.
       - name: Fast build
@@ -112,21 +123,32 @@ jobs:
           [ "$FORCE_FAST_FAIL" = "true" ] && off "forced by the force_fast_fail test input"
           T0=$(date +%s)
           waitfor sharp
+          waitfor gphotos
+          cat "$RUNNER_TEMP/gphotos.log" 2>/dev/null | tail -1
           node scripts/prep.mjs 2> "$RUNNER_TEMP/prep.err" || off "prep: $(tail -c 300 "$RUNNER_TEMP/prep.err")"
           T1=$(date +%s)
           waitfor cc
           CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
           T2=$(date +%s)
           RC=0; node scripts/fastcheck.mjs work/fast 2> "$RUNNER_TEMP/check.err" || RC=$?
-          [ $RC = 3 ] && off "the profile has a real logo, so the agent build cuts it out and picks the header colour"
           [ $RC = 0 ] || off "checks: $(tail -c 400 "$RUNNER_TEMP/check.err")"
+          # the profile's own logo: background box cut away, the header colour it was drawn for
+          LOGO=$(node -e 'const a=require("./work/fast/checked.json").answer; process.stdout.write(String(a.logo_photo||0)+" "+(a.logo_crop||[0,0,1,1]).join(","))')
+          if [ "${LOGO%% *}" != "0" ]; then
+            node scripts/logo.mjs "work/fast/images/owner-${LOGO%% *}.webp" work/fast/logo.webp "${LOGO#* }" > work/fast/logo.json 2> "$RUNNER_TEMP/logo.err" || { rm -f work/fast/logo.webp work/fast/logo.json; echo "logo not used: $(tail -c 200 "$RUNNER_TEMP/logo.err")"; }
+          fi
           echo "fast build ok: prep $((T1-T0))s, Claude $((T2-T1))s, checks $(( $(date +%s)-T2 ))s"
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
-      # the agent build sees only what it always has: the profile and the photos
+      # the agent build sees what it always has, the profile and the photos, now with the photos the collector found
       - name: Make room for the agent build
         if: steps.fast.outputs.ok != 'true'
-        run: rm -rf work/fast
+        run: |
+          rm -rf work/fast
+          mkdir -p work/photos
+          N=$(ls work/photos | wc -l)
+          for f in work/gphotos/photo-*.jpg; do [ -f "$f" ] || continue; N=$((N+1)); cp "$f" "work/photos/photo-$N.jpg"; done
+          rm -rf work/gphotos work/gphotos.json
 
       # the agent build writes the slug into the page, so it picks it here with today's rule; a fast build picks it in ship
       - uses: actions/checkout@v4
@@ -212,6 +234,7 @@ jobs:
             # data only: the checked answer, the profile and the WebP photos. Ship checks them again and fills the template.
             mkdir -p handoff/fast
             cp work/fast/answer.json work/fast/profile.json handoff/fast/
+            [ -f work/fast/logo.webp ] && cp work/fast/logo.webp work/fast/logo.json handoff/fast/
             [ -d work/fast/images ] && cp -R work/fast/images handoff/fast/images
             cp work/fast/REPORT.md handoff/REPORT.md
           else
@@ -254,7 +277,7 @@ jobs:
       # into node_modules: a second "npm i --no-save" there would prune Playwright.
       - name: Start installing Playwright and wrangler
         run: |
-          ( npm i --no-save --no-audit --no-fund playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
+          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
             npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
       - uses: actions/checkout@v4
         with: { ref: demos, path: demos-site, persist-credentials: false }
@@ -264,6 +287,8 @@ jobs:
       - name: Gate the build
         env:
           WEB3FORMS_DEMO_KEY: ${{ secrets.WEB3FORMS_DEMO_KEY }}
+          # can only run Workers AI models (the free daily allowance), nothing else; no model runs in this job
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
         run: |
           [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
           mkdir -p reason
@@ -274,6 +299,13 @@ jobs:
             # fast build: this job holds the lock and the fresh demos branch, so the slug is picked here with today's rule
             SLUG="$(bash scripts/slug.sh "$BASE_SLUG" "$CONTACT_ID" "$CITY")"
             T0=$(date +%s)
+            # AI pictures (demos only) are drawn here, never taken from the build job
+            rm -rf incoming/handoff/fast/ai
+            # sharp is only needed when there is a token to draw with
+            [ -n "$CF_AI_TOKEN" ] && for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
+            A0=$(date +%s)
+            timeout 120 node scripts/aiart.mjs incoming/handoff/fast || echo "ai pictures: none (the script stopped)"
+            echo "ai pictures took $(( $(date +%s)-A0 ))s"
             node scripts/fill.mjs incoming/handoff/fast "stage/$SLUG" "$SLUG" incoming/handoff/REPORT.md 2> >(tee reason/ship.txt >&2) || exit 1
             echo "fill took $(( $(date +%s)-T0 ))s"
           else
@@ -286,6 +318,8 @@ jobs:
             fi
             mkdir -p "stage/$SLUG"
             rsync -a --exclude CONTENT_PACK.md --exclude notes.md --exclude client-assets --exclude '.DS_Store' --exclude '.*' incoming/handoff/site/ "stage/$SLUG/"
+            # its forms post to the demos site's own endpoint, like a fast build's, not to Web3Forms
+            node scripts/forms.mjs "stage/$SLUG"
           fi
           echo "$SLUG" | grep -Eq '^[a-z0-9]{2,30}$' || bad "bad slug"
           echo "SLUG=$SLUG" >> "$GITHUB_ENV"

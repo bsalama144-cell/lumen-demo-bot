@@ -1,6 +1,6 @@
 // Fast build, step 2 (build job). One Claude request: the contact sheet image plus the brief in, words and choices out.
-// Claude gets no tools at all (--tools ""), so it cannot run commands, write files, reach the network or open any
-// other file; the only thing it sees is this message. The answer must match scripts/fast-schema.mjs.
+// Claude gets no tools at all (--tools ""), so it cannot run commands, write files, reach the network or open any other
+// file; the only thing it sees is this message. At most 5 turns: an answer that breaks the schema is sent back to it. The answer must match scripts/fast-schema.mjs.
 // A refusal for a rate limit is retried once after 20 seconds. Usage: node ask.mjs   (CLAUDE_BIN = path to claude)
 import fs from "node:fs";
 import { spawn } from "node:child_process";
@@ -13,11 +13,14 @@ const content = [];
 if (fs.existsSync(`${DIR}/sheet.jpg`)) {
   content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: fs.readFileSync(`${DIR}/sheet.jpg`).toString("base64") } });
 }
+if (fs.existsSync(`${DIR}/graphics.jpg`)) { // logo-like photos, large, with a grid for logo_crop
+  content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: fs.readFileSync(`${DIR}/graphics.jpg`).toString("base64") } });
+}
 content.push({ type: "text", text: `${PROMPT}\n\n<profile>\n${brief}</profile>` });
 const input = JSON.stringify({ type: "user", message: { role: "user", content } }) + "\n";
 
 const args = ["-p", "--model", "claude-sonnet-5-5", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-  "--tools", "", "--max-turns", "3", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
+  "--tools", "", "--max-turns", "5", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
   "--system-prompt", "You write the words for a small local business website from its Google profile. You answer only through the structured output.",
   "--json-schema", JSON.stringify(SCHEMA)];
 
@@ -29,6 +32,7 @@ function once() {
     const kid = spawn(process.env.CLAUDE_BIN || "claude", args, { stdio: ["pipe", "pipe", "pipe"], env });
     let out = "", err = "";
     const timer = setTimeout(() => kid.kill("SIGKILL"), 180000);
+    kid.on("error", (e) => { clearTimeout(timer); resolve({ code: -1, result: null, limited: false, err: String(e.message || e), secs: 0 }); });
     kid.stdout.on("data", (d) => (out += d));
     kid.stderr.on("data", (d) => (err += d));
     kid.on("close", (code) => {

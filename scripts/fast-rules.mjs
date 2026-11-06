@@ -27,6 +27,7 @@ const JOE = [/joe\s*towing/i, /joetowing/i, /502[\s.\-)]*702[\s.\-]*6706/, /ChIJ
 const DASH = /[‒–—―−]/;
 const LINK = /<\/?[a-z][^>]*>|&[a-z#0-9]+;|https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|us|biz|info)\b/i;
 const EMPTY = /^\s*$|\b(undefined|null|NaN)\b|lorem ipsum|\bTODO\b|\bTBD\b|\[[A-Z _]+\]|\{\{/;
+const ECHO = /^\s*(one|two|a|short)( short)? (sentence|line|paragraph)s?\s*:|^\s*e\.g\./i; // the prompt's own wording copied back
 const PHONE = /\(?\b\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/;
 const TOKEN = /\{(?!(NAME|CITY|PLACE|PHONE)\})[A-Z_]+\}/;
 
@@ -50,7 +51,7 @@ export function shownClaims(profileWords) {
 // problems with one piece of Claude's text
 export function textProblems(s, names, shown = new Set()) {
   const out = [];
-  if (typeof s !== "string" || EMPTY.test(s)) out.push("empty or placeholder");
+  if (typeof s !== "string" || EMPTY.test(s) || ECHO.test(s)) out.push("empty or placeholder");
   else {
     if (DASH.test(s)) out.push("em or en dash");
     if (LINK.test(s)) out.push("link or HTML");
