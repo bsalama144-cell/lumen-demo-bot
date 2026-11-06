@@ -61,11 +61,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
-      # installs run in the background while the profile is fetched: sharp for the photos, and the Claude CLI pinned
-      # to the version the agent build uses
+      # installs run in the background while the profile is fetched: sharp for the photos, Playwright for the photo
+      # collector, and the Claude CLI pinned to the version the agent build uses. Then the collector takes the photos
+      # straight from the Google profile page (scripts/gphotos.mjs), beside the scraper, which misses most of them.
       - name: Start installing the fast build tools
         run: |
-          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 > "$RUNNER_TEMP/sharp.log" 2>&1; echo $? > "$RUNNER_TEMP/sharp.done" ) < /dev/null > /dev/null 2>&1 &
+          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/sharp.log" 2>&1; echo $? > "$RUNNER_TEMP/sharp.done"
+            mkdir -p work
+            if echo "$GOOGLE_LINK" | grep -Eq '^https://((www|maps)\.google\.[a-z.]+/maps|maps\.app\.goo\.gl/|goo\.gl/maps/|g\.page/)'; then
+              node scripts/gphotos.mjs "$GOOGLE_LINK" > "$RUNNER_TEMP/gphotos.log" 2>&1
+            fi
+            echo 0 > "$RUNNER_TEMP/gphotos.done" ) < /dev/null > /dev/null 2>&1 &
           ( npm i -g --prefix "$RUNNER_TEMP/cc" --cache "$RUNNER_TEMP/cc-cache" --no-audit --no-fund @anthropic-ai/claude-code@2.1.289 > "$RUNNER_TEMP/cc.log" 2>&1; echo $? > "$RUNNER_TEMP/cc.done" ) < /dev/null > /dev/null 2>&1 &
           echo "started at $(date -u +%T)"
 
@@ -112,21 +118,32 @@ jobs:
           [ "$FORCE_FAST_FAIL" = "true" ] && off "forced by the force_fast_fail test input"
           T0=$(date +%s)
           waitfor sharp
+          waitfor gphotos
+          cat "$RUNNER_TEMP/gphotos.log" 2>/dev/null | tail -1
           node scripts/prep.mjs 2> "$RUNNER_TEMP/prep.err" || off "prep: $(tail -c 300 "$RUNNER_TEMP/prep.err")"
           T1=$(date +%s)
           waitfor cc
           CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
           T2=$(date +%s)
           RC=0; node scripts/fastcheck.mjs work/fast 2> "$RUNNER_TEMP/check.err" || RC=$?
-          [ $RC = 3 ] && off "the profile has a real logo, so the agent build cuts it out and picks the header colour"
           [ $RC = 0 ] || off "checks: $(tail -c 400 "$RUNNER_TEMP/check.err")"
+          # the profile's own logo: background box cut away, the header colour it was drawn for
+          LOGO=$(node -e 'const a=require("./work/fast/checked.json").answer; process.stdout.write(String(a.logo_photo||0)+" "+(a.logo_crop||[0,0,1,1]).join(","))')
+          if [ "${LOGO%% *}" != "0" ]; then
+            node scripts/logo.mjs "work/fast/images/owner-${LOGO%% *}.webp" work/fast/logo.webp "${LOGO#* }" > work/fast/logo.json 2> "$RUNNER_TEMP/logo.err" || { rm -f work/fast/logo.webp work/fast/logo.json; echo "logo not used: $(tail -c 200 "$RUNNER_TEMP/logo.err")"; }
+          fi
           echo "fast build ok: prep $((T1-T0))s, Claude $((T2-T1))s, checks $(( $(date +%s)-T2 ))s"
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
-      # the agent build sees only what it always has: the profile and the photos
+      # the agent build sees what it always has, the profile and the photos, now with the photos the collector found
       - name: Make room for the agent build
         if: steps.fast.outputs.ok != 'true'
-        run: rm -rf work/fast
+        run: |
+          rm -rf work/fast
+          mkdir -p work/photos
+          N=$(ls work/photos | wc -l)
+          for f in work/gphotos/photo-*.jpg; do [ -f "$f" ] || continue; N=$((N+1)); cp "$f" "work/photos/photo-$N.jpg"; done
+          rm -rf work/gphotos work/gphotos.json
 
       # the agent build writes the slug into the page, so it picks it here with today's rule; a fast build picks it in ship
       - uses: actions/checkout@v4
@@ -212,6 +229,7 @@ jobs:
             # data only: the checked answer, the profile and the WebP photos. Ship checks them again and fills the template.
             mkdir -p handoff/fast
             cp work/fast/answer.json work/fast/profile.json handoff/fast/
+            [ -f work/fast/logo.webp ] && cp work/fast/logo.webp work/fast/logo.json handoff/fast/
             [ -d work/fast/images ] && cp -R work/fast/images handoff/fast/images
             cp work/fast/REPORT.md handoff/REPORT.md
           else

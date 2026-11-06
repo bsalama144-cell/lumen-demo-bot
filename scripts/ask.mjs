@@ -29,6 +29,7 @@ function once() {
     const kid = spawn(process.env.CLAUDE_BIN || "claude", args, { stdio: ["pipe", "pipe", "pipe"], env });
     let out = "", err = "";
     const timer = setTimeout(() => kid.kill("SIGKILL"), 180000);
+    kid.on("error", (e) => { clearTimeout(timer); resolve({ code: -1, result: null, limited: false, err: String(e.message || e), secs: 0 }); });
     kid.stdout.on("data", (d) => (out += d));
     kid.stderr.on("data", (d) => (err += d));
     kid.on("close", (code) => {

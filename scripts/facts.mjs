@@ -103,7 +103,7 @@ export function reviewList(p) {
     const text = String(r.text || "").replace(/\r/g, "").replace(/<br\s*\/?>/gi, "\n").trim();
     if (!text) continue;
     const first = String(r.name || "").trim().split(/\s+/)[0].replace(/[^\p{L}\p{M}'.-]/gu, "");
-    out.push({ n: out.length + 1, first: first || "A customer", text, stars: Number(r.stars || r.rating || 0), reply: clean(r.responseFromOwnerText || "") });
+    out.push({ n: out.length + 1, first: first || "A customer", text, stars: Number(r.stars || r.rating || 0), reply: clean(r.responseFromOwnerText || ""), date: String(r.publishedAtDate || "") });
   }
   return out;
 }
