@@ -20,38 +20,41 @@ fs.mkdirSync(path.join(OUT, "images"), { recursive: true });
 
 // difference hash: the same picture at two sizes, or recompressed, lands within a few bits
 const dhash = async (buf) => {
-  const px = await sharp(buf).rotate().greyscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
+  const px = await sharp(buf, { failOn: "none" }).rotate().greyscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
   let h = 0n;
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) h = (h << 1n) | (px[y * 9 + x] > px[y * 9 + x + 1] ? 1n : 0n);
   return h;
 };
 const bits = (a, b) => { let x = a ^ b, n = 0; while (x) { n += Number(x & 1n); x >>= 1n; } return n; };
 
-const files = fs.existsSync("work/photos")
-  ? fs.readdirSync("work/photos").filter((f) => /^photo-\d+\.jpg$/.test(f)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)))
-  : [];
+// photos from the Google profile page itself (work/gphotos, scripts/gphotos.mjs) and from the scraper (work/photos)
+const listDir = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => /^photo-\d+\.jpg$/.test(f))
+  .sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6))).map((f) => path.join(d, f)) : []);
+const files = [...listDir("work/gphotos"), ...listDir("work/photos")];
 const kept = []; // { buf, w, h, hash }
 for (const f of files) {
-  const buf = fs.readFileSync(path.join("work/photos", f));
-  let meta;
-  try { meta = await sharp(buf).rotate().metadata(); } catch { continue; } // not an image
+  const buf = fs.readFileSync(f);
+  let meta, hash;
+  try { meta = await sharp(buf, { failOn: "none" }).rotate().metadata(); hash = await dhash(buf); } catch { continue; } // not an image, or too damaged to read
   if (!meta.width || !meta.height) continue;
   const w = meta.orientation >= 5 ? meta.height : meta.width, h = meta.orientation >= 5 ? meta.width : meta.height;
   if (Math.min(w, h) < 120) continue; // icons and broken thumbnails
-  const hash = await dhash(buf);
   const dup = kept.findIndex((k) => bits(k.hash, hash) <= 6);
   if (dup >= 0) { if (w * h > kept[dup].w * kept[dup].h) kept[dup] = { buf, w, h, hash }; continue; }
   kept.push({ buf, w, h, hash });
 }
 
 const photos = [];
-for (const [i, k] of kept.entries()) {
-  const n = i + 1;
+for (const k of kept) {
+  const n = photos.length + 1;
   // rotate() bakes in the camera orientation; sharp writes no EXIF, XMP, ICC or GPS unless asked to
-  const { data, info } = await sharp(k.buf).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
-  fs.writeFileSync(path.join(OUT, "images", `owner-${n}.webp`), data);
-  photos.push({ n, w: info.width, h: info.height });
+  let out;
+  try {
+    out = await sharp(k.buf, { failOn: "none" }).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+  } catch { continue; } // one damaged photo never stops the build
+  fs.writeFileSync(path.join(OUT, "images", `owner-${n}.webp`), out.data);
+  photos.push({ n, w: out.info.width, h: out.info.height });
 }
 fs.writeFileSync(path.join(OUT, "photos.json"), JSON.stringify(photos));
 fs.copyFileSync("work/profile.json", path.join(OUT, "profile.json"));
