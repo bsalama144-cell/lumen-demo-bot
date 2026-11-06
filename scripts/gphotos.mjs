@@ -26,15 +26,22 @@ try {
   browser = await chromium.launch({ channel: "chrome" });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US", userAgent: UA });
   const page = await ctx.newPage();
-  // the photo links sit in the page whether or not the pictures load, so skip pictures, map tiles, fonts and video
-  await page.route("**/*", (r) => (["image", "font", "media"].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+  // the photo links sit in the page whether or not the pictures load, so skip pictures, map tiles, fonts and video; the
+  // page still asks for every photo it shows, so a blocked request is noted too (some pages never put the link in the DOM)
   const seen = new Set();
+  await page.route("**/*", (r) => {
+    const q = r.request();
+    if (!["image", "font", "media"].includes(q.resourceType())) return r.continue();
+    if (PHOTO.test(q.url())) seen.add(base(q.url()));
+    return r.abort();
+  });
   const grab = async () => {
     const urls = await page.$$eval("img[src*='googleusercontent'], div[style*='googleusercontent']", (els) =>
       els.map((e) => (e.tagName === "IMG" ? e.src : (e.style.backgroundImage.match(/url\("?([^")]+)/) || [])[1])).filter(Boolean)).catch(() => []);
     for (const u of urls) if (PHOTO.test(u)) seen.add(base(u));
   };
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
+  result.title = (await page.title().catch(() => "")).slice(0, 80);
   await page.waitForSelector('button[aria-label^="Photo of"]', { timeout: 12000 });
   await grab();
   // open the gallery, ask for more, and scroll it until nothing new turns up
@@ -71,4 +78,6 @@ await Promise.all(Array.from({ length: 8 }, async () => {
 }));
 clearTimeout(killer);
 done();
-console.log(`google photos: ${result.photos.length} found, ${got} downloaded in ${result.seconds}s${result.error ? ` (${result.error})` : ""}`);
+// with nothing found, the page title tells a consent or "unusual traffic" page from a profile with no photos
+const why = [result.error, !result.photos.length && result.title ? `page: ${result.title}` : ""].filter(Boolean).join("; ");
+console.log(`google photos: ${result.photos.length} found, ${got} downloaded in ${result.seconds}s${why ? ` (${why})` : ""}`);
