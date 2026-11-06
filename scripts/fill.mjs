@@ -98,9 +98,14 @@ fs.mkdirSync(path.join(out, "images"), { recursive: true });
 const order = [];
 const use = (n) => { if (n && !order.includes(n)) order.push(n); };
 use(A.hero.photo);
-const tiles = A.work.tiles.filter((x) => x.photo !== A.hero.photo || A.work.tiles.length <= 3);
+// the gallery leaves out the hero photo (unless there are few) and, while 4 or more others are left, the photos the
+// service cards right above it already show
+const svcPhotos = new Set(A.services.items.map((it) => it.photo).filter(Boolean));
+let tiles = A.work.tiles.filter((x) => x.photo !== A.hero.photo || A.work.tiles.length <= 3);
+if (tiles.filter((x) => !svcPhotos.has(x.photo)).length >= 4) tiles = tiles.filter((x) => !svcPhotos.has(x.photo));
 const hasWork = tiles.length >= 2;
-const shownTiles = hasWork ? tiles.slice(0, tiles.length >= 8 ? 8 : tiles.length >= 6 ? 6 : tiles.length >= 4 ? 4 : tiles.length) : [];
+// 7 drops to 6: every count shown has a grid with no tile left alone on a row
+const shownTiles = hasWork ? tiles.slice(0, tiles.length >= 8 ? 8 : tiles.length >= 6 ? 6 : tiles.length) : [];
 use(A.about.photo); use(A.about.photo2);
 for (const it of A.services.items) use(it.photo);
 for (const x of shownTiles) use(x.photo);
@@ -377,7 +382,7 @@ const servicesHtml = `
 </section>
 `;
 
-const galleryCls = shownTiles.length === 2 ? " gallery--two" : shownTiles.length === 3 ? " gallery--three" : shownTiles.length >= 5 ? " gallery--feature" : "";
+const galleryCls = { 2: " gallery--two", 3: " gallery--three", 5: " gallery--feature", 6: " gallery--six" }[shownTiles.length] || "";
 const workHtml = hasWork ? `
 <section class="section" id="work">
   <div class="wrap">

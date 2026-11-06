@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Design tokens. Nothing in styles.css may hardcode a colour, size or space.
+   Design tokens. Nothing in styles.css may hardcode a colour, a type size or a spacing step.
    The fill script (scripts/fill.mjs) replaces the brand values for each demo.
    ========================================================================== */
 :root {

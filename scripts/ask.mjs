@@ -25,6 +25,7 @@ function once() {
   return new Promise((resolve) => {
     const t0 = Date.now();
     const env = { ...process.env };
+    delete env.GEMINI_API_KEY; // Claude gets no key but its own
     if (env.CLAUDE_CODE_OAUTH_TOKEN) env.CLAUDE_CODE_OAUTH_TOKEN = env.CLAUDE_CODE_OAUTH_TOKEN.trim();
     const kid = spawn(process.env.CLAUDE_BIN || "claude", args, { stdio: ["pipe", "pipe", "pipe"], env });
     let out = "", err = "";

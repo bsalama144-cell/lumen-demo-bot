@@ -65,7 +65,7 @@ Hard rules (a broken rule throws your answer away):
 
 How to write it (this is what makes it good):
 - Talk like a tradesperson to a neighbour: short sentences, everyday words, 5th to 7th grade reading level, confident and warm. Sentence case for labels and headings, except h1 and title_lead, which are Title Case.
-- Be specific: name the real services, the real kinds of jobs in the photos, the things customers keep praising in the reviews (only what the reviews say). Specific beats generic every time.
+- Be specific: name the real services, the real kinds of jobs in the photos, the things customers keep praising in the reviews (only what the reviews say). Specific beats generic every time. Use the profile's own words for what they work on and never make a detail bigger than it is (planes are not jets, a truck is not a fleet).
 - Never use filler or cliches: "done right", "look no further", "we've got you covered", "top-notch", "second to none", "one-stop shop", "quality service", "your trusted", "word for word", "best", "#1", "leading", "premier", "state of the art".
 - Every section has its own job. Do not repeat the trade name in the eyebrow, the h1 and the headings. Do not start two headings the same way.
 

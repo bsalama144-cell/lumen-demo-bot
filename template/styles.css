@@ -40,7 +40,7 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--fw-
 .brand__badge { display: grid; place-items: center; flex: none; width: var(--badge); height: var(--badge); border-radius: var(--radius); background: var(--c-accent); color: var(--c-on-accent); font-family: var(--font-display); font-weight: var(--fw-display); font-size: var(--fs-4); line-height: 1; }
 .brand__badge img { width: 74%; height: 74%; object-fit: contain; }
 .brand__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
-.brand__name { font-family: var(--font-display); font-weight: var(--fw-display); font-size: var(--fs-4); letter-spacing: var(--ls-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-family: var(--font-display); font-weight: var(--fw-display); font-size: var(--fs-4); letter-spacing: var(--ls-display); text-wrap: balance; }
 .brand__sub { font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav { display: none; align-items: center; gap: var(--sp-5); }
 .nav a { font-size: var(--fs-2); font-weight: var(--fw-bold); text-decoration: none; color: inherit; opacity: .9; padding-block: var(--sp-2); border-bottom: 2px solid transparent; }
@@ -60,7 +60,9 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--fw-
 .site-header--light .pill-phone, .site-header--light .nav-toggle { border-color: var(--c-line); }
 .site-header--light .nav a:hover { border-bottom-color: var(--c-accent); }
 .site-header--light .mobile-nav { border-top-color: var(--c-line); }
-@media (min-width: 40rem) { .pill-phone { display: inline-flex; } }
+/* on phones the hero eyebrow right below says the same, and a long sub line would be cut off */
+.site-header .brand__sub { display: none; }
+@media (min-width: 40rem) { .pill-phone { display: inline-flex; } .site-header .brand__sub { display: block; } }
 @media (min-width: 64rem) { .brand__logo { height: var(--logo-h-lg); max-width: 17rem; } }
 @media (min-width: 64rem) {
   .nav { display: flex; }
@@ -192,11 +194,15 @@ textarea.field { min-height: 6.5rem; resize: vertical; }
 .shot figcaption { position: absolute; inset: auto 0 0 0; padding: var(--sp-7) var(--sp-4) var(--sp-4); background: var(--scrim-caption); color: var(--c-on-dark); font-size: var(--fs-2); }
 .shot figcaption strong { display: block; font-family: var(--font-display); font-weight: var(--fw-display); font-size: var(--fs-4); color: var(--c-on-dark-strong); }
 .tag { position: absolute; top: var(--sp-3); left: var(--sp-3); z-index: 1; padding: var(--sp-1) var(--sp-3); border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; }
+/* 4 and 8 tiles fill the plain grid; 2, 3, 5 and 6 get their own, so no tile sits alone on a row */
 .gallery--feature .shot:first-child { grid-column: span 2; grid-row: span 2; }
+.gallery--three .shot:first-child { grid-column: span 2; }
 @media (min-width: 56rem) {
   .gallery { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 15rem; }
   .gallery--two { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 22rem; }
   .gallery--three { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 20rem; }
+  .gallery--three .shot:first-child { grid-column: auto; }
+  .gallery--six { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 17rem; }
 }
 
 /* ---------- steps ---------- */
@@ -296,8 +302,9 @@ textarea.field { min-height: 6.5rem; resize: vertical; }
 
 /* ---------- footer ---------- */
 .site-footer { background: var(--c-ink); color: var(--c-on-dark); padding-block: var(--sp-8) var(--sp-10); }
-.footer-grid { display: grid; gap: var(--sp-7); }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 .site-footer .brand { color: var(--c-on-dark-strong); }
+.site-footer .brand__sub { white-space: normal; }
 .site-footer p { font-size: var(--fs-2); }
 .footer-h { margin-bottom: var(--sp-3); font-size: var(--fs-4); color: var(--c-on-dark-strong); }
 .footer-list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; font-size: var(--fs-2); }
@@ -305,8 +312,8 @@ textarea.field { min-height: 6.5rem; resize: vertical; }
 .footer-list a:hover { color: var(--c-on-dark-strong); text-decoration: underline; }
 .footer-phone { display: inline-block; margin-top: var(--sp-4); font-family: var(--font-display); font-weight: var(--fw-display); font-size: var(--fs-4); color: var(--c-on-dark-strong); text-decoration: none; }
 .footer-bottom { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-8); padding-top: var(--sp-5); border-top: 1px solid var(--c-on-dark-line); font-size: var(--fs-1); }
-@media (min-width: 40rem) { .footer-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 64rem) { .footer-grid { grid-template-columns: 1.5fr 1fr 1fr 1fr; } .footer-bottom { flex-direction: row; justify-content: space-between; } .site-footer { padding-bottom: var(--sp-8); } }
+@media (min-width: 40rem) { .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .footer-grid { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); } .footer-bottom { flex-direction: row; justify-content: space-between; } .site-footer { padding-bottom: var(--sp-8); } }
 
 /* ---------- mobile call bar ---------- */
 .mobile-bar { position: fixed; inset: auto 0 0 0; z-index: 60; display: grid; grid-template-columns: 1fr 1fr; box-shadow: var(--shadow-lg); }

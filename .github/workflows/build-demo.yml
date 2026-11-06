@@ -111,6 +111,7 @@ jobs:
         continue-on-error: true
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FORCE_FAST_FAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.force_fast_fail }}
         run: |
           off() { echo "$1" > "$RUNNER_TEMP/fast-fail.txt"; echo "fast build off: $1"; exit 1; }
@@ -121,6 +122,8 @@ jobs:
           waitfor gphotos
           cat "$RUNNER_TEMP/gphotos.log" 2>/dev/null | tail -1
           node scripts/prep.mjs 2> "$RUNNER_TEMP/prep.err" || off "prep: $(tail -c 300 "$RUNNER_TEMP/prep.err")"
+          # AI pictures (demos only) draw in the background while Claude writes
+          ( node scripts/aiart.mjs > "$RUNNER_TEMP/aiart.log" 2>&1; echo 0 > "$RUNNER_TEMP/aiart.done" ) < /dev/null > /dev/null 2>&1 &
           T1=$(date +%s)
           waitfor cc
           CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
@@ -132,6 +135,8 @@ jobs:
           if [ "${LOGO%% *}" != "0" ]; then
             node scripts/logo.mjs "work/fast/images/owner-${LOGO%% *}.webp" work/fast/logo.webp "${LOGO#* }" > work/fast/logo.json 2> "$RUNNER_TEMP/logo.err" || { rm -f work/fast/logo.webp work/fast/logo.json; echo "logo not used: $(tail -c 200 "$RUNNER_TEMP/logo.err")"; }
           fi
+          for i in $(seq 1 60); do [ -f "$RUNNER_TEMP/aiart.done" ] && break; sleep 0.5; done
+          tail -1 "$RUNNER_TEMP/aiart.log" 2>/dev/null
           echo "fast build ok: prep $((T1-T0))s, Claude $((T2-T1))s, checks $(( $(date +%s)-T2 ))s"
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
@@ -230,6 +235,7 @@ jobs:
             mkdir -p handoff/fast
             cp work/fast/answer.json work/fast/profile.json handoff/fast/
             [ -f work/fast/logo.webp ] && cp work/fast/logo.webp work/fast/logo.json handoff/fast/
+            [ -d work/fast/ai ] && cp -R work/fast/ai handoff/fast/ai
             [ -d work/fast/images ] && cp -R work/fast/images handoff/fast/images
             cp work/fast/REPORT.md handoff/REPORT.md
           else
@@ -304,6 +310,8 @@ jobs:
             fi
             mkdir -p "stage/$SLUG"
             rsync -a --exclude CONTENT_PACK.md --exclude notes.md --exclude client-assets --exclude '.DS_Store' --exclude '.*' incoming/handoff/site/ "stage/$SLUG/"
+            # its forms post to the demos site's own endpoint, like a fast build's, not to Web3Forms
+            node scripts/forms.mjs "stage/$SLUG"
           fi
           echo "$SLUG" | grep -Eq '^[a-z0-9]{2,30}$' || bad "bad slug"
           echo "SLUG=$SLUG" >> "$GITHUB_ENV"
