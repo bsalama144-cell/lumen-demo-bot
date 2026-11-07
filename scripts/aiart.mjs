@@ -3,7 +3,7 @@
 // Draws a picture for every service with no real photo of its own, a hero when no real photo fits, and an emblem when
 // there is no logo, from the scenes Claude wrote. Never people, faces, hands, logos, lettering or signs. The client's
 // real photos and logo replace them at launch (fill.mjs leaves a TODO). Never fatal: on any trouble it writes nothing
-// and the page falls back to icon cards, the plain hero and an initials badge.
+// and the page falls back to icon cards, the plain hero and the name as a wordmark.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
 // Usage: node aiart.mjs <fastDir>
 // env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/.
@@ -32,7 +32,7 @@ const trade = String(A.trade || p.categoryName || "local trade").toLowerCase();
 const clean = (s) => String(s || "").replace(/[^\w ,.'&/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
 
 const NO = "No people, no faces, no hands, no gloves, nothing being held, no text, no letters, no numbers, no logos, no signs, no watermarks.";
-const photo = (scene) => `A realistic photo for a local ${trade} business website: ${scene}. Natural light, sharp focus, true colours, clean composition, looks like a real job photo. ${NO}`;
+const photo = (scene) => `A realistic photo for a local ${trade} business website: ${scene}. Natural daylight, sharp focus, high detail, true colours, level horizon, clean composition, looks like a real job photo by a professional photographer. ${NO}`;
 const jobs = [];
 // the logo comes first (it sits in the header of every page), then the hero, then service pictures, which are all or
 // nothing (one missing turns every card into an icon card) and so only go ahead if they all fit
@@ -44,14 +44,15 @@ if (MARKS && !A.logo_photo) {
     prompt: `A professional logo symbol for a ${trade} business: ${clean(A.emblem) || "a house with a check mark"}. Flat vector logo mark, bold simple shapes, solid ${accent} and white only, crisp clean edges, centered on a plain pure black background with wide empty margins on every side. No text, no letters, no words, no border, no shadow, no mockup.` });
 }
 if (!A.hero.photo || (A.collages || []).includes(A.hero.photo)) {
-  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), w: 1280, h: 768 });
+  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), plain: photo(`${trade} work, finished, wide view`), w: 1280, h: 768 });
 }
 const svc = [];
 const seen = new Set();
 A.services.items.forEach((it, i) => {
   const own = it.photo && !seen.has(it.photo);
   if (it.photo) seen.add(it.photo);
-  if (!own) svc.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`), w: 1024, h: 640 });
+  if (!own) svc.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`),
+    plain: photo(`${clean(it.title).toLowerCase()}, the finished result`), w: 1024, h: 640 });
 });
 if (jobs.length + svc.length <= MAX) jobs.push(...svc);
 jobs.length = Math.min(jobs.length, MAX);
@@ -59,9 +60,19 @@ if (!jobs.length) { console.log("ai pictures: none needed, the real photos cover
 if (!TOKEN || !ACCOUNT) { console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")}), no CF_AI_TOKEN, none drawn`); process.exit(0); }
 const sharp = (await import("sharp")).default;
 
+// one refused picture (Cloudflare's filter flags a harmless prompt now and then) used to turn every service card into an
+// icon card, so a refusal or a glitch gets one more try with a plainer prompt and a new seed; a used-up pool does not
 async function draw(job) {
+  try { return await drawOnce(job, job.prompt); } catch (e) {
+    if (/^(401|403|429) /.test(e.message)) throw e;
+    return drawOnce(job, job.plain || job.prompt);
+  }
+}
+
+async function drawOnce(job, prompt) {
   const form = new FormData();
-  form.append("prompt", job.prompt);
+  form.append("prompt", prompt);
+  form.append("seed", String(Math.floor(Math.random() * 2147483647)));
   form.append("width", String(job.w));
   form.append("height", String(job.h));
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${MODEL}`, {
