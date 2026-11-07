@@ -44,6 +44,7 @@ export const SCHEMA = obj({
   logo_crop: arr({ type: "number", minimum: 0, maximum: 1 }, 4, 4),
   skip_photos: arr(int(1, 30), 0, 30),
   collages: arr(int(1, 30), 0, 30),
+  crooked: arr(int(1, 30), 0, 30),
   address_is_home: bool,
   keep_off_names: arr(str(2, 40), 0, 30),
   flags: arr(str(3, 220), 0, 8),
@@ -102,6 +103,7 @@ Fields:
 - emblem: when logo_photo is 0, one simple object that stands for this trade, for a small logo badge (e.g. "a pickup truck carrying boxes", "a pipe wrench"), no letters. "" when there is a logo.
 - logo_crop: the part of that logo to use in a small header, as [left, top, right, bottom] fractions of the photo: the emblem and name only, leaving out phone numbers, service lists, rows of icons and slogans when the logo is a busy flyer. When the logo photo is on the second image (logo-like photos shown large, with a grid in tenths numbered along the top and left edges), read the box off that grid, and put each edge in the empty space between the parts you keep and the parts you leave out, never through a letter or shape. [0, 0, 1, 1] keeps it whole; also use [0, 0, 1, 1] when there is no logo.
 - skip_photos: numbers of photos that are not real photos of this business or its work (flyers, other logos, screenshots, text graphics, Street View frames, AI images, stock-looking images, photos of people posing), and photos too poor to show anywhere: crooked (the camera was tilted), blurry, dark, or a messy pile with no clear subject.
+- crooked: when there is a level check image (photos shown large, each with a cyan grid of truly horizontal and vertical lines, numbered like the contact sheet), the numbers of those photos where the camera was tilted so the scene is rotated: walls, door frames, posts, poles and fences that stand straight up in real life lean against the vertical grid lines, or the horizon slopes. Lines on the ground going into the distance, patterns laid on a diagonal and photos taken looking straight down do not count. A crooked photo is never used anywhere. [] when there is no level check image.
 - collages: numbers of photos made of two or more pictures side by side (before and after), or with big text labels on them such as BEFORE and AFTER.
 - address_is_home: true if the street address looks like a private home rather than a shop or office.
 - keep_off_names: every person's name that appears in the reviews or owner replies (staff, owner, customers mentioned), except words that are part of the business name.
