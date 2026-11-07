@@ -215,7 +215,6 @@ const reviewLink = `https://search.google.com/local/writereview?placeid=${encode
 if (!F.placeId) fail("the Google profile has no place id, so the review funnel has no Google link");
 const titleTail = F.city ? ` in ${F.city}, ${F.state}` : "";
 const services = A.services.items;
-const initials = F.name.replace(/^the\s+/i, "").split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
 // JSON-LD, built as data
 const ld = { "@context": "https://schema.org", "@type": A.schema_type, name: F.fullName, url: `${DEMO_ORIGIN}/${slug}/`, description: sub(A.hero.sub) };
@@ -243,9 +242,9 @@ const logoMark = !!logo && logo.w / logo.h < 1.8;
 const logoCls = logoMeta.boxed ? " is-boxed" : "";
 const brand = () => {
   if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo${logoCls}" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
-  const badge = emblem
-    ? `<span class="brand__badge" aria-hidden="true"><img src="${emblem.file}" alt="" width="${emblem.w}" height="${emblem.h}"></span>`
-    : `<span class="brand__badge" aria-hidden="true">${esc(initials || "+")}</span>`;
+  // an AI logo mark sits beside the name like a real logo; without one the name in type is the wordmark (never an
+  // initials box, which reads as no logo at all)
+  const badge = emblem ? `<img class="brand__mark" src="${emblem.file}" alt="" width="${emblem.w}" height="${emblem.h}" decoding="async">` : "";
   return `<a class="brand" href="./" aria-label="${NAME}, home">${badge}${brandText}</a>`;
 };
 const nav = [["#services", "Services"], ...(hasWork ? [["#work", "Our work"]] : [["#about", "About"]]), ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
@@ -285,7 +284,7 @@ const head = `<!DOCTYPE html>
 ${A.hero.photo ? `<meta property="og:image" content="${DEMO_ORIGIN}/${slug}/images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
 <meta name="twitter:card" content="summary_large_image">
 
-${logo ? comment("the logo is the client's own, from his Google profile") : todo(emblem ? "no logo on the Google profile, so the header carries an AI drawn emblem and the name in type. Replace with the client's own logo at launch." : "no logo on the Google profile. Initials badge and the name in type until the client supplies one.")}
+${logo ? comment("the logo is the client's own, from his Google profile") : todo(emblem ? "no logo on the Google profile, so the header carries an AI drawn logo mark and the name in type. Replace with the client's own logo at launch." : "no logo on the Google profile and no AI mark could be drawn, so the name in type is the wordmark until the client supplies a logo.")}
 <link rel="preload" href="assets/fonts/oswald-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/tokens.css">

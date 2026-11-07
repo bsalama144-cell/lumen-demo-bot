@@ -41,7 +41,8 @@ img.is-collage { object-fit: contain; }
 .brand__logo { height: var(--logo-h); width: auto; max-width: 15rem; object-fit: contain; }
 .brand__logo.is-boxed { border-radius: var(--radius-sm); }
 .brand__badge { display: grid; place-items: center; flex: none; width: var(--badge); height: var(--badge); border-radius: var(--radius); background: var(--c-accent); color: var(--c-on-accent); font-family: var(--font-display); font-weight: var(--fw-display); font-size: var(--fs-4); line-height: 1; }
-.brand__badge img { width: 74%; height: 74%; object-fit: contain; filter: var(--emblem-filter); }
+.brand__mark { flex: none; height: var(--logo-h); width: auto; max-width: calc(var(--logo-h) * 1.4); object-fit: contain; }
+@media (min-width: 64rem) { .brand__mark { height: var(--logo-h-lg); max-width: calc(var(--logo-h-lg) * 1.4); } }
 .brand__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
 .brand__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-family: var(--font-display); font-weight: var(--fw-display); font-size: var(--fs-4); letter-spacing: var(--ls-display); text-wrap: balance; }
 .brand__sub { font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
