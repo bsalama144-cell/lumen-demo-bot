@@ -87,6 +87,9 @@ html[data-type="wide"] .lockup__name { font-stretch: 125%; }
 @media (min-width: 40rem) and (max-width: 63.99rem) { .brand--long .brand__name { font-size: calc(var(--fs-3) * var(--ds-h3)); } }
 /* the footer has the room: a long name takes a third line there instead of being cut off */
 .site-footer .brand__name { -webkit-line-clamp: 3; }
+/* the hero lockup right below carries the trade line, so the header shows the badge and name alone (a two line name
+   with the trade line under it filled the header edge to edge) */
+.site-header .brand--instant .brand__sub { display: none; }
 @media (min-width: 64rem) { .lockup .brand__icon { width: 6rem; height: 6rem; } .lockup__name { font-size: calc(var(--fs-5) * 1.1 * var(--ds-h3)); } .lockup--long .lockup__name { font-size: calc(var(--fs-5) * .8 * var(--ds-h3)); } }
 .brand--mark .brand__name { text-transform: uppercase; background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .brand__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
