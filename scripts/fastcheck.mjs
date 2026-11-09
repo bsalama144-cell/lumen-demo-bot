@@ -37,7 +37,7 @@ export function validate(v, s, at = "answer") {
 }
 
 // every piece of Claude's words that reaches the page, with where it sits
-const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "crooked", "collages", "scene", "emblem", "logo_photo", "logo_text", "logo_crop", "address_is_home", "picks"]);
+const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "crooked", "collages", "scene", "emblem", "logo_photo", "logo_text", "look", "logo_crop", "address_is_home", "picks"]);
 // fields that may be left empty
 const MAY_BE_EMPTY = /^(hero\.alt|hero\.h1_em|form\.where_label|about\.alt|about\.alt2|work\.tiles\[\d+\]\.detail)$/;
 function words(v, at = "", out = []) {

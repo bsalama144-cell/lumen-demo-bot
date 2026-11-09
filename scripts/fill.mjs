@@ -34,7 +34,12 @@ const todos = [];
 // ---------- text helpers ----------
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const sub = (s) => String(s).replace(/\{NAME\}/g, F.name).replace(/\{CITY\}/g, F.city || "").replace(/\{PLACE\}/g, F.place || "").replace(/\{PHONE\}/g, F.phoneDisplay);
-const t = (s) => esc(sub(s)); // Claude's words: tokens filled from the profile, then escaped
+const t = (s) => esc(sub(s)).replace(/[[\]]/g, ""); // Claude's words: tokens filled from the profile, then escaped
+// a heading: Claude marks its one key word in [brackets]; it shows in the brand colour (styles.css, h2 em)
+const th = (s, cls = "") => {
+  let done = false;
+  return esc(sub(s)).replace(/\[([^\]]{1,40})\]/g, (m, w) => (done ? w : ((done = true), `<em${cls ? ` class="${cls}"` : ""}>${w}</em>`))).replace(/[[\]]/g, "");
+};
 const comment = (s) => `<!-- ${String(s).replace(/--/g, "- -")} -->`;
 const todo = (s) => { todos.push(s); return comment(`TODO: ${s}`); };
 const cssSafe = (s) => String(s).replace(/\*\//g, "* /");
@@ -167,6 +172,84 @@ const picks = A.reviews.picks.map((n) => R.find((r) => r.n === n)).filter(Boolea
 const hasReviews = picks.length > 0;
 const proof = A.hero.proof_review ? R.find((r) => r.n === A.hero.proof_review) : null;
 
+// ---------- the look: a display type and a divider for the trade (Claude picks; a guess from the trade otherwise) ----------
+const TYPES = { condensed: "oswald-var.woff2", heavy: "anton.woff2", serif: "dmserif.woff2", wide: "archivo-var.woff2" };
+const DIVIDERS = ["road", "waves", "peaks", "roofline", "grass", "bolt"];
+const tradeWords = `${A.trade} ${F.categories.join(" ")}`.toLowerCase();
+const guessDivider = () => /tow|auto|car|truck|detail|tint|wrap|mechanic|body shop|junk|haul|moving|roadside|tire/.test(tradeWords) ? "road"
+  : /pool|plumb|pressure|wash|clean|water|drain|irrigat|septic|sewer/.test(tradeWords) ? "waves"
+    : /lawn|landscap|tree|garden|turf|mow|sod/.test(tradeWords) ? "grass"
+      : /electric|solar|generator|lighting/.test(tradeWords) ? "bolt"
+        : /roof|handyman|remodel|construct|paint|hvac|chimney|gutter|home|carpent|drywall|floor|tile|cabinet|fence|deck/.test(tradeWords) ? "roofline" : "peaks";
+const look = {
+  type: A.look && TYPES[A.look.type] ? A.look.type : "condensed",
+  divider: A.look && DIVIDERS.includes(A.look.divider) ? A.look.divider : guessDivider(),
+};
+
+// ---------- backdrop: the business's own picture, small, blurred and dark, behind the dark sections ----------
+let backdrop = null;
+{
+  const src = A.hero.photo ? path.join(out, img[A.hero.photo].file) : aiHero ? path.join(out, aiHero.file)
+    : shownTiles.length ? path.join(out, img[shownTiles[0].photo].file) : null;
+  if (src) {
+    try {
+      const sharp = (await import("sharp")).default; // sharp writes no metadata
+      await sharp(src).resize({ width: 720, height: 480, fit: "cover" }).blur(14).modulate({ brightness: 0.62, saturation: 0.8 })
+        .webp({ quality: 50 }).toFile(path.join(out, "images", "backdrop.webp"));
+      const info = webpInfo(path.join(out, "images", "backdrop.webp"));
+      if (info) backdrop = { file: "images/backdrop.webp", ...info };
+    } catch { backdrop = null; } // the dark sections keep their brand light without it
+  }
+}
+// ---------- dividers drawn for the trade, between a light section and the dark (or brand colour) one under it ----------
+// Shapes rise in the colour of the section below over the colour of the one above; a seeded random keeps each demo's
+// peaks, roofs and grass its own but the same on every rebuild
+let seed = [...slug].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const r0 = (x) => Math.round(x * 10) / 10;
+const wavePath = (base, amp, len, w = 2880) => {
+  let d = `M0,${base}`;
+  for (let x = 0; x < w; x += len) d += ` C${x + len / 4},${base - amp} ${x + len / 4},${base - amp} ${x + len / 2},${base} S${x + len * 0.75},${base + amp} ${x + len},${base}`;
+  return `${d} L${w},100 L0,100 Z`;
+};
+const jagged = (lo, hi, step) => {
+  let d = "M0,100";
+  for (let x = 0; x <= 1440; x += step * (0.6 + rnd() * 0.8)) d += ` L${r0(x)},${r0(lo + rnd() * (hi - lo))}`;
+  return `${d} L1440,${r0(lo + rnd() * (hi - lo))} L1440,100 Z`;
+};
+const roofs = (yTop, yLow, gap) => {
+  let d = "", x = -20;
+  while (x < 1460) {
+    const w = 60 + rnd() * 90, h = yLow - (yTop + rnd() * (yLow - yTop) * 0.55), roof = 14 + rnd() * 18;
+    d += `M${r0(x)},100 L${r0(x)},${r0(h)} L${r0(x + w / 2)},${r0(h - roof)} L${r0(x + w)},${r0(h)} L${r0(x + w)},100 Z `;
+    if (rnd() < 0.35) d += `M${r0(x + w * 0.68)},${r0(h - roof * 0.5)} L${r0(x + w * 0.68)},${r0(h - roof - 6)} L${r0(x + w * 0.8)},${r0(h - roof - 6)} L${r0(x + w * 0.8)},${r0(h - roof * 0.2)} Z `;
+    x += w + (gap ? rnd() * gap : -1);
+  }
+  return d;
+};
+const blades = (lo, hi) => {
+  let d = "M0,100";
+  for (let x = 0; x < 1440;) { const w = 6 + rnd() * 10; d += ` L${r0(x + w / 2 + (rnd() - 0.5) * 6)},${r0(lo + rnd() * (hi - lo))} L${r0(x + w)},96`; x += w; }
+  return `${d} L1440,100 Z`;
+};
+const CAR = `<svg viewBox="0 0 200 66" aria-hidden="true" focusable="false"><path class="fill-ink" d="M10 48c0-6 4-10 11-11l31-3c9-10 23-20 44-21h32c16 0 28 9 38 18l17 3c8 1 12 6 12 13v4c0 2-2 4-4 4H13c-2 0-3-2-3-4z"/><path class="fill-accent-lt" d="M63 33c7-8 17-14 33-15h10v15zM112 18h15c11 0 20 6 26 15h-41z" opacity=".9"/><circle class="fill-road" cx="50" cy="54" r="11"/><circle class="fill-road" cx="156" cy="54" r="11"/><circle class="fill-paper" cx="50" cy="54" r="4"/><circle class="fill-paper" cx="156" cy="54" r="4"/></svg>`;
+const divider = (from, to) => {
+  const k = look.divider, cls = `divider divider--${k} from-${from} to-${to}`;
+  if (k === "road") return `<div class="${cls}" aria-hidden="true"><span class="road__car">${CAR}</span></div>`;
+  const toFill = `fill-${to}`;
+  const svg = (inner, ar = "none") => `<div class="${cls}" aria-hidden="true"><svg viewBox="0 0 1440 100" preserveAspectRatio="${ar}" focusable="false">${inner}</svg></div>`;
+  if (k === "waves") return svg(`<g class="w1"><path class="fill-accent-lt" opacity=".35" d="${wavePath(38, 14, 360)}"/></g><g class="w2"><path class="fill-accent" opacity=".6" d="${wavePath(56, 12, 480)}"/></g><g class="w3"><path class="${toFill}" d="${wavePath(74, 9, 720)}"/></g>`);
+  if (k === "peaks") return svg(`<path class="fill-accent-dk" opacity=".45" d="${jagged(18, 52, 120)}"/><path class="fill-accent" opacity=".55" d="${jagged(38, 70, 150)}"/><path class="${toFill}" d="${jagged(62, 88, 190)}"/>`);
+  if (k === "roofline") return svg(`<path class="fill-accent" opacity=".5" d="${roofs(10, 62, 0)}"/><path class="${toFill}" d="${roofs(36, 88, 0)}"/><rect class="${toFill}" x="0" y="94" width="1440" height="6"/>`, "xMidYMax slice");
+  if (k === "grass") return svg(`<path class="fill-accent-lt" opacity=".45" d="${blades(16, 60)}"/><path class="fill-accent" opacity=".7" d="${blades(34, 76)}"/><path class="${toFill}" d="${blades(56, 90)}"/>`, "xMidYMax slice");
+  // bolt: the section below meets the one above along a zigzag, with a current running along it
+  let pts = "", y = 50;
+  for (let x = 0; x <= 1440; x += 60) { y = x % 120 ? 34 + rnd() * 10 : 62 + rnd() * 10; pts += `${x},${r0(y)} `; }
+  return svg(`<polygon class="${toFill}" points="0,100 ${pts}1440,100"/><polyline class="stroke-accent-lt" points="${pts}" fill="none" stroke-width="3" opacity=".5"/><polyline class="stroke-accent-lt spark" points="${pts}" fill="none" stroke-width="3"/>`);
+};
+
+const backdropImg = backdrop ? `<img class="backdrop" src="${backdrop.file}" alt="" width="${backdrop.w}" height="${backdrop.h}" loading="lazy" decoding="async">` : "";
+
 // ---------- colour tokens from Claude's hex ----------
 const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const rgb2hex = (c) => "#" + c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -190,7 +273,7 @@ const B = hex2rgb(A.colors[0]);
 const [H, S, L] = rgb2hsl(B);
 // accent-ink: the brand colour darkened until it reads as text on white and paper at 4.5:1 or better
 let ink = B;
-for (let iL = L; (contrast(ink, PAPER) < 4.5 || contrast(ink, WHITE) < 4.6) && iL > 5;) { iL -= 1; ink = hsl2rgb([H, S, iL]); }
+for (let iL = L; (contrast(ink, PAPER) < 4.65 || contrast(ink, WHITE) < 4.75) && iL > 5;) { iL -= 1; ink = hsl2rgb([H, S, iL]); }
 // a bright brand colour (gold, yellow, orange, lime) keeps its own shade with ink text on it, instead of turning muddy
 // under white text; any other colour is the darkened one, with white text
 const bright = contrast(B, WHITE) < 3 && contrast(B, INK) >= 5.5;
@@ -207,6 +290,7 @@ const rgba = (c, a) => `rgba(${c.map(Math.round).join(",")},${a})`;
 const tokens = {
   "--c-accent": ACC, "--c-accent-dk": rgb2hex(dk), "--c-accent-lt": rgb2hex(lt), "--c-accent-tint": rgb2hex(tintC),
   "--c-accent-ink": rgb2hex(ink), "--c-on-accent": rgb2hex(onAccent), "--c-focus": rgba(accent, ".45"), "--c-photo-wash": rgba(accent, ".12"),
+  "--c-glow": rgba(B, ".2"),
   "--emblem-filter": bright ? "brightness(0)" : "none", // the white AI emblem turns dark on a bright badge
   "--hero-plain": `radial-gradient(120% 90% at 85% 10%, ${rgba(accent, ".55")} 0%, ${rgba(accent, "0")} 60%), linear-gradient(135deg, #0F1318 0%, #1A2027 100%)`,
 };
@@ -269,7 +353,7 @@ const quoteForm = (prefix, msgPlaceholder, submit) => `<form class="form js-lead
 
 // ---------- the page ----------
 const head = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-type="${look.type}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -289,7 +373,7 @@ ${A.hero.photo ? `<meta property="og:image" content="${DEMO_ORIGIN}/${slug}/imag
 <meta name="twitter:card" content="summary_large_image">
 
 ${realLogo ? comment("the logo is the client's own, from the Google profile") : todo(artLogo ? "no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it." : mark ? "no usable logo on the Google profile and no lettered logo got through, so the header carries an AI drawn logo picture beside the name in type. Replace with the client's own logo at launch." : "no logo on the Google profile and no AI logo could be drawn, so the name in type is the wordmark until the client supplies a logo.")}
-<link rel="preload" href="assets/fonts/oswald-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/${TYPES[look.type]}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/tokens.css">
 <link rel="stylesheet" href="styles/styles.css">
@@ -336,14 +420,18 @@ const h1 = (() => {
   const i = full.indexOf(em);
   return `${t(full.slice(0, i))}<em${[...sub(em)].length <= 14 ? ' class="nw"' : ""}>${t(em)}</em>${t(full.slice(i + em.length))}`;
 })();
+// the reference sites open on the business's own logo, big; a logo drawn for a white header, or one too small to show
+// big, keeps the plain headline hero
+const heroLogo = logo && !lightHeader && logo.h >= 90;
 const hero = `
 <main id="main">
 <span id="top"></span>
 
-<section class="hero${A.hero.photo || aiHero ? "" : " hero--plain"}">
+<section class="hero${A.hero.photo || aiHero ? "" : " hero--plain"}${heroLogo ? " hero--logo" : ""}">
   ${heroMedia}
   <div class="wrap hero__grid">
-    <div>
+    <div class="reveal">
+      ${heroLogo ? `<img class="hero__logo${logoCls}" src="${logo.file}" alt="${NAME}" width="${logo.w}" height="${logo.h}" decoding="async">` : ""}
       ${pills.length ? `<ul class="pills">${pills.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
       <p class="eyebrow">${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}</p>
       <h1>${h1}</h1>
@@ -355,8 +443,8 @@ const hero = `
       ${proof ? `<blockquote class="proof"><p class="stars" aria-hidden="true">${STARS}</p><p>&ldquo;${esc(proof.text.replace(/\s*\n+\s*/g, " "))}&rdquo;</p><footer>${esc(proof.first)} &middot; Google review</footer></blockquote>` : ""}
     </div>
 
-    <div class="quote-card" id="request">
-      ${logo && !lightHeader ? `<img class="quote-card__logo${logoCls}" src="${logo.file}" alt="" width="${logo.w}" height="${logo.h}">` : ""}
+    <div class="quote-card reveal" id="request" style="--i: 2">
+      ${logo && !lightHeader && !heroLogo ? `<img class="quote-card__logo${logoCls}" src="${logo.file}" alt="" width="${logo.w}" height="${logo.h}">` : ""}
       <h2>${t(A.form.heading)}</h2>
       ${quoteForm("lead", A.form.message_placeholder, A.form.submit)}
     </div>
@@ -364,6 +452,9 @@ const hero = `
 </section>
 `;
 
+// the ticker runs two identical halves; each half holds enough copies of the list to span a wide screen
+const tickerItems = A.creds.map((c) => `<li>${t(c)}</li>`).join("");
+const tickerCopies = Math.max(1, Math.ceil(2400 / A.creds.reduce((w, c) => w + sub(c).length * 12 + 64, 0)));
 const band = `
 <section class="band" aria-label="Why customers call">
   <div class="wrap band--${A.highlights.length}">
@@ -371,10 +462,10 @@ const band = `
   </div>
 </section>
 
-<section class="strip" aria-label="Services">
-  <div class="wrap">
-    <p>Call us for</p>
-    <ul>${A.creds.map((c) => `<li>${t(c)}</li>`).join("")}</ul>
+<section class="ticker" aria-label="Call us for">
+  <div class="ticker__track">
+    <ul>${tickerItems}</ul>
+${Array.from({ length: tickerCopies * 2 - 1 }, () => `    <ul aria-hidden="true">${tickerItems}</ul>`).join("\n")}
   </div>
 </section>
 `;
@@ -389,26 +480,27 @@ if (allPhotos && svcPic.some((x) => x.ai)) todo("some service pictures are AI dr
 const cardSpan = spans(services.length + 1, perRow(services.length + 1));
 const servicesBody = `<div class="cards g12">
 ${services.map((it, i) => allPhotos
-    ? `      <article class="card card--media${cardSpan[i]}">
+    ? `      <article class="card card--media reveal${cardSpan[i]}" style="--i: ${i % 4}">
         <figure class="card__media"><img${svcPic[i].cls} src="${svcPic[i].file}" alt="" width="${svcPic[i].w}" height="${svcPic[i].h}" loading="lazy" decoding="async"></figure>
         <div class="card__body"><h3>${t(it.title)}</h3><p>${t(it.text)}</p>${ticks(it)}<a class="more" href="#request">${t(A.form.heading)}${ARROW_SVG}</a></div>
       </article>`
-    : `      <article class="card${cardSpan[i]}">
+    : `      <article class="card reveal${cardSpan[i]}" style="--i: ${i % 4}">
         <span class="card__icon" aria-hidden="true">${icon(it.icon)}</span>
         <h3>${t(it.title)}</h3><p>${t(it.text)}</p>${ticks(it)}
         <a class="more" href="#request">${t(A.form.heading)}${ARROW_SVG}</a>
       </article>`).join("\n")}
-      <div class="card card--dark${cardSpan[services.length]}">
+      <div class="card card--dark reveal${cardSpan[services.length]}" style="--i: ${services.length % 4}">
         <span class="card__icon" aria-hidden="true">${PHONE_SVG}</span>
         <h3>${t(A.services.call_title)}</h3><p>${t(A.services.call_text)}</p>
         <a class="btn btn--accent" href="${TEL}">${PHONE_SVG}${PHONE}</a>
       </div>
     </div>`;
 const servicesHtml = `
-<section class="section section--paper" id="services">
+<section class="section section--dark" id="services">
+  ${backdropImg}
   <div class="wrap">
-    <div class="head-row">
-      <div class="head"><p class="eyebrow">${t(A.services.eyebrow)}</p><h2>${t(A.services.heading)}</h2><p>${t(A.services.intro)}</p></div>
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">${t(A.services.eyebrow)}</p><h2>${th(A.services.heading)}</h2><p>${t(A.services.intro)}</p></div>
       <div class="actions"><a class="btn btn--accent" href="${TEL}">${PHONE_SVG}Call ${PHONE}</a></div>
     </div>
     ${servicesBody}
@@ -419,25 +511,27 @@ const servicesHtml = `
 const tileSpan = spans(shownTiles.length, perRow(shownTiles.length));
 const tagged = shownTiles.some((x) => x.before_after) && !shownTiles.every((x) => x.before_after);
 const workHtml = hasWork ? `
-<section class="section" id="work">
+<section class="section section--dark" id="work">
+  ${backdropImg}
   <div class="wrap">
-    <div class="head-row">
-      <div class="head"><p class="eyebrow">Our work</p><h2>${t(A.work.heading)}</h2><p>${t(A.work.intro)}</p></div>
-      <div class="actions"><a class="btn btn--ink" href="#request">${t(A.form.heading)}</a></div>
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">Our work</p><h2>${th(A.work.heading)}</h2><p>${t(A.work.intro)}</p></div>
+      <div class="actions"><a class="btn btn--accent" href="#request">${t(A.form.heading)}</a></div>
     </div>
     <div class="gallery g12 g12--pairs">
-${shownTiles.map((x, i) => `      <figure class="shot${tileSpan[i]}"><div class="shot__media"><img${fit(x.photo)} src="${img[x.photo].file}" alt="${t(x.alt)}" width="${img[x.photo].w}" height="${img[x.photo].h}" loading="lazy" decoding="async"></div><figcaption>${tagged && x.before_after ? '<span class="tag">Before &amp; after</span>' : ""}<strong>${t(x.title)}</strong>${x.detail ? `<span>${t(x.detail)}</span>` : ""}</figcaption></figure>`).join("\n")}
+${shownTiles.map((x, i) => `      <figure class="shot reveal${tileSpan[i]}" style="--i: ${i % 4}"><div class="shot__media"><img${fit(x.photo)} src="${img[x.photo].file}" alt="${t(x.alt)}" width="${img[x.photo].w}" height="${img[x.photo].h}" loading="lazy" decoding="async"></div><figcaption>${tagged && x.before_after ? '<span class="tag">Before &amp; after</span>' : ""}<strong>${t(x.title)}</strong>${x.detail ? `<span>${t(x.detail)}</span>` : ""}</figcaption></figure>`).join("\n")}
     </div>
   </div>
 </section>
 ` : `\n${todo("photos section removed. The Google profile has fewer than 2 real job photos. Add a gallery when the client supplies more.")}\n`;
 
+const STEP_ICONS = ["phone", "chat", "check", "star"];
 const stepsHtml = `
-<section class="section section--ink" aria-label="How it works">
+<section class="section" aria-label="How it works">
   <div class="wrap">
-    <div class="head head--center"><p class="eyebrow">How it works</p><h2>Getting help is simple</h2></div>
+    <div class="head head--center reveal"><p class="eyebrow">How it works</p><h2>Getting help is <em class="outline">simple</em></h2></div>
     <ol class="steps">
-${A.steps.map((s) => `      <li class="step"><h3>${t(s.title)}</h3><p>${t(s.text)}</p></li>`).join("\n")}
+${A.steps.map((s, i) => `      <li class="step reveal" style="--i: ${i}"><span class="step__icon" aria-hidden="true">${icon(STEP_ICONS[i] || "check")}</span><span class="step__n">Step ${String(i + 1).padStart(2, "0")}</span><h3>${t(s.title)}</h3><p>${t(s.text)}</p></li>`).join("\n")}
     </ol>
   </div>
 </section>
@@ -451,12 +545,12 @@ const aboutMedia = aboutPhotos.length
     </div>`
   : "";
 const aboutHtml = `
-<section class="section${hasWork ? " section--paper" : ""}" id="about">
+<section class="section section--paper" id="about">
   <div class="wrap about${aboutPhotos.length ? "" : " about--text"}">
-    ${aboutMedia}
-    <div>
+    ${aboutMedia.replace('<div class="collage', '<div class="reveal collage')}
+    <div class="reveal" style="--i: 1">
       <p class="eyebrow">About ${NAME}</p>
-      <h2>${t(A.about.heading)}</h2>${F.description ? "" : `\n      ${todo("no owner description on the Google profile. Add the owner's own words when supplied.")}`}
+      <h2>${th(A.about.heading, "box")}</h2>${F.description ? "" : `\n      ${todo("no owner description on the Google profile. Add the owner's own words when supplied.")}`}
       <p class="lead">${t(A.about.lead)}</p>
       ${A.about.paragraphs.map((p) => `<p>${t(p)}</p>`).join("\n      ")}
       <div class="features">
@@ -469,22 +563,27 @@ const aboutHtml = `
 
 const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
 const reviewSpan = spans(picks.length, 3);
+// Google's G, as the reference sites mark each review (attribution only)
+const GOOGLE_G = `<svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : ` &middot; ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 const reviewsHtml = hasReviews ? `
-<section class="section${hasWork ? "" : " section--paper"}" id="reviews">
+<section class="section section--dark" id="reviews">
+  ${backdropImg}
   <div class="wrap">
-    <div class="head-row">
-      <div class="head"><p class="eyebrow">Reviews</p><h2>${t(A.reviews.heading)}</h2><p>${t(A.reviews.intro)}</p></div>
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">Reviews</p><h2>${th(A.reviews.heading)}</h2><p>${t(A.reviews.intro)}</p></div>
       <div class="actions"><a class="btn btn--accent" href="#feedback">Rate your experience</a></div>
     </div>
     ${F.tagCounts.length ? `<ul class="topics" aria-label="What customers mention">${F.tagCounts.slice(0, 6).map((x) => `<li>${esc(x.title.charAt(0).toUpperCase() + x.title.slice(1))}${x.count ? ` <b>${x.count}</b>` : ""}</li>`).join("")}</ul>` : ""}
     <div class="quotes g12">
-${picks.map((r, i) => `      <blockquote class="review${reviewSpan[i]}">
+${picks.map((r, i) => `      <blockquote class="review reveal${reviewSpan[i]}" style="--i: ${i % 3}">
         <p class="stars" aria-hidden="true">${STARS}</p>
         <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
-        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span>${esc(r.first)} &middot; Google review</footer>
+        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span>${esc(r.first)} &middot; Google review${when(r.date)}</span>${GOOGLE_G}</footer>
       </blockquote>`).join("\n")}
     </div>
-    <div class="reviews-cta"><a class="btn btn--ink" href="${esc(hasMap)}" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
+    <div class="reviews-cta"><a class="btn btn--ghost" href="${esc(hasMap)}" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
   </div>
 </section>
 ` : `\n${todo("reviews section removed. No review on the Google profile could be shown word for word. The rating funnel below stays.")}\n`;
@@ -527,7 +626,7 @@ ${reasons.map((x) => `            <label class="rate__chip"><input type="checkbo
 const feedbackHtml = `
 <section class="section section--paper" id="feedback">
   <div class="wrap">
-    <div class="head head--center">
+    <div class="head head--center reveal">
       <p class="eyebrow">Used us before?</p>
       <h2>How did we do?</h2>
       <p>Tap a star to rate your experience.</p>
@@ -548,15 +647,15 @@ if (F.all24) {
 if (showStreet) faqs.push(["Where are you located?", `${F.street}, ${F.city}, ${F.state} ${F.postalCode}.`.replace(/ \./, ".")]);
 else if (F.city) faqs.push(["What areas do you cover?", `${F.city}, ${F.state} and nearby communities. Call ${F.phoneDisplay} to check your address.`]);
 const faqHtml = `
-<section class="section" id="faq">
+<section class="section section--dark" id="faq">
   <div class="wrap faq-layout">
-    <div class="head">
+    <div class="head reveal">
       <p class="eyebrow">FAQ</p>
-      <h2>Questions we get asked</h2>
+      <h2>Questions we get <em>asked</em></h2>
       <p>Anything not answered here, call us and ask.${F.all24 ? " Day or night." : ""}</p>
-      <div class="hero__actions"><a class="btn btn--ink" href="${TEL}">${PHONE_SVG}${PHONE}</a></div>
+      <div class="hero__actions"><a class="btn btn--accent" href="${TEL}">${PHONE_SVG}${PHONE}</a></div>
     </div>
-    <div class="faq-list">
+    <div class="faq-list reveal" style="--i: 1">
 ${faqs.map(([q, a]) => `      <details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("\n")}
 ${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${t(f.a)}</p></details>`).join("\n")}${!showStreet && !F.city ? `\n      ${todo('no service area on the Google profile, so no "what areas do you cover" answer. Add one when the client confirms it.')}` : ""}
     </div>
@@ -564,6 +663,8 @@ ${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${
 </section>
 `;
 
+// the map shows the shop's street, or the town alone for a business that works from home or keeps its address off Google
+const mapQuery = showStreet ? `${F.street}, ${F.city}, ${F.state} ${F.postalCode || ""}`.trim() : F.city ? `${F.city}, ${F.state}` : "";
 const infoRows = [`<div class="info"><dt>Phone</dt><dd><a class="phone" href="${TEL}">${PHONE}</a></dd></div>`];
 if (showStreet) infoRows.push(`<div class="info"><dt>Address</dt><dd>${esc(F.street)}<br>${esc(`${F.city}, ${F.state} ${F.postalCode}`.trim())}</dd></div>`);
 if (F.hours) infoRows.push(`<div class="info"><dt>Hours</dt><dd>${hourLines.map(esc).join("<br>")}</dd></div>`);
@@ -572,16 +673,18 @@ infoRows.push(todo(showStreet ? "no email on the Google profile. Add a row if th
   : F.city ? "no email or street address on the Google profile. Add rows if the client supplies them."
     : "no email, street address or service area on the Google profile. Add rows if the client supplies them."));
 const contactHtml = `
-<section class="section section--paper" id="contact">
+<section class="section" id="contact">
   <div class="wrap contact">
-    <div>
-      <div class="head"><p class="eyebrow">Contact</p><h2>${t(A.contact.heading)}</h2><p>${t(A.contact.text)}</p></div>
+    <div class="reveal">
+      <div class="head"><p class="eyebrow">Contact</p><h2>${th(A.contact.heading)}</h2><p>${t(A.contact.text)}</p></div>
       <dl class="rows-info">
         ${infoRows.join("\n        ")}
       </dl>
-      <div class="area"><strong>${F.city ? `${esc(F.city)}, ${esc(F.state)}` : NAME}</strong><span>${F.city ? "and the communities around it" : t(A.descriptor)}</span><a class="btn btn--light" href="${esc(hasMap)}" target="_blank" rel="noopener">Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a></div>
+      ${mapQuery ? `<div class="map"><iframe src="https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&amp;z=${showStreet ? 14 : 11}&amp;output=embed" title="Map of ${esc(mapQuery)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><span class="map__tag">${showStreet ? "Find us" : "Where we work"}</span></div>
+      <a class="btn btn--ink map-link" href="${esc(hasMap)}" target="_blank" rel="noopener">Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a>`
+    : `<div class="area"><strong>${NAME}</strong><span>${t(A.descriptor)}</span><a class="btn btn--light" href="${esc(hasMap)}" target="_blank" rel="noopener">Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a></div>`}
     </div>
-    <div class="card-form">
+    <div class="card-form reveal" style="--i: 1">
       <h3>Request a callback</h3>
       <p>${t(A.contact.card_text)}</p>
       ${quoteForm("c", A.contact.message_placeholder, "Request a callback")}
@@ -591,11 +694,15 @@ const contactHtml = `
 </main>
 `;
 
+const closerQuote = picks.filter((r) => r !== proof && r.text.length <= 220).sort((a, b) => a.text.length - b.text.length)[0];
 const closer = `
 <section class="closer" aria-label="Get started">
-  <div class="wrap">
-    <div><h2>${t(A.closer.heading)}</h2><p>${t(A.closer.text)}</p></div>
+  <div class="wrap reveal">
+    <p class="eyebrow">${t(A.closer.heading)}</p>
+    <h2 class="closer__name" style="--chars: ${Math.min(28, [...F.name].length)}">${NAME}</h2>
+    <p>${t(A.closer.text)}</p>
     <div class="actions"><a class="btn btn--light" href="#request">${t(A.form.heading)}</a><a class="btn btn--ghost" href="${TEL}">${PHONE_SVG}${PHONE}</a></div>
+    ${closerQuote ? `<blockquote><p>&ldquo;${reviewText(closerQuote.text)}&rdquo;</p><footer>${esc(closerQuote.first)} &middot; Google review</footer></blockquote>` : ""}
   </div>
 </section>
 `;
@@ -608,6 +715,7 @@ const footer = `
       ${logo && lightHeader ? `<a class="brand" href="./" aria-label="${NAME}, home"><span class="brand__text"><span class="brand__name">${NAME}</span><span class="brand__sub">${t(A.trade)}</span></span></a>` : brand()}
       <p class="footer-blurb">${t(A.footer)}</p>
       <a class="footer-phone" href="${TEL}">${PHONE}</a>
+      <div class="footer-actions"><a class="btn btn--accent" href="#request">${t(A.form.heading)}</a></div>
     </div>
     <div>
       <h3 class="footer-h">Services</h3>
@@ -623,7 +731,8 @@ ${company.map(([h, l]) => `        <li><a href="${h}">${l}</a></li>`).join("\n")
     </div>
     <div>
       <h3 class="footer-h">${F.all24 ? "Open 24/7" : F.hours ? "Hours" : "Call us"}</h3>
-      <p>${F.hours ? (F.all24 ? ["24 hours a day", "7 days a week"] : hourLines).map(esc).join("<br>") : `<a href="${TEL}">${PHONE}</a>`}</p>
+      ${F.hours && !F.all24 ? `<table class="hours"><tbody>${groups.map((g) => `<tr><th scope="row">${esc(span(g, false))}</th><td>${esc(hrs(g.hours).replace(/^open 24 hours$/, "24 hours").replace(/^./, (c) => c.toUpperCase()))}</td></tr>`).join("")}</tbody></table>`
+        : `<p>${F.hours ? ["24 hours a day", "7 days a week"].map(esc).join("<br>") : `<a href="${TEL}">${PHONE}</a>`}</p>`}
     </div>
   </div>
   <div class="wrap footer-mark-wrap"><p class="footer-mark" aria-hidden="true" style="--chars: ${[...F.name].length}">${NAME}</p></div>
@@ -643,11 +752,25 @@ ${company.map(([h, l]) => `        <li><a href="${h}">${l}</a></li>`).join("\n")
 </html>
 `;
 
-const index = head + header + hero + band + servicesHtml + workHtml + stepsHtml + aboutHtml + reviewsHtml + feedbackHtml + faqHtml + contactHtml + closer + footer;
+// sections in order with their tone; a divider goes where a light section meets the dark (or brand colour) one under
+// it, at most three on the page, the most visible first
+const flow = [[servicesHtml, "dark"], [stepsHtml, "surface"], [workHtml, hasWork ? "dark" : null], [aboutHtml, "paper"], [reviewsHtml, hasReviews ? "dark" : null],
+  [feedbackHtml, "paper"], [faqHtml, "dark"], [contactHtml, "surface"], [closer, "accent"]];
+const tones = flow.filter(([, tone]) => tone);
+const joints = [];
+for (let i = 1; i < tones.length; i++) if (/surface|paper/.test(tones[i - 1][1]) && /dark|accent/.test(tones[i][1])) joints.push(i);
+const keep = new Set(joints.sort((a, b) => (tones[a][0] === faqHtml) - (tones[b][0] === faqHtml)).slice(0, 3));
+let bodyHtml = "";
+for (const [html, tone] of flow) {
+  const i = tones.findIndex(([h]) => h === html);
+  if (keep.has(i)) bodyHtml += `\n${divider(tones[i - 1][1], tone === "accent" ? "accent" : "ink")}\n`;
+  bodyHtml += html;
+}
+const index = head + header + hero + band + bodyHtml + footer;
 
 // ---------- review page: the link the owner texts after a job ----------
 const reviewPage = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-type="${look.type}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -655,12 +778,12 @@ const reviewPage = `<!DOCTYPE html>
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="${lightHeader ? "#FFFFFF" : "#0F1318"}">
 <title>How did we do? | ${NAME}</title>
-<link rel="preload" href="../assets/fonts/oswald-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/${TYPES[look.type]}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../styles/tokens.css">
 <link rel="stylesheet" href="../styles/styles.css">
 </head>
 
-<body>
+<body class="is-review">
 <!-- The page the owner texts to customers after a job. noindex, and never linked from the nav or footer. -->
 <header class="site-header${lightHeader ? " site-header--light" : ""}">
   <div class="wrap">
@@ -719,8 +842,9 @@ fs.writeFileSync(path.join(out, "review", "index.html"), keepPhone(reviewPage));
 fs.writeFileSync(path.join(out, "styles", "tokens.css"), tk);
 fs.copyFileSync(path.join(TPL, "styles.css"), path.join(out, "styles", "styles.css"));
 fs.writeFileSync(path.join(out, "scripts", "app.js"), js);
-for (const f of ["oswald-var.woff2", "inter-var.woff2"]) fs.copyFileSync(path.join(TPL, "fonts", f), path.join(out, "assets", "fonts", f));
+// every font goes in (styles.css names them all; a browser fetches only the one the page uses)
+for (const f of ["inter-var.woff2", ...Object.values(TYPES)]) fs.copyFileSync(path.join(TPL, "fonts", f), path.join(out, "assets", "fonts", f));
 
-const summary = `fill ok: ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ""}${aiHero ? ", AI hero" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
+const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ""}${aiHero ? ", AI hero" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);
