@@ -151,6 +151,8 @@ async function cutOut(buf) {
     const x = i % W, y = (i / W) | 0;
     if (x > 0) stack.push(i - 1); if (x < W - 1) stack.push(i + 1); if (y > 0) stack.push(i - W); if (y < H - 1) stack.push(i + W);
   }
+  // the black inside letters (the hole of an o or e) goes too; the lettering's own dark shading is lighter than this
+  for (let i = 0; i < W * H; i++) if (!seenPx[i] && dark(i) < 44) data[i * 4 + 3] = Math.min(data[i * 4 + 3], dark(i) < 24 ? 0 : Math.round(((dark(i) - 24) / 20) * 255));
   const { data: out, info: o } = await sharp(data, { raw: { width: W, height: H, channels: 4 } }).trim({ threshold: 1 })
     .resize({ height: 240, width: 900, fit: "inside", withoutEnlargement: true }).webp({ quality: 90, alphaQuality: 100 }).toBuffer({ resolveWithObject: true });
   return { out, w: o.width, h: o.height };
