@@ -73,6 +73,7 @@ How to write it (this is what makes it good):
 - Be specific: name the real services, the real kinds of jobs in the photos, the things customers keep praising in the reviews (only what the reviews say). Specific beats generic every time. Use the profile's own words for what they work on and never make a detail bigger than it is (planes are not jets, a truck is not a fleet).
 - Never use filler or cliches: "done right", "look no further", "we've got you covered", "top-notch", "second to none", "one-stop shop", "quality service", "your trusted", "word for word", "best", "#1", "leading", "premier", "state of the art".
 - Every section has its own job. Do not repeat the trade name in the eyebrow, the h1 and the headings. Do not start two headings the same way.
+- When the profile has a city, work {CITY} into two of the section headings, as a local shop would ("Recent jobs around {CITY}", "What {CITY} homeowners say"); never when there is no city.
 - In services.heading, work.heading, about.heading, reviews.heading, contact.heading and closer.heading, put the one word that carries the heading in square brackets; the page shows it in the brand colour (e.g. "From one couch to a full [cleanout]", "What [Chicago] drivers say", "Tell us about the [job]"). Exactly one bracketed word per heading, never in any other field.
 
 Picking photos (owners know their own photos, so a wrong or poor one is the first thing they notice):

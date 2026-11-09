@@ -563,6 +563,8 @@ const aboutHtml = `
 
 const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
 const reviewSpan = spans(picks.length, 3);
+// Google's G, as the reference sites mark each review (attribution only)
+const GOOGLE_G = `<svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : ` &middot; ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 const reviewsHtml = hasReviews ? `
@@ -578,7 +580,7 @@ const reviewsHtml = hasReviews ? `
 ${picks.map((r, i) => `      <blockquote class="review reveal${reviewSpan[i]}" style="--i: ${i % 3}">
         <p class="stars" aria-hidden="true">${STARS}</p>
         <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
-        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span>${esc(r.first)} &middot; Google${when(r.date)}</span></footer>
+        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span>${esc(r.first)} &middot; Google review${when(r.date)}</span>${GOOGLE_G}</footer>
       </blockquote>`).join("\n")}
     </div>
     <div class="reviews-cta"><a class="btn btn--ghost" href="${esc(hasMap)}" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
@@ -713,6 +715,7 @@ const footer = `
       ${logo && lightHeader ? `<a class="brand" href="./" aria-label="${NAME}, home"><span class="brand__text"><span class="brand__name">${NAME}</span><span class="brand__sub">${t(A.trade)}</span></span></a>` : brand()}
       <p class="footer-blurb">${t(A.footer)}</p>
       <a class="footer-phone" href="${TEL}">${PHONE}</a>
+      <div class="footer-actions"><a class="btn btn--accent" href="#request">${t(A.form.heading)}</a></div>
     </div>
     <div>
       <h3 class="footer-h">Services</h3>
@@ -728,7 +731,8 @@ ${company.map(([h, l]) => `        <li><a href="${h}">${l}</a></li>`).join("\n")
     </div>
     <div>
       <h3 class="footer-h">${F.all24 ? "Open 24/7" : F.hours ? "Hours" : "Call us"}</h3>
-      <p>${F.hours ? (F.all24 ? ["24 hours a day", "7 days a week"] : hourLines).map(esc).join("<br>") : `<a href="${TEL}">${PHONE}</a>`}</p>
+      ${F.hours && !F.all24 ? `<table class="hours"><tbody>${groups.map((g) => `<tr><th scope="row">${esc(span(g, false))}</th><td>${esc(hrs(g.hours).replace(/^open 24 hours$/, "24 hours").replace(/^./, (c) => c.toUpperCase()))}</td></tr>`).join("")}</tbody></table>`
+        : `<p>${F.hours ? ["24 hours a day", "7 days a week"].map(esc).join("<br>") : `<a href="${TEL}">${PHONE}</a>`}</p>`}
     </div>
   </div>
   <div class="wrap footer-mark-wrap"><p class="footer-mark" aria-hidden="true" style="--chars: ${[...F.name].length}">${NAME}</p></div>
