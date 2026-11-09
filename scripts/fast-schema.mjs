@@ -42,6 +42,7 @@ export const SCHEMA = obj({
   logo_photo: int(0, 30),
   emblem: str(0, 120),
   logo_text: str(0, 30),
+  look: obj({ type: { type: "string", enum: ["condensed", "heavy", "serif", "wide"] }, divider: { type: "string", enum: ["road", "waves", "peaks", "roofline", "grass", "bolt"] } }),
   logo_crop: arr({ type: "number", minimum: 0, maximum: 1 }, 4, 4),
   skip_photos: arr(int(1, 30), 0, 30),
   collages: arr(int(1, 30), 0, 30),
@@ -72,6 +73,7 @@ How to write it (this is what makes it good):
 - Be specific: name the real services, the real kinds of jobs in the photos, the things customers keep praising in the reviews (only what the reviews say). Specific beats generic every time. Use the profile's own words for what they work on and never make a detail bigger than it is (planes are not jets, a truck is not a fleet).
 - Never use filler or cliches: "done right", "look no further", "we've got you covered", "top-notch", "second to none", "one-stop shop", "quality service", "your trusted", "word for word", "best", "#1", "leading", "premier", "state of the art".
 - Every section has its own job. Do not repeat the trade name in the eyebrow, the h1 and the headings. Do not start two headings the same way.
+- In services.heading, work.heading, about.heading, reviews.heading, contact.heading and closer.heading, put the one word that carries the heading in square brackets; the page shows it in the brand colour (e.g. "From one couch to a full [cleanout]", "What [Chicago] drivers say", "Tell us about the [job]"). Exactly one bracketed word per heading, never in any other field.
 
 Picking photos (owners know their own photos, so a wrong or poor one is the first thing they notice):
 - A photo goes in a slot only when it clearly shows what that slot says and looks good: level (not crooked: walls, fences, poles and the horizon run straight, not on a slant), sharp, bright, one clear subject. When no real photo is right for a slot, leave it empty (0) and write its scene: the workflow draws a picture for it. A drawn picture beats a wrong or poor photo.
@@ -100,6 +102,7 @@ Fields:
 - closer: a final call to action, heading like "Ready when you are" and one sentence of text.
 - footer: what they do and where, e.g. "Sofa, carpet and car interior cleaning across {PLACE}."
 - colors: one brand colour as hex, two at most, picked from the business's own logo, sign, truck or uniforms in the photos, or a fitting trade colour. Never from customers' things in the photos (a customer's red sofa or car is not the brand) (blue for plumbing, HVAC, electric, pressure washing, painting; green for lawn, landscaping and junk removal; teal for bath and renovation; copper for tile, carpentry, welding; red for towing). Not black, white or grey.
+- look: the feel of this business's website, like a designer would set it for this trade and this owner's own logo, sign and truck. type: "heavy" (bold ultra condensed capitals: towing, junk removal, auto, tint, wraps, welding, demolition, anything loud and tough), "wide" (wide modern capitals: detailing, paint protection, electrical, solar, HVAC, pressure washing, anything sleek or technical), "serif" (classic serif: remodeling, carpentry, cabinets, tile, painting, masonry, landscaping design, cleaning, anything crafted or upscale), "condensed" (strong condensed type: plumbing, handyman, lawn care, roofing, general trades). divider, the drawing between sections: "road" (a car drives by: auto body, towing, mechanics, detailing, tint, junk removal, moving), "waves" (pools, plumbing, pressure washing, cleaning, water damage, irrigation), "grass" (lawn care, landscaping, tree service), "roofline" (roofing, handyman, remodeling, construction, painting, HVAC, chimney, gutters), "bolt" (electrical, solar, generators), "peaks" (glass, windows, anything else).
 - logo_photo: the number of a photo that is this business's own logo (designed artwork with its name), else 0. Not another business's logo, and not a photo with the name typed over it, a sign or truck in a photo, or a screenshot: those are 0, and the workflow draws a logo instead.
 - emblem: when logo_photo is 0, one simple object that stands for this trade, drawn beside the name in the logo (e.g. "a pickup truck carrying boxes", "a brick chimney with a flame", "a high pressure water jet swoosh"), no letters. "" when there is a logo.
 - logo_text: when logo_photo is 0, the name as it would be lettered on the logo: the business name without LLC or Inc, cut to its 1 to 3 most distinctive words when it is long, in its natural capitals (e.g. "Levels Handyman" for "Levels Handyman Services LLC", "A-1 HydroJet", "Ace of Chimneys", "Anything Green" for "Anything green Llc."). Only words from the name, in order. "" when there is a logo.
