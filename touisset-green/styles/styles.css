@@ -482,3 +482,6 @@ body.is-review { background: var(--c-surface); }
 @media (min-width: 56rem) { .work-one { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--sp-9); } }
 .about__logo { display: block; width: min(100%, var(--about-logo-w)); height: auto; margin-bottom: var(--sp-5); }
 .about__logo.is-boxed { border-radius: var(--radius-sm); }
+
+/* the headline starts at the top of the hero, level with the quote form, with no empty band above it */
+.hero__grid { align-items: start; }
