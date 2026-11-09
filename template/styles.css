@@ -13,7 +13,7 @@
 html[data-type="heavy"] { --font-display: "Anton", Impact, "Arial Narrow", sans-serif; --font-ui: "Anton", Impact, sans-serif; --fw-display: 400; --ds: 1.04; --ds-h3: 1; --lh-tight: .98; --ls-display: .012em; --mark-w: .55; --display-case: uppercase; }
 html[data-type="serif"] { --font-display: "DM Serif Display", Georgia, "Times New Roman", serif; --font-ui: "Inter", system-ui, sans-serif; --fw-display: 400; --ds: .96; --ds-h3: 1; --lh-tight: 1.06; --ls-display: -.01em; --mark-w: .7; --display-case: none; }
 html[data-type="wide"] { --font-display: "Archivo", "Arial Black", sans-serif; --font-ui: "Archivo", "Arial Black", sans-serif; --fw-display: 800; --ds: .7; --ds-h3: .8; --lh-tight: 1.02; --ls-display: .01em; --mark-w: 1.02; --display-case: uppercase; }
-html[data-type="wide"] h1, html[data-type="wide"] h2, html[data-type="wide"] h3, html[data-type="wide"] .footer-mark, html[data-type="wide"] .closer__name, html[data-type="wide"] .step::before { font-stretch: 125%; }
+html[data-type="wide"] h1, html[data-type="wide"] h2, html[data-type="wide"] h3, html[data-type="wide"] .closer__name { font-stretch: 125%; }
 html[data-type="serif"] .btn, html[data-type="serif"] .more, html[data-type="serif"] .mobile-bar a, html[data-type="serif"] .ticker li { font-weight: 800; }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -71,7 +71,23 @@ html[data-type="wide"] .btn, html[data-type="wide"] .more, html[data-type="wide"
 .lockup__name { font-family: var(--font-display); font-weight: var(--fw-display); font-size: calc(var(--fs-5) * .9 * var(--ds-h3)); line-height: 1.1; padding-bottom: .06em; letter-spacing: var(--ls-display); text-wrap: balance; }
 html[data-type="wide"] .lockup__name { font-stretch: 125%; }
 .lockup__sub { margin-top: var(--sp-2); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .2em; text-transform: uppercase; color: var(--c-accent-lt); }
-@media (min-width: 64rem) { .lockup .brand__icon { width: 6rem; height: 6rem; } .lockup__name { font-size: calc(var(--fs-5) * 1.1 * var(--ds-h3)); } }
+/* a long name (over 24 letters) steps down so the lockup stays two or three lines, not four */
+.lockup--long .lockup__name { font-size: calc(var(--fs-5) * .72 * var(--ds-h3)); }
+/* on phones the badge takes room from the header name, so it steps down a size rather than be cut off; the hero lockup
+   gets a smaller badge and tighter caps so a long name and its trade line keep their lines */
+@media (max-width: 39.99rem) {
+  .brand--instant .brand__name { font-size: calc(var(--fs-3) * var(--ds-h3)); }
+  .lockup { gap: var(--sp-3); }
+  .lockup .brand__icon { width: 3.75rem; height: 3.75rem; }
+  .lockup__sub { letter-spacing: .12em; }
+}
+/* a very long name (over 34 letters) steps down once more below the full menu; on the smallest phones it may take a
+   third line, which the header has room for, rather than be cut off */
+@media (max-width: 39.99rem) { .brand--long .brand__name { font-size: max(var(--fs-1), calc(var(--fs-2) * var(--ds-h3))); -webkit-line-clamp: 3; } }
+@media (min-width: 40rem) and (max-width: 63.99rem) { .brand--long .brand__name { font-size: calc(var(--fs-3) * var(--ds-h3)); } }
+/* the footer has the room: a long name takes a third line there instead of being cut off */
+.site-footer .brand__name { -webkit-line-clamp: 3; }
+@media (min-width: 64rem) { .lockup .brand__icon { width: 6rem; height: 6rem; } .lockup__name { font-size: calc(var(--fs-5) * 1.1 * var(--ds-h3)); } .lockup--long .lockup__name { font-size: calc(var(--fs-5) * .8 * var(--ds-h3)); } }
 .brand--mark .brand__name { text-transform: uppercase; background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .brand__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
 /* the clamp hides overflow, so the line box must hold each display font's descenders (g, y, p) */
@@ -197,7 +213,8 @@ textarea.field { min-height: 6.5rem; resize: vertical; }
 .section--paper { background: var(--c-paper); }
 /* dark sections: the business's own photo, blurred and dark, under a brand light; the page reads as one shoot */
 .section--dark { isolation: isolate; overflow: hidden; background: var(--c-ink); }
-.section--dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(70% 55% at 100% 0%, var(--c-glow) 0%, transparent 70%), radial-gradient(60% 50% at 0% 100%, var(--c-glow) 0%, transparent 70%), var(--scrim-dark); }
+/* the top starts as flat ink, the colour a divider above ends in, so there is no seam where they meet */
+.section--dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, var(--c-ink) 0, transparent 6rem), radial-gradient(70% 55% at 100% 0%, var(--c-glow) 0%, transparent 70%), radial-gradient(60% 50% at 0% 100%, var(--c-glow) 0%, transparent 70%), var(--scrim-dark); }
 .backdrop { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: .5; }
 .head { max-width: 46rem; }
 .head--center { margin-inline: auto; text-align: center; }
@@ -209,13 +226,12 @@ textarea.field { min-height: 6.5rem; resize: vertical; }
 h2 em { font-style: normal; color: var(--tx-accent); }
 .mark-box h2 em, h2 em.box { padding: 0 .14em; border-radius: 4px; background: var(--c-accent); color: var(--c-on-accent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 h2:has(em.box) { line-height: max(var(--lh-tight), 1.16); }
-.outline { color: transparent; -webkit-text-stroke: 2px var(--tx-accent); }
-@supports not (-webkit-text-stroke: 1px black) { .outline { color: var(--tx-accent); } }
 @media (min-width: 64rem) { .head-row { grid-template-columns: 1fr auto; } .section { padding-block: var(--sp-10); } }
 
 /* ---------- dividers drawn for the trade (fill.mjs picks one, html/svg inline) ---------- */
 .divider { position: relative; overflow: hidden; height: 5.5rem; background: var(--c-ink); }
-.divider svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the drawing runs 2px past the bottom (clipped), so no hairline of the light section shows under it on any screen */
+.divider svg { position: absolute; inset: 0 0 -2px; width: 100%; height: calc(100% + 2px); }
 .divider .fill-ink { fill: var(--c-ink); } .divider .fill-road { fill: var(--c-road); } .divider .fill-paper { fill: var(--c-paper); }
 .divider .fill-accent { fill: var(--c-accent); } .divider .fill-accent-lt { fill: var(--c-accent-lt); } .divider .fill-accent-dk { fill: var(--c-accent-dk); }
 .divider .stroke-accent-lt { stroke: var(--c-accent-lt); }
@@ -254,7 +270,6 @@ h2:has(em.box) { line-height: max(var(--lh-tight), 1.16); }
 .card .more { margin-top: auto; padding-top: var(--sp-4); }
 /* the call card closes the grid in the brand colour */
 .card--dark { justify-content: center; overflow: hidden; background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); --tx-strong: var(--c-on-accent); }
-.card--dark::after { content: ""; position: absolute; right: -3.5rem; bottom: -3.5rem; width: 13rem; height: 13rem; border-radius: 999px; border: 2.25rem solid rgba(255, 255, 255, .1); pointer-events: none; }
 .card--dark > * { position: relative; z-index: 1; }
 .card--dark h3 { color: var(--c-on-accent); }
 .card--dark .card__icon { background: var(--c-on-accent); color: var(--c-accent); }
@@ -282,10 +297,9 @@ h2:has(em.box) { line-height: max(var(--lh-tight), 1.16); }
 .tag { display: inline-block; margin-bottom: var(--sp-2); padding: var(--sp-1) var(--sp-3); border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; }
 @media (min-width: 40rem) { .shot figcaption { font-size: var(--fs-2); } .shot figcaption strong { font-size: calc(var(--fs-4) * var(--ds-h3)); } }
 
-/* ---------- steps: a line of icons, a big quiet number behind each ---------- */
-.steps { position: relative; display: grid; gap: var(--sp-7); margin: var(--sp-8) 0 0; padding: 0; list-style: none; counter-reset: step; }
-.step { position: relative; isolation: isolate; display: grid; justify-items: center; gap: var(--sp-2); padding: 0 var(--sp-4); text-align: center; }
-.step::before { counter-increment: step; content: counter(step, decimal-leading-zero); position: absolute; z-index: -1; top: 5.25rem; left: 50%; transform: translateX(-50%); font-family: var(--font-display); font-weight: var(--fw-display); font-size: calc(var(--fs-6) * 1.6 * var(--ds)); line-height: 1; color: var(--c-accent); opacity: .08; }
+/* ---------- steps: a line of icons, each with its step label (no big number behind: Baraa, 2026-11-09) ---------- */
+.steps { position: relative; display: grid; gap: var(--sp-7); margin: var(--sp-8) 0 0; padding: 0; list-style: none; }
+.step { position: relative; display: grid; justify-items: center; gap: var(--sp-2); padding: 0 var(--sp-4); text-align: center; }
 .step__icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 0 0 8px var(--c-accent-tint); }
 .step__icon svg { width: 1.45rem; height: 1.45rem; }
 .step__n { margin-top: var(--sp-3); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .18em; text-transform: uppercase; color: var(--tx-accent); }
@@ -383,7 +397,8 @@ body.is-review { background: var(--c-surface); }
 
 /* ---------- closing band: the name, big, in the brand colour ---------- */
 .closer { position: relative; overflow: hidden; isolation: isolate; background: var(--c-accent); color: var(--c-on-accent); text-align: center; }
-.closer::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 80% at 50% 0%, rgba(255, 255, 255, .16) 0%, transparent 70%), linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, .18) 100%); }
+/* the light sits below the top edge, so the divider above meets flat brand colour, not a cut-off glow */
+.closer::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 55% at 50% 45%, rgba(255, 255, 255, .14) 0%, transparent 72%), linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, .18) 100%); }
 .closer .wrap { display: grid; justify-items: center; gap: var(--sp-5); padding-block: var(--sp-9); container-type: inline-size; }
 .closer .eyebrow { color: var(--c-on-accent); }
 .closer__name { max-width: 100%; font-family: var(--font-display); font-weight: var(--fw-display); font-size: min(calc(var(--fs-6) * 1.35 * var(--ds)), calc(100cqi / (var(--chars) * var(--mark-w) * .82))); line-height: 1; letter-spacing: var(--ls-display); text-transform: var(--display-case); color: var(--c-on-accent); text-wrap: balance; }
@@ -455,8 +470,6 @@ body.is-review { background: var(--c-surface); }
   .about--text .features { grid-column: 2; grid-row: 1 / span 9; margin-top: 0; align-self: center; grid-template-columns: minmax(0, 1fr); }
 }
 .footer-blurb { margin-top: var(--sp-5); max-width: 34ch; }
-.footer-mark-wrap { container-type: inline-size; }
-.site-footer .footer-mark { margin-top: var(--sp-8); font-family: var(--font-display); font-weight: var(--fw-display); font-size: min(var(--fs-6), calc(100cqi / (var(--chars) * var(--mark-w)))); line-height: 1.1; color: var(--c-glass-strong); white-space: nowrap; text-transform: uppercase; }
 
 /* ---------- grids that always fill their rows ----------
    fill.mjs gives every cell its span of a 12 column grid (s3, s4, s6, s12), rows of at most 3 or 4 with the fuller rows

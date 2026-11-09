@@ -35,7 +35,8 @@ function parseHours(list) {
 // ("Professional Cleaning Group – Sofa, Carpet & Auto Detailing Albany"). The page shows the brand; the dash never
 // becomes "to", which is only right for opening hours.
 const DASHES = /[\u2012\u2013\u2014\u2015]/g;
-const fullName = (t) => String(t || "").replace(/\s+[\u2012-\u2015]\s+/g, ": ").replace(DASHES, "-").replace(/\s+/g, " ").trim();
+// a comma or colon left at the end of a Google name ("Carrillo's Tree Service & Landscaping LLC,") is a typo, not the name
+const fullName = (t) => String(t || "").replace(/\s+[\u2012-\u2015]\s+/g, ": ").replace(DASHES, "-").replace(/\s+/g, " ").trim().replace(/[\s,;:]+$/, "");
 const brandName = (t) => {
   const first = String(t || "").split(/\s+[\u2012-\u2015|]\s+/)[0];
   return fullName(first.length >= 3 ? first : t);
@@ -44,6 +45,8 @@ const brandName = (t) => {
 // Google's review tags are topics, not praise ("Scammed 2" appeared on a demo). Tags about conduct or complaints never
 // reach the page; trade topics such as "water damage", "leak" or "dent" stay
 const BAD_TAG = /\b(scam\w*|fraud\w*|rip(ped)? ?offs?|rude\w*|unprofessional\w*|liar|lied|lies|lying|steal\w*|stole|stolen|theft|thief|police|lawsuits?|sued|court|refunds?|money back|over ?charg\w*|over ?priced|expensive|pricey|worst|terrible|horrible|awful|avoid\w*|beware|warnings?|complain\w*|disappoint\w*|no.?shows?|never show\w*|ghost\w*|bad|poor\w*|careless\w*|sloppy|incompetent\w*|nightmare|threat\w*|cancel\w*|late|lateness|delay\w*|wait\w*|excuses?|bbb|attitude)\b/i;
+// a topic that says nothing on its own ("Company 2" appeared on a demo) is left off the page too
+export const GENERIC_TAG = /^(company|business|work|job|jobs|service|services|time|home|house|people|guy|guys|man|owner|place|experience|area|day|call|phone|quote|estimate|team|crew|staff|price|prices|thing|things)$/i;
 
 export function facts(p) {
   const hours = parseHours(p.openingHours);
@@ -83,8 +86,8 @@ export function facts(p) {
     hoursLines,
     hoursText: hours ? hoursLines.join("; ") : "",
     description: String(p.ownerDescription || p.description || "").trim(),
-    tags: (p.reviewsTags || []).map((t) => clean(t.title)).filter((t) => t && !BAD_TAG.test(t)).slice(0, 8),
-    tagCounts: (p.reviewsTags || []).filter((t) => t && t.title && !BAD_TAG.test(clean(t.title))).map((t) => ({ title: clean(t.title), count: Number(t.count) || 0 })).sort((a, b) => b.count - a.count),
+    tags: (p.reviewsTags || []).map((t) => clean(t.title)).filter((t) => t && !BAD_TAG.test(t) && !GENERIC_TAG.test(t)).slice(0, 8),
+    tagCounts: (p.reviewsTags || []).filter((t) => t && t.title && !BAD_TAG.test(clean(t.title)) && !GENERIC_TAG.test(clean(t.title))).map((t) => ({ title: clean(t.title), count: Number(t.count) || 0 })).sort((a, b) => b.count - a.count),
     placeId: String(p.placeId || ""),
     website: String(p.website || ""),
     lat: p.location && p.location.lat, lng: p.location && p.location.lng,
