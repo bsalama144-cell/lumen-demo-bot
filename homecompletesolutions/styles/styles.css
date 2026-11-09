@@ -379,3 +379,36 @@ textarea.field { min-height: 6.5rem; resize: vertical; }
 }
 /* small laptops: a row of four is too tight for card text, so it becomes two rows of two (still no gaps) */
 @media (min-width: 64rem) and (max-width: 79.99rem) { .g12 > .s3 { grid-column: span 6; } }
+/* patched 2026-11-09: instant logo, no faded decorations, no seams */
+/* the instant logo: the trade icon in a brand badge with the name in chrome lettering (no AI needed) */
+.brand__icon { display: grid; place-items: center; flex: none; width: calc(var(--logo-h) * .95); height: calc(var(--logo-h) * .95); border-radius: 22%; background: linear-gradient(155deg, var(--c-accent-lt) 0%, var(--c-accent) 52%, var(--c-accent-dk) 100%); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1.5px rgba(255, 255, 255, .16), 0 8px 22px -8px var(--c-accent); }
+.brand__icon svg { width: 60%; height: 60%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.brand--instant .brand__name, .lockup__name { text-transform: uppercase; background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lockup { display: flex; align-items: center; gap: var(--sp-4); margin: 0 0 var(--sp-6); filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .55)); }
+.lockup .brand__icon { width: 4.75rem; height: 4.75rem; }
+.lockup__text { display: flex; flex-direction: column; min-width: 0; }
+.lockup__name { font-family: var(--font-display); font-weight: var(--fw-display); font-size: calc(var(--fs-5) * .9 * var(--ds-h3)); line-height: 1.1; padding-bottom: .06em; letter-spacing: var(--ls-display); text-wrap: balance; }
+html[data-type="wide"] .lockup__name { font-stretch: 125%; }
+.lockup__sub { margin-top: var(--sp-2); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .2em; text-transform: uppercase; color: var(--c-accent-lt); }
+/* a long name (over 24 letters) steps down so the lockup stays two or three lines, not four */
+.lockup--long .lockup__name { font-size: calc(var(--fs-5) * .72 * var(--ds-h3)); }
+/* on phones the badge takes room from the header name, so it steps down a size rather than be cut off; the hero lockup
+   gets a smaller badge and tighter caps so a long name and its trade line keep their lines */
+@media (max-width: 39.99rem) {
+  .brand--instant .brand__name { font-size: calc(var(--fs-3) * var(--ds-h3)); }
+  .lockup { gap: var(--sp-3); }
+  .lockup .brand__icon { width: 3.75rem; height: 3.75rem; }
+  .lockup__sub { letter-spacing: .12em; }
+}
+/* a very long name (over 34 letters) steps down once more below the full menu; on the smallest phones it may take a
+   third line, which the header has room for, rather than be cut off */
+@media (max-width: 39.99rem) { .brand--long .brand__name { font-size: max(var(--fs-1), calc(var(--fs-2) * var(--ds-h3))); -webkit-line-clamp: 3; } }
+@media (min-width: 40rem) and (max-width: 63.99rem) { .brand--long .brand__name { font-size: calc(var(--fs-3) * var(--ds-h3)); } }
+/* the footer has the room: a long name takes a third line there instead of being cut off */
+.site-footer .brand__name { -webkit-line-clamp: 3; }
+/* the hero lockup right below carries the trade line, so the header shows the badge and name alone (a two line name
+   with the trade line under it filled the header edge to edge) */
+.site-header .brand--instant .brand__sub { display: none; }
+@media (min-width: 64rem) { .lockup .brand__icon { width: 6rem; height: 6rem; } .lockup__name { font-size: calc(var(--fs-5) * 1.1 * var(--ds-h3)); } .lockup--long .lockup__name { font-size: calc(var(--fs-5) * .8 * var(--ds-h3)); } }
+.hero--logo h1 { font-size: calc(var(--fs-5) * var(--ds)); }
+.brand__name { padding-bottom: .08em; line-height: 1.3; }

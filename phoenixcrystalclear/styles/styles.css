@@ -379,3 +379,5 @@ textarea.field { min-height: 6.5rem; resize: vertical; }
 }
 /* small laptops: a row of four is too tight for card text, so it becomes two rows of two (still no gaps) */
 @media (min-width: 64rem) and (max-width: 79.99rem) { .g12 > .s3 { grid-column: span 6; } }
+/* patched 2026-11-09: instant logo, no faded decorations, no seams */
+.brand__name { padding-bottom: .08em; line-height: 1.3; }

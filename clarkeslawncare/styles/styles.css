@@ -478,3 +478,10 @@ body.is-review { background: var(--c-surface); }
 }
 /* small laptops: a row of four is too tight for card text, so it becomes two rows of two (still no gaps) */
 @media (min-width: 64rem) and (max-width: 79.99rem) { .g12 > .s3 { grid-column: span 6; } }
+/* patched 2026-11-09: instant logo, no faded decorations, no seams */
+.section--dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, var(--c-ink) 0, transparent 6rem), radial-gradient(70% 55% at 100% 0%, var(--c-glow) 0%, transparent 70%), radial-gradient(60% 50% at 0% 100%, var(--c-glow) 0%, transparent 70%), var(--scrim-dark); }
+.closer::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 55% at 50% 45%, rgba(255, 255, 255, .14) 0%, transparent 72%), linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, .18) 100%); }
+.divider svg { position: absolute; inset: 0 0 -2px; width: 100%; height: calc(100% + 2px); }
+.step::before { content: none; }
+.card--dark::after { content: none; }
+.brand__name { padding-bottom: .08em; line-height: 1.3; }

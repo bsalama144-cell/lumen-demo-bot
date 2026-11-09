@@ -72,3 +72,9 @@
   --t-fast: .18s ease;
   --t-slow: .5s cubic-bezier(.22,.61,.36,1);
 }
+/* patched 2026-11-09: instant logo, no faded decorations, no seams */
+:root {
+  --chrome: linear-gradient(180deg, #FFFFFF 0%, #DDE3EA 44%, #9AA6B5 52%, #F1F4F8 100%);
+  --ds-h3: 1;
+  --ds: 1;
+}
