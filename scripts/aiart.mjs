@@ -229,8 +229,41 @@ async function drawMark() {
 
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
+// a business built before keeps the logo it got then (its spelling was checked then): a rebuild costs nothing
+const webpSize = (b) => {
+  if (b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP") return null;
+  const id = b.toString("latin1", 12, 16), d = 20;
+  if (id === "VP8X") return { w: 1 + b.readUIntLE(d + 4, 3), h: 1 + b.readUIntLE(d + 7, 3) };
+  if (id === "VP8L") { const v = b.readUInt32LE(d + 1); return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; }
+  if (id === "VP8 ") return { w: b.readUInt16LE(d + 6) & 0x3fff, h: b.readUInt16LE(d + 8) & 0x3fff };
+  return null;
+};
+const savedLogo = () => {
+  if (!LIB_DIR || !p.placeId) return null;
+  const demos = path.dirname(LIB_DIR), mark = `placeid=${encodeURIComponent(p.placeId)}`;
+  for (const slug of fs.readdirSync(demos)) {
+    if (/^[._]/.test(slug)) continue;
+    const page = path.join(demos, slug, "index.html");
+    if (!fs.existsSync(page)) continue;
+    const html = fs.readFileSync(page, "utf8");
+    if (!html.includes(mark)) continue;
+    for (const [name, json] of [["logo.webp", "logo.json"], ["mark.webp", "mark.json"]]) {
+      const file = path.join(demos, slug, "images", name);
+      if (!fs.existsSync(file)) continue;
+      const buf = fs.readFileSync(file), size = webpSize(buf);
+      if (!size) continue;
+      fs.writeFileSync(path.join(OUT, name), buf);
+      fs.writeFileSync(path.join(OUT, json), JSON.stringify(name === "logo.webp" ? { ...size, header: /site-header--light/.test(html) ? "white" : "ink", art: true, text: logoText } : size));
+      return `${name === "logo.webp" ? "logo" : "logo picture"} kept from its earlier demo (${slug})`;
+    }
+  }
+  return null;
+};
+const kept = wantLogo ? savedLogo() : null;
+if (kept) console.log(`ai logo: ${kept}`);
+
 // the logo first: when the day's allowance is nearly gone, the logo gets it and the pictures go without
-if (wantLogo) await drawLogo().then((m) => console.log(`ai logo: ${m}`), async (e) => {
+if (wantLogo && !kept) await drawLogo().then((m) => console.log(`ai logo: ${m}`), async (e) => {
   console.log(`ai logo: no lettered logo, ${String(e.message || e).slice(0, 300)}`);
   if (/^(401|403|429) /.test(e.message)) return;
   await drawMark().then((m) => console.log(`ai logo: ${m}`), (e2) => console.log(`ai logo: none, ${String(e2.message || e2).slice(0, 200)}`));
