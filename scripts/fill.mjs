@@ -335,10 +335,12 @@ const logoCls = logoMeta.boxed ? " is-boxed" : logoMeta.art ? " is-art" : "";
 // trade's icon in a brand badge with the name in chrome lettering. It needs no AI, so a demo is never without a logo
 const instant = !logo && !mark;
 const tradeIcon = `<svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="${LOGO_ICONS[family(`${A.trade} ${F.categories.join(" ")}`)] || LOGO_ICONS.general}"/></svg>`;
+// a very long name steps down a size beside a logo, mark or badge (styles.css .brand--long) so it is never cut off
+const longName = [...F.name].length > 34 ? " brand--long" : "";
 const brand = () => {
-  if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo${logoCls}" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
-  if (mark) return `<a class="brand brand--mark" href="./" aria-label="${NAME}, home"><img class="brand__mark" src="${mark.file}" alt="" width="${mark.w}" height="${mark.h}" decoding="async">${brandText}</a>`;
-  return `<a class="brand brand--instant" href="./" aria-label="${NAME}, home"><span class="brand__icon">${tradeIcon}</span>${brandText}</a>`;
+  if (logo) return `<a class="brand${logoMark ? longName : ""}" href="./" aria-label="${NAME}, home"><img class="brand__logo${logoCls}" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
+  if (mark) return `<a class="brand brand--mark${longName}" href="./" aria-label="${NAME}, home"><img class="brand__mark" src="${mark.file}" alt="" width="${mark.w}" height="${mark.h}" decoding="async">${brandText}</a>`;
+  return `<a class="brand brand--instant${longName}" href="./" aria-label="${NAME}, home"><span class="brand__icon">${tradeIcon}</span>${brandText}</a>`;
 };
 const nav = [["#services", "Services"], ...(hasWork ? [["#work", "Our work"]] : [["#about", "About"]]), ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
 const navLinks = nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("\n      ");
@@ -428,6 +430,8 @@ const h1 = (() => {
 // the reference sites open on the business's own logo, big; a logo drawn for a white header, or one too small to show
 // big, keeps the plain headline hero
 const heroLogo = logo && !lightHeader && logo.h >= 90;
+// the trade line; with the instant logo it is the line under the name, so the hero does not say it twice
+const eyebrow = `${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}`;
 const hero = `
 <main id="main">
 <span id="top"></span>
@@ -437,9 +441,9 @@ const hero = `
   <div class="wrap hero__grid">
     <div class="reveal">
       ${heroLogo ? `<img class="hero__logo${logoCls}" src="${logo.file}" alt="${NAME}" width="${logo.w}" height="${logo.h}" decoding="async">` : ""}
-      ${instant ? `<p class="lockup" aria-hidden="true"><span class="brand__icon">${tradeIcon}</span><span class="lockup__text"><span class="lockup__name">${NAME}</span><span class="lockup__sub">${t(A.trade)}</span></span></p>` : ""}
+      ${instant ? `<p class="lockup${[...F.name].length > 24 ? " lockup--long" : ""}"><span class="brand__icon">${tradeIcon}</span><span class="lockup__text"><span class="lockup__name" aria-hidden="true">${NAME}</span><span class="lockup__sub">${eyebrow}</span></span></p>` : ""}
       ${pills.length ? `<ul class="pills">${pills.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
-      <p class="eyebrow">${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}</p>
+      ${instant ? "" : `<p class="eyebrow">${eyebrow}</p>`}
       <h1>${h1}</h1>
       <p class="hero__sub">${t(A.hero.sub)}</p>
       <div class="hero__actions">
@@ -535,7 +539,7 @@ const STEP_ICONS = ["phone", "chat", "check", "star"];
 const stepsHtml = `
 <section class="section" aria-label="How it works">
   <div class="wrap">
-    <div class="head head--center reveal"><p class="eyebrow">How it works</p><h2>Getting help is <em class="outline">simple</em></h2></div>
+    <div class="head head--center reveal"><p class="eyebrow">How it works</p><h2>Getting help is <em>simple</em></h2></div>
     <ol class="steps">
 ${A.steps.map((s, i) => `      <li class="step reveal" style="--i: ${i}"><span class="step__icon" aria-hidden="true">${icon(STEP_ICONS[i] || "check")}</span><span class="step__n">Step ${String(i + 1).padStart(2, "0")}</span><h3>${t(s.title)}</h3><p>${t(s.text)}</p></li>`).join("\n")}
     </ol>
@@ -741,7 +745,6 @@ ${company.map(([h, l]) => `        <li><a href="${h}">${l}</a></li>`).join("\n")
         : `<p>${F.hours ? ["24 hours a day", "7 days a week"].map(esc).join("<br>") : `<a href="${TEL}">${PHONE}</a>`}</p>`}
     </div>
   </div>
-  <div class="wrap footer-mark-wrap"><p class="footer-mark" aria-hidden="true" style="--chars: ${[...F.name].length}">${NAME}</p></div>
   <div class="wrap footer-bottom">
     <p>&copy; <span id="year"></span> ${NAME}. All rights reserved.</p>
     <p>${t(A.trade)}${placeFull ? ` &middot; ${where}` : ""}</p>
