@@ -61,6 +61,17 @@ html[data-type="wide"] .btn, html[data-type="wide"] .more, html[data-type="wide"
 .brand__logo.is-boxed { border-radius: var(--radius-sm); }
 .brand__logo.is-art { height: var(--logo-art-h); max-width: 12rem; }
 .brand__mark { flex: none; height: var(--logo-h); width: auto; max-width: calc(var(--logo-h) * 1.6); object-fit: contain; }
+/* the instant logo: the trade icon in a brand badge with the name in chrome lettering (no AI needed) */
+.brand__icon { display: grid; place-items: center; flex: none; width: calc(var(--logo-h) * .95); height: calc(var(--logo-h) * .95); border-radius: 22%; background: linear-gradient(155deg, var(--c-accent-lt) 0%, var(--c-accent) 52%, var(--c-accent-dk) 100%); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1.5px rgba(255, 255, 255, .16), 0 8px 22px -8px var(--c-accent); }
+.brand__icon svg { width: 60%; height: 60%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.brand--instant .brand__name, .lockup__name { text-transform: uppercase; background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lockup { display: flex; align-items: center; gap: var(--sp-4); margin: 0 0 var(--sp-6); filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .55)); }
+.lockup .brand__icon { width: 4.75rem; height: 4.75rem; }
+.lockup__text { display: flex; flex-direction: column; min-width: 0; }
+.lockup__name { font-family: var(--font-display); font-weight: var(--fw-display); font-size: calc(var(--fs-5) * .9 * var(--ds-h3)); line-height: 1.1; padding-bottom: .06em; letter-spacing: var(--ls-display); text-wrap: balance; }
+html[data-type="wide"] .lockup__name { font-stretch: 125%; }
+.lockup__sub { margin-top: var(--sp-2); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .2em; text-transform: uppercase; color: var(--c-accent-lt); }
+@media (min-width: 64rem) { .lockup .brand__icon { width: 6rem; height: 6rem; } .lockup__name { font-size: calc(var(--fs-5) * 1.1 * var(--ds-h3)); } }
 .brand--mark .brand__name { text-transform: uppercase; background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .brand__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
 /* the clamp hides overflow, so the line box must hold each display font's descenders (g, y, p) */
