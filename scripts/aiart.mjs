@@ -28,6 +28,12 @@ const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
 // demo down to the logo plus the few pictures nobody has drawn yet.
 // A used-up pool or any error only means no AI pictures; the build goes on.
 const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+// lettered logos: FLUX.1 schnell spells a name right far more often than klein (2026-11-09: 3 of 3 first tries against
+// klein's "Chimiyes", "DRAIN CEANING"), at about the same cost: 4 tiles of 4.8 and 4 steps of 9.6, 58 neurons a try
+const LOGO_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+// the allowance goes to logos (Baraa, 2026-11-09: "i really want logos"): service pictures come from the library only,
+// so a day of demos no longer runs the pool dry by mid-afternoon (it is shared with lumen-chat on paying clients' sites)
+const DRAW_SERVICES = false;
 const MAX = 8; // the hero and up to 7 service pictures
 const READER = "@cf/meta/llama-4-scout-17b-16e-instruct"; // reads a drawn logo back, to keep only an exact spelling
 const OUT = path.join(dir, "ai");
@@ -74,7 +80,8 @@ const fromLibrary = (job, i) => {
 };
 for (let i = jobs.length - 1; i >= 0; i--) if (fromLibrary(jobs[i], 0)) jobs.splice(i, 1);
 const svcDraw = svc.filter((job, i) => !fromLibrary(job, i + 1));
-if (jobs.length + svcDraw.length <= MAX) jobs.push(...svcDraw);
+if (!svcDraw.length) { /* every service picture came from the library */ }
+else if (DRAW_SERVICES && jobs.length + svcDraw.length <= MAX) jobs.push(...svcDraw);
 else for (const job of svc) if (reused.includes(job.file)) fs.rmSync(path.join(dir, "ai", job.file), { force: true }); // all or nothing
 jobs.length = Math.min(jobs.length, MAX);
 // the logo: the name lettered with a trade picture in chrome and the brand colour, on black so the ground can be cut away
@@ -139,6 +146,19 @@ async function generate(prompt, w, h) {
   return Buffer.from(b64, "base64");
 }
 
+// FLUX.1 schnell takes a prompt and steps only, and answers a 1024 square JPEG; the black ground is cut away after
+async function generateLetters(prompt) {
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${LOGO_MODEL}`, {
+    method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ prompt, steps: 4, seed: Math.floor(Math.random() * 2147483647) }),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
+  const b64 = JSON.parse(text)?.result?.image;
+  if (!b64) throw new Error("no image in the answer");
+  return Buffer.from(b64, "base64");
+}
+
 async function drawOnce(job, prompt) {
   const img = sharp(await generate(prompt, job.w, job.h), { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" }); // keep the subject when the square is cropped
   fs.writeFileSync(path.join(OUT, job.file), await img.webp({ quality: 82 }).toBuffer()); // sharp writes no metadata
@@ -184,27 +204,23 @@ async function cutOut(buf, height = 240) {
   return { out, w: o.width, h: o.height };
 }
 
-// two at a time, up to four: the first one spelt exactly right is kept
+// up to three tries, one at a time: the first one spelt exactly right is kept
 async function drawLogo() {
   const tried = [], refused = [];
-  for (const style of ["with a metallic chrome shine", "with a glossy finish and a subtle glow"]) {
-    const round = await Promise.allSettled([0, 1].map(async () => {
-      const buf = await generate(logoPrompt(style), 1024, 512);
-      const said = await readBack(buf);
-      tried.push(said.replace(/\s+/g, " ").trim().slice(0, 40));
-      if (key(said) !== key(logoText)) throw new Error("misspelt");
-      return buf;
-    }));
-    for (const x of round) if (x.status === "rejected" && x.reason.message !== "misspelt") refused.push(String(x.reason.message).slice(0, 12));
-    const good = round.find((x) => x.status === "fulfilled");
-    if (good) {
-      const { out, w, h } = await cutOut(good.value);
-      fs.writeFileSync(path.join(OUT, "logo.webp"), out);
-      fs.writeFileSync(path.join(OUT, "logo.json"), JSON.stringify({ w, h, header: "ink", art: true, text: logoText }));
-      return `logo "${logoText}" after ${tried.length} tries`;
+  for (const style of ["with a metallic chrome shine", "with a metallic chrome shine", "with a glossy finish and a subtle glow"]) {
+    let buf;
+    try { buf = await generateLetters(logoPrompt(style)); } catch (e) {
+      if (/^(401|403|429) /.test(e.message)) throw e;
+      refused.push(String(e.message).slice(0, 12));
+      continue;
     }
-    const hard = round.map((x) => x.reason && x.reason.message).find((m) => /^(401|403|429) /.test(m || ""));
-    if (hard) throw new Error(hard);
+    const said = await readBack(buf);
+    tried.push(said.replace(/\s+/g, " ").trim().slice(0, 40));
+    if (key(said) !== key(logoText)) continue;
+    const { out, w, h } = await cutOut(buf);
+    fs.writeFileSync(path.join(OUT, "logo.webp"), out);
+    fs.writeFileSync(path.join(OUT, "logo.json"), JSON.stringify({ w, h, header: "ink", art: true, text: logoText }));
+    return `logo "${logoText}" after ${tried.length} tries`;
   }
   throw new Error(`no logo spelt "${logoText}" in ${tried.length} read tries (read: ${tried.join(" | ") || "none"}; refused: ${refused.join(" | ") || "none"})`);
 }
