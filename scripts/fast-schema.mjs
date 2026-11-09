@@ -41,6 +41,7 @@ export const SCHEMA = obj({
   colors: arr({ type: "string", pattern: "^#[0-9A-Fa-f]{6}$" }, 1, 2),
   logo_photo: int(0, 30),
   emblem: str(0, 120),
+  logo_text: str(0, 30),
   logo_crop: arr({ type: "number", minimum: 0, maximum: 1 }, 4, 4),
   skip_photos: arr(int(1, 30), 0, 30),
   collages: arr(int(1, 30), 0, 30),
@@ -99,8 +100,9 @@ Fields:
 - closer: a final call to action, heading like "Ready when you are" and one sentence of text.
 - footer: what they do and where, e.g. "Sofa, carpet and car interior cleaning across {PLACE}."
 - colors: one brand colour as hex, two at most, picked from the business's own logo, sign, truck or uniforms in the photos, or a fitting trade colour. Never from customers' things in the photos (a customer's red sofa or car is not the brand) (blue for plumbing, HVAC, electric, pressure washing, painting; green for lawn, landscaping and junk removal; teal for bath and renovation; copper for tile, carpentry, welding; red for towing). Not black, white or grey.
-- logo_photo: the number of a photo that is this business's own logo (designed artwork with its name), else 0. Not another business's logo.
-- emblem: when logo_photo is 0, one simple object that stands for this trade, for a small logo badge (e.g. "a pickup truck carrying boxes", "a pipe wrench"), no letters. "" when there is a logo.
+- logo_photo: the number of a photo that is this business's own logo (designed artwork with its name), else 0. Not another business's logo, and not a photo with the name typed over it, a sign or truck in a photo, or a screenshot: those are 0, and the workflow draws a logo instead.
+- emblem: when logo_photo is 0, one simple object that stands for this trade, drawn beside the name in the logo (e.g. "a pickup truck carrying boxes", "a brick chimney with a flame", "a high pressure water jet swoosh"), no letters. "" when there is a logo.
+- logo_text: when logo_photo is 0, the name as it would be lettered on the logo: the business name without LLC or Inc, cut to its 1 to 3 most distinctive words when it is long, in its natural capitals (e.g. "Levels Handyman" for "Levels Handyman Services LLC", "A-1 HydroJet", "Ace of Chimneys", "Anything Green" for "Anything green Llc."). Only words from the name, in order. "" when there is a logo.
 - logo_crop: the part of that logo to use in a small header, as [left, top, right, bottom] fractions of the photo: the emblem and name only, leaving out phone numbers, service lists, rows of icons and slogans when the logo is a busy flyer. When the logo photo is on the second image (logo-like photos shown large, with a grid in tenths numbered along the top and left edges), read the box off that grid, and put each edge in the empty space between the parts you keep and the parts you leave out, never through a letter or shape. [0, 0, 1, 1] keeps it whole; also use [0, 0, 1, 1] when there is no logo.
 - skip_photos: numbers of photos that are not real photos of this business or its work (flyers, other logos, screenshots, text graphics, Street View frames, AI images, stock-looking images, photos of people posing), and photos too poor to show anywhere: crooked (the camera was tilted), blurry, dark, or a messy pile with no clear subject.
 - crooked: when there is a level check image (photos shown large, each with a cyan grid of truly horizontal and vertical lines, numbered like the contact sheet), the numbers of those photos where the camera was tilted so the scene is rotated: walls, door frames, posts, poles and fences that stand straight up in real life lean against the vertical grid lines, or the horizon slopes. Lines on the ground going into the distance, patterns laid on a diagonal and photos taken looking straight down do not count. A crooked photo is never used anywhere. [] when there is no level check image.

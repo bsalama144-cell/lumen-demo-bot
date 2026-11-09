@@ -154,9 +154,11 @@ const extra = (name) => { // logo and AI pictures, when the build made them
   fs.copyFileSync(path.join(dir, name), path.join(out, file));
   return { file, ...info };
 };
-const logo = A.logo_photo ? extra("logo.webp") : null;
-const logoMeta = logo && fs.existsSync(path.join(dir, "logo.json")) ? JSON.parse(read(path.join(dir, "logo.json"))) : {};
-const emblem = logo ? null : extra("ai/emblem.webp");
+// the profile's own logo, else the lettered logo ship drew (aiart.mjs), else the name in type
+const realLogo = A.logo_photo ? extra("logo.webp") : null;
+const artLogo = realLogo ? null : extra("ai/logo.webp");
+const logo = realLogo || artLogo;
+const logoMeta = realLogo && fs.existsSync(path.join(dir, "logo.json")) ? JSON.parse(read(path.join(dir, "logo.json"))) : artLogo ? { header: "ink", art: true } : {};
 const aiHero = A.hero.photo ? null : extra("ai/hero.webp");
 const lightHeader = !!logo && logoMeta.header === "white";
 const picks = A.reviews.picks.map((n) => R.find((r) => r.n === n)).filter(Boolean);
@@ -237,15 +239,14 @@ const keywords = services.slice(0, 8).map((c) => `${sub(c.title).toLowerCase()}$
 
 // ---------- pieces ----------
 const brandText = `<span class="brand__text"><span class="brand__name">${NAME}</span><span class="brand__sub">${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}</span></span>`;
-// a wide logo carries the name itself; a square or round one is too small in a header to read, so the name goes beside it
-const logoMark = !!logo && logo.w / logo.h < 1.8;
-const logoCls = logoMeta.boxed ? " is-boxed" : "";
+// a wide logo carries the name itself; a square or round one is too small in a header to read, so the name goes beside it.
+// The drawn logo always carries the name
+const logoMark = !!logo && !logoMeta.art && logo.w / logo.h < 1.8;
+const logoCls = logoMeta.boxed ? " is-boxed" : logoMeta.art ? " is-art" : "";
 const brand = () => {
   if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo${logoCls}" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
-  // an AI logo mark sits beside the name like a real logo; without one the name in type is the wordmark (never an
-  // initials box, which reads as no logo at all)
-  const badge = emblem ? `<img class="brand__mark" src="${emblem.file}" alt="" width="${emblem.w}" height="${emblem.h}" decoding="async">` : "";
-  return `<a class="brand" href="./" aria-label="${NAME}, home">${badge}${brandText}</a>`;
+  // without a logo the name in type is the wordmark (never an initials box, which reads as no logo at all)
+  return `<a class="brand" href="./" aria-label="${NAME}, home">${brandText}</a>`;
 };
 const nav = [["#services", "Services"], ...(hasWork ? [["#work", "Our work"]] : [["#about", "About"]]), ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
 const navLinks = nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("\n      ");
@@ -284,7 +285,7 @@ const head = `<!DOCTYPE html>
 ${A.hero.photo ? `<meta property="og:image" content="${DEMO_ORIGIN}/${slug}/images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
 <meta name="twitter:card" content="summary_large_image">
 
-${logo ? comment("the logo is the client's own, from his Google profile") : todo(emblem ? "no logo on the Google profile, so the header carries an AI drawn logo mark and the name in type. Replace with the client's own logo at launch." : "no logo on the Google profile and no AI mark could be drawn, so the name in type is the wordmark until the client supplies a logo.")}
+${realLogo ? comment("the logo is the client's own, from the Google profile") : todo(artLogo ? "no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it." : "no logo on the Google profile and no AI logo could be drawn, so the name in type is the wordmark until the client supplies a logo.")}
 <link rel="preload" href="assets/fonts/oswald-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/tokens.css">
@@ -691,7 +692,7 @@ let tk = read(path.join(TPL, "tokens.css"));
 tk = tk.replace(/\/\* =+[\s\S]*?=+ \*\//, `/* ==========================================================================
    ${cssSafe(F.name)}${F.city ? `, ${cssSafe(F.city)} ${F.state}` : ""}
    Design tokens. Nothing in styles.css may hardcode a colour, size or space.
-   ${logo ? "Accent picked from the client's own logo and photos." : "TODO: no logo on the Google profile. The accent is picked from the owner's photos or the trade; resample from the logo once the client has one."}
+   ${realLogo ? "Accent picked from the client's own logo and photos." : "TODO: no logo on the Google profile. The accent is picked from the owner's photos or the trade; resample from the logo once the client has one."}
    --c-accent carries ${bright ? "ink" : "white"} text at ${contrast(onAccent, accent).toFixed(1)}:1; --c-accent-ink is ${contrast(ink, WHITE).toFixed(1)}:1 on white; --c-accent-lt is ${contrast(lt, INK).toFixed(1)}:1 on ink.
    ========================================================================== */`);
 for (const [k, v] of Object.entries(tokens)) {
@@ -717,6 +718,6 @@ fs.copyFileSync(path.join(TPL, "styles.css"), path.join(out, "styles", "styles.c
 fs.writeFileSync(path.join(out, "scripts", "app.js"), js);
 for (const f of ["oswald-var.woff2", "inter-var.woff2"]) fs.copyFileSync(path.join(TPL, "fonts", f), path.join(out, "assets", "fonts", f));
 
-const summary = `fill ok: ${order.length} photos${logo ? ", own logo" : emblem ? ", AI emblem" : ""}${aiHero ? ", AI hero" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
+const summary = `fill ok: ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : ""}${aiHero ? ", AI hero" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);

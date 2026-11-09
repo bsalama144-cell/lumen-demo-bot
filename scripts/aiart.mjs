@@ -1,9 +1,10 @@
-// AI pictures for demos only (Baraa, 2026-11-06: demos only, a backup when real photos are missing; an AI emblem when the
-// profile has no logo; free, so Cloudflare Workers AI inside its free daily allowance, never a paid image API).
-// Draws a picture for every service with no real photo of its own, a hero when no real photo fits, and an emblem when
-// there is no logo, from the scenes Claude wrote. Never people, faces, hands, logos, lettering or signs. The client's
-// real photos and logo replace them at launch (fill.mjs leaves a TODO). Never fatal: on any trouble it writes nothing
-// and the page falls back to icon cards, the plain hero and the name as a wordmark.
+// AI pictures for demos only (Baraa, 2026-11-06: demos only, a backup when real photos are missing; free, so Cloudflare
+// Workers AI inside its free daily allowance, never a paid image API). Draws a lettered logo when the profile has no
+// logo we can use (Baraa, 2026-11-08: logos like the reference sites'), a picture for every service with no real photo
+// of its own and a hero when no real photo fits, from the scenes Claude wrote. The pictures never show people, faces,
+// hands, logos, lettering or signs. The client's real photos and logo replace them at launch (fill.mjs leaves a TODO).
+// Never fatal: on any trouble it writes nothing and the page falls back to icon cards, the plain hero and the name as a
+// wordmark.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
 // Usage: node aiart.mjs <fastDir>
 // env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/.
@@ -16,10 +17,12 @@ const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
 const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
 // The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account, so the cheapest
 // model as measured on this account (2026-11-06, Cloudflare's own usage figures): flux-2-klein-4b, 104 neurons a picture
-// at any size, against 173 for flux-1-schnell. At most MAX per demo (about 830 neurons).
+// at any size, against 173 for flux-1-schnell. At most MAX pictures per demo (about 830 neurons), plus the logo: 2 to 4
+// tries at 1024x512 (about 52 each) and a read-back of each by the vision model.
 // A used-up pool or any error only means no AI pictures; the build goes on.
 const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
-const MAX = 8; // the logo, the hero and up to 6 service pictures
+const MAX = 8; // the hero and up to 7 service pictures
+const READER = "@cf/meta/llama-4-scout-17b-16e-instruct"; // reads a drawn logo back, to keep only an exact spelling
 const OUT = path.join(dir, "ai");
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
@@ -34,15 +37,8 @@ const clean = (s) => String(s || "").replace(/[^\w ,.'&/-]/g, " ").replace(/\s+/
 const NO = "No people, no faces, no hands, no gloves, nothing being held, no text, no letters, no numbers, no logos, no signs, no watermarks.";
 const photo = (scene) => `A realistic photo for a local ${trade} business website: ${scene}. Natural daylight, sharp focus, high detail, true colours, level horizon, clean composition, looks like a real job photo by a professional photographer. ${NO}`;
 const jobs = [];
-// the logo comes first (it sits in the header of every page), then the hero, then service pictures, which are all or
-// nothing (one missing turns every card into an icon card) and so only go ahead if they all fit
-// AI logo marks stay off until the new colour style is tested and Baraa has seen samples; no-logo demos get the wordmark
-const MARKS = false;
-if (MARKS && !A.logo_photo) {
-  const accent = (A.colors || [])[0] || "#1F5FA8";
-  jobs.push({ file: "emblem.webp", w: 512, h: 512, emblem: true,
-    prompt: `A professional logo symbol for a ${trade} business: ${clean(A.emblem) || "a house with a check mark"}. Flat vector logo mark, bold simple shapes, solid ${accent} and white only, crisp clean edges, centered on a plain pure black background with wide empty margins on every side. No text, no letters, no words, no border, no shadow, no mockup.` });
-}
+// the hero, then service pictures, which are all or nothing (one missing turns every card into an icon card) and so only
+// go ahead if they all fit
 if (!A.hero.photo || (A.collages || []).includes(A.hero.photo)) {
   jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), plain: photo(`${trade} work, finished, wide view`), w: 1280, h: 768 });
 }
@@ -56,8 +52,41 @@ A.services.items.forEach((it, i) => {
 });
 if (jobs.length + svc.length <= MAX) jobs.push(...svc);
 jobs.length = Math.min(jobs.length, MAX);
-if (!jobs.length) { console.log("ai pictures: none needed, the real photos cover every section"); process.exit(0); }
-if (!TOKEN || !ACCOUNT) { console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")}), no CF_AI_TOKEN, none drawn`); process.exit(0); }
+// the logo: the name lettered with a trade picture in chrome and the brand colour, on black so the ground can be cut away
+const legal = /(^|\s)(l\.?l\.?c|inc|corp|co|ltd|pllc)\.?(?=[\s,]|$)/gi;
+const words = (x) => String(x || "").replace(legal, " ").split(/\s+/).map((w) => w.replace(/[^\w&'-]/g, "")).filter(Boolean);
+const key = (x) => String(x || "").toUpperCase().replace(/&/g, "AND").replace(/[^A-Z0-9]/g, "");
+const logoText = (() => {
+  const name = words(p.title), want = words(A.logo_text);
+  // only words of the real name, in order, spelt as Google has them (Claude's capitals when the letters are the same), so
+  // the logo never says anything the business is not called
+  const picked = [];
+  let i = 0;
+  const inOrder = want.length && want.every((w) => {
+    while (i < name.length && key(name[i]) !== key(w)) i++;
+    if (i >= name.length) return false;
+    picked.push(name[i].toLowerCase() === w.toLowerCase() ? w : name[i]);
+    return ++i;
+  });
+  const small = /^(and|of|the|for|&)$/i;
+  const txt = (inOrder ? picked : name.map((w) => (w === w.toLowerCase() && !small.test(w) ? w[0].toUpperCase() + w.slice(1) : w))).join(" ");
+  // a long name keeps its first words up to 24 letters, never ending on "and" or "of"
+  const cut = [];
+  for (const w of txt.split(" ")) { if ([...cut, w].join(" ").length > 24) break; cut.push(w); }
+  while (cut.length > 1 && small.test(cut[cut.length - 1])) cut.pop();
+  return cut.join(" ");
+})();
+const NAMES = [["royal blue", "#1E5BD8"], ["navy blue", "#1B2A6B"], ["sky blue", "#3FA9F5"], ["teal", "#0F9D9A"], ["aqua", "#20C4D8"],
+  ["emerald green", "#1E9E57"], ["forest green", "#2E7D32"], ["lime green", "#7CC242"], ["burnt orange", "#C8541B"], ["orange", "#F28C28"],
+  ["red", "#D32F2F"], ["crimson", "#A3162A"], ["gold", "#D4A017"], ["yellow", "#F5C518"], ["purple", "#6A3FB5"], ["magenta", "#C2185B"],
+  ["copper", "#B87333"], ["brown", "#7A4E2D"]];
+const rgb = (h) => [1, 3, 5].map((k) => parseInt(String(h).slice(k, k + 2), 16) || 0);
+const colourName = (h) => NAMES.map(([n, x]) => [n, rgb(x).reduce((s, v, k) => s + (v - rgb(h)[k]) ** 2, 0)]).sort((a, b) => a[1] - b[1])[0][0];
+const wantLogo = !A.logo_photo && !!logoText;
+const logoPrompt = (style) => `A professional logo for a ${trade} business named "${logoText}". ${clean(A.emblem) || `A ${trade} symbol`} icon integrated with the bold lettering "${logoText}". ${colourName((A.colors || [])[0] || "#1E5BD8")} and white ${style}, crisp clean vector logo design, centered, on a solid pure black background. The only text is "${logoText}", spelled exactly. No other words, no mockup, no border.`;
+
+if (!jobs.length && !wantLogo) { console.log("ai pictures: none needed, the real photos cover every section"); process.exit(0); }
+if (!TOKEN || !ACCOUNT) { console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")})${wantLogo ? `, a logo for "${logoText}"` : ""}, no CF_AI_TOKEN, none drawn`); process.exit(0); }
 const sharp = (await import("sharp")).default;
 
 // one refused picture (Cloudflare's filter flags a harmless prompt now and then) used to turn every service card into an
@@ -69,12 +98,12 @@ async function draw(job) {
   }
 }
 
-async function drawOnce(job, prompt) {
+async function generate(prompt, w, h) {
   const form = new FormData();
   form.append("prompt", prompt);
   form.append("seed", String(Math.floor(Math.random() * 2147483647)));
-  form.append("width", String(job.w));
-  form.append("height", String(job.h));
+  form.append("width", String(w));
+  form.append("height", String(h));
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${MODEL}`, {
     method: "POST", headers: { Authorization: `Bearer ${TOKEN}` }, body: form, signal: AbortSignal.timeout(60000),
   });
@@ -82,33 +111,80 @@ async function drawOnce(job, prompt) {
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
   const b64 = JSON.parse(text)?.result?.image;
   if (!b64) throw new Error("no image in the answer");
-  let img = sharp(Buffer.from(b64, "base64"), { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" }); // keep the subject when the square is cropped
-  if (job.emblem) {
-    // a colour logo mark drawn on black: the black ground is cut away from the edges in, so the mark sits on the dark
-    // header like a real logo; sharp writes no metadata
-    const { data, info } = await img.resize(512, 512).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    const W = info.width, H = info.height, dark = (i) => Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
-    const seenPx = new Uint8Array(W * H), stack = [];
-    for (let x = 0; x < W; x++) stack.push(x, (H - 1) * W + x);
-    for (let y = 0; y < H; y++) stack.push(y * W, y * W + W - 1);
-    while (stack.length) {
-      const i = stack.pop();
-      if (seenPx[i] || dark(i) > 70) continue;
-      seenPx[i] = 1;
-      data[i * 4 + 3] = dark(i) < 40 ? 0 : Math.round(((dark(i) - 40) / 30) * 255);
-      const x = i % W, y = (i / W) | 0;
-      if (x > 0) stack.push(i - 1); if (x < W - 1) stack.push(i + 1); if (y > 0) stack.push(i - W); if (y < H - 1) stack.push(i + W);
-    }
-    img = sharp(data, { raw: { width: W, height: H, channels: 4 } }).trim({ threshold: 1 }).resize(256, 256, { fit: "inside" });
-  }
-  const out = await img.webp({ quality: 82 }).toBuffer();
-  fs.writeFileSync(path.join(OUT, job.file), out);
+  return Buffer.from(b64, "base64");
+}
+
+async function drawOnce(job, prompt) {
+  const img = sharp(await generate(prompt, job.w, job.h), { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" }); // keep the subject when the square is cropped
+  fs.writeFileSync(path.join(OUT, job.file), await img.webp({ quality: 82 }).toBuffer()); // sharp writes no metadata
   return job.file;
+}
+
+// the vision model's reading of every word in the drawn logo; only text identical to the name (letters and digits)
+// passes, so a misspelt logo ("Chimiyes", "Handiyman") never reaches a page. Its answer is only compared, never shown
+async function readBack(buf) {
+  const jpg = await sharp(buf).resize(768, 384, { fit: "inside" }).jpeg({ quality: 85 }).toBuffer();
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${READER}`, {
+    method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, signal: AbortSignal.timeout(45000),
+    body: JSON.stringify({ max_tokens: 60, temperature: 0, messages: [{ role: "user", content: [
+      { type: "text", text: "This is a logo. Read every word of text in it exactly as it is spelled in the image, letter by letter, including any misspellings. Reply with only the text, nothing else." },
+      { type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpg.toString("base64")}` } }] }] }),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
+  const j = JSON.parse(text);
+  return String(j.result?.response ?? j.result?.choices?.[0]?.message?.content ?? "");
+}
+
+// the black ground is cut away from the edges in, so the logo sits on the dark header like the reference sites' logos
+async function cutOut(buf) {
+  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width, H = info.height, dark = (i) => Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+  const seenPx = new Uint8Array(W * H), stack = [];
+  for (let x = 0; x < W; x++) stack.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y++) stack.push(y * W, y * W + W - 1);
+  while (stack.length) {
+    const i = stack.pop();
+    if (seenPx[i] || dark(i) > 70) continue;
+    seenPx[i] = 1;
+    data[i * 4 + 3] = dark(i) < 40 ? 0 : Math.round(((dark(i) - 40) / 30) * 255);
+    const x = i % W, y = (i / W) | 0;
+    if (x > 0) stack.push(i - 1); if (x < W - 1) stack.push(i + 1); if (y > 0) stack.push(i - W); if (y < H - 1) stack.push(i + W);
+  }
+  const { data: out, info: o } = await sharp(data, { raw: { width: W, height: H, channels: 4 } }).trim({ threshold: 1 })
+    .resize({ height: 240, width: 900, fit: "inside", withoutEnlargement: true }).webp({ quality: 90, alphaQuality: 100 }).toBuffer({ resolveWithObject: true });
+  return { out, w: o.width, h: o.height };
+}
+
+// two at a time, up to four: the first one spelt exactly right is kept
+async function drawLogo() {
+  const tried = [];
+  for (const style of ["with a metallic chrome shine", "with a glossy finish and a subtle glow"]) {
+    const round = await Promise.allSettled([0, 1].map(async () => {
+      const buf = await generate(logoPrompt(style), 1024, 512);
+      const said = await readBack(buf);
+      tried.push(said.replace(/\s+/g, " ").trim().slice(0, 40));
+      if (key(said) !== key(logoText)) throw new Error("misspelt");
+      return buf;
+    }));
+    const good = round.find((x) => x.status === "fulfilled");
+    if (good) {
+      const { out, w, h } = await cutOut(good.value);
+      fs.writeFileSync(path.join(OUT, "logo.webp"), out);
+      fs.writeFileSync(path.join(OUT, "logo.json"), JSON.stringify({ w, h, header: "ink", art: true, text: logoText }));
+      return `logo "${logoText}" after ${tried.length} tries`;
+    }
+    const hard = round.map((x) => x.reason && x.reason.message).find((m) => /^(401|403|429) /.test(m || ""));
+    if (hard) throw new Error(hard);
+  }
+  throw new Error(`no logo spelt "${logoText}" in ${tried.length} tries (read: ${tried.join(" | ")})`);
 }
 
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
+const logoDone = wantLogo ? drawLogo().then((m) => console.log(`ai logo: ${m}`), (e) => console.log(`ai logo: none, ${String(e.message || e).slice(0, 300)}`)) : null;
 const done = await Promise.allSettled(jobs.map(draw));
+await logoDone;
 const ok = done.filter((d) => d.status === "fulfilled").map((d) => d.value);
 const bad = done.filter((d) => d.status === "rejected").map((d) => String(d.reason.message || d.reason).slice(0, 160));
 console.log(`ai pictures: ${ok.length} of ${jobs.length} in ${Math.round((Date.now() - t0) / 1000)}s${ok.length ? ` (${ok.join(", ")})` : ""}${bad.length ? `; failed: ${bad[0]}` : ""}`);
