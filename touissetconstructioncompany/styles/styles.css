@@ -379,3 +379,9 @@ textarea.field { min-height: 6.5rem; resize: vertical; }
 }
 /* small laptops: a row of four is too tight for card text, so it becomes two rows of two (still no gaps) */
 @media (min-width: 64rem) and (max-width: 79.99rem) { .g12 > .s3 { grid-column: span 6; } }
+
+/* ---------- Touisset: the owner's truck photo and door badge ---------- */
+.row__media--tall { aspect-ratio: 4 / 5; }
+.row__media--tall img { object-position: 50% 60%; }
+@media (min-width: 56rem) { #work .row { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.about__badge { width: min(100%, var(--badge-w)); height: auto; margin-bottom: var(--sp-5); }

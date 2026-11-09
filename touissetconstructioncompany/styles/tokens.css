@@ -1,26 +1,26 @@
 /* ==========================================================================
    Touisset Construction Company, Swansea MA
    Design tokens. Nothing in styles.css may hardcode a colour, size or space.
-   TODO: no logo on the Google profile. The accent is picked from the owner's photos or the trade; resample from the logo once the client has one.
-   --c-accent carries ink text at 6.3:1; --c-accent-ink is 5.1:1 on white; --c-accent-lt is 8.6:1 on ink.
+   Colours from the owner: the red of his dump truck, the cream and dark brown of the badge on its door (2026-11-09).
+   White on --c-accent is 6.4:1; --c-accent-ink is 7.4:1 on white; --c-accent-lt (badge cream) is 11.8:1 on ink.
    ========================================================================== */
 :root {
-  --c-accent:      #C98A1B;
-  --c-accent-dk:   #B57C18;
-  --c-accent-lt:   #E4A435;
-  --c-accent-tint: #FAF3E8;
-  --c-accent-ink:  #936514;
-  --c-on-accent:   #0F1318;
-  --c-focus:       rgba(201,138,27,.45);
+  --c-accent:      #B8202B;
+  --c-accent-dk:   #9A1A24;
+  --c-accent-lt:   #E8D9BA;
+  --c-accent-tint: #F4EBDA;
+  --c-accent-ink:  #A61D27;
+  --c-on-accent:   #FFFFFF;
+  --c-focus:       rgba(184,32,43,.45);
   --emblem-filter: brightness(0);
 
-  --c-ink:          #0F1318;
-  --c-ink-2:        #1A2027;
+  --c-ink:          #2B1C17;
+  --c-ink-2:        #3B2820;
   --c-surface:      #FFFFFF;
-  --c-paper:        #F4F5F7;
-  --c-line:         #E2E5EA;
-  --c-body:         #3A414C;
-  --c-muted:        #5A6371;
+  --c-paper:        #F7F1E5;
+  --c-line:         #E6DCCA;
+  --c-body:         #4A3E37;
+  --c-muted:        #6E6158;
   --c-on-dark:      rgba(255,255,255,.84);
   --c-on-dark-strong: #FFFFFF;
   --c-on-dark-line: rgba(255,255,255,.22);
@@ -28,12 +28,12 @@
   --c-glass-strong: rgba(255,255,255,.14);
   --c-star:         #F5B301;
   --c-star-off:     #8A919C;
-  --c-photo-wash:   rgba(201,138,27,.12);
+  --c-photo-wash:   rgba(184,32,43,.06);
 
-  --hero-plain:    radial-gradient(120% 90% at 85% 10%, rgba(201,138,27,.55) 0%, rgba(201,138,27,0) 60%), linear-gradient(135deg, #0F1318 0%, #1A2027 100%);
-  --scrim-hero:    linear-gradient(90deg, rgba(15,19,24,.94) 0%, rgba(15,19,24,.86) 38%, rgba(15,19,24,.58) 68%, rgba(15,19,24,.38) 100%);
-  --scrim-hero-sm: linear-gradient(180deg, rgba(15,19,24,.88) 0%, rgba(15,19,24,.80) 50%, rgba(15,19,24,.92) 100%);
-  --scrim-caption: linear-gradient(to top, rgba(15,19,24,.92), rgba(15,19,24,0));
+  --hero-plain:    radial-gradient(120% 90% at 85% 10%, rgba(184,32,43,.62) 0%, rgba(184,32,43,0) 60%), linear-gradient(135deg, #2B1C17 0%, #3B2820 100%);
+  --scrim-hero:    linear-gradient(90deg, rgba(43,28,23,.94) 0%, rgba(43,28,23,.86) 38%, rgba(43,28,23,.58) 68%, rgba(43,28,23,.38) 100%);
+  --scrim-hero-sm: linear-gradient(180deg, rgba(43,28,23,.88) 0%, rgba(43,28,23,.80) 50%, rgba(43,28,23,.92) 100%);
+  --scrim-caption: linear-gradient(to top, rgba(43,28,23,.92), rgba(43,28,23,0));
 
   --font-display: "Oswald", "Arial Narrow", Impact, sans-serif;
   --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -67,10 +67,11 @@
   --logo-art-h-lg: 4.25rem;
   --chrome: linear-gradient(180deg, #FFFFFF 0%, #DDE3EA 44%, #9AA6B5 52%, #F1F4F8 100%); /* the name beside a drawn logo picture */
   --badge: 2.75rem;
+  --badge-w: 18rem;          /* the owner's door badge in About, near its own pixel size so it is not blown up */
 
-  --shadow-sm: 0 2px 8px -3px rgba(15,19,24,.18);
-  --shadow-md: 0 14px 30px -18px rgba(15,19,24,.45);
-  --shadow-lg: 0 26px 60px -28px rgba(15,19,24,.6);
+  --shadow-sm: 0 2px 8px -3px rgba(43,28,23,.18);
+  --shadow-md: 0 14px 30px -18px rgba(43,28,23,.45);
+  --shadow-lg: 0 26px 60px -28px rgba(43,28,23,.6);
 
   --t-fast: .18s ease;
   --t-slow: .5s cubic-bezier(.22,.61,.36,1);
