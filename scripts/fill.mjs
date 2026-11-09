@@ -12,6 +12,8 @@ import { fail, DEMO_ORIGIN } from "./lib.mjs";
 import { facts, reviewList } from "./facts.mjs";
 import { check } from "./fastcheck.mjs";
 import { icon } from "./icons.mjs";
+import { LOGO_ICONS } from "./logo-icons.mjs";
+import { family } from "./library.mjs";
 
 const [dir, out, slug, reportFile] = process.argv.slice(2);
 if (!dir || !out || !/^[a-z0-9]{2,30}$/.test(slug || "")) fail("usage: fill.mjs <fastDir> <outDir> <slug> [reportFile]");
@@ -329,11 +331,14 @@ const brandText = `<span class="brand__text"><span class="brand__name">${NAME}</
 // The drawn logo always carries the name
 const logoMark = !!logo && !logoMeta.art && logo.w / logo.h < 1.8;
 const logoCls = logoMeta.boxed ? " is-boxed" : logoMeta.art ? " is-art" : "";
+// no logo and no AI logo picture (the free AI allowance is used up, or nothing could be drawn): the instant logo, the
+// trade's icon in a brand badge with the name in chrome lettering. It needs no AI, so a demo is never without a logo
+const instant = !logo && !mark;
+const tradeIcon = `<svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="${LOGO_ICONS[family(`${A.trade} ${F.categories.join(" ")}`)] || LOGO_ICONS.general}"/></svg>`;
 const brand = () => {
   if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo${logoCls}" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
   if (mark) return `<a class="brand brand--mark" href="./" aria-label="${NAME}, home"><img class="brand__mark" src="${mark.file}" alt="" width="${mark.w}" height="${mark.h}" decoding="async">${brandText}</a>`;
-  // without a logo the name in type is the wordmark (never an initials box, which reads as no logo at all)
-  return `<a class="brand" href="./" aria-label="${NAME}, home">${brandText}</a>`;
+  return `<a class="brand brand--instant" href="./" aria-label="${NAME}, home"><span class="brand__icon">${tradeIcon}</span>${brandText}</a>`;
 };
 const nav = [["#services", "Services"], ...(hasWork ? [["#work", "Our work"]] : [["#about", "About"]]), ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
 const navLinks = nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("\n      ");
@@ -427,11 +432,12 @@ const hero = `
 <main id="main">
 <span id="top"></span>
 
-<section class="hero${A.hero.photo || aiHero ? "" : " hero--plain"}${heroLogo ? " hero--logo" : ""}">
+<section class="hero${A.hero.photo || aiHero ? "" : " hero--plain"}${heroLogo || instant ? " hero--logo" : ""}">
   ${heroMedia}
   <div class="wrap hero__grid">
     <div class="reveal">
       ${heroLogo ? `<img class="hero__logo${logoCls}" src="${logo.file}" alt="${NAME}" width="${logo.w}" height="${logo.h}" decoding="async">` : ""}
+      ${instant ? `<p class="lockup" aria-hidden="true"><span class="brand__icon">${tradeIcon}</span><span class="lockup__text"><span class="lockup__name">${NAME}</span><span class="lockup__sub">${t(A.trade)}</span></span></p>` : ""}
       ${pills.length ? `<ul class="pills">${pills.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
       <p class="eyebrow">${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}</p>
       <h1>${h1}</h1>
