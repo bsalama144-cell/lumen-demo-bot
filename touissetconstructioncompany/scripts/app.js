@@ -1,5 +1,5 @@
 /* Touisset Construction Company, page behaviour. Vanilla JS, no dependencies, no build step.
-   - current year, mobile menu, one FAQ answer open at a time
+   - sections rise in on scroll, current year, mobile menu, one FAQ answer open at a time
    - quote and callback forms open the visitor's texting app with the request written to the business's number; a
      device that cannot text shows the number to call or text. Private feedback is emailed to Lumen (feedback-worker/)
    - the review funnel: 4 or 5 stars go to Google, 3 or fewer go privately to the owner */
@@ -7,6 +7,18 @@
   'use strict';
   var PHONE_DISPLAY = "(508) 617-1235";
   var PHONE_TEL = "tel:+15086171235";
+
+  // sections and cards rise in as they come into view (styles.css, .reveal); without IntersectionObserver they just show
+  var reveals = document.querySelectorAll('.reveal');
+  if (reveals.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('js');
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); seen.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    reveals.forEach(function (el) { seen.observe(el); });
+    // anything a jump link lands on shows at once
+    window.addEventListener('hashchange', function () { reveals.forEach(function (el) { el.classList.add('is-in'); }); });
+  }
 
   var yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());

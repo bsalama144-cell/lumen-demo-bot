@@ -1,18 +1,17 @@
 /* ==========================================================================
    Touisset Construction Company, Swansea MA
    Design tokens. Nothing in styles.css may hardcode a colour, size or space.
-   Colours from the owner: the red of his dump truck, the cream and dark brown of the badge on its door (2026-11-09).
-   White on --c-accent is 6.4:1; --c-accent-ink is 7.4:1 on white; --c-accent-lt (badge cream) is 11.8:1 on ink.
+   Colours from the owner: the red of his dump truck, the cream and dark brown of the badge on its door. White on --c-accent is 6.4:1; --c-accent-ink 7.4:1 on white; --c-accent-lt 11.8:1 on ink.
    ========================================================================== */
 :root {
   --c-accent:      #B8202B;
-  --c-accent-dk:   #9A1A24;
+  --c-accent-dk:   #931A22;
   --c-accent-lt:   #E8D9BA;
   --c-accent-tint: #F4EBDA;
   --c-accent-ink:  #A61D27;
   --c-on-accent:   #FFFFFF;
   --c-focus:       rgba(184,32,43,.45);
-  --emblem-filter: brightness(0);
+  --emblem-filter: none;
 
   --c-ink:          #2B1C17;
   --c-ink-2:        #3B2820;
@@ -28,14 +27,24 @@
   --c-glass-strong: rgba(255,255,255,.14);
   --c-star:         #F5B301;
   --c-star-off:     #8A919C;
-  --c-photo-wash:   rgba(184,32,43,.06);
+  --c-photo-wash:   rgba(184,32,43,.12);
+  --c-glow:         rgba(184,32,43,.2);   /* the brand light in the corner of a dark section */
+  --c-on-dark-muted: rgba(255,255,255,.68);
+  --c-dark-surface: rgba(255,255,255,.05);
+  --c-dark-surface-2: rgba(255,255,255,.09);
+  --c-dark-line:    rgba(255,255,255,.13);
+  --c-road:         #3B2820;
+  --c-header:       rgba(43,28,23,.92);
 
   --hero-plain:    radial-gradient(120% 90% at 85% 10%, rgba(184,32,43,.62) 0%, rgba(184,32,43,0) 60%), linear-gradient(135deg, #2B1C17 0%, #3B2820 100%);
   --scrim-hero:    linear-gradient(90deg, rgba(43,28,23,.94) 0%, rgba(43,28,23,.86) 38%, rgba(43,28,23,.58) 68%, rgba(43,28,23,.38) 100%);
   --scrim-hero-sm: linear-gradient(180deg, rgba(43,28,23,.88) 0%, rgba(43,28,23,.80) 50%, rgba(43,28,23,.92) 100%);
   --scrim-caption: linear-gradient(to top, rgba(43,28,23,.92), rgba(43,28,23,0));
+  --scrim-dark:    linear-gradient(180deg, rgba(43,28,23,.78) 0%, rgba(43,28,23,.9) 100%);
 
+  /* the display type is picked per business (html[data-type], styles.css); these are the defaults (Oswald) */
   --font-display: "Oswald", "Arial Narrow", Impact, sans-serif;
+  --font-ui:      "Oswald", "Arial Narrow", Impact, sans-serif;
   --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --fw-display: 700;
   --fw-bold:    650;
@@ -44,11 +53,15 @@
   --fs-2: .9375rem;
   --fs-3: 1.0625rem;
   --fs-4: clamp(1.3rem, 1.05rem + .9vw, 1.65rem);
-  --fs-5: clamp(2rem, 1.35rem + 2.4vw, 3.1rem);
+  --fs-5: clamp(2rem, 1.3rem + 2.7vw, 3.6rem);
   --fs-6: clamp(2.6rem, 1.5rem + 4.4vw, 4.6rem);
 
   --lh-body:  1.6;
   --lh-tight: 1.04;
+  --ds: 1;          /* display size scale, per type */
+  --ds-h3: 1;
+  --mark-w: .62;    /* width of one capital, in em, for the footer mark */
+  --display-case: none;
   --ls-display: .005em;
   --ls-caps:  .06em;
 
@@ -60,14 +73,13 @@
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 16px;
-  --header-h: 4.75rem;
-  --logo-h: 3rem;
-  --logo-h-lg: 3.9rem;
+  --header-h: 5.75rem;
+  --logo-h: 3.75rem;
+  --logo-h-lg: 4.75rem;
   --logo-art-h: 3.5rem;      /* a drawn logo carries the name in its lettering, so it shows larger */
   --logo-art-h-lg: 4.25rem;
   --chrome: linear-gradient(180deg, #FFFFFF 0%, #DDE3EA 44%, #9AA6B5 52%, #F1F4F8 100%); /* the name beside a drawn logo picture */
   --badge: 2.75rem;
-  --badge-w: 18rem;          /* the owner's door badge in About, near its own pixel size so it is not blown up */
 
   --shadow-sm: 0 2px 8px -3px rgba(43,28,23,.18);
   --shadow-md: 0 14px 30px -18px rgba(43,28,23,.45);
@@ -75,4 +87,7 @@
 
   --t-fast: .18s ease;
   --t-slow: .5s cubic-bezier(.22,.61,.36,1);
+  --hero-photo-w: 40rem;     /* the framed hero photo: under its own pixel width, so it is never blown up */
+  --work-photo-w: 26rem;
+  --about-logo-w: 20rem;
 }

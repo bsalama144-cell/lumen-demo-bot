@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-type="heavy">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2B1C17">
 <title>Septic &amp; Excavation Contractor in Swansea, MA | Touisset Construction Company</title>
 <meta name="description" content="Touisset Construction Company does septic systems, septic service, Title V inspections, excavation, site work, concrete and drainage in Swansea, MA. Call (508) 617-1235.">
-<meta name="keywords" content="septic systems Swansea MA, Title V inspection Swansea MA, septic service Swansea MA, excavation Swansea MA">
+<meta name="keywords" content="septic systems Swansea MA, septic system service Swansea MA, title v inspections Swansea MA, excavation Swansea MA, site work Swansea MA, concrete Swansea MA, drainage Swansea MA">
 
 <!-- TODO at launch: swap the demo URL for the client's domain. -->
 <link rel="canonical" href="https://demo.lumennyc.studio/touissetconstructioncompany/">
@@ -18,11 +18,11 @@
 <meta property="og:image" content="https://demo.lumennyc.studio/touissetconstructioncompany/images/owner-1.webp">
 <meta name="twitter:card" content="summary_large_image">
 
-<!-- Logo: the owner's badge, cropped off his truck door (photo he texted, 2026-11-09). Too small and soft to read at header size, so the header carries the name in type and the badge shows in About. TODO: ask the client for the original badge file. -->
-<link rel="preload" href="assets/fonts/oswald-var.woff2" as="font" type="font/woff2" crossorigin>
+<!-- The logo is the owner's door badge, redrawn as a clean graphic from his truck photo (2026-11-09); the photo was too soft to use. TODO: swap for his original artwork file if he has one. -->
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles/tokens.css">
-<link rel="stylesheet" href="styles/styles.css">
+<link rel="stylesheet" href="styles/tokens.css?v=20261109c">
+<link rel="stylesheet" href="styles/styles.css?v=20261109c">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -30,8 +30,8 @@
   "name": "Touisset Construction Company",
   "url": "https://demo.lumennyc.studio/touissetconstructioncompany/",
   "description": "We handle septic systems, Title V inspections, excavation and site work for homes and properties. Call (508) 617-1235 or send a request and we will get back to you.",
-  "logo": "https://demo.lumennyc.studio/touissetconstructioncompany/images/badge.webp",
   "image": "https://demo.lumennyc.studio/touissetconstructioncompany/images/owner-1.webp",
+  "logo": "https://demo.lumennyc.studio/touissetconstructioncompany/images/logo.webp",
   "telephone": "+1-508-617-1235",
   "address": {
     "@type": "PostalAddress",
@@ -76,7 +76,7 @@
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Touisset Construction Company, home"><span class="brand__text"><span class="brand__name">Touisset Construction Company</span><span class="brand__sub">Septic and excavation work &middot; Swansea</span></span></a>
+    <a class="brand" href="./" aria-label="Touisset Construction Company, home"><img class="brand__logo" src="images/logo.webp" alt="Touisset Construction Co. Inc" width="900" height="560" decoding="async"></a>
     <nav class="nav" aria-label="Main">
       <a href="#services">Services</a>
       <a href="#title-v">Title V</a>
@@ -107,10 +107,10 @@
 <main id="main">
 <span id="top"></span>
 
-<section class="hero hero--plain">
-  <!-- TODO: no real photo on the Google profile fits the hero, so it is the brand colour on a dark ground. -->
+<section class="hero hero--plain hero--framed">
   <div class="wrap hero__grid">
-    <div>
+    <div class="reveal">
+      <figure class="hero__photo hero__photo--red"><img src="images/owner-1.webp" alt="Touisset Construction Company&#39;s red dump truck with the company badge and phone number on the door" width="746" height="1160" fetchpriority="high" decoding="async"></figure>
       <ul class="pills"><li>Serving Swansea &amp; nearby</li><li>Open Mon to Sat</li><li>Real Google reviews</li></ul>
       <p class="eyebrow">Septic and excavation work &middot; Swansea</p>
       <h1>Septic and Excavation in <em class="nw">Swansea, MA</em></h1>
@@ -122,7 +122,7 @@
       
     </div>
 
-    <div class="quote-card" id="request">
+    <div class="quote-card reveal" id="request" style="--i: 2">
       
       <h2>Get a quote</h2>
       <form class="form js-lead-form" novalidate data-kind="quote">
@@ -148,56 +148,59 @@
   </div>
 </section>
 
-<section class="strip" aria-label="Services">
-  <div class="wrap">
-    <p>Call us for</p>
-    <ul><li>Excavation</li><li>Site work</li><li>Septic systems</li><li>Title V inspections</li><li>Concrete</li><li>Drainage</li></ul>
+<section class="ticker" aria-label="Call us for">
+  <div class="ticker__track">
+    <ul><li>Excavation</li><li>Site work</li><li>Septic systems</li><li>Septic service</li><li>Title V inspections</li><li>Concrete</li><li>Drainage</li></ul>
+    <ul aria-hidden="true"><li>Excavation</li><li>Site work</li><li>Septic systems</li><li>Septic service</li><li>Title V inspections</li><li>Concrete</li><li>Drainage</li></ul>
+    <ul aria-hidden="true"><li>Excavation</li><li>Site work</li><li>Septic systems</li><li>Septic service</li><li>Title V inspections</li><li>Concrete</li><li>Drainage</li></ul>
+    <ul aria-hidden="true"><li>Excavation</li><li>Site work</li><li>Septic systems</li><li>Septic service</li><li>Title V inspections</li><li>Concrete</li><li>Drainage</li></ul>
   </div>
 </section>
 
-<section class="section section--paper" id="services">
+<section class="section section--dark" id="services">
+  <img class="backdrop" src="images/backdrop.webp" alt="" width="720" height="480" loading="lazy" decoding="async">
   <div class="wrap">
-    <div class="head-row">
-      <div class="head"><p class="eyebrow">What we do</p><h2>From septic systems to site work</h2><p>We take on septic, excavation and site jobs for homeowners and property buyers.</p></div>
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">What we do</p><h2>From septic systems to <em>site work</em></h2><p>We take on septic, excavation and site jobs for homeowners and property buyers.</p></div>
       <div class="actions"><a class="btn btn--accent" href="tel:+15086171235"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(508) 617-1235</span></a></div>
     </div>
     <div class="cards g12">
-      <article class="card s3">
+      <article class="card reveal s3" style="--i: 0">
         <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7M9 7l3 3 3-3"/><path d="M12 10a4 4 0 1 0 4 4"/></svg></span>
-        <h3>Septic systems</h3><p>New septic systems and updates for homes and properties, including places that are changing hands.</p>
+        <h3>Septic systems</h3><p>New septic systems and updates for homes and properties, including places that are changing hands.</p><ul class="ticks"><li>New systems</li><li>System updates</li><li>Homes being sold or bought</li></ul>
         <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </article>
-      <article class="card s3">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg></span>
-        <h3>Septic system service</h3><p>Had us put your system in? Call us to look after it. We find the problem and explain what needs doing.</p>
+      <article class="card reveal s3" style="--i: 1">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg></span>
+        <h3>Septic system service</h3><p>Had us put your system in? Call us to look after it. We find the problem and explain what needs doing.</p><ul class="ticks"><li>Systems we installed</li><li>Problem diagnosis</li><li>Clear explanation</li></ul>
         <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </article>
-      <article class="card s3">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>
-        <h3>Title V inspections</h3><p>The septic inspection Massachusetts requires before most home sales.</p>
-        <a class="more" href="#title-v">About Title V<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card reveal s3" style="--i: 2">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h4"/></svg></span>
+        <h3>Title V inspections</h3><p>The septic inspection Massachusetts requires before most home sales.</p><ul class="ticks"><li>Home sales</li><li>Home purchases</li></ul>
+        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </article>
-      <article class="card s3">
+      <article class="card reveal s3" style="--i: 3">
         <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M5 18l3-8h8l3 8M9 10V6h6v4"/></svg></span>
-        <h3>Excavation</h3><p>Digging, grading and pool burial with our own excavator.</p>
+        <h3>Excavation</h3><p>Digging, grading and pool burial with our own excavator.</p><ul class="ticks"><li>Digging</li><li>Grading</li><li>Pool burial</li></ul>
         <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </article>
-      <article class="card s3">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6-10 4 6 3-4 5 8Z"/></svg></span>
+      <article class="card reveal s3" style="--i: 0">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l7-7M14 4l6 6-4 4-6-6Z"/></svg></span>
         <h3>Site work</h3><p>Getting the ground ready for the job, with our own equipment.</p>
         <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </article>
-      <article class="card s3">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v6M15 10v5M9 15v5"/></svg></span>
+      <article class="card reveal s3" style="--i: 1">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="1"/><path d="M3 13h18M12 6v7M8 13v7M16 13v7"/></svg></span>
         <h3>Concrete</h3><p>Concrete work for homes and properties. Call to talk through the job.</p>
         <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </article>
-      <article class="card s3">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M2 18c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M12 3v4"/></svg></span>
+      <article class="card reveal s3" style="--i: 2">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg></span>
         <h3>Drainage</h3><p>Drainage work for homes and properties. Call to talk through the job.</p>
         <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </article>
-      <div class="card card--dark s3">
+      <div class="card card--dark reveal s3" style="--i: 3">
         <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></span>
         <h3>Got a project?</h3><p>Call and tell us what needs doing.</p>
         <a class="btn btn--accent" href="tel:+15086171235"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(508) 617-1235</span></a>
@@ -206,59 +209,49 @@
   </div>
 </section>
 
-<!-- The only Google listing photo is a Street View shot of roadside trees, so it stays off the site. TODO: add job photos the client supplies. -->
-<section class="section" id="title-v">
+<section class="section section--paper" id="title-v">
   <div class="wrap">
-    <div class="head-row">
-      <div class="head"><p class="eyebrow">Title V inspections</p><h2>Selling or buying a home with a septic system?</h2><p>Massachusetts requires a Title V inspection of the septic system before most home sales. We do Title V inspections in Swansea and nearby.</p></div>
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">Title V inspections</p><h2>Selling or buying a home with a <em>septic</em> system?</h2><p>Massachusetts requires a Title V inspection of the septic system before most home sales. We do Title V inspections in Swansea and nearby.</p></div>
       <div class="actions"><a class="btn btn--accent" href="tel:+15086171235"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Book an inspection</a></div>
     </div>
     <div class="cards g12">
-      <article class="card s4">
+      <article class="card reveal s4" style="--i: 0">
         <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span>
         <h3>Selling your home</h3><p>The inspection is part of selling a home on a septic system. Call early so the report is ready for the sale.</p>
       </article>
-      <article class="card s4">
+      <article class="card reveal s4" style="--i: 1">
         <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>
         <h3>Buying a home</h3><p>The Title V report tells you the condition of the septic system before you buy.</p>
       </article>
-      <article class="card s4">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7M9 7l3 3 3-3"/><path d="M12 10a4 4 0 1 0 4 4"/></svg></span>
+      <article class="card reveal s4" style="--i: 2">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg></span>
         <h3>If the system does not pass</h3><p>We install and update septic systems too, so the same crew can do the work.</p>
       </article>
     </div>
   </div>
 </section>
 
-<section class="section section--paper" id="work">
+<section class="section" aria-label="How it works">
   <div class="wrap">
-    <div class="row">
-      <figure class="row__media row__media--tall"><img src="images/owner-1.webp" alt="Touisset Construction Company's red dump truck with the company badge and phone number on the door" width="746" height="1160" loading="lazy" decoding="async"></figure>
-      <div class="head"><p class="eyebrow">Our work</p><h2>On the job in Swansea</h2><p>Our red dump truck, with the Touisset badge on the door. We bring our own excavator to the job.</p>
-        <div class="hero__actions"><a class="btn btn--accent" href="#request">Get a quote</a><a class="btn btn--ink" href="tel:+15086171235"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(508) 617-1235</span></a></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section section--ink" aria-label="How it works">
-  <div class="wrap">
-    <div class="head head--center"><p class="eyebrow">How it works</p><h2>Getting help is simple</h2></div>
+    <div class="head head--center reveal"><p class="eyebrow">How it works</p><h2>Getting help is <em class="outline">simple</em></h2></div>
     <ol class="steps">
-      <li class="step"><h3>Call or send a request</h3><p>Tell us about the property and what you need.</p></li>
-      <li class="step"><h3>We look it over</h3><p>We diagnose the problem and explain the work.</p></li>
-      <li class="step"><h3>We do the job</h3><p>Our crew gets to work and leaves the site tidy.</p></li>
+      <li class="step reveal" style="--i: 0"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></span><span class="step__n">Step 01</span><h3>Call or send a request</h3><p>Tell us about the property and what you need.</p></li>
+      <li class="step reveal" style="--i: 1"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></span><span class="step__n">Step 02</span><h3>We look it over</h3><p>We diagnose the problem and explain the work.</p></li>
+      <li class="step reveal" style="--i: 2"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><span class="step__n">Step 03</span><h3>We do the job</h3><p>Our crew gets to work and leaves the site tidy.</p></li>
     </ol>
   </div>
 </section>
 
-<section class="section" id="about">
+<!-- TODO: photos section removed. The Google profile has fewer than 2 real job photos. Add a gallery when the client supplies more. -->
+
+<section class="section section--paper" id="about">
   <div class="wrap about about--text">
     
-    <div>
-      <img class="about__badge" src="images/badge.webp" alt="Touisset Construction Co. Inc badge" width="298" height="200" loading="lazy" decoding="async">
+    <div class="reveal" style="--i: 1">
+      <img class="about__logo" src="images/logo.webp" alt="" width="900" height="560" loading="lazy" decoding="async">
       <p class="eyebrow">About Touisset Construction Company</p>
-      <h2>Who we are</h2>
+      <h2>Who we <em class="box">are</em></h2>
       <!-- TODO: no owner description on the Google profile. Add the owner's own words when supplied. -->
       <p class="lead">We are a construction company in Swansea that does septic systems, Title V inspections and excavation.</p>
       <p>Our crew handles septic installs, updates and service, site work, concrete, drainage and pool burial, using our own excavator.</p>
@@ -273,32 +266,35 @@
   </div>
 </section>
 
-<section class="section section--paper" id="reviews">
+<div class="divider divider--peaks from-paper to-ink" aria-hidden="true"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false"><path class="fill-accent-dk" opacity=".45" d="M0,100 L0,43.8 L110.2,24.1 L183.5,34.3 L348,48.3 L494.2,37.8 L578.2,34.2 L728.1,28.4 L868.8,51.4 L957.7,26.9 L1092.6,38 L1208,30.1 L1286.4,23.7 L1407.1,33.6 L1440,20.6 L1440,100 Z"/><path class="fill-accent" opacity=".55" d="M0,100 L0,40.1 L206.6,46 L327.2,59.7 L488.6,42.8 L605.6,40.3 L799.1,42.3 L958.6,67.4 L1083.5,57 L1291.3,54 L1406.5,49.2 L1440,65.7 L1440,100 Z"/><path class="fill-ink" d="M0,100 L0,77.8 L204,67.7 L372.8,76.5 L488.5,71.1 L712.8,64.4 L957.1,69.8 L1083.5,75.8 L1346.1,71.1 L1440,79.5 L1440,100 Z"/></svg></div>
+
+<section class="section section--dark" id="reviews">
+  <img class="backdrop" src="images/backdrop.webp" alt="" width="720" height="480" loading="lazy" decoding="async">
   <div class="wrap">
-    <div class="head-row">
-      <div class="head"><p class="eyebrow">Reviews</p><h2>What customers say</h2><p>Real reviews from Google, in the customers&#39; own words.</p></div>
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">Reviews</p><h2>What Swansea <em>customers</em> say</h2><p>Real reviews from Google, in the customers&#39; own words.</p></div>
       <div class="actions"><a class="btn btn--accent" href="#feedback">Rate your experience</a></div>
     </div>
     <ul class="topics" aria-label="What customers mention"><li>Septic system update <b>4</b></li><li>Excavator <b>2</b></li><li>Property <b>2</b></li><li>Job completion <b>2</b></li><li>Communication <b>2</b></li><li>Job <b>2</b></li></ul>
     <div class="quotes g12">
-      <blockquote class="review s6">
+      <blockquote class="review reveal s6" style="--i: 0">
         <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
         <p>&ldquo;The personnel arrived on site, diagnosed the problem with my septic system, explained what needed to be done and completed the job quickly and professionally.  They left the site clean and orderly. I wouldn&#39;t hesitate to use them in the future but hope not to.&rdquo;</p>
-        <footer><span class="review__who" aria-hidden="true">R</span>rich &middot; Google review</footer>
+        <footer><span class="review__who" aria-hidden="true">R</span><span>rich &middot; Google review &middot; Aug 2025</span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
       </blockquote>
-      <blockquote class="review s6">
+      <blockquote class="review reveal s6" style="--i: 1">
         <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
         <p>&ldquo;We were referred to John while purchasing a property and needed the septic system completed quickly before closing. He jumped right in, got the job done on time, and was extremely helpful throughout the process. John not only handled the septic installation professionally but also connected us with other resources that kept our project moving smoothly&rdquo;</p>
-        <footer><span class="review__who" aria-hidden="true">S</span>Sarrah &middot; Google review</footer>
+        <footer><span class="review__who" aria-hidden="true">S</span><span>Sarrah &middot; Google review &middot; Aug 2025</span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
       </blockquote>
     </div>
-    <div class="reviews-cta"><a class="btn btn--ink" href="https://www.google.com/maps/search/?api=1&amp;query=Touisset%20Construction%20Company&amp;query_place_id=ChIJXSqzbxj35IkRJgyx9_HFCOI" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
+    <div class="reviews-cta"><a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Touisset%20Construction%20Company&amp;query_place_id=ChIJXSqzbxj35IkRJgyx9_HFCOI" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
   </div>
 </section>
 
 <section class="section section--paper" id="feedback">
   <div class="wrap">
-    <div class="head head--center">
+    <div class="head head--center reveal">
       <p class="eyebrow">Used us before?</p>
       <h2>How did we do?</h2>
       <p>Tap a star to rate your experience.</p>
@@ -347,15 +343,17 @@
   </div>
 </section>
 
-<section class="section" id="faq">
+<div class="divider divider--peaks from-paper to-ink" aria-hidden="true"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false"><path class="fill-accent-dk" opacity=".45" d="M0,100 L0,20.3 L165.7,18.6 L272.3,41.2 L435.8,26.8 L537.6,42.8 L664.7,18.5 L757.3,35.7 L847.2,34.8 L968.4,38.1 L1089.2,19.1 L1195.4,45.9 L1306.4,35.7 L1439.3,40 L1440,46.3 L1440,100 Z"/><path class="fill-accent" opacity=".55" d="M0,100 L0,41.4 L131.1,39 L336.1,69.9 L506.2,61.5 L684.1,57.7 L818.3,57 L938.5,64.3 L1067.5,46.4 L1208.8,52.3 L1339.9,40.3 L1440,68.9 L1440,100 Z"/><path class="fill-ink" d="M0,100 L0,84.3 L235.7,84.3 L500.9,64 L702.3,87.7 L891,70.2 L1125.4,65.8 L1342,75.7 L1440,66 L1440,100 Z"/></svg></div>
+
+<section class="section section--dark" id="faq">
   <div class="wrap faq-layout">
-    <div class="head">
+    <div class="head reveal">
       <p class="eyebrow">FAQ</p>
-      <h2>Questions we get asked</h2>
+      <h2>Questions we get <em>asked</em></h2>
       <p>Anything not answered here, call us and ask.</p>
-      <div class="hero__actions"><a class="btn btn--ink" href="tel:+15086171235"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(508) 617-1235</span></a></div>
+      <div class="hero__actions"><a class="btn btn--accent" href="tel:+15086171235"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(508) 617-1235</span></a></div>
     </div>
-    <div class="faq-list">
+    <div class="faq-list reveal" style="--i: 1">
       <details class="faq"><summary>What are your hours?</summary><p>Monday to Friday 7:30 AM to 5 PM. Saturday 8 AM to 12:30 AM. Sunday closed. Call <span class="nw">(508) 617-1235</span>.</p></details>
       <details class="faq"><summary>Where are you located?</summary><p>207 Purchase St, Swansea, MA 02777.</p></details>
       <details class="faq"><summary>What work do you do?</summary><p>Septic systems (installs, updates and service), Title V inspections, excavation, site work, concrete and drainage, and jobs like burying a pool.</p></details>
@@ -365,19 +363,20 @@
   </div>
 </section>
 
-<section class="section section--paper" id="contact">
+<section class="section" id="contact">
   <div class="wrap contact">
-    <div>
-      <div class="head"><p class="eyebrow">Contact</p><h2>Tell us about the job</h2><p>Call or text <span class="nw">(508) 617-1235</span>, or send the form and we will call you back.</p></div>
+    <div class="reveal">
+      <div class="head"><p class="eyebrow">Contact</p><h2>Tell us about the <em>job</em></h2><p>Call or text <span class="nw">(508) 617-1235</span>, or send the form and we will call you back.</p></div>
       <dl class="rows-info">
         <div class="info"><dt>Phone</dt><dd><a class="phone" href="tel:+15086171235"><span class="nw">(508) 617-1235</span></a></dd></div>
         <div class="info"><dt>Address</dt><dd>207 Purchase St<br>Swansea, MA 02777</dd></div>
         <div class="info"><dt>Hours</dt><dd>Mon to Fri 7:30 AM to 5 PM<br>Sat 8 AM to 12:30 AM<br>Sun closed</dd></div>
         <!-- TODO: no email on the Google profile. Add a row if the client supplies one. -->
       </dl>
-      <div class="area"><strong>Swansea, MA</strong><span>and the communities around it</span><a class="btn btn--light" href="https://www.google.com/maps/search/?api=1&amp;query=Touisset%20Construction%20Company&amp;query_place_id=ChIJXSqzbxj35IkRJgyx9_HFCOI" target="_blank" rel="noopener">Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a></div>
+      <div class="map"><iframe src="https://maps.google.com/maps?q=207%20Purchase%20St%2C%20Swansea%2C%20MA%2002777&amp;z=14&amp;output=embed" title="Map of 207 Purchase St, Swansea, MA 02777" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><span class="map__tag">Find us</span></div>
+      <a class="btn btn--ink map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Touisset%20Construction%20Company&amp;query_place_id=ChIJXSqzbxj35IkRJgyx9_HFCOI" target="_blank" rel="noopener">Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a>
     </div>
-    <div class="card-form">
+    <div class="card-form reveal" style="--i: 1">
       <h3>Request a callback</h3>
       <p>Tell us about your property and what needs digging or fixing.</p>
       <form class="form js-lead-form" novalidate data-kind="quote">
@@ -395,19 +394,25 @@
 </section>
 </main>
 
+<div class="divider divider--peaks from-surface to-accent" aria-hidden="true"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false"><path class="fill-accent-dk" opacity=".45" d="M0,100 L0,19 L105.1,31.1 L235.7,50.8 L316.8,48.7 L401,50.5 L527.3,22.6 L678.4,26.2 L804.2,49.8 L942.9,31.5 L1061.6,18.5 L1204.2,32.1 L1324.7,49.6 L1440,18.8 L1440,100 Z"/><path class="fill-accent" opacity=".55" d="M0,100 L0,69.7 L178.5,65.8 L318.8,49 L474.3,52.4 L645.8,50.5 L781.9,56.1 L927.4,67 L1032,66 L1218.9,38.9 L1352.2,47.9 L1440,56.1 L1440,100 Z"/><path class="fill-accent" d="M0,100 L0,76 L189.1,80.2 L373.5,79 L501.4,69 L761.7,71.6 L897.4,76.2 L1041.6,72.3 L1286.7,80.9 L1440,72 L1440,100 Z"/></svg></div>
+
 <section class="closer" aria-label="Get started">
-  <div class="wrap">
-    <div><h2>Ready when you are</h2><p>Call <span class="nw">(508) 617-1235</span> to talk through your septic or excavation job.</p></div>
+  <div class="wrap reveal">
+    <p class="eyebrow">Ready when you are</p>
+    <h2 class="closer__name" style="--chars: 28">Touisset Construction Company</h2>
+    <p>Call <span class="nw">(508) 617-1235</span> to talk through your septic or excavation job.</p>
     <div class="actions"><a class="btn btn--light" href="#request">Get a quote</a><a class="btn btn--ghost" href="tel:+15086171235"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(508) 617-1235</span></a></div>
+    
   </div>
 </section>
 
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div>
-      <a class="brand" href="./" aria-label="Touisset Construction Company, home"><span class="brand__text"><span class="brand__name">Touisset Construction Company</span><span class="brand__sub">Septic and excavation work &middot; Swansea</span></span></a>
+      <a class="brand" href="./" aria-label="Touisset Construction Company, home"><img class="brand__logo" src="images/logo.webp" alt="" width="900" height="560" decoding="async"><span class="brand__text"><span class="brand__name">Touisset Construction Company</span><span class="brand__sub">Septic and excavation work &middot; Swansea</span></span></a>
       <p class="footer-blurb">Septic systems, Title V inspections and excavation across Swansea, MA.</p>
       <a class="footer-phone" href="tel:+15086171235"><span class="nw">(508) 617-1235</span></a>
+      <div class="footer-actions"><a class="btn btn--accent" href="#request">Get a quote</a></div>
     </div>
     <div>
       <h3 class="footer-h">Services</h3>
@@ -432,7 +437,7 @@
     </div>
     <div>
       <h3 class="footer-h">Hours</h3>
-      <p>Mon to Fri 7:30 AM to 5 PM<br>Sat 8 AM to 12:30 AM<br>Sun closed</p>
+      <table class="hours"><tbody><tr><th scope="row">Mon to Fri</th><td>7:30 AM to 5 PM</td></tr><tr><th scope="row">Sat</th><td>8 AM to 12:30 AM</td></tr><tr><th scope="row">Sun</th><td>Closed</td></tr></tbody></table>
     </div>
   </div>
   <div class="wrap footer-mark-wrap"><p class="footer-mark" aria-hidden="true" style="--chars: 29">Touisset Construction Company</p></div>
