@@ -281,6 +281,9 @@ jobs:
             npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
       - uses: actions/checkout@v4
         with: { ref: demos, path: demos-site, persist-credentials: false }
+      # the AI picture library (scripts/library.mjs): its own branch, so a deploy of the demos can never publish it
+      - uses: actions/checkout@v4
+        with: { ref: library, path: library-store, persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { name: handoff, path: incoming }
 
@@ -304,7 +307,7 @@ jobs:
             # sharp is only needed when there is a token to draw with
             [ -n "$CF_AI_TOKEN" ] && for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
             A0=$(date +%s)
-            timeout 120 node scripts/aiart.mjs incoming/handoff/fast demos-site/_library || echo "ai pictures: none (the script stopped)"
+            timeout 120 node scripts/aiart.mjs incoming/handoff/fast library-store demos-site || echo "ai pictures: none (the script stopped)"
             echo "ai pictures took $(( $(date +%s)-A0 ))s"
             node scripts/fill.mjs incoming/handoff/fast "stage/$SLUG" "$SLUG" incoming/handoff/REPORT.md 2> >(tee reason/ship.txt >&2) || exit 1
             echo "fill took $(( $(date +%s)-T0 ))s"
@@ -382,6 +385,10 @@ jobs:
           # the token stays off disk while pages run (persist-credentials: false); only this push gets it
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           (cd demos-site && git add -A && git commit -qm "add demo $SLUG" && git -c http.https://github.com/.extraheader="$AUTH" push origin HEAD:demos)
+          # new AI pictures go back to the library branch; a library push that fails never fails the demo
+          if [ -n "$(git -C library-store status --porcelain)" ]; then
+            (cd library-store && git add -A && git commit -qm "pictures from $SLUG" && git -c http.https://github.com/.extraheader="$AUTH" push origin HEAD:library) || echo "library not saved this time"
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()

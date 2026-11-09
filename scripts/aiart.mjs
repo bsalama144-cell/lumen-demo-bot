@@ -6,10 +6,11 @@
 // Never fatal: on any trouble it writes nothing and the page falls back to icon cards, the plain hero and the name as a
 // wordmark.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
-// Usage: node aiart.mjs <fastDir> [libraryDir]
+// Usage: node aiart.mjs <fastDir> [libraryDir] [demosDir]
 // env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/. With a
-// library (the demos branch's _library/, scripts/library.mjs), a service or hero picture another demo in the same trade
-// already has is reused instead of drawn, and every new picture is added to it.
+// library (a checkout of the library branch, scripts/library.mjs), a service or hero picture another demo in the same
+// trade already has is reused instead of drawn, and every new picture is added to it. demosDir (a checkout of the demos
+// branch) is where a business built before keeps its logo from, and what an empty library starts from.
 import fs from "node:fs";
 import path from "node:path";
 import { check } from "./fastcheck.mjs";
@@ -17,6 +18,7 @@ import * as library from "./library.mjs";
 
 const dir = process.argv[2] || "work/fast";
 const LIB_DIR = process.argv[3] || "";
+const DEMOS_DIR = process.argv[4] || (LIB_DIR ? path.dirname(LIB_DIR) : "");
 const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
 const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
 // The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account, so the cheapest
@@ -58,7 +60,7 @@ A.services.items.forEach((it, i) => {
 // the library first: a picture another demo in this trade already has costs nothing
 const fam = library.family(`${A.trade} ${p.categoryName || ""} ${(p.categories || []).join(" ")}`);
 const lib = LIB_DIR ? library.load(LIB_DIR) : null;
-if (lib && lib.fresh) console.log(`ai library: started with ${library.seed(lib, path.dirname(LIB_DIR))} pictures from the saved demos`);
+if (lib && lib.fresh) console.log(`ai library: started with ${library.seed(lib, DEMOS_DIR)} pictures from the saved demos`);
 const pick = [...String(p.placeId || p.title)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const reused = [], usedIds = new Set();
 fs.mkdirSync(path.join(dir, "ai"), { recursive: true });
@@ -239,8 +241,8 @@ const webpSize = (b) => {
   return null;
 };
 const savedLogo = () => {
-  if (!LIB_DIR || !p.placeId) return null;
-  const demos = path.dirname(LIB_DIR), mark = `placeid=${encodeURIComponent(p.placeId)}`;
+  if (!DEMOS_DIR || !fs.existsSync(DEMOS_DIR) || !p.placeId) return null;
+  const demos = DEMOS_DIR, mark = `placeid=${encodeURIComponent(p.placeId)}`;
   for (const slug of fs.readdirSync(demos)) {
     if (/^[._]/.test(slug)) continue;
     const page = path.join(demos, slug, "index.html");

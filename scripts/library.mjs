@@ -2,8 +2,8 @@
 // neurons a day is the only recurring free image allowance left, so every service and hero picture drawn for a demo is
 // kept and used again for a later demo in the same trade whose service has the same name; the allowance then goes to
 // logos and to pictures nobody has drawn yet. Pictures only, never logos (a logo carries one business's name).
-// Lives in the demos branch at _library/ (index.json plus <family>/<id>.webp). The ship job holds that checkout and
-// commits it with the demo (Save demo); build-demo.yml keeps _library out of the public site.
+// Lives in its own branch, library (index.json plus <family>/<id>.webp), never in the demos branch: anything there can
+// reach the public site with a deploy. The ship job checks it out beside the demos and pushes it back in Save demo.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
