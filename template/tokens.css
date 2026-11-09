@@ -61,6 +61,8 @@
   --header-h: 4.75rem;
   --logo-h: 3rem;
   --logo-h-lg: 3.9rem;
+  --logo-art-h: 3.5rem;      /* a drawn logo carries the name in its lettering, so it shows larger */
+  --logo-art-h-lg: 4.25rem;
   --badge: 2.75rem;
 
   --shadow-sm: 0 2px 8px -3px rgba(15,19,24,.18);

@@ -1,6 +1,8 @@
 // Fast build, step 1 (build job, before Claude). Reads work/profile.json and work/photos/, writes work/fast/:
 //   images/owner-N.webp  every distinct photo as WebP, all metadata stripped (GPS included), near duplicates dropped
 //   sheet.jpg            one numbered contact sheet of those photos, the only thing Claude looks at
+//   graphics.jpg         logo-like photos large with a grid, for the logo crop
+//   levels.jpg           photos that measure as maybe crooked, large with a grid of true verticals, for Claude to judge
 //   brief.txt            the facts, hours, category, owner's description, review tags and numbered reviews
 //   photos.json          [{ n, w, h }] for the fill script
 // Usage: node prep.mjs
@@ -104,6 +106,60 @@ if (graphics.length) {
     .composite(parts).jpeg({ quality: 85 }).toFile(path.join(OUT, "graphics.jpg"));
 }
 
+// levels.jpg: photos whose straight edges mostly run at one slant (the camera was tilted: a crooked house, a sloping
+// horizon) are shown large with a grid of true horizontal and vertical lines, and Claude lists the ones that really are
+// crooked. The measure alone also catches decks, pavers and floors shot from above, so it only picks what Claude checks
+async function slant(file) {
+  const { data, info } = await sharp(file).greyscale().resize(360, 360, { fit: "inside" }).blur(0.8).raw().toBuffer({ resolveWithObject: true });
+  const W = info.width, H = info.height, at = (x, y) => data[y * W + x];
+  const gx = new Float32Array(W * H), gy = new Float32Array(W * H);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    gx[y * W + x] = at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1);
+    gy[y * W + x] = at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1);
+  }
+  // only line-like neighbourhoods count (structure tensor coherence), folded to 90 degrees: level edges sit at 0
+  const fold = new Float64Array(90), R = 3;
+  let total = 0;
+  for (let y = R + 1; y < H - R - 1; y++) for (let x = R + 1; x < W - R - 1; x++) {
+    let jxx = 0, jyy = 0, jxy = 0;
+    for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) { const i = (y + v) * W + x + u; jxx += gx[i] * gx[i]; jyy += gy[i] * gy[i]; jxy += gx[i] * gy[i]; }
+    const tr = jxx + jyy;
+    if (tr < 1e5) continue;
+    const coh = Math.sqrt((jxx - jyy) ** 2 + 4 * jxy * jxy) / tr;
+    if (coh < 0.85) continue;
+    const ang = (0.5 * Math.atan2(2 * jxy, jxx - jyy) * 180) / Math.PI + 180;
+    fold[Math.floor(ang) % 90] += Math.sqrt(tr) * coh;
+    total += Math.sqrt(tr) * coh;
+  }
+  if (!total) return null;
+  const near = (a) => { let s = 0; for (let d = -2; d <= 2; d++) s += fold[(a + d + 90) % 90]; return s / total; };
+  let best = 0;
+  for (let a = 1; a < 90; a++) if (near(a) > near(best)) best = a;
+  return { angle: best > 45 ? best - 90 : best, share: near(best), level: near(0) };
+}
+const tilted = [];
+for (const ph of photos) {
+  if (graphics.includes(ph.n)) continue; // artwork may be drawn on a slant on purpose
+  const t = await slant(path.join(OUT, "images", `owner-${ph.n}.webp`)).catch(() => null);
+  if (t && Math.abs(t.angle) >= 6 && t.share >= 0.12 && t.share >= 2 * t.level) tilted.push({ n: ph.n, score: t.share / Math.max(t.level, 0.01) });
+}
+tilted.sort((a, b) => b.score - a.score).splice(12);
+if (tilted.length) {
+  const G = 400, M = 30, cols = Math.min(4, tilted.length), parts = [];
+  for (const [i, { n }] of tilted.entries()) {
+    const { data, info } = await sharp(path.join(OUT, "images", `owner-${n}.webp`)).resize(G, G, { fit: "inside" }).png().toBuffer({ resolveWithObject: true });
+    const w = info.width, h = info.height, lines = [];
+    for (let k = 1; k < 6; k++) { const x = Math.round((w * k) / 6), y = Math.round((h * k) / 6); lines.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}"/><line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`); }
+    const grid = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><g stroke="#00e5ff" stroke-width="1.5" stroke-opacity=".8">${lines.join("")}</g></svg>`);
+    const label = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="28"><rect width="64" height="28" fill="#000"/><text x="32" y="21" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">${n}</text></svg>`);
+    const cx = (i % cols) * (G + M), cy = Math.floor(i / cols) * (G + M + 10);
+    const x0 = cx + Math.round((G - w) / 2), y0 = cy + M + Math.round((G - h) / 2);
+    parts.push({ input: data, left: x0, top: y0 }, { input: grid, left: x0, top: y0 }, { input: label, left: cx, top: cy });
+  }
+  await sharp({ create: { width: cols * (G + M), height: Math.ceil(tilted.length / cols) * (G + M + 10), channels: 3, background: "#ffffff" } })
+    .composite(parts).jpeg({ quality: 85 }).toFile(path.join(OUT, "levels.jpg"));
+}
+
 // flags the pack used to carry: a broken current website, near-identical reviews
 const site = String(p.website || "");
 if (site) {
@@ -141,4 +197,4 @@ if (posts.length) {
   for (const x of posts) lines.push(`- ${x.slice(0, 200)}`);
 }
 fs.writeFileSync(path.join(OUT, "brief.txt"), lines.join("\n") + "\n");
-console.log(`prep ok: ${files.length} photos in, ${photos.length} distinct kept as WebP; ${R.length} reviews with text`);
+console.log(`prep ok: ${files.length} photos in, ${photos.length} distinct kept as WebP; ${R.length} reviews with text${tilted.length ? `; maybe crooked: ${tilted.map((t) => t.n).join(", ")}` : ""}`);

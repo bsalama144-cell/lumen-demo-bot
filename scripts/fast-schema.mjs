@@ -41,9 +41,11 @@ export const SCHEMA = obj({
   colors: arr({ type: "string", pattern: "^#[0-9A-Fa-f]{6}$" }, 1, 2),
   logo_photo: int(0, 30),
   emblem: str(0, 120),
+  logo_text: str(0, 30),
   logo_crop: arr({ type: "number", minimum: 0, maximum: 1 }, 4, 4),
   skip_photos: arr(int(1, 30), 0, 30),
   collages: arr(int(1, 30), 0, 30),
+  crooked: arr(int(1, 30), 0, 30),
   address_is_home: bool,
   keep_off_names: arr(str(2, 40), 0, 30),
   flags: arr(str(3, 220), 0, 8),
@@ -71,12 +73,16 @@ How to write it (this is what makes it good):
 - Never use filler or cliches: "done right", "look no further", "we've got you covered", "top-notch", "second to none", "one-stop shop", "quality service", "your trusted", "word for word", "best", "#1", "leading", "premier", "state of the art".
 - Every section has its own job. Do not repeat the trade name in the eyebrow, the h1 and the headings. Do not start two headings the same way.
 
+Picking photos (owners know their own photos, so a wrong or poor one is the first thing they notice):
+- A photo goes in a slot only when it clearly shows what that slot says and looks good: level (not crooked: walls, fences, poles and the horizon run straight, not on a slant), sharp, bright, one clear subject. When no real photo is right for a slot, leave it empty (0) and write its scene: the workflow draws a picture for it. A drawn picture beats a wrong or poor photo.
+- A service photo must show that exact service, the job itself or its finished result. The truck, the crew, a trailer of tools, a sign or a photo of another service does not count.
+
 Fields:
 - trade: the trade line, e.g. "Junk removal & hauling", "Pressure washing", "24/7 towing" (24/7 only if the profile hours are 24 hours every day).
 - descriptor: a short stand-in for a place when there is no city, e.g. "Residential & commercial".
 - title_lead: for the browser tab, e.g. "Junk Removal & Hauling". meta_description: e.g. "{NAME} hauls away junk, furniture and yard debris in {PLACE}. Call {PHONE}." (no place if no city).
 - schema_type: the closest schema.org type from the list.
-- hero.photo: the best real photo for a full-width background behind white text: wide, bright, one clear subject (the work, the truck, the finished job). Avoid before and after collages, logos, flyers and tiny photos for the hero. 0 if none fits. hero.alt: one factual sentence describing it.
+- hero.photo: the best real photo for a full-width background behind white text: wide, bright, level, one clear subject (the finished job, the work, the truck). Avoid before and after collages, logos, flyers, people, tools piled up and tiny photos for the hero. 0 if none is clearly good. hero.alt: one factual sentence describing it.
 - hero.scene: when hero.photo is 0, a short description of a photo that would make a good hero for this business: the finished work or the trade's tools and setting, objects at rest and the place only. Never people, faces, hands, vehicles with lettering, text, logos or signs. "" when hero.photo is set.
 - hero.h1: the headline, 3 to 8 words, Title Case, saying what they do and where, e.g. "Junk Removal in {PLACE}" or, with no city, "Junk Removal for Homes and Businesses". hero.h1_em: the part of h1 to colour, copied exactly (often "{PLACE}" or the key service), or "".
 - hero.sub: one or two short sentences: who they help, the main services, and the easy next step. hero.proof_review: the number of one short, vivid 5 star review (under 160 characters) to show beside the headline, or 0.
@@ -94,10 +100,12 @@ Fields:
 - closer: a final call to action, heading like "Ready when you are" and one sentence of text.
 - footer: what they do and where, e.g. "Sofa, carpet and car interior cleaning across {PLACE}."
 - colors: one brand colour as hex, two at most, picked from the business's own logo, sign, truck or uniforms in the photos, or a fitting trade colour. Never from customers' things in the photos (a customer's red sofa or car is not the brand) (blue for plumbing, HVAC, electric, pressure washing, painting; green for lawn, landscaping and junk removal; teal for bath and renovation; copper for tile, carpentry, welding; red for towing). Not black, white or grey.
-- logo_photo: the number of a photo that is this business's own logo (designed artwork with its name), else 0. Not another business's logo.
-- emblem: when logo_photo is 0, one simple object that stands for this trade, for a small logo badge (e.g. "a pickup truck carrying boxes", "a pipe wrench"), no letters. "" when there is a logo.
+- logo_photo: the number of a photo that is this business's own logo (designed artwork with its name), else 0. Not another business's logo, and not a photo with the name typed over it, a sign or truck in a photo, or a screenshot: those are 0, and the workflow draws a logo instead.
+- emblem: when logo_photo is 0, one simple object that stands for this trade, drawn beside the name in the logo (e.g. "a pickup truck carrying boxes", "a brick chimney with a flame", "a high pressure water jet swoosh"), no letters. "" when there is a logo.
+- logo_text: when logo_photo is 0, the name as it would be lettered on the logo: the business name without LLC or Inc, cut to its 1 to 3 most distinctive words when it is long, in its natural capitals (e.g. "Levels Handyman" for "Levels Handyman Services LLC", "A-1 HydroJet", "Ace of Chimneys", "Anything Green" for "Anything green Llc."). Only words from the name, in order. "" when there is a logo.
 - logo_crop: the part of that logo to use in a small header, as [left, top, right, bottom] fractions of the photo: the emblem and name only, leaving out phone numbers, service lists, rows of icons and slogans when the logo is a busy flyer. When the logo photo is on the second image (logo-like photos shown large, with a grid in tenths numbered along the top and left edges), read the box off that grid, and put each edge in the empty space between the parts you keep and the parts you leave out, never through a letter or shape. [0, 0, 1, 1] keeps it whole; also use [0, 0, 1, 1] when there is no logo.
-- skip_photos: numbers of photos that are not real photos of this business or its work (flyers, other logos, screenshots, text graphics, Street View frames, AI images, stock-looking images, photos of people posing).
+- skip_photos: numbers of photos that are not real photos of this business or its work (flyers, other logos, screenshots, text graphics, Street View frames, AI images, stock-looking images, photos of people posing), and photos too poor to show anywhere: crooked (the camera was tilted), blurry, dark, or a messy pile with no clear subject.
+- crooked: when there is a level check image (photos shown large, each with a cyan grid of truly horizontal and vertical lines, numbered like the contact sheet), the numbers of those photos where the camera was tilted so the scene is rotated: walls, door frames, posts, poles and fences that stand straight up in real life lean against the vertical grid lines, or the horizon slopes. Lines on the ground going into the distance, patterns laid on a diagonal and photos taken looking straight down do not count. A crooked photo is never used anywhere. [] when there is no level check image.
 - collages: numbers of photos made of two or more pictures side by side (before and after), or with big text labels on them such as BEFORE and AFTER.
 - address_is_home: true if the street address looks like a private home rather than a shop or office.
 - keep_off_names: every person's name that appears in the reviews or owner replies (staff, owner, customers mentioned), except words that are part of the business name.
