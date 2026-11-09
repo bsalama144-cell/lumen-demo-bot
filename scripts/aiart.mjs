@@ -6,19 +6,24 @@
 // Never fatal: on any trouble it writes nothing and the page falls back to icon cards, the plain hero and the name as a
 // wordmark.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
-// Usage: node aiart.mjs <fastDir>
-// env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/.
+// Usage: node aiart.mjs <fastDir> [libraryDir]
+// env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/. With a
+// library (the demos branch's _library/, scripts/library.mjs), a service or hero picture another demo in the same trade
+// already has is reused instead of drawn, and every new picture is added to it.
 import fs from "node:fs";
 import path from "node:path";
 import { check } from "./fastcheck.mjs";
+import * as library from "./library.mjs";
 
 const dir = process.argv[2] || "work/fast";
+const LIB_DIR = process.argv[3] || "";
 const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
 const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
 // The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account, so the cheapest
-// model as measured on this account (2026-11-06, Cloudflare's own usage figures): flux-2-klein-4b, 104 neurons a picture
-// at any size, against 173 for flux-1-schnell. At most MAX pictures per demo (about 830 neurons), plus the logo: 2 to 4
-// tries at 1024x512 (about 52 each) and a read-back of each by the vision model.
+// model as measured on this account (Cloudflare's own usage figures): flux-2-klein-4b, 26 neurons for each 512 pixel
+// tile it draws, so 52 for a 768x512 or 1024x512 picture (1024x640 was 104). Each logo try is 52 and each read-back 26.
+// On 2026-11-09 the pool ran out by mid-afternoon at about 460 neurons a demo; half-size tiles and the library bring a
+// demo down to the logo plus the few pictures nobody has drawn yet.
 // A used-up pool or any error only means no AI pictures; the build goes on.
 const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const MAX = 8; // the hero and up to 7 service pictures
@@ -40,17 +45,35 @@ const jobs = [];
 // the hero, then service pictures, which are all or nothing (one missing turns every card into an icon card) and so only
 // go ahead if they all fit
 if (!A.hero.photo || (A.collages || []).includes(A.hero.photo)) {
-  jobs.push({ file: "hero.webp", prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), plain: photo(`${trade} work, finished, wide view`), w: 1280, h: 768 });
+  jobs.push({ file: "hero.webp", kind: "hero", title: trade, scene: clean(A.hero.scene), prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), plain: photo(`${trade} work, finished, wide view`), w: 1024, h: 512 });
 }
 const svc = [];
 const seen = new Set();
 A.services.items.forEach((it, i) => {
   const own = it.photo && !seen.has(it.photo);
   if (it.photo) seen.add(it.photo);
-  if (!own) svc.push({ file: `svc-${i + 1}.webp`, prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`),
-    plain: photo(`${clean(it.title).toLowerCase()}, the finished result`), w: 1024, h: 640 });
+  if (!own) svc.push({ file: `svc-${i + 1}.webp`, kind: "svc", title: clean(it.title), scene: clean(it.scene), prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`),
+    plain: photo(`${clean(it.title).toLowerCase()}, the finished result`), w: 768, h: 512 });
 });
-if (jobs.length + svc.length <= MAX) jobs.push(...svc);
+// the library first: a picture another demo in this trade already has costs nothing
+const fam = library.family(`${A.trade} ${p.categoryName || ""} ${(p.categories || []).join(" ")}`);
+const lib = LIB_DIR ? library.load(LIB_DIR) : null;
+if (lib && lib.fresh) console.log(`ai library: started with ${library.seed(lib, path.dirname(LIB_DIR))} pictures from the saved demos`);
+const pick = [...String(p.placeId || p.title)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const reused = [], usedIds = new Set();
+fs.mkdirSync(path.join(dir, "ai"), { recursive: true });
+const fromLibrary = (job, i) => {
+  const e = lib && library.match(lib, fam, job.kind, job.title, pick + i, usedIds);
+  if (!e) return false;
+  usedIds.add(e.id);
+  fs.copyFileSync(path.join(lib.dir, e.file), path.join(dir, "ai", job.file));
+  reused.push(job.file);
+  return true;
+};
+for (let i = jobs.length - 1; i >= 0; i--) if (fromLibrary(jobs[i], 0)) jobs.splice(i, 1);
+const svcDraw = svc.filter((job, i) => !fromLibrary(job, i + 1));
+if (jobs.length + svcDraw.length <= MAX) jobs.push(...svcDraw);
+else for (const job of svc) if (reused.includes(job.file)) fs.rmSync(path.join(dir, "ai", job.file), { force: true }); // all or nothing
 jobs.length = Math.min(jobs.length, MAX);
 // the logo: the name lettered with a trade picture in chrome and the brand colour, on black so the ground can be cut away
 const legal = /(^|\s)(l\.?l\.?c|inc|corp|co|ltd|pllc)\.?(?=[\s,]|$)/gi;
@@ -85,8 +108,8 @@ const colourName = (h) => NAMES.map(([n, x]) => [n, rgb(x).reduce((s, v, k) => s
 const wantLogo = !A.logo_photo && !!logoText;
 const logoPrompt = (style) => `A professional logo for a ${trade} business named "${logoText}". ${clean(A.emblem) || `A ${trade} symbol`} icon integrated with the bold lettering "${logoText}". ${colourName((A.colors || [])[0] || "#1E5BD8")} and white ${style}, crisp clean vector logo design, centered, on a solid pure black background. The only text is "${logoText}", spelled exactly. No other words, no mockup, no border.`;
 
-if (!jobs.length && !wantLogo) { console.log("ai pictures: none needed, the real photos cover every section"); process.exit(0); }
-if (!TOKEN || !ACCOUNT) { console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")})${wantLogo ? `, a logo for "${logoText}"` : ""}, no CF_AI_TOKEN, none drawn`); process.exit(0); }
+if (!jobs.length && !wantLogo) { if (lib) library.save(lib); console.log(`ai pictures: none to draw${reused.length ? `, ${reused.length} from the library (${reused.join(", ")})` : ", the real photos cover every section"}`); process.exit(0); }
+if (!TOKEN || !ACCOUNT) { if (lib) library.save(lib); console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")})${wantLogo ? `, a logo for "${logoText}"` : ""}, no CF_AI_TOKEN, none drawn`); process.exit(0); }
 const sharp = (await import("sharp")).default;
 
 // one refused picture (Cloudflare's filter flags a harmless prompt now and then) used to turn every service card into an
@@ -206,13 +229,17 @@ async function drawMark() {
 
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
-const logoDone = wantLogo ? drawLogo().then((m) => console.log(`ai logo: ${m}`), async (e) => {
+// the logo first: when the day's allowance is nearly gone, the logo gets it and the pictures go without
+if (wantLogo) await drawLogo().then((m) => console.log(`ai logo: ${m}`), async (e) => {
   console.log(`ai logo: no lettered logo, ${String(e.message || e).slice(0, 300)}`);
   if (/^(401|403|429) /.test(e.message)) return;
   await drawMark().then((m) => console.log(`ai logo: ${m}`), (e2) => console.log(`ai logo: none, ${String(e2.message || e2).slice(0, 200)}`));
-}) : null;
+});
 const done = await Promise.allSettled(jobs.map(draw));
-await logoDone;
 const ok = done.filter((d) => d.status === "fulfilled").map((d) => d.value);
 const bad = done.filter((d) => d.status === "rejected").map((d) => String(d.reason.message || d.reason).slice(0, 160));
-console.log(`ai pictures: ${ok.length} of ${jobs.length} in ${Math.round((Date.now() - t0) / 1000)}s${ok.length ? ` (${ok.join(", ")})` : ""}${bad.length ? `; failed: ${bad[0]}` : ""}`);
+if (lib) {
+  for (const job of jobs) if (ok.includes(job.file)) library.add(lib, fam, job.kind, job.title, job.scene, path.join(OUT, job.file), String(p.title || "").slice(0, 60));
+  library.save(lib);
+}
+console.log(`ai pictures: ${ok.length} of ${jobs.length} drawn in ${Math.round((Date.now() - t0) / 1000)}s${ok.length ? ` (${ok.join(", ")})` : ""}${reused.length ? `, ${reused.length} from the library (${reused.join(", ")})` : ""}${bad.length ? `; failed: ${bad[0]}` : ""}${lib ? `; library ${lib.index ? lib.index.length : 0} pictures (${fam})` : ""}`);
