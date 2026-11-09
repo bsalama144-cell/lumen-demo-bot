@@ -158,6 +158,8 @@ const extra = (name) => { // logo and AI pictures, when the build made them
 const realLogo = A.logo_photo ? extra("logo.webp") : null;
 const artLogo = realLogo ? null : extra("ai/logo.webp");
 const logo = realLogo || artLogo;
+// when Cloudflare refused or misspelt every lettered try, the drawn picture alone sits beside the name in chrome type
+const mark = logo ? null : extra("ai/mark.webp");
 const logoMeta = realLogo && fs.existsSync(path.join(dir, "logo.json")) ? JSON.parse(read(path.join(dir, "logo.json"))) : artLogo ? { header: "ink", art: true } : {};
 const aiHero = A.hero.photo ? null : extra("ai/hero.webp");
 const lightHeader = !!logo && logoMeta.header === "white";
@@ -245,6 +247,7 @@ const logoMark = !!logo && !logoMeta.art && logo.w / logo.h < 1.8;
 const logoCls = logoMeta.boxed ? " is-boxed" : logoMeta.art ? " is-art" : "";
 const brand = () => {
   if (logo) return `<a class="brand" href="./" aria-label="${NAME}, home"><img class="brand__logo${logoCls}" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
+  if (mark) return `<a class="brand brand--mark" href="./" aria-label="${NAME}, home"><img class="brand__mark" src="${mark.file}" alt="" width="${mark.w}" height="${mark.h}" decoding="async">${brandText}</a>`;
   // without a logo the name in type is the wordmark (never an initials box, which reads as no logo at all)
   return `<a class="brand" href="./" aria-label="${NAME}, home">${brandText}</a>`;
 };
@@ -285,7 +288,7 @@ const head = `<!DOCTYPE html>
 ${A.hero.photo ? `<meta property="og:image" content="${DEMO_ORIGIN}/${slug}/images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
 <meta name="twitter:card" content="summary_large_image">
 
-${realLogo ? comment("the logo is the client's own, from the Google profile") : todo(artLogo ? "no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it." : "no logo on the Google profile and no AI logo could be drawn, so the name in type is the wordmark until the client supplies a logo.")}
+${realLogo ? comment("the logo is the client's own, from the Google profile") : todo(artLogo ? "no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it." : mark ? "no usable logo on the Google profile and no lettered logo got through, so the header carries an AI drawn logo picture beside the name in type. Replace with the client's own logo at launch." : "no logo on the Google profile and no AI logo could be drawn, so the name in type is the wordmark until the client supplies a logo.")}
 <link rel="preload" href="assets/fonts/oswald-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/tokens.css">
@@ -718,6 +721,6 @@ fs.copyFileSync(path.join(TPL, "styles.css"), path.join(out, "styles", "styles.c
 fs.writeFileSync(path.join(out, "scripts", "app.js"), js);
 for (const f of ["oswald-var.woff2", "inter-var.woff2"]) fs.copyFileSync(path.join(TPL, "fonts", f), path.join(out, "assets", "fonts", f));
 
-const summary = `fill ok: ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : ""}${aiHero ? ", AI hero" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
+const summary = `fill ok: ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ""}${aiHero ? ", AI hero" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);

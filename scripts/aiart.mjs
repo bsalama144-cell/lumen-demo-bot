@@ -122,12 +122,13 @@ async function drawOnce(job, prompt) {
 
 // the vision model's reading of every word in the drawn logo; only text identical to the name (letters and digits)
 // passes, so a misspelt logo ("Chimiyes", "Handiyman") never reaches a page. Its answer is only compared, never shown
-async function readBack(buf) {
+const READ_WORDS = "This is a logo. Read every word of text in it exactly as it is spelled in the image, letter by letter, including any misspellings. Reply with only the text, nothing else.";
+async function readBack(buf, question = READ_WORDS) {
   const jpg = await sharp(buf).resize(768, 384, { fit: "inside" }).jpeg({ quality: 85 }).toBuffer();
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${READER}`, {
     method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, signal: AbortSignal.timeout(45000),
     body: JSON.stringify({ max_tokens: 60, temperature: 0, messages: [{ role: "user", content: [
-      { type: "text", text: "This is a logo. Read every word of text in it exactly as it is spelled in the image, letter by letter, including any misspellings. Reply with only the text, nothing else." },
+      { type: "text", text: question },
       { type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpg.toString("base64")}` } }] }] }),
   });
   const text = await r.text();
@@ -137,7 +138,7 @@ async function readBack(buf) {
 }
 
 // the black ground is cut away from the edges in, so the logo sits on the dark header like the reference sites' logos
-async function cutOut(buf) {
+async function cutOut(buf, height = 240) {
   const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, dark = (i) => Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
   const seenPx = new Uint8Array(W * H), stack = [];
@@ -154,13 +155,13 @@ async function cutOut(buf) {
   // the black inside letters (the hole of an o or e) goes too; the lettering's own dark shading is lighter than this
   for (let i = 0; i < W * H; i++) if (!seenPx[i] && dark(i) < 44) data[i * 4 + 3] = Math.min(data[i * 4 + 3], dark(i) < 24 ? 0 : Math.round(((dark(i) - 24) / 20) * 255));
   const { data: out, info: o } = await sharp(data, { raw: { width: W, height: H, channels: 4 } }).trim({ threshold: 1 })
-    .resize({ height: 240, width: 900, fit: "inside", withoutEnlargement: true }).webp({ quality: 90, alphaQuality: 100 }).toBuffer({ resolveWithObject: true });
+    .resize({ height, width: 900, fit: "inside", withoutEnlargement: true }).webp({ quality: 90, alphaQuality: 100 }).toBuffer({ resolveWithObject: true });
   return { out, w: o.width, h: o.height };
 }
 
 // two at a time, up to four: the first one spelt exactly right is kept
 async function drawLogo() {
-  const tried = [];
+  const tried = [], refused = [];
   for (const style of ["with a metallic chrome shine", "with a glossy finish and a subtle glow"]) {
     const round = await Promise.allSettled([0, 1].map(async () => {
       const buf = await generate(logoPrompt(style), 1024, 512);
@@ -169,6 +170,7 @@ async function drawLogo() {
       if (key(said) !== key(logoText)) throw new Error("misspelt");
       return buf;
     }));
+    for (const x of round) if (x.status === "rejected" && x.reason.message !== "misspelt") refused.push(String(x.reason.message).slice(0, 12));
     const good = round.find((x) => x.status === "fulfilled");
     if (good) {
       const { out, w, h } = await cutOut(good.value);
@@ -179,12 +181,36 @@ async function drawLogo() {
     const hard = round.map((x) => x.reason && x.reason.message).find((m) => /^(401|403|429) /.test(m || ""));
     if (hard) throw new Error(hard);
   }
-  throw new Error(`no logo spelt "${logoText}" in ${tried.length} tries (read: ${tried.join(" | ")})`);
+  throw new Error(`no logo spelt "${logoText}" in ${tried.length} read tries (read: ${tried.join(" | ") || "none"}; refused: ${refused.join(" | ") || "none"})`);
+}
+
+// when every lettered try is refused (Cloudflare's filter blocks a name with a famous brand in it, such as "LG Depot") or
+// misspelt, the picture part alone is drawn in the same chrome style, with no letters, and the page sets the name beside
+// it in type. Kept only when the reader finds no words in it
+async function drawMark() {
+  const prompt = `A professional logo icon for a ${trade} business: ${clean(A.emblem) || `a ${trade} symbol`}. ${colourName((A.colors || [])[0] || "#1E5BD8")} and white with a metallic chrome shine, crisp clean vector logo design, centered, on a solid pure black background with wide empty margins. No text, no letters, no words, no numbers, no mockup, no border.`;
+  for (let n = 0; n < 2; n++) {
+    let buf, said;
+    try { buf = await generate(prompt, 512, 512); said = await readBack(buf, "Does this image contain any letters, words or numbers? Reply with only YES or NO."); } catch (e) {
+      if (/^(401|403|429) /.test(e.message)) throw e;
+      continue;
+    }
+    if (!/^\W*no\b/i.test(said)) continue; // it drew letters
+    const { out, w, h } = await cutOut(buf, 200);
+    fs.writeFileSync(path.join(OUT, "mark.webp"), out);
+    fs.writeFileSync(path.join(OUT, "mark.json"), JSON.stringify({ w, h }));
+    return `a logo picture beside the name in type, after ${n + 1} tries`;
+  }
+  throw new Error("no logo picture without letters in 2 tries");
 }
 
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
-const logoDone = wantLogo ? drawLogo().then((m) => console.log(`ai logo: ${m}`), (e) => console.log(`ai logo: none, ${String(e.message || e).slice(0, 300)}`)) : null;
+const logoDone = wantLogo ? drawLogo().then((m) => console.log(`ai logo: ${m}`), async (e) => {
+  console.log(`ai logo: no lettered logo, ${String(e.message || e).slice(0, 300)}`);
+  if (/^(401|403|429) /.test(e.message)) return;
+  await drawMark().then((m) => console.log(`ai logo: ${m}`), (e2) => console.log(`ai logo: none, ${String(e2.message || e2).slice(0, 200)}`));
+}) : null;
 const done = await Promise.allSettled(jobs.map(draw));
 await logoDone;
 const ok = done.filter((d) => d.status === "fulfilled").map((d) => d.value);
