@@ -43,7 +43,7 @@ Their real business, already built (Baraa, 2026-11-10). The site exists before L
 - Forms open the visitor's texting app. Phone numbers are tap to call.
 - No chat assistant on demos.
 - No em dashes or en dashes in any copy.
-- Every build must pass the ship checks before it goes live: postprocess, secret scan, 390px check, layout check (fast builds), live check.
+- Every build must pass the ship checks before it goes live: postprocess, secret scan, 390px check, layout check and phone check (fast builds), live check.
 
 ## Brand Commitments
 
