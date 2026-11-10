@@ -89,6 +89,17 @@ jobs.length = Math.min(jobs.length, MAX);
 const legal = /(^|\s)(l\.?l\.?c|inc|corp|co|ltd|pllc)\.?(?=[\s,]|$)/gi;
 const words = (x) => String(x || "").replace(legal, " ").split(/\s+/).map((w) => w.replace(/[^\w&'-]/g, "")).filter(Boolean);
 const key = (x) => String(x || "").toUpperCase().replace(/&/g, "AND").replace(/[^A-Z0-9]/g, "");
+// a drawn logo passes only when its words match the name word for word: the right letters with a stray mark or a gap
+// inside a word ("SPRINGFIEL.D", "ELEC TRIC", 2026-11-10) are a visible flaw. Lettering spaced out wide and read one
+// letter at a time ("E L E C T R I C") counts as one word
+const wordsOf = (x) => {
+  const ws = String(x || "").toUpperCase().replace(/&/g, " AND ").replace(/[‘’`]/g, "'").split(/\s+/)
+    .map((w) => w.replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, "")).filter(Boolean);
+  const out = [];
+  for (const w of ws) { if (w.length === 1 && out.length && out[out.length - 1].one) out[out.length - 1].w += w; else out.push({ w, one: w.length === 1 }); }
+  return out.map((o) => o.w).join(" ");
+};
+const spelt = (said, want) => wordsOf(said) === wordsOf(want);
 const logoText = (() => {
   const name = words(p.title), want = words(A.logo_text);
   // only words of the real name, in order, spelt as Google has them (Claude's capitals when the letters are the same), so
@@ -128,16 +139,51 @@ const sharp = (await import("sharp")).default;
 // one refused picture (Cloudflare's filter flags a harmless prompt now and then) used to turn every service card into an
 // icon card, so a refusal or a glitch gets one more try with a plainer prompt and a new seed, then a try on FLUX.1
 // schnell: klein's filter flags nearly every truck or car it draws (2026-11-10, a mobile detailer's hero, 2 of 2 refused),
-// schnell's does not. A used-up pool gets no more tries
+// schnell's does not. Then Hugging Face, which also takes over when Cloudflare's pool is used up
+const used = (e) => /^(401|403|429) /.test(e.message);
 async function draw(job) {
-  try { return await drawOnce(job, job.prompt); } catch (e) {
-    if (/^(401|403|429) /.test(e.message)) throw e;
-    try { return await drawOnce(job, job.plain || job.prompt); } catch (e2) {
-      if (/^(401|403|429) /.test(e2.message)) throw e2;
-      const img = sharp(await generateLetters(job.prompt), { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" });
-      fs.writeFileSync(path.join(OUT, job.file), await img.webp({ quality: 82 }).toBuffer());
-      return job.file;
-    }
+  const save = async (buf) => {
+    const img = sharp(buf, { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" });
+    fs.writeFileSync(path.join(OUT, job.file), await img.webp({ quality: 82 }).toBuffer());
+    return job.file;
+  };
+  const tries = [() => drawOnce(job, job.prompt), () => drawOnce(job, job.plain || job.prompt), async () => save(await generateLetters(job.prompt))];
+  for (const t of tries) {
+    try { return await t(); } catch (e) { if (used(e)) break; }
+  }
+  return save(await hfDraw(job.prompt, job.w, job.h));
+}
+
+// the second free source (Baraa, 2026-11-09: "we cannot be relying on cloudflare alone"): Black Forest Labs' own FLUX.1
+// schnell demo on Hugging Face, the same model as Cloudflare's schnell, on Hugging Face's free GPU time: 5 minutes a day
+// with a free account's token (HF_TOKEN), 2 without one, per huggingface.co/docs/hub/spaces-zerogpu (2026-11-09). A
+// picture takes a few seconds of it. Hugging Face's paid inference API gives free accounts nothing, so it is not used
+const HF_TOKEN = String(process.env.HF_TOKEN || "").trim();
+const HF_SPACE = "https://black-forest-labs-flux-1-schnell.hf.space";
+async function hfDraw(prompt, w = 1024, h = 1024) {
+  const headers = { "content-type": "application/json", ...(HF_TOKEN ? { Authorization: `Bearer ${HF_TOKEN}` } : {}) };
+  const hide = (s) => (HF_TOKEN ? String(s).split(HF_TOKEN).join("***") : String(s));
+  const r = await fetch(`${HF_SPACE}/gradio_api/call/infer`, { method: "POST", headers, body: JSON.stringify({ data: [prompt, 0, true, w, h, 4] }), signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`hf ${r.status} ${hide(await r.text()).slice(0, 120)}`);
+  const { event_id: id } = await r.json();
+  const sse = await (await fetch(`${HF_SPACE}/gradio_api/call/infer/${id}`, { headers, signal: AbortSignal.timeout(90000) })).text();
+  const done = sse.match(/event: complete\s*\ndata: (.+)/);
+  if (!done) throw new Error(`hf ${hide(sse).replace(/\s+/g, " ").slice(0, 160)}`);
+  const file = JSON.parse(done[1])[0];
+  const url = file?.url || (file?.path ? `${HF_SPACE}/gradio_api/file=${file.path}` : "");
+  if (!url) throw new Error("hf: no picture in the answer");
+  const img = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+  if (!img.ok) throw new Error(`hf file ${img.status}`);
+  return Buffer.from(await img.arrayBuffer());
+}
+
+// a lettered logo or logo picture: Cloudflare first, Hugging Face when Cloudflare refuses that one drawing (its filter
+// called "Dan The Floor Man" NSFW, 2026-11-10). Not when Cloudflare's pool is used up: the reader that checks the
+// spelling runs on that pool too, so nothing drawn then could be checked
+async function letters(prompt) {
+  try { return await generateLetters(prompt); } catch (e) {
+    if (used(e)) throw e;
+    try { return await hfDraw(prompt); } catch (e2) { throw new Error(`${String(e.message).slice(0, 100)}; then ${String(e2.message).slice(0, 100)}`); }
   }
 }
 
@@ -224,7 +270,7 @@ async function drawLogo() {
   const tried = [], refused = [];
   for (const [style, caps] of LOGO_TRIES) {
     let buf;
-    try { buf = await generateLetters(logoPrompt(style, caps)); } catch (e) {
+    try { buf = await letters(logoPrompt(style, caps)); } catch (e) {
       if (/^(401|403|429) /.test(e.message)) throw e;
       refused.push(String(e.message).slice(0, 120));
       continue;
@@ -236,7 +282,7 @@ async function drawLogo() {
       continue;
     }
     tried.push(said.replace(/\s+/g, " ").trim().slice(0, 40));
-    if (key(said) !== key(logoText)) continue;
+    if (!spelt(said, logoText)) continue;
     const { out, w, h } = await cutOut(buf);
     fs.writeFileSync(path.join(OUT, "logo.webp"), out);
     fs.writeFileSync(path.join(OUT, "logo.json"), JSON.stringify({ w, h, header: "ink", art: true, text: logoText }));
@@ -253,7 +299,7 @@ async function drawMark() {
   for (let n = 0; n < 2; n++) {
     let buf, said;
     // on schnell too: klein's filter refuses most vehicles (a pickup truck emblem, 2 of 2 on 2026-11-10)
-    try { buf = await generateLetters(prompt); said = await readBack(buf, "Does this image contain any letters, words or numbers? Reply with only YES or NO."); } catch (e) {
+    try { buf = await letters(prompt); said = await readBack(buf, "Does this image contain any letters, words or numbers? Reply with only YES or NO."); } catch (e) {
       if (/^(401|403|429) /.test(e.message)) throw e;
       continue;
     }
