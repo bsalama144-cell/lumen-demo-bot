@@ -512,3 +512,64 @@ body.is-review { background: var(--c-surface); }
 }
 /* small laptops: a row of four is too tight for card text, so it becomes two rows of two (still no gaps) */
 @media (min-width: 64rem) and (max-width: 79.99rem) { .g12 > .s3 { grid-column: span 6; } }
+
+/* ---------- phones first: most people open the page from a text (Baraa, 2026-11-10) ----------
+   scripts/check-phone.mjs measures every rule here at 360, 390 and 430px and fails the build when one breaks. */
+/* the logo shows once. The header stays on screen, so while the hero is one column a second logo right under it is left
+   out and the headline leads at its full size; a business with no logo gets its trade line back as the eyebrow */
+@media (max-width: 63.99rem) {
+  .hero__logo, .lockup, .quote-card__logo { display: none; }
+  .hero--logo h1 { font-size: calc(var(--fs-6) * var(--ds)); }
+  /* a thumb needs 44px: footer links, the phone numbers and the text links under cards */
+  .footer-list { gap: 0; }
+  .footer-list a, .footer-phone, .info .phone { display: flex; align-items: center; min-height: 44px; }
+  .footer-phone { margin-top: var(--sp-3); }
+  .info .phone { margin-block: calc(var(--sp-2) * -1); }
+  .more { min-height: 44px; }
+  /* under 16px an iPhone zooms the whole page in when a field is tapped */
+  .field { font-size: var(--fs-3); }
+}
+@media (min-width: 64rem) { .eyebrow--sm { display: none; } }
+@media (max-width: 39.99rem) {
+  /* the first screen: trade line, headline, what they do, then the proof chips and the form */
+  .hero__grid > :first-child { display: flex; flex-direction: column; align-items: flex-start; }
+  .hero__grid { padding-block: var(--sp-6) var(--sp-8); }
+  .hero h1 { margin-top: var(--sp-3); }
+  .hero__sub { margin-top: var(--sp-4); }
+  .pills { order: 5; margin: var(--sp-5) 0 0; }
+  /* the wide type runs small at phone size; its headings step up so every type reads from arm's length */
+  .head h2, .about h2 { font-size: calc(var(--fs-5) * max(var(--ds), .8)); }
+  /* sections sit closer: 4rem above and below instead of 5.5rem, and the content starts 2rem under its heading */
+  .section { padding-block: var(--sp-8); }
+  .cards, .gallery, .steps { margin-top: var(--sp-6); }
+  .quotes { margin-top: var(--sp-6); }
+  .about { gap: var(--sp-6); }
+  .closer .wrap { padding-block: var(--sp-8); }
+  .divider { height: 4rem; }
+  .divider--road { height: 5rem; }
+  .road__car svg { width: 7.5rem; }
+  /* boxes give their words the room: 1.5rem of padding instead of 2rem */
+  .card:not(.card--media), .card__body, .review, .quote-card, .card-form, .rate__panel { padding: var(--sp-5); }
+  /* a long label wraps inside its button instead of pushing the page sideways */
+  .btn { white-space: normal; text-align: center; text-wrap: balance; }
+  .reviews-cta .btn { width: 100%; font-size: var(--fs-2); }
+  /* steps: a list down the left with the icon beside its words and a dashed line joining them, not a tall centred stack */
+  .head--center:has(+ .steps) { margin-inline: 0; text-align: left; }
+  .steps { gap: var(--sp-6); }
+  .step { grid-template-columns: auto minmax(0, 1fr); justify-items: start; column-gap: var(--sp-4); row-gap: var(--sp-1); padding: 0; text-align: left; }
+  .step__icon { grid-row: 1 / span 3; width: 3rem; height: 3rem; box-shadow: 0 0 0 6px var(--c-accent-tint); }
+  .step__n { margin-top: 0; }
+  .step p { max-width: none; }
+  .step:not(:last-child)::before { content: ""; position: absolute; left: calc(1.5rem - 1px); top: calc(3rem + 6px); bottom: calc(var(--sp-6) * -1 + 6px); width: 2px; background: linear-gradient(180deg, var(--c-accent) 0 50%, transparent 0) 0 0 / 2px 12px repeat-y; opacity: .55; }
+  /* the closing name may take two or three lines, so it stays big instead of shrinking to fit one */
+  .closer__name { font-size: min(calc(var(--fs-6) * 1.35 * var(--ds)), calc(100cqi / (var(--chars-sm, var(--chars)) * var(--mark-w) * .9))); }
+  /* footer: the two link lists side by side, and room under the last line for the call bar */
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-5); }
+  .footer-grid > :first-child, .footer-grid > :last-child { grid-column: 1 / -1; }
+  .site-footer { padding-bottom: calc(56px + var(--sp-7) + env(safe-area-inset-bottom, 0px)); }
+}
+/* a tap answers at once: the button dips under the thumb, with no grey flash over it */
+.btn, .mobile-bar a, .more, .nav-toggle, .faq summary, .rate__star { -webkit-tap-highlight-color: transparent; }
+.btn:active, .mobile-bar a:active { filter: brightness(.9); }
+/* the call bar clears the home bar on phones that have one */
+.mobile-bar { background: var(--c-ink); padding-bottom: env(safe-area-inset-bottom, 0px); }
