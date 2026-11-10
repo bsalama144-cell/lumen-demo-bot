@@ -353,7 +353,10 @@ h2:has(em.box) { line-height: max(var(--lh-tight), 1.16); }
 .review::before { content: "\201C"; position: absolute; top: var(--sp-2); right: var(--sp-5); font-family: Georgia, serif; font-size: 4.5rem; line-height: 1; color: var(--tx-accent); opacity: .3; }
 .review .stars { color: var(--c-star); letter-spacing: .12em; }
 .review p { max-width: 70ch; margin-top: var(--sp-3); color: var(--tx-strong); }
-.review footer { display: flex; align-items: center; gap: var(--sp-2); margin-top: auto; padding-top: var(--sp-4); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--tx-muted); }
+.review footer { display: flex; align-items: center; gap: var(--sp-2); margin-top: auto; padding-top: var(--sp-4); font-size: var(--fs-1); color: var(--tx-muted); }
+/* the name over where and when: two lines on purpose in every card, so no card wraps where its neighbour does not */
+.review__by { display: grid; min-width: 0; line-height: 1.3; }
+.review__by b { font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--tx-strong); overflow-wrap: anywhere; }
 .review__g { flex: none; width: 1.1rem; height: 1.1rem; margin-left: auto; }
 .review__who { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-family: var(--font-ui); font-size: var(--fs-2); }
 .reviews-cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }

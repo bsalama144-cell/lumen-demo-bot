@@ -339,6 +339,15 @@ jobs:
           ( node scripts/pics.mjs stage "$SLUG" "stage/$SLUG/pics" > "$RUNNER_TEMP/pics.log" 2>&1; echo $? > "$RUNNER_TEMP/pics.done" ) < /dev/null > /dev/null 2>&1 &
           node scripts/check-390.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
 
+      # No box in a row may stand half empty (Baraa, 2026-11-09). Fast builds only: the agent fallback layout is not built to pass it.
+      - name: Check the layout
+        run: |
+          if [ -d incoming/handoff/fast ]; then
+            node scripts/check-layout.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
+          else
+            echo "agent build: layout check skipped"
+          fi
+
       # 3 pictures of the site for the picture texts (Alex's way). Extra: if they fail, the demo still ships without them.
       - name: Take site pictures
         continue-on-error: true
