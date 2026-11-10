@@ -344,8 +344,10 @@ jobs:
         run: |
           if [ -d incoming/handoff/fast ]; then
             node scripts/check-layout.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
+            # most people open a demo from a text: the phone view is checked on its own (Baraa, 2026-11-10)
+            node scripts/check-phone.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
           else
-            echo "agent build: layout check skipped"
+            echo "agent build: layout and phone checks skipped"
           fi
 
       # 3 pictures of the site for the picture texts (Alex's way). Extra: if they fail, the demo still ships without them.
