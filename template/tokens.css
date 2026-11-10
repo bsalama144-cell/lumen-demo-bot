@@ -53,7 +53,7 @@
   --fs-3: 1.0625rem;
   --fs-4: clamp(1.3rem, 1.05rem + .9vw, 1.65rem);
   --fs-5: clamp(2rem, 1.3rem + 2.7vw, 3.6rem);
-  --fs-6: clamp(2.6rem, 1.5rem + 4.4vw, 4.6rem);
+  --fs-6: clamp(2.3rem, 1.5rem + 4.4vw, 4.6rem);   /* scales down below 390px so a long headline word fits a small phone */
 
   --lh-body:  1.6;
   --lh-tight: 1.04;

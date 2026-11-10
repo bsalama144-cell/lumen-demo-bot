@@ -443,7 +443,7 @@ const hero = `
       ${heroLogo ? `<img class="hero__logo${logoCls}" src="${logo.file}" alt="${NAME}" width="${logo.w}" height="${logo.h}" decoding="async">` : ""}
       ${instant ? `<p class="lockup${[...F.name].length > 24 ? " lockup--long" : ""}"><span class="brand__icon">${tradeIcon}</span><span class="lockup__text"><span class="lockup__name" aria-hidden="true">${NAME}</span><span class="lockup__sub">${eyebrow}</span></span></p>` : ""}
       ${pills.length ? `<ul class="pills">${pills.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
-      ${instant ? "" : `<p class="eyebrow">${eyebrow}</p>`}
+      <p class="eyebrow${instant ? " eyebrow--sm" : ""}">${eyebrow}</p>
       <h1>${h1}</h1>
       <p class="hero__sub">${t(A.hero.sub)}</p>
       <div class="hero__actions">
@@ -744,11 +744,23 @@ const contactHtml = `
 `;
 
 const closerQuote = picks.filter((r) => r !== proof && r.text.length <= 220).sort((a, b) => a.text.length - b.text.length)[0];
+// on a phone the name may wrap: the longest line of its most even split into up to three lines sets the size there
+const closerLine = (() => {
+  const w = F.name.split(/\s+/).map((x) => [...x].length), n = w.length;
+  const len = (a, b) => w.slice(a, b).reduce((s, x) => s + x, 0) + Math.max(0, b - a - 1);
+  let best = len(0, n);
+  if (best <= 12) return best;
+  for (let i = 1; i < n; i++) {
+    best = Math.min(best, Math.max(len(0, i), len(i, n)));
+    if (len(0, n) > 26) for (let j = i + 1; j < n; j++) best = Math.min(best, Math.max(len(0, i), len(i, j), len(j, n)));
+  }
+  return best;
+})();
 const closer = `
 <section class="closer" aria-label="Get started">
   <div class="wrap reveal">
     <p class="eyebrow">${t(A.closer.heading)}</p>
-    <h2 class="closer__name" style="--chars: ${Math.min(28, [...F.name].length)}">${NAME}</h2>
+    <h2 class="closer__name" style="--chars: ${Math.min(28, [...F.name].length)}; --chars-sm: ${closerLine}">${NAME}</h2>
     <p>${t(A.closer.text)}</p>
     <div class="actions"><a class="btn btn--light" href="#request">${t(A.form.heading)}</a><a class="btn btn--ghost" href="${TEL}">${PHONE_SVG}${PHONE}</a></div>
     ${closerQuote ? `<blockquote><p>&ldquo;${reviewText(closerQuote.text)}&rdquo;</p><footer>${esc(closerQuote.first)} &middot; Google review</footer></blockquote>` : ""}
