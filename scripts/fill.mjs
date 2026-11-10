@@ -480,14 +480,18 @@ ${Array.from({ length: tickerCopies * 2 - 1 }, () => `    <ul aria-hidden="true"
 </section>
 `;
 
-const ticks = (it) => (it.bullets.length ? `<ul class="ticks">${it.bullets.map((b) => `<li>${t(b)}</li>`).join("")}</ul>` : "");
+// cards in a row are stretched to the tallest one, so every card carries the same number of bullets: the fewest any
+// service has (none when one has none). A card with a shorter list shows as a hole beside its neighbours.
+const tickN = Math.min(...services.map((it) => it.bullets.length));
+const ticks = (it) => (tickN ? `<ul class="ticks">${it.bullets.slice(0, tickN).map((b) => `<li>${t(b)}</li>`).join("")}</ul>` : "");
 // every service card shows a picture only when every service has one: its own real photo, or an AI picture drawn in ship
 // (scripts/aiart.mjs) for a service with none. One card with an empty picture box reads as a missing photo, so otherwise
-// every card is an icon card and the photos go to the gallery. The dark call card closes the grid.
+// every card is an icon card and the photos go to the gallery. The call card closes the grid as a full width band, never
+// a cell: as a cell it is stretched to the height of a picture card and stands mostly empty.
 const allPhotos = svcShowsPhotos;
 const svcPic = services.map((it, i) => (!allPhotos ? null : svcOwn[i] ? { ...img[it.photo], cls: fit(it.photo), ai: false } : { ...extra(`ai/svc-${i + 1}.webp`), cls: "", ai: true }));
 if (allPhotos && svcPic.some((x) => x.ai)) todo("some service pictures are AI drawn (no real photo of that service on the Google profile, no people in them). Replace them with the client's own photos at launch.");
-const cardSpan = spans(services.length + 1, perRow(services.length + 1));
+const cardSpan = spans(services.length, perRow(services.length));
 const servicesBody = `<div class="cards g12">
 ${services.map((it, i) => allPhotos
     ? `      <article class="card card--media reveal${cardSpan[i]}" style="--i: ${i % 4}">
@@ -499,11 +503,11 @@ ${services.map((it, i) => allPhotos
         <h3>${t(it.title)}</h3><p>${t(it.text)}</p>${ticks(it)}
         <a class="more" href="#request">${t(A.form.heading)}${ARROW_SVG}</a>
       </article>`).join("\n")}
-      <div class="card card--dark reveal${cardSpan[services.length]}" style="--i: ${services.length % 4}">
-        <span class="card__icon" aria-hidden="true">${PHONE_SVG}</span>
-        <h3>${t(A.services.call_title)}</h3><p>${t(A.services.call_text)}</p>
-        <a class="btn btn--accent" href="${TEL}">${PHONE_SVG}${PHONE}</a>
-      </div>
+    </div>
+    <div class="card card--dark card--band reveal">
+      <span class="card__icon" aria-hidden="true">${PHONE_SVG}</span>
+      <div class="card--band__text"><h3>${t(A.services.call_title)}</h3><p>${t(A.services.call_text)}</p></div>
+      <a class="btn btn--accent" href="${TEL}">${PHONE_SVG}${PHONE}</a>
     </div>`;
 const servicesHtml = `
 <section class="section section--dark" id="services">
@@ -572,7 +576,42 @@ const aboutHtml = `
 `;
 
 const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
-const reviewSpan = spans(picks.length, 3);
+// Cards in a row are stretched to the tallest one, and a review is quoted word for word, so its length cannot be
+// evened out the way service text can. The rows are packed instead: every way of splitting the reviews into rows of
+// two or three is tried, a row of two may split its width unevenly (the longer review takes the wider card), and the
+// split whose cards need the most nearly equal number of lines wins. No short review stands in a tall, empty card.
+const reviewLen = (r) => r.text.replace(/\s*\n+\s*/g, " ").length;
+const reviewLines = (r, span) => Math.ceil(reviewLen(r) / Math.min(80, 11.2 * span - 10)); // characters to a desktop line at that span
+const ROW_SPANS = { 1: [[12]], 2: [[6, 6], [5, 7], [7, 5], [4, 8], [8, 4]], 3: [[4, 4, 4]] };
+const rowFit = (row) => ROW_SPANS[row.length].map((sp) => {
+  const ln = row.map((r, i) => reviewLines(r, sp[i])), top = Math.max(...ln);
+  return { spans: sp, cost: ln.reduce((s, x) => s + (top - x) ** 2, 0) + (Math.max(...sp) - Math.min(...sp)) * 0.05 };
+}).sort((a, b) => a.cost - b.cost)[0];
+const packReviews = (list) => {
+  const n = list.length, memo = new Map();
+  const solve = (mask) => {
+    if (memo.has(mask)) return memo.get(mask);
+    const free = list.map((_, i) => i).filter((i) => !(mask & (1 << i)));
+    if (!free.length) return { cost: 0, rows: [] };
+    let best = null;
+    const tryRow = (idx) => {
+      if (free.length - idx.length === 1) return; // never one review alone on the last row
+      const fit = rowFit(idx.map((i) => list[i])), next = solve(idx.reduce((m, i) => m | (1 << i), mask));
+      const cost = fit.cost + 0.75 + next.cost; // a little for each row, so equal splits take the fewer rows
+      if (!best || cost < best.cost) best = { cost, rows: [{ idx, spans: fit.spans }, ...next.rows] };
+    };
+    if (free.length === 1) tryRow(free);
+    for (let j = 1; j < free.length; j++) {
+      tryRow([free[0], free[j]]);
+      for (let k = j + 1; k < free.length; k++) tryRow([free[0], free[j], free[k]]);
+    }
+    memo.set(mask, best);
+    return best;
+  };
+  // the row holding the best ranked review comes first; each card knows its span and its place in the row
+  return solve(0).rows.sort((a, b) => a.idx[0] - b.idx[0]).flatMap((row) => row.idx.map((i, col) => ({ r: list[i], span: row.spans[col], col })));
+};
+const reviewCards = packReviews(picks.slice(0, 12));
 // Google's G, as the reference sites mark each review (attribution only)
 const GOOGLE_G = `<svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -587,7 +626,7 @@ const reviewsHtml = hasReviews ? `
     </div>
     ${F.tagCounts.length ? `<ul class="topics" aria-label="What customers mention">${F.tagCounts.slice(0, 6).map((x) => `<li>${esc(x.title.charAt(0).toUpperCase() + x.title.slice(1))}${x.count ? ` <b>${x.count}</b>` : ""}</li>`).join("")}</ul>` : ""}
     <div class="quotes g12">
-${picks.map((r, i) => `      <blockquote class="review reveal${reviewSpan[i]}" style="--i: ${i % 3}">
+${reviewCards.map(({ r, span, col }) => `      <blockquote class="review reveal s${span}" style="--i: ${col}">
         <p class="stars" aria-hidden="true">${STARS}</p>
         <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
         <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span>${esc(r.first)} &middot; Google review${when(r.date)}</span>${GOOGLE_G}</footer>
