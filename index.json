@@ -1393,5 +1393,19 @@
   "file": "electrical/6c689a8287e7.webp",
   "from": "xpertelectric",
   "date": "2026-11-09"
+ },
+ {
+  "id": "9bdcacb37f4c",
+  "family": "lawn",
+  "kind": "about",
+  "title": "lawn care",
+  "words": [
+   "care",
+   "lawn"
+  ],
+  "scene": "",
+  "file": "lawn/9bdcacb37f4c.webp",
+  "from": "Jacob's Lawn Care LLC",
+  "date": "2026-11-10"
  }
 ]
