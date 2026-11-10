@@ -14,6 +14,8 @@ import { check } from "./fastcheck.mjs";
 import { icon } from "./icons.mjs";
 import { LOGO_ICONS } from "./logo-icons.mjs";
 import { family } from "./library.mjs";
+import { serviceOwn, laterPhotos, takenAbove } from "./photo-plan.mjs";
+import crypto from "node:crypto";
 
 const [dir, out, slug, reportFile] = process.argv.slice(2);
 if (!dir || !out || !/^[a-z0-9]{2,30}$/.test(slug || "")) fail("usage: fill.mjs <fastDir> <outDir> <slug> [reportFile]");
@@ -119,29 +121,22 @@ if (collage.has(A.hero.photo)) {
   const used = new Set([A.about.photo, A.about.photo2, ...A.services.items.map((it) => it.photo), ...A.work.tiles.map((x) => x.photo)]);
   const wide = [];
   for (let n = 1; n <= photoCount; n++) { const i = !off.has(n) && webpInfo(path.join(imgDir, `owner-${n}.webp`)); if (i && i.w >= i.h) wide.push(n); }
-  const n = wide.find((x) => !used.has(x)) || wide.find((x) => x === A.about.photo || x === A.about.photo2) || 0;
+  const svcUsed = new Set(A.services.items.map((it) => it.photo));
+  const n = wide.find((x) => !used.has(x)) || wide.find((x) => (x === A.about.photo || x === A.about.photo2) && !svcUsed.has(x)) || 0;
   A.hero.photo = n;
   A.hero.alt = "";
   if (n && n === A.about.photo) { [A.about.photo, A.about.alt, A.about.photo2, A.about.alt2] = [A.about.photo2, A.about.alt2, 0, ""]; }
   else if (n && n === A.about.photo2) { A.about.photo2 = 0; A.about.alt2 = ""; }
 }
-// the about section never repeats the hero photo
-if (A.hero.photo && A.about.photo2 === A.hero.photo) { A.about.photo2 = 0; A.about.alt2 = ""; }
-if (A.hero.photo && A.about.photo === A.hero.photo) { [A.about.photo, A.about.alt, A.about.photo2, A.about.alt2] = [A.about.photo2, A.about.alt2, 0, ""]; }
 use(A.hero.photo);
-// the gallery leaves out the hero photo (unless there are few) and, while 4 or more others are left, the photos the
-// service cards right above it already show
-// a service shows a picture only when every service has one (its own real photo, or an AI picture from ship); else they
-// are all icon cards and their photos are free for the gallery
-const svcSeen = new Set();
-const svcOwn = A.services.items.map((it) => { const own = !!it.photo && !svcSeen.has(it.photo); if (it.photo) svcSeen.add(it.photo); return own; });
+// one real photo shows once on the page, taken in page order: hero, service cards, gallery, about (scripts/photo-plan.mjs).
+// A service shows a picture only when every service has one (its own real photo, or an AI picture from ship); else they
+// are all icon cards and their photos go to the gallery and the about section
+const svcOwn = serviceOwn(A, A.hero.photo);
 const svcShowsPhotos = A.services.items.every((it, i) => svcOwn[i] || webpInfo(path.join(dir, "ai", `svc-${i + 1}.webp`)));
-const svcPhotos = new Set(svcShowsPhotos ? A.services.items.filter((it, i) => svcOwn[i]).map((it) => it.photo) : []);
-let tiles = A.work.tiles.filter((x) => x.photo !== A.hero.photo || A.work.tiles.length <= 3);
-if (tiles.filter((x) => !svcPhotos.has(x.photo)).length >= 4) tiles = tiles.filter((x) => !svcPhotos.has(x.photo));
-const hasWork = tiles.length >= 2;
-const shownTiles = hasWork ? tiles.slice(0, 8) : [];
-use(A.about.photo); use(A.about.photo2);
+const { tiles: shownTiles, about: aboutLeft } = laterPhotos(A, svcShowsPhotos ? takenAbove(A, svcOwn, A.hero.photo) : [A.hero.photo].filter(Boolean));
+const hasWork = shownTiles.length >= 2;
+for (const x of aboutLeft) use(x.n);
 A.services.items.forEach((it, i) => { if (svcShowsPhotos && svcOwn[i]) use(it.photo); });
 for (const x of shownTiles) use(x.photo);
 const img = {}; // claude number -> { file, w, h }
@@ -537,7 +532,7 @@ ${shownTiles.map((x, i) => `      <figure class="shot reveal${tileSpan[i]}" styl
     </div>
   </div>
 </section>
-` : `\n${todo("photos section removed. The Google profile has fewer than 2 real job photos. Add a gallery when the client supplies more.")}\n`;
+` : `\n${todo("photos section removed. Fewer than 2 real job photos are left that the page does not already show (a photo shows once). Add a gallery when the client supplies more.")}\n`;
 
 const STEP_ICONS = ["phone", "chat", "check", "star"];
 const stepsHtml = `
@@ -551,11 +546,16 @@ ${A.steps.map((s, i) => `      <li class="step reveal" style="--i: ${i}"><span c
 </section>
 `;
 
-const aboutPhotos = [A.about.photo, A.about.photo2].filter(Boolean);
-const aboutMedia = aboutPhotos.length
-  ? `<div class="collage${aboutPhotos.length === 1 ? " collage--one" : ""}">
-      <figure class="collage__main"><img${fit(aboutPhotos[0])} src="${img[aboutPhotos[0]].file}" alt="${t(A.about.alt)}" width="${img[aboutPhotos[0]].w}" height="${img[aboutPhotos[0]].h}" loading="lazy" decoding="async"></figure>
-      ${aboutPhotos[1] ? `<figure class="collage__side"><img${fit(aboutPhotos[1])} src="${img[aboutPhotos[1]].file}" alt="${t(A.about.alt2)}" width="${img[aboutPhotos[1]].w}" height="${img[aboutPhotos[1]].h}" loading="lazy" decoding="async"></figure>` : ""}
+// the about photos the page does not already show; none left, an AI or library picture of the trade drawn in ship
+const aiAbout = aboutLeft.length ? null : extra("ai/about.webp");
+if (aiAbout) todo("no real photo is left for the about section that the page does not already show, so it carries an AI picture of the trade (no people in it). Replace it with the client's own photo at launch.");
+const aboutPics = aboutLeft.length ? aboutLeft.map((x) => ({ ...img[x.n], cls: fit(x.n), alt: t(x.alt) })) : aiAbout ? [{ ...aiAbout, cls: "", alt: "" }] : [];
+const aboutImg = (p) => `<img${p.cls} src="${p.file}" alt="${p.alt}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async">`;
+const aboutPhotos = aboutPics;
+const aboutMedia = aboutPics.length
+  ? `<div class="collage${aboutPics.length === 1 ? " collage--one" : ""}">
+      <figure class="collage__main">${aboutImg(aboutPics[0])}</figure>
+      ${aboutPics[1] ? `<figure class="collage__side">${aboutImg(aboutPics[1])}</figure>` : ""}
     </div>`
   : "";
 const aboutHtml = `
@@ -905,6 +905,19 @@ fs.writeFileSync(path.join(out, "scripts", "app.js"), js);
 // every font goes in (styles.css names them all; a browser fetches only the one the page uses)
 for (const f of ["inter-var.woff2", ...Object.values(TYPES)]) fs.copyFileSync(path.join(TPL, "fonts", f), path.join(out, "assets", "fonts", f));
 
-const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ""}${aiHero ? ", AI hero" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
+// every page names its style, script and picture files with a fingerprint of what is in them (?v=...). The site tells
+// browsers to keep those files for 4 hours, so without it a phone that opened an earlier build keeps showing the old
+// layout after a rebuild (Baraa still saw two logos on Jaii's after the 2026-11-10 deploy). Fonts never change and stay
+// as they are, so their preload still matches the stylesheet
+const stamp = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 10);
+for (const page of ["index.html", path.join("review", "index.html")]) {
+  const f = path.join(out, page);
+  fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\b(src|href)="((?:\.\.\/)?(?:styles|scripts|images)\/[^"?#]+)"/g, (m, a, ref) => {
+    const file = path.join(path.dirname(f), ref);
+    return fs.existsSync(file) ? `${a}="${ref}?v=${stamp(file)}"` : m;
+  }));
+}
+
+const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ""}${aiHero ? ", AI hero" : ""}${aiAbout ? ", AI about picture" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);

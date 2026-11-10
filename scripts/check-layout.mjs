@@ -4,6 +4,8 @@
 //   HOLE    a box with a blank gap inside it, above, between or under its content (over 72px and over a fifth of the box)
 //   UNEVEN  boxes of one kind in a row that do not carry the same kind of content (one has a list or a picture, one has not)
 //   RAGGED  boxes of one kind in a row that are not the same height
+//   REPEAT  the same photo or picture shown twice on the page (Baraa, 2026-11-10: "never use a photo more than once");
+//           the logo and the blurred backdrop behind the dark sections are not photos
 // Usage: node check-layout.mjs <parentDir> <slug>
 import { chromium } from "playwright";
 import { fail, serve } from "./lib.mjs";
@@ -70,6 +72,13 @@ for (const width of WIDTHS) {
         if (Math.max(...hs) - Math.min(...hs) > 8) out.push(`RAGGED row in #${where(row[0])} ${name(row[0])}: heights ${hs.join(",")}`);
       }
     }
+    const seenPic = new Map();
+    for (const i of document.querySelectorAll("main img")) {
+      if (i.matches(".backdrop, .hero__logo, .quote-card__logo, .brand__logo, .brand__mark") || !i.getAttribute("src")) continue;
+      const file = new URL(i.getAttribute("src"), location.href).pathname.split("/").pop();
+      seenPic.set(file, (seenPic.get(file) || 0) + 1);
+    }
+    for (const [file, n] of seenPic) if (n > 1) out.push(`REPEAT ${file} shows ${n} times on the page`);
     return [...new Set(out)];
   });
   for (const h of hits) errs.push(`${width}px: ${h}`);

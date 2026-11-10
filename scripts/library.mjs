@@ -60,7 +60,7 @@ export function match(lib, fam, kind, title, pick, used) {
   const w = words(title);
   if (!lib.index || (kind === "svc" && !w.length)) return null;
   const ok = (e) => e.kind === kind && !used.has(e.id) && fs.existsSync(path.join(lib.dir, e.file));
-  let hits = lib.index.filter((e) => ok(e) && e.family === fam && (kind === "hero" || same(w, e.words)));
+  let hits = lib.index.filter((e) => ok(e) && e.family === fam && (kind === "hero" || kind === "about" || same(w, e.words)));
   // a service named the same two or more words is the same picture in any trade ("Gutter cleaning", "Snow removal")
   if (!hits.length && kind === "svc" && w.length >= 2) hits = lib.index.filter((e) => ok(e) && e.words.join(" ") === w.join(" "));
   return hits.length ? hits[pick % hits.length] : null;
@@ -99,11 +99,11 @@ export function seed(lib, demosDir) {
     // the hero's eyebrow is the trade line; the page title is the fallback
     const tradeText = unesc((html.match(/<p class="eyebrow">([^<]*)/) || [])[1] || "") || unesc((html.match(/<title>([^<]*)<\/title>/) || [])[1] || "");
     const fam = family(tradeText);
-    for (const m of html.matchAll(/src="images\/(svc-\d+\.webp)"[\s\S]{0,500}?<h3>([^<]{2,80})<\/h3>/g)) {
+    for (const m of html.matchAll(/src="images\/(svc-\d+\.webp)(?:\?v=[0-9a-f]+)?"[\s\S]{0,500}?<h3>([^<]{2,80})<\/h3>/g)) {
       const src = path.join(demosDir, slug, "images", m[1]);
       if (fs.existsSync(src) && add(lib, fam, "svc", unesc(m[2]), "", src, slug)) n++;
     }
-    if (/class="hero__media" src="images\/hero\.webp"/.test(html)) {
+    if (/class="hero__media" src="images\/hero\.webp(?:\?v=[0-9a-f]+)?"/.test(html)) {
       const src = path.join(demosDir, slug, "images", "hero.webp");
       if (fs.existsSync(src) && add(lib, fam, "hero", tradeText.split("|")[0], "", src, slug)) n++;
     }

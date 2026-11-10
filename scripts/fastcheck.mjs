@@ -103,8 +103,8 @@ export function check(answer, profile, photoCount) {
     return true;
   });
   if (a.about.photo && !okPhoto(a.about.photo)) {
-    dropped.push(`about photo ${a.about.photo}: not a usable photo, the hero photo stands in`);
-    a.about.photo = a.hero.photo;
+    dropped.push(`about photo ${a.about.photo}: not a usable photo, left out (a photo shows once, so the hero's does not stand in)`);
+    a.about.photo = 0;
     a.about.alt = a.hero.photo ? a.hero.alt : "";
   }
   if (a.about.photo2 && (!okPhoto(a.about.photo2) || a.about.photo2 === a.about.photo)) { dropped.push(`second about photo ${a.about.photo2}: not usable`); a.about.photo2 = 0; a.about.alt2 = ""; }

@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { check } from "./fastcheck.mjs";
 import * as library from "./library.mjs";
+import { serviceOwn, laterPhotos, takenAbove } from "./photo-plan.mjs";
 
 const dir = process.argv[2] || "work/fast";
 const LIB_DIR = process.argv[3] || "";
@@ -56,11 +57,11 @@ const jobs = [];
 if (!A.hero.photo || (A.collages || []).includes(A.hero.photo)) {
   jobs.push({ file: "hero.webp", kind: "hero", title: trade, scene: clean(A.hero.scene), prompt: photo(clean(A.hero.scene) || `${trade} work, finished, wide view`), plain: photo(`${trade} work, finished, wide view`), w: 1024, h: 512 });
 }
+// a card whose photo the hero or an earlier card already shows gets a picture too: one photo shows once (photo-plan.mjs)
 const svc = [];
-const seen = new Set();
+const svcOwn = serviceOwn(A);
 A.services.items.forEach((it, i) => {
-  const own = it.photo && !seen.has(it.photo);
-  if (it.photo) seen.add(it.photo);
+  const own = svcOwn[i];
   if (!own) svc.push({ file: `svc-${i + 1}.webp`, kind: "svc", title: clean(it.title), scene: clean(it.scene), prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`),
     plain: photo(`${clean(it.title).toLowerCase()}, the finished result`), w: 768, h: 512 });
 });
@@ -85,6 +86,16 @@ if (!svcDraw.length) { /* every service picture came from the library */ }
 else if (DRAW_SERVICES && jobs.length + svcDraw.length <= MAX) jobs.push(...svcDraw);
 else for (const job of svc) if (reused.includes(job.file)) fs.rmSync(path.join(dir, "ai", job.file), { force: true }); // all or nothing
 jobs.length = Math.min(jobs.length, MAX);
+// the about section, when every real photo it could show is already higher up the page: a library picture of the trade,
+// else one drawn while there is room (after the hero and the services, which matter more)
+if (!laterPhotos(A, takenAbove(A, svcOwn)).about.length) {
+  const job = { file: "about.webp", kind: "about", title: trade, scene: "", w: 768, h: 512,
+    prompt: photo(`the tools and equipment of the ${trade} trade, clean and neatly laid out, ready for a job, close view`),
+    plain: photo(`${trade} equipment at rest, close view`) };
+  const e = lib && (library.match(lib, fam, "about", trade, pick, usedIds) || library.match(lib, fam, "hero", trade, pick + 1, usedIds));
+  if (e) { usedIds.add(e.id); fs.copyFileSync(path.join(lib.dir, e.file), path.join(dir, "ai", job.file)); reused.push(job.file); }
+  else if (jobs.length < MAX) jobs.push(job);
+}
 // the logo: the name lettered with a trade picture in chrome and the brand colour, on black so the ground can be cut away
 const legal = /(^|\s)(l\.?l\.?c|inc|corp|co|ltd|pllc)\.?(?=[\s,]|$)/gi;
 const words = (x) => String(x || "").replace(legal, " ").split(/\s+/).map((w) => w.replace(/[^\w&'-]/g, "")).filter(Boolean);
