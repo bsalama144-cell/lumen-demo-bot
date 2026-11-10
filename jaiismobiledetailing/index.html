@@ -18,7 +18,7 @@
 <!-- TODO: og:image left out. The Google profile has no real photo that fits; add a share image the client approves. -->
 <meta name="twitter:card" content="summary_large_image">
 
-<!-- TODO: no logo on the Google profile and no AI logo could be drawn, so the name in type is the wordmark until the client supplies a logo. -->
+<!-- TODO: no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it. -->
 <link rel="preload" href="assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/tokens.css">
@@ -30,6 +30,7 @@
   "name": "Jaii's Mobile Detailing & Auto Services",
   "url": "https://demo.lumennyc.studio/jaiismobiledetailing/",
   "description": "We detail trucks, cars and SUVs at your home or at our shop. We also handle small auto repairs. Call or send a request to get started.",
+  "logo": "https://demo.lumennyc.studio/jaiismobiledetailing/images/logo.webp",
   "telephone": "+1-701-334-4074",
   "address": {
     "@type": "PostalAddress",
@@ -66,7 +67,7 @@
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand brand--instant brand--long" href="./" aria-label="Jaii&#39;s Mobile Detailing &amp; Auto Services, home"><span class="brand__icon"><svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="M202-179v31q0 22.08-15.74 37.54Q170.53-95 148.26-95 126-95 110.5-110.67 95-126.33 95-149v-314q0-8 1-15t4-15l76-229q9-29 33.25-46.5T264-786h432q30.5 0 54.75 17.5T785-722l75 229q3 8 4.5 15t1.5 15v315q0 22.08-16 37.54T812-95q-22 0-38.5-15.96T757-150v-29H202Zm12-355h533l-52-157H265l-51 157Zm76.76 215Q313-319 329-334.75q16-15.75 16-38.25 0-23.33-16.25-39.67Q312.5-429 291-429q-24.33 0-40.17 16.26Q235-396.47 235-373.24q0 23.24 15.76 38.74 15.77 15.5 40 15.5ZM671-319q23.33 0 39.67-15.75Q727-350.5 727-373q0-23.33-16.26-39.67Q694.47-429 671.24-429q-23.24 0-38.74 16.26-15.5 16.27-15.5 39.5 0 23.24 15.75 38.74Q648.5-319 671-319Z"/></svg></span><span class="brand__text"><span class="brand__name">Jaii&#39;s Mobile Detailing &amp; Auto Services</span><span class="brand__sub">Mobile detailing &amp; auto repair &middot; Williston</span></span></a>
+    <a class="brand" href="./" aria-label="Jaii&#39;s Mobile Detailing &amp; Auto Services, home"><img class="brand__logo is-art" src="images/logo.webp" alt="Jaii&#39;s Mobile Detailing &amp; Auto Services" width="315" height="240" decoding="async"></a>
     <nav class="nav" aria-label="Main">
       <a href="#services">Services</a>
       <a href="#work">Our work</a>
@@ -95,14 +96,16 @@
 <main id="main">
 <span id="top"></span>
 
-<section class="hero hero--plain hero--logo">
-  <!-- TODO: no real photo on the Google profile fits the hero, so it is the brand colour on a dark ground. -->
+<section class="hero hero--logo">
+  <!-- TODO: no real photo on the Google profile fits the hero, so this is an AI picture of the trade with no people, logos or lettering. Replace it with the client's own photo at launch. -->
+  <img class="hero__media" src="images/hero.webp" alt="" width="1024" height="512" fetchpriority="high" decoding="async">
+  <span class="hero__scrim" aria-hidden="true"></span>
   <div class="wrap hero__grid">
     <div class="reveal">
+      <img class="hero__logo is-art" src="images/logo.webp" alt="Jaii&#39;s Mobile Detailing &amp; Auto Services" width="315" height="240" decoding="async">
       
-      <p class="lockup lockup--long"><span class="brand__icon"><svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="M202-179v31q0 22.08-15.74 37.54Q170.53-95 148.26-95 126-95 110.5-110.67 95-126.33 95-149v-314q0-8 1-15t4-15l76-229q9-29 33.25-46.5T264-786h432q30.5 0 54.75 17.5T785-722l75 229q3 8 4.5 15t1.5 15v315q0 22.08-16 37.54T812-95q-22 0-38.5-15.96T757-150v-29H202Zm12-355h533l-52-157H265l-51 157Zm76.76 215Q313-319 329-334.75q16-15.75 16-38.25 0-23.33-16.25-39.67Q312.5-429 291-429q-24.33 0-40.17 16.26Q235-396.47 235-373.24q0 23.24 15.76 38.74 15.77 15.5 40 15.5ZM671-319q23.33 0 39.67-15.75Q727-350.5 727-373q0-23.33-16.26-39.67Q694.47-429 671.24-429q-23.24 0-38.74 16.26-15.5 16.27-15.5 39.5 0 23.24 15.75 38.74Q648.5-319 671-319Z"/></svg></span><span class="lockup__text"><span class="lockup__name" aria-hidden="true">Jaii&#39;s Mobile Detailing &amp; Auto Services</span><span class="lockup__sub">Mobile detailing &amp; auto repair &middot; Williston</span></span></p>
       <ul class="pills"><li>Serving Williston &amp; nearby</li><li>Open 7 days</li><li>Real Google reviews</li></ul>
-      
+      <p class="eyebrow">Mobile detailing &amp; auto repair &middot; Williston</p>
       <h1>Mobile Auto Detailing in <em class="nw">Williston, ND</em></h1>
       <p class="hero__sub">We detail trucks, cars and SUVs at your home or at our shop. We also handle small auto repairs. Call or send a request to get started.</p>
       <div class="hero__actions">
@@ -155,25 +158,21 @@
       <div class="actions"><a class="btn btn--accent" href="tel:+17013344074"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(701) 334-4074</span></a></div>
     </div>
     <div class="cards g12">
-      <article class="card reveal s4" style="--i: 0">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v6H5Z"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg></span>
-        <h3>Interior detailing</h3><p>We clean seats, carpets, dash and panels, down to the small spots.</p><ul class="ticks"><li>Seats and carpets</li><li>Dash and door panels</li><li>Mud and grime removal</li></ul>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s4" style="--i: 0">
+        <figure class="card__media"><img src="images/owner-1.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Interior detailing</h3><p>We clean seats, carpets, dash and panels, down to the small spots.</p><ul class="ticks"><li>Seats and carpets</li><li>Dash and door panels</li><li>Mud and grime removal</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
-      <article class="card reveal s4" style="--i: 1">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.5"/></svg></span>
-        <h3>Exterior detailing</h3><p>We wash and finish the outside so paint and wheels look sharp again.</p><ul class="ticks"><li>Hand wash</li><li>Wheels and tires</li><li>Cars, trucks and SUVs</li></ul>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s4" style="--i: 1">
+        <figure class="card__media"><img src="images/owner-3.webp" alt="" width="1200" height="1600" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Exterior detailing</h3><p>We wash and finish the outside so paint and wheels look sharp again.</p><ul class="ticks"><li>Hand wash</li><li>Wheels and tires</li><li>Cars, trucks and SUVs</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
-      <article class="card reveal s4" style="--i: 2">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg></span>
-        <h3>Small auto repair</h3><p>Smaller repair jobs handled at our shop.</p>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s4" style="--i: 2">
+        <figure class="card__media"><img src="images/svc-3.webp" alt="" width="768" height="512" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Small auto repair</h3><p>Smaller repair jobs handled at our shop.</p><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
-      <article class="card reveal s6" style="--i: 3">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg></span>
-        <h3>Pressure washing</h3><p>Pressure washing to take off heavy dirt and mud.</p>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s6" style="--i: 3">
+        <figure class="card__media"><img src="images/svc-4.webp" alt="" width="1024" height="640" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Pressure washing</h3><p>Pressure washing to take off heavy dirt and mud.</p><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
       <div class="card card--dark reveal s6" style="--i: 0">
         <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></span>
@@ -384,7 +383,7 @@
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div>
-      <a class="brand brand--instant brand--long" href="./" aria-label="Jaii&#39;s Mobile Detailing &amp; Auto Services, home"><span class="brand__icon"><svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="M202-179v31q0 22.08-15.74 37.54Q170.53-95 148.26-95 126-95 110.5-110.67 95-126.33 95-149v-314q0-8 1-15t4-15l76-229q9-29 33.25-46.5T264-786h432q30.5 0 54.75 17.5T785-722l75 229q3 8 4.5 15t1.5 15v315q0 22.08-16 37.54T812-95q-22 0-38.5-15.96T757-150v-29H202Zm12-355h533l-52-157H265l-51 157Zm76.76 215Q313-319 329-334.75q16-15.75 16-38.25 0-23.33-16.25-39.67Q312.5-429 291-429q-24.33 0-40.17 16.26Q235-396.47 235-373.24q0 23.24 15.76 38.74 15.77 15.5 40 15.5ZM671-319q23.33 0 39.67-15.75Q727-350.5 727-373q0-23.33-16.26-39.67Q694.47-429 671.24-429q-23.24 0-38.74 16.26-15.5 16.27-15.5 39.5 0 23.24 15.75 38.74Q648.5-319 671-319Z"/></svg></span><span class="brand__text"><span class="brand__name">Jaii&#39;s Mobile Detailing &amp; Auto Services</span><span class="brand__sub">Mobile detailing &amp; auto repair &middot; Williston</span></span></a>
+      <a class="brand" href="./" aria-label="Jaii&#39;s Mobile Detailing &amp; Auto Services, home"><img class="brand__logo is-art" src="images/logo.webp" alt="Jaii&#39;s Mobile Detailing &amp; Auto Services" width="315" height="240" decoding="async"></a>
       <p class="footer-blurb">Mobile detailing, small auto repair and pressure washing across Williston, ND.</p>
       <a class="footer-phone" href="tel:+17013344074"><span class="nw">(701) 334-4074</span></a>
       <div class="footer-actions"><a class="btn btn--accent" href="#request">Get a quote</a></div>
