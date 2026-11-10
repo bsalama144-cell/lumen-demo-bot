@@ -280,6 +280,16 @@ h2:has(em.box) { line-height: max(var(--lh-tight), 1.16); }
 .card--dark .btn { align-self: flex-start; background: var(--c-on-accent); border-color: var(--c-on-accent); color: var(--c-accent); box-shadow: none; }
 .card--dark p { margin-bottom: var(--sp-5); }
 .card--dark:hover { border-color: var(--c-accent); }
+/* the call card: a full width band under the service cards, so it is only ever as tall as its own words */
+.card--band { align-items: flex-start; gap: var(--sp-4); margin-top: var(--sp-5); }
+.card--band h3 { margin-top: 0; }
+.card--band p { margin-bottom: 0; }
+.card--band:hover { transform: none; }
+@media (min-width: 40rem) {
+  .card--band { flex-direction: row; align-items: center; gap: var(--sp-5); }
+  .card--band__text { flex: 1; min-width: 0; }
+  .card--band .btn { flex: none; align-self: center; }
+}
 .card--media { padding: 0; overflow: hidden; }
 .card__media { position: relative; overflow: hidden; margin: 0; aspect-ratio: 16 / 10; background: var(--c-ink); }
 .card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow); }
@@ -342,8 +352,11 @@ h2:has(em.box) { line-height: max(var(--lh-tight), 1.16); }
 .section--dark .review { box-shadow: none; }
 .review::before { content: "\201C"; position: absolute; top: var(--sp-2); right: var(--sp-5); font-family: Georgia, serif; font-size: 4.5rem; line-height: 1; color: var(--tx-accent); opacity: .3; }
 .review .stars { color: var(--c-star); letter-spacing: .12em; }
-.review p { margin-top: var(--sp-3); color: var(--tx-strong); }
-.review footer { display: flex; align-items: center; gap: var(--sp-2); margin-top: auto; padding-top: var(--sp-4); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--tx-muted); }
+.review p { max-width: 70ch; margin-top: var(--sp-3); color: var(--tx-strong); }
+.review footer { display: flex; align-items: center; gap: var(--sp-2); margin-top: auto; padding-top: var(--sp-4); font-size: var(--fs-1); color: var(--tx-muted); }
+/* the name over where and when: two lines on purpose in every card, so no card wraps where its neighbour does not */
+.review__by { display: grid; min-width: 0; line-height: 1.3; }
+.review__by b { font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--tx-strong); overflow-wrap: anywhere; }
 .review__g { flex: none; width: 1.1rem; height: 1.1rem; margin-left: auto; }
 .review__who { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-family: var(--font-ui); font-size: var(--fs-2); }
 .reviews-cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
@@ -487,10 +500,14 @@ body.is-review { background: var(--c-surface); }
 @media (min-width: 40rem) and (max-width: 63.99rem) {
   .g12 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g12 > :last-child:nth-child(odd) { grid-column: span 2; }
+  /* reviews run word for word and differ in length, so side by side on a tablet a short one stands in a tall box: one column */
+  .quotes.g12 { grid-template-columns: minmax(0, 1fr); }
+  .quotes.g12 > :last-child { grid-column: auto; }
 }
 @media (min-width: 64rem) {
   .g12, .g12--pairs { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sp-5); }
   .g12 > .s3 { grid-column: span 3; } .g12 > .s4 { grid-column: span 4; } .g12 > .s6 { grid-column: span 6; } .g12 > .s12 { grid-column: span 12; }
+  .g12 > .s5 { grid-column: span 5; } .g12 > .s7 { grid-column: span 7; } .g12 > .s8 { grid-column: span 8; }
   .g12 > .s6 .shot__media { aspect-ratio: 16 / 10; } .g12 > .s12 .shot__media { aspect-ratio: 21 / 9; }
 }
 /* small laptops: a row of four is too tight for card text, so it becomes two rows of two (still no gaps) */
