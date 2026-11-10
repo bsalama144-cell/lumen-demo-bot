@@ -31,9 +31,10 @@ const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 // lettered logos: FLUX.1 schnell spells a name right far more often than klein (2026-11-09: 3 of 3 first tries against
 // klein's "Chimiyes", "DRAIN CEANING"), at about the same cost: 4 tiles of 4.8 and 4 steps of 9.6, 58 neurons a try
 const LOGO_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-// the allowance goes to logos (Baraa, 2026-11-09: "i really want logos"): service pictures come from the library only,
-// so a day of demos no longer runs the pool dry by mid-afternoon (it is shared with lumen-chat on paying clients' sites)
-const DRAW_SERVICES = false;
+// service pictures are drawn again: icon cards read as unfinished (Baraa, 2026-11-06). Measured 2026-11-07 to 11-10,
+// lumen-chat uses about 25 neurons a day, so the pool is the demos': at about 450 a demo it covers some 20 demos a day,
+// and the logo is drawn first, so a short pool costs the pictures, never the logo
+const DRAW_SERVICES = true;
 const MAX = 8; // the hero and up to 7 service pictures
 const READER = "@cf/meta/llama-4-scout-17b-16e-instruct"; // reads a drawn logo back, to keep only an exact spelling
 const OUT = path.join(dir, "ai");
@@ -115,18 +116,28 @@ const NAMES = [["royal blue", "#1E5BD8"], ["navy blue", "#1B2A6B"], ["sky blue",
 const rgb = (h) => [1, 3, 5].map((k) => parseInt(String(h).slice(k, k + 2), 16) || 0);
 const colourName = (h) => NAMES.map(([n, x]) => [n, rgb(x).reduce((s, v, k) => s + (v - rgb(h)[k]) ** 2, 0)]).sort((a, b) => a[1] - b[1])[0][0];
 const wantLogo = !A.logo_photo && !!logoText;
-const logoPrompt = (style) => `A professional logo for a ${trade} business named "${logoText}". ${clean(A.emblem) || `A ${trade} symbol`} icon integrated with the bold lettering "${logoText}". ${colourName((A.colors || [])[0] || "#1E5BD8")} and white ${style}, crisp clean vector logo design, centered, on a solid pure black background. The only text is "${logoText}", spelled exactly. No other words, no mockup, no border.`;
+const logoPrompt = (style, caps) => {
+  const name = caps ? logoText.toUpperCase() : logoText;
+  return `A professional logo for a ${trade} business named "${name}". ${clean(A.emblem) || `A ${trade} symbol`} icon integrated with the bold lettering "${name}". ${colourName((A.colors || [])[0] || "#1E5BD8")} and white ${style}, crisp clean vector logo design, centered, on a solid pure black background. The only text is "${name}", spelled exactly. No other words, no mockup, no border.`;
+};
 
 if (!jobs.length && !wantLogo) { if (lib) library.save(lib); console.log(`ai pictures: none to draw${reused.length ? `, ${reused.length} from the library (${reused.join(", ")})` : ", the real photos cover every section"}`); process.exit(0); }
 if (!TOKEN || !ACCOUNT) { if (lib) library.save(lib); console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")})${wantLogo ? `, a logo for "${logoText}"` : ""}, no CF_AI_TOKEN, none drawn`); process.exit(0); }
 const sharp = (await import("sharp")).default;
 
 // one refused picture (Cloudflare's filter flags a harmless prompt now and then) used to turn every service card into an
-// icon card, so a refusal or a glitch gets one more try with a plainer prompt and a new seed; a used-up pool does not
+// icon card, so a refusal or a glitch gets one more try with a plainer prompt and a new seed, then a try on FLUX.1
+// schnell: klein's filter flags nearly every truck or car it draws (2026-11-10, a mobile detailer's hero, 2 of 2 refused),
+// schnell's does not. A used-up pool gets no more tries
 async function draw(job) {
   try { return await drawOnce(job, job.prompt); } catch (e) {
     if (/^(401|403|429) /.test(e.message)) throw e;
-    return drawOnce(job, job.plain || job.prompt);
+    try { return await drawOnce(job, job.plain || job.prompt); } catch (e2) {
+      if (/^(401|403|429) /.test(e2.message)) throw e2;
+      const img = sharp(await generateLetters(job.prompt), { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" });
+      fs.writeFileSync(path.join(OUT, job.file), await img.webp({ quality: 82 }).toBuffer());
+      return job.file;
+    }
   }
 }
 
@@ -146,11 +157,12 @@ async function generate(prompt, w, h) {
   return Buffer.from(b64, "base64");
 }
 
-// FLUX.1 schnell takes a prompt and steps only, and answers a 1024 square JPEG; the black ground is cut away after
+// FLUX.1 schnell takes a prompt and steps only (a seed is refused: "Additional or unevaluated properties '/seed' not
+// allowed", which failed every logo on 2026-11-09 evening) and draws a new random picture each call, a 1024 square JPEG
 async function generateLetters(prompt) {
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/${LOGO_MODEL}`, {
     method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, signal: AbortSignal.timeout(60000),
-    body: JSON.stringify({ prompt, steps: 4, seed: Math.floor(Math.random() * 2147483647) }),
+    body: JSON.stringify({ prompt, steps: 4 }),
   });
   const text = await r.text();
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
@@ -204,17 +216,25 @@ async function cutOut(buf, height = 240) {
   return { out, w: o.width, h: o.height };
 }
 
-// up to three tries, one at a time: the first one spelt exactly right is kept
+// up to six tries, one at a time: the first one spelt exactly right is kept. A doubled letter trips the model ("Jaii's"
+// came out "Jaiii's" 2 of 2), so the last tries ask for the name in capitals
+const LOGO_TRIES = [["with a metallic chrome shine"], ["with a metallic chrome shine"], ["with a glossy finish and a subtle glow"],
+  ["with a metallic chrome shine", true], ["with a metallic chrome shine", true], ["with a glossy finish and a subtle glow", true]];
 async function drawLogo() {
   const tried = [], refused = [];
-  for (const style of ["with a metallic chrome shine", "with a metallic chrome shine", "with a glossy finish and a subtle glow"]) {
+  for (const [style, caps] of LOGO_TRIES) {
     let buf;
-    try { buf = await generateLetters(logoPrompt(style)); } catch (e) {
+    try { buf = await generateLetters(logoPrompt(style, caps)); } catch (e) {
       if (/^(401|403|429) /.test(e.message)) throw e;
-      refused.push(String(e.message).slice(0, 12));
+      refused.push(String(e.message).slice(0, 120));
       continue;
     }
-    const said = await readBack(buf);
+    let said;
+    try { said = await readBack(buf); } catch (e) {
+      if (/^(401|403|429) /.test(e.message)) throw e;
+      refused.push(`reader: ${String(e.message).slice(0, 80)}`);
+      continue;
+    }
     tried.push(said.replace(/\s+/g, " ").trim().slice(0, 40));
     if (key(said) !== key(logoText)) continue;
     const { out, w, h } = await cutOut(buf);
@@ -232,7 +252,8 @@ async function drawMark() {
   const prompt = `A professional logo icon for a ${trade} business: ${clean(A.emblem) || `a ${trade} symbol`}. ${colourName((A.colors || [])[0] || "#1E5BD8")} and white with a metallic chrome shine, crisp clean vector logo design, centered, on a solid pure black background with wide empty margins. No text, no letters, no words, no numbers, no mockup, no border.`;
   for (let n = 0; n < 2; n++) {
     let buf, said;
-    try { buf = await generate(prompt, 512, 512); said = await readBack(buf, "Does this image contain any letters, words or numbers? Reply with only YES or NO."); } catch (e) {
+    // on schnell too: klein's filter refuses most vehicles (a pickup truck emblem, 2 of 2 on 2026-11-10)
+    try { buf = await generateLetters(prompt); said = await readBack(buf, "Does this image contain any letters, words or numbers? Reply with only YES or NO."); } catch (e) {
       if (/^(401|403|429) /.test(e.message)) throw e;
       continue;
     }
