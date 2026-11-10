@@ -138,9 +138,10 @@ html[data-type="wide"] .lockup__name { font-stretch: 125%; }
 .hero__logo.is-boxed { border-radius: var(--radius); }
 .pills { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-5); padding: 0; list-style: none; }
 .pills li { padding: var(--sp-2) var(--sp-3); border-radius: 999px; background: var(--c-glass-strong); border: 1px solid var(--c-on-dark-line); font-size: var(--fs-1); font-weight: var(--fw-bold); color: var(--c-on-dark); }
-.eyebrow { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .16em; text-transform: uppercase; color: var(--tx-accent); }
-.eyebrow::before, .eyebrow::after { content: "["; opacity: .75; }
-.eyebrow::after { content: "]"; }
+/* the brackets run inline with the words, so a long label that wraps closes after its last word, not at the far edge */
+.eyebrow { display: inline-block; font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .16em; text-transform: uppercase; color: var(--tx-accent); }
+.eyebrow::before, .eyebrow::after { content: "["; opacity: .75; margin-right: var(--sp-2); }
+.eyebrow::after { content: "]"; margin-right: 0; margin-left: var(--sp-2); }
 .hero .eyebrow::before, .hero .eyebrow::after { content: none; }
 .hero .eyebrow { letter-spacing: .14em; }
 .hero h1 { margin-top: var(--sp-4); max-width: 18ch; font-size: calc(var(--fs-6) * var(--ds)); color: var(--c-on-dark-strong); }

@@ -292,6 +292,8 @@ jobs:
           WEB3FORMS_DEMO_KEY: ${{ secrets.WEB3FORMS_DEMO_KEY }}
           # can only run Workers AI models (the free daily allowance), nothing else; no model runs in this job
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          # a free Hugging Face account's read token: its free GPU minutes draw a picture when Cloudflare refuses one
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
           mkdir -p reason
