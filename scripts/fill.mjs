@@ -629,7 +629,7 @@ const reviewsHtml = hasReviews ? `
 ${reviewCards.map(({ r, span, col }) => `      <blockquote class="review reveal s${span}" style="--i: ${col}">
         <p class="stars" aria-hidden="true">${STARS}</p>
         <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
-        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span>${esc(r.first)} &middot; Google review${when(r.date)}</span>${GOOGLE_G}</footer>
+        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span class="review__by"><b>${esc(r.first)}</b><span>Google review${when(r.date)}</span></span>${GOOGLE_G}</footer>
       </blockquote>`).join("\n")}
     </div>
     <div class="reviews-cta"><a class="btn btn--ghost" href="${esc(hasMap)}" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
