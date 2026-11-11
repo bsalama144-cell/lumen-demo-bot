@@ -686,7 +686,8 @@ ${reviewCards.map(({ r, span, col }) => `      <blockquote class="review reveal 
 </section>
 ` : `\n${todo("reviews section removed. No review on the Google profile could be shown word for word. The rating funnel below stays.")}\n`;
 
-// the review funnel: the same behaviour as Joe's build; private feedback opens the visitor's texting app to the owner
+// the review funnel: 4 or 5 stars open the Google review box straight away (app.js), and the link below only shows
+// when the browser blocks that tab; 1 to 3 stars open the private form to the owner
 const reasons = [...A.feedback.reasons.filter((x) => !/^something else$/i.test(x)), "Something else"];
 const funnel = (h) => `    <div class="rate js-rate">
       <div class="rate__stars" role="group" aria-label="Rate ${NAME} from 1 to 5 stars">
@@ -694,13 +695,8 @@ ${[1, 2, 3, 4, 5].map((n) => `        <button type="button" class="rate__star" d
       </div>
       <p class="rate__hint" aria-live="polite">Tap to rate</p>
 
-      <div class="rate__panel" data-panel="good" hidden>
-        <${h}>Thank you! Would you share that on Google?</${h}>
-        <p>${t(A.feedback.ask)}</p>
-        <label class="sr-only" for="rate-text">Your review</label>
-        <textarea class="field" id="rate-text" rows="3" placeholder="Write a few words here and we will copy them for you (optional)"></textarea>
-        <a class="btn btn--accent btn--block js-rate-google" href="${esc(reviewLink)}" target="_blank" rel="noopener">Copy &amp; post on Google<span class="sr-only"> (opens in a new tab)</span></a>
-        <p class="rate__note js-rate-note" role="status" aria-live="polite"></p>
+      <div class="rate__go" data-panel="good" hidden>
+        <a class="btn btn--accent btn--block js-rate-google" href="${esc(reviewLink)}" target="_blank" rel="noopener">Leave your review on Google<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
 
       <div class="rate__panel" data-panel="bad" hidden>
