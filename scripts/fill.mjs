@@ -170,6 +170,9 @@ const mark = logo ? null : extra("ai/mark.webp");
 // the look and the colours are known. Like a drawn logo it is made for the dark header and carries the name itself
 const setLogo = !logo && !mark;
 const logoMeta = realLogo && fs.existsSync(path.join(dir, "logo.json")) ? JSON.parse(read(path.join(dir, "logo.json"))) : artLogo || setLogo ? { header: "ink", art: true } : {};
+// the pictures ship took from stock photos (aiart.mjs writes the list) rather than drew: the TODOs say which is which
+const stockFiles = (() => { try { return JSON.parse(read(path.join(dir, "ai", "stock.json"))) || {}; } catch { return {}; } })();
+const isStock = (f) => Object.prototype.hasOwnProperty.call(stockFiles, f);
 const aiHero = A.hero.photo ? null : extra("ai/hero.webp");
 const lightHeader = !!logo && logoMeta.header === "white";
 const picks = A.reviews.picks.map((n) => R.find((r) => r.n === n)).filter(Boolean);
@@ -428,7 +431,7 @@ const header = `
 const heroMedia = A.hero.photo
   ? `<img class="hero__media" src="${img[A.hero.photo].file}" alt="${t(A.hero.alt)}" width="${img[A.hero.photo].w}" height="${img[A.hero.photo].h}" fetchpriority="high" decoding="async">\n  <span class="hero__scrim" aria-hidden="true"></span>`
   : aiHero
-    ? `${todo("no real photo on the Google profile fits the hero, so this is an AI picture of the trade with no people, logos or lettering. Replace it with the client's own photo at launch.")}\n  <img class="hero__media" src="${aiHero.file}" alt="" width="${aiHero.w}" height="${aiHero.h}" fetchpriority="high" decoding="async">\n  <span class="hero__scrim" aria-hidden="true"></span>`
+    ? `${todo(isStock("hero.webp") ? "no real photo on the Google profile fits the hero, so this is a stock photo of the trade from Pixabay (no faces or logos). Replace it with the client's own photo at launch." : "no real photo on the Google profile fits the hero, so this is an AI picture of the trade with no people, logos or lettering. Replace it with the client's own photo at launch.")}\n  <img class="hero__media" src="${aiHero.file}" alt="" width="${aiHero.w}" height="${aiHero.h}" fetchpriority="high" decoding="async">\n  <span class="hero__scrim" aria-hidden="true"></span>`
     : todo("no real photo on the Google profile fits the hero, so it is the brand colour on a dark ground.");
 const pills = [F.city ? `Serving ${esc(F.city)} &amp; nearby` : "", status ? esc(status) : "", hasReviews ? "Real Google reviews" : ""].filter(Boolean);
 const h1 = (() => {
@@ -499,7 +502,9 @@ const ticks = (it) => (tickN ? `<ul class="ticks">${it.bullets.slice(0, tickN).m
 // a cell: as a cell it is stretched to the height of a picture card and stands mostly empty.
 const allPhotos = svcShowsPhotos;
 const svcPic = services.map((it, i) => (!allPhotos ? null : svcOwn[i] ? { ...img[it.photo], cls: fit(it.photo), ai: false } : { ...extra(`ai/svc-${i + 1}.webp`), cls: "", ai: true }));
-if (allPhotos && svcPic.some((x) => x.ai)) todo("some service pictures are AI drawn (no real photo of that service on the Google profile, no people in them). Replace them with the client's own photos at launch.");
+const svcStock = services.filter((it, i) => svcPic[i] && svcPic[i].ai && isStock(`svc-${i + 1}.webp`)).length;
+const svcDrawn = svcPic.filter((x) => x && x.ai).length - svcStock;
+if (allPhotos && svcPic.some((x) => x.ai)) todo(`some service pictures are ${svcStock && svcDrawn ? "stock photos from Pixabay and AI drawn pictures" : svcStock ? "stock photos from Pixabay" : "AI drawn"} (no real photo of that service on the Google profile, no faces in them). Replace them with the client's own photos at launch.`);
 const cardSpan = spans(services.length, perRow(services.length));
 const servicesBody = `<div class="cards g12">
 ${services.map((it, i) => allPhotos
@@ -562,7 +567,7 @@ ${A.steps.map((s, i) => `      <li class="step reveal" style="--i: ${i}"><span c
 
 // the about photos the page does not already show; none left, an AI or library picture of the trade drawn in ship
 const aiAbout = aboutLeft.length ? null : extra("ai/about.webp");
-if (aiAbout) todo("no real photo is left for the about section that the page does not already show, so it carries an AI picture of the trade (no people in it). Replace it with the client's own photo at launch.");
+if (aiAbout) todo(`no real photo is left for the about section that the page does not already show, so it carries ${isStock("about.webp") ? "a stock photo of the trade from Pixabay" : "an AI picture of the trade (no people in it)"}. Replace it with the client's own photo at launch.`);
 const aboutPics = aboutLeft.length ? aboutLeft.map((x) => ({ ...img[x.n], cls: fit(x.n), alt: t(x.alt) })) : aiAbout ? [{ ...aiAbout, cls: "", alt: "" }] : [];
 const aboutImg = (p) => `<img${p.cls} src="${p.file}" alt="${p.alt}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async">`;
 const aboutPhotos = aboutPics;
@@ -962,6 +967,6 @@ for (const page of ["index.html", path.join("review", "index.html")]) {
   }));
 }
 
-const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ", name set as a logo"}${aiHero ? ", AI hero" : ""}${aiAbout ? ", AI about picture" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${reviewCards.length} reviews, ${services.length} services, accent ${ACC}`;
+const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ", name set as a logo"}${aiHero ? (isStock("hero.webp") ? ", stock hero" : ", AI hero") : ""}${allPhotos && svcStock ? `, ${svcStock} stock service photos` : ""}${aiAbout ? (isStock("about.webp") ? ", stock about photo" : ", AI about picture") : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${reviewCards.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);

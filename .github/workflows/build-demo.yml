@@ -140,6 +140,31 @@ jobs:
           echo "fast build ok: prep $((T1-T0))s, Claude $((T2-T1))s, checks $(( $(date +%s)-T2 ))s"
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
+      # Stock photos for the spots no real photo fills (Baraa, 2026-11-11: "ai generated high quality ones ... or high
+      # quality stock photos"): real photos from Pixabay, so the free AI allowance is left for logos (scripts/stock.mjs).
+      # Pixabay asks that search answers be kept for 24 hours, hence the cache. The key is only in the find step; Claude
+      # picks by eye in the next step, with no tools and no key. Any failure here only means no stock photos.
+      - uses: actions/cache@v4
+        if: steps.fast.outputs.ok == 'true'
+        with: { path: .pixabay-cache, key: "pixabay-${{ github.run_id }}", restore-keys: "pixabay-" }
+      - name: Find stock photos
+        id: stockfind
+        if: steps.fast.outputs.ok == 'true'
+        continue-on-error: true
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: node scripts/stock.mjs find work/fast
+      - name: Pick stock photos
+        if: steps.stockfind.outcome == 'success'
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/stock.mjs pick work/fast
+      # test runs keep the sheets Claude picked from, to check its picks by eye
+      - uses: actions/upload-artifact@v4
+        if: env.DRY_RUN == 'true' && steps.stockfind.outcome == 'success'
+        with: { name: stock-sheets, path: "work/fast/stock/sheet-*.jpg", retention-days: 7, if-no-files-found: ignore }
+
       # the agent build sees what it always has, the profile and the photos, now with the photos the collector found
       - name: Make room for the agent build
         if: steps.fast.outputs.ok != 'true'
@@ -236,6 +261,8 @@ jobs:
             cp work/fast/answer.json work/fast/profile.json handoff/fast/
             [ -f work/fast/logo.webp ] && cp work/fast/logo.webp work/fast/logo.json handoff/fast/
             [ -d work/fast/images ] && cp -R work/fast/images handoff/fast/images
+            # the picked stock photos and their Pixabay ids; ship decodes and writes each one again (aiart.mjs)
+            [ -f work/fast/stock/out/stock.json ] && cp -R work/fast/stock/out handoff/fast/stock
             cp work/fast/REPORT.md handoff/REPORT.md
           else
             [ -s FAILURE.txt ] && cp FAILURE.txt reason/build.txt
@@ -294,6 +321,12 @@ jobs:
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
           # a free Hugging Face account's read token: its free GPU minutes draw a picture when Cloudflare refuses one
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          # the second logo engine (logo-engine/app.py) on Modal's free $30 a month: its address, and a proxy token that
+          # can only call it. Both empty until it is set up, and then aiart.mjs simply does not use it
+          MODAL_LOGO_URL: ${{ secrets.MODAL_LOGO_URL }}
+          MODAL_LOGO_TOKEN: ${{ secrets.MODAL_LOGO_TOKEN }}
+          # test only: a dry run whose slug starts with "modaltest" draws its logo on Modal even when Cloudflare has room
+          AIART_FORCE_MODAL: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && startsWith(inputs.slug, 'modaltest') }}
         run: |
           [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
           mkdir -p reason
@@ -306,10 +339,11 @@ jobs:
             T0=$(date +%s)
             # AI pictures (demos only) are drawn here, never taken from the build job
             rm -rf incoming/handoff/fast/ai
-            # sharp is only needed when there is a token to draw with
-            [ -n "$CF_AI_TOKEN" ] && for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
+            # sharp writes the stock photos and the drawn pictures
+            for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
             A0=$(date +%s)
-            timeout 120 node scripts/aiart.mjs incoming/handoff/fast library-store demos-site || echo "ai pictures: none (the script stopped)"
+            # 240 seconds: a logo on Modal starts a machine first (about a minute)
+            timeout 240 node scripts/aiart.mjs incoming/handoff/fast library-store demos-site || echo "ai pictures: none (the script stopped)"
             echo "ai pictures took $(( $(date +%s)-A0 ))s"
             node scripts/fill.mjs incoming/handoff/fast "stage/$SLUG" "$SLUG" incoming/handoff/REPORT.md 2> >(tee reason/ship.txt >&2) || exit 1
             echo "fill took $(( $(date +%s)-T0 ))s"
