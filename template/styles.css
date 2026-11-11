@@ -347,6 +347,7 @@ h2:has(em.box) { line-height: max(var(--lh-tight), 1.16); }
 .rate__hint { margin-top: var(--sp-3); font-size: var(--fs-2); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-muted); }
 .rate__panel { margin-top: var(--sp-6); padding: var(--sp-6); text-align: left; background: var(--c-surface); border: 1px solid var(--c-line); border-top: 4px solid var(--c-accent); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
 .rate__panel[hidden] { display: none; }
+.rate__go { margin-top: var(--sp-6); }
 .rate__panel h2, .rate__panel h3 { font-size: calc(var(--fs-4) * var(--ds-h3)); color: var(--c-ink); }
 .rate__panel > p { margin-top: var(--sp-2); }
 .rate__panel > .field, .rate__panel > .btn, .rate__panel .form { margin-top: var(--sp-4); }
