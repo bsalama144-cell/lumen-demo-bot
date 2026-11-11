@@ -3,8 +3,8 @@
 // logo we can use (Baraa, 2026-11-08: logos like the reference sites'), a picture for every service with no real photo
 // of its own and a hero when no real photo fits, from the scenes Claude wrote. The pictures never show people, faces,
 // hands, logos, lettering or signs. The client's real photos and logo replace them at launch (fill.mjs leaves a TODO).
-// Never fatal: on any trouble it writes nothing and the page falls back to icon cards, the plain hero and the name as a
-// wordmark.
+// Never fatal: on any trouble it writes nothing and the page falls back to icon cards (their real photos go to the
+// gallery), the plain hero and the name set as a logo in type (wordmark.mjs), never a trade icon in a tile.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
 // Usage: node aiart.mjs <fastDir> [libraryDir] [demosDir]
 // env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/. With a
@@ -16,13 +16,17 @@ import path from "node:path";
 import { check } from "./fastcheck.mjs";
 import * as library from "./library.mjs";
 import { serviceOwn, laterPhotos, takenAbove } from "./photo-plan.mjs";
+import { logoText as logoTextOf } from "./logo-text.mjs";
 
 const dir = process.argv[2] || "work/fast";
 const LIB_DIR = process.argv[3] || "";
 const DEMOS_DIR = process.argv[4] || (LIB_DIR ? path.dirname(LIB_DIR) : "");
 const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
 const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-// The free pool is 10,000 neurons a day (reset 00:00 UTC), shared with lumen-chat on the same account, so the cheapest
+// The free pool is 10,000 neurons, shared with lumen-chat on the same account. Cloudflare's pricing page says it resets
+// at 00:00 UTC; on this account it does not: a pool used up at 02:00 UTC on 2026-11-10 still refused every call at 01:58
+// UTC on 11-11, with nothing used since midnight, so two demos built in between shipped without AI. Treat it as 10,000
+// in any 24 hours, and never spend it in a batch by hand: a demo that builds in the next day pays for it. So the cheapest
 // model as measured on this account (Cloudflare's own usage figures): flux-2-klein-4b, 26 neurons for each 512 pixel
 // tile it draws, so 52 for a 768x512 or 1024x512 picture (1024x640 was 104). Each logo try is 52 and each read-back 26.
 // On 2026-11-09 the pool ran out by mid-afternoon at about 460 neurons a demo; half-size tiles and the library bring a
@@ -97,9 +101,6 @@ if (!laterPhotos(A, takenAbove(A, svcOwn)).about.length) {
   else if (jobs.length < MAX) jobs.push(job);
 }
 // the logo: the name lettered with a trade picture in chrome and the brand colour, on black so the ground can be cut away
-const legal = /(^|\s)(l\.?l\.?c|inc|corp|co|ltd|pllc)\.?(?=[\s,]|$)/gi;
-const words = (x) => String(x || "").replace(legal, " ").split(/\s+/).map((w) => w.replace(/[^\w&'-]/g, "")).filter(Boolean);
-const key = (x) => String(x || "").toUpperCase().replace(/&/g, "AND").replace(/[^A-Z0-9]/g, "");
 // a drawn logo passes only when its words match the name word for word: the right letters with a stray mark or a gap
 // inside a word ("SPRINGFIEL.D", "ELEC TRIC", 2026-11-10) are a visible flaw. Lettering spaced out wide and read one
 // letter at a time ("E L E C T R I C") counts as one word
@@ -111,26 +112,8 @@ const wordsOf = (x) => {
   return out.map((o) => o.w).join(" ");
 };
 const spelt = (said, want) => wordsOf(said) === wordsOf(want);
-const logoText = (() => {
-  const name = words(p.title), want = words(A.logo_text);
-  // only words of the real name, in order, spelt as Google has them (Claude's capitals when the letters are the same), so
-  // the logo never says anything the business is not called
-  const picked = [];
-  let i = 0;
-  const inOrder = want.length && want.every((w) => {
-    while (i < name.length && key(name[i]) !== key(w)) i++;
-    if (i >= name.length) return false;
-    picked.push(name[i].toLowerCase() === w.toLowerCase() ? w : name[i]);
-    return ++i;
-  });
-  const small = /^(and|of|the|for|&)$/i;
-  const txt = (inOrder ? picked : name.map((w) => (w === w.toLowerCase() && !small.test(w) ? w[0].toUpperCase() + w.slice(1) : w))).join(" ");
-  // a long name keeps its first words up to 24 letters, never ending on "and" or "of"
-  const cut = [];
-  for (const w of txt.split(" ")) { if ([...cut, w].join(" ").length > 24) break; cut.push(w); }
-  while (cut.length > 1 && small.test(cut[cut.length - 1])) cut.pop();
-  return cut.join(" ");
-})();
+// the words the logo carries: only words of the real name (logo-text.mjs)
+const logoText = logoTextOf(p.title, A.logo_text);
 const NAMES = [["royal blue", "#1E5BD8"], ["navy blue", "#1B2A6B"], ["sky blue", "#3FA9F5"], ["teal", "#0F9D9A"], ["aqua", "#20C4D8"],
   ["emerald green", "#1E9E57"], ["forest green", "#2E7D32"], ["lime green", "#7CC242"], ["burnt orange", "#C8541B"], ["orange", "#F28C28"],
   ["red", "#D32F2F"], ["crimson", "#A3162A"], ["gold", "#D4A017"], ["yellow", "#F5C518"], ["purple", "#6A3FB5"], ["magenta", "#C2185B"],

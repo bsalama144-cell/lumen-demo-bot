@@ -19,14 +19,20 @@ export function serviceOwn(A, hero = heroPhoto(A)) {
   });
 }
 
+// when the service cards show icons (a picture is missing for one of them, and one empty picture box reads as a missing
+// photo), the real photos picked for the services are not thrown away: each becomes a gallery tile under its service's
+// name. On 2026-11-10 a demo built while the AI allowance was used up left three good job photos off the page this way
+export const serviceTiles = (A, own) => A.services.items.filter((it, i) => own[i])
+  .map((it) => ({ photo: it.photo, title: it.title, detail: "", alt: it.title, before_after: false }));
+
 // the work tiles and the about photos left once the hero and the service cards have taken theirs. Real photos go as far
 // as they can before a drawn picture is needed: the about section keeps one of its own picks the gallery does not show,
 // else takes one from a gallery that can spare it (3 or more tiles); the gallery shows up to 8 tiles, and with fewer
-// than 2 it is left out and its photos go to the about section
-export function laterPhotos(A, taken) {
+// than 2 it is left out and its photos go to the about section. more: tiles added after the work tiles (serviceTiles)
+export function laterPhotos(A, taken, more = []) {
   const seen = new Set(taken);
   const tiles = [];
-  for (const x of A.work.tiles) if (x.photo && !seen.has(x.photo)) { seen.add(x.photo); tiles.push(x); }
+  for (const x of [...A.work.tiles, ...more]) if (x.photo && !seen.has(x.photo)) { seen.add(x.photo); tiles.push(x); }
   const picks = [[A.about.photo, A.about.alt], [A.about.photo2, A.about.alt2]]
     .filter(([n], i, all) => n && !taken.includes(n) && all.findIndex(([m]) => m === n) === i);
   const inGallery = (n) => tiles.some((x) => x.photo === n);
