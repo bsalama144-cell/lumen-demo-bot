@@ -1489,5 +1489,88 @@
   "file": "home/3ddfe2ba7602.webp",
   "from": "MARVIN Drywall & Framing Specialists",
   "date": "2026-11-11"
+ },
+ {
+  "id": "27bdfc6ac29b",
+  "family": "auto",
+  "kind": "hero",
+  "title": "24/7 mobile truck repair",
+  "words": [
+   "mobile",
+   "repair",
+   "truck"
+  ],
+  "scene": "a semi truck engine bay with the hood open on a gravel lot, a jumper cable set and toolbox beside it",
+  "file": "auto/27bdfc6ac29b.webp",
+  "from": "All Around Truck & Trailer",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "940401f1c10b",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Jump starts",
+  "words": [
+   "jump",
+   "start"
+  ],
+  "scene": "jumper cables clamped to a semi truck battery under an open hood",
+  "file": "auto/940401f1c10b.webp",
+  "from": "All Around Truck & Trailer",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "6d94bcca71d9",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Regens",
+  "words": [
+   "regen"
+  ],
+  "scene": "a diesel semi truck parked on a gravel lot with the hood open",
+  "file": "auto/6d94bcca71d9.webp",
+  "from": "All Around Truck & Trailer",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "3cf48f456b92",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Truck A/C",
+  "words": [
+   "truck"
+  ],
+  "scene": "the dashboard air vents inside an empty semi truck cab",
+  "file": "auto/3cf48f456b92.webp",
+  "from": "All Around Truck & Trailer",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "0c8af2bddaf4",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Starters and lights",
+  "words": [
+   "light",
+   "starter"
+  ],
+  "scene": "the rear lights of a parked semi trailer at a truck stop",
+  "file": "auto/0c8af2bddaf4.webp",
+  "from": "All Around Truck & Trailer",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "8c3d6d930256",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Air leaks",
+  "words": [
+   "air",
+   "leak"
+  ],
+  "scene": "air brake lines on the underside of a parked semi trailer",
+  "file": "auto/8c3d6d930256.webp",
+  "from": "All Around Truck & Trailer",
+  "date": "2026-11-11"
  }
 ]
