@@ -49,3 +49,16 @@ export function laterPhotos(A, taken, more = []) {
 // the photos the hero and the service cards take, when every card shows a picture
 export const takenAbove = (A, own, hero = heroPhoto(A)) =>
   [hero, ...A.services.items.filter((it, i) => own[i]).map((it) => it.photo)].filter(Boolean);
+
+// the spots no real photo fills, by the file name their picture gets (aiart.mjs draws these; stock.mjs looks for a stock
+// photo for them first): the hero, each service card without its own photo, and the about section
+export function gapSlots(A) {
+  const out = [];
+  if (!heroPhoto(A)) out.push({ file: "hero.webp", kind: "hero", title: "", scene: A.hero.scene || "", stock: A.hero.stock || "" });
+  const own = serviceOwn(A);
+  A.services.items.forEach((it, i) => {
+    if (!own[i]) out.push({ file: `svc-${i + 1}.webp`, kind: "svc", title: it.title, scene: it.scene || "", stock: it.stock || "" });
+  });
+  if (!laterPhotos(A, takenAbove(A, own)).about.length) out.push({ file: "about.webp", kind: "about", title: "", scene: "", stock: A.about.stock || "" });
+  return out;
+}

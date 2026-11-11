@@ -3,11 +3,14 @@
 // logo we can use (Baraa, 2026-11-08: logos like the reference sites'), a picture for every service with no real photo
 // of its own and a hero when no real photo fits, from the scenes Claude wrote. The pictures never show people, faces,
 // hands, logos, lettering or signs. The client's real photos and logo replace them at launch (fill.mjs leaves a TODO).
+// Stock photos Claude picked in the build job (stock.mjs) fill a spot before anything is drawn for it, then the library.
+// When Cloudflare's pool is used up, the logo is drawn on Modal (logo-engine/app.py), the same model.
 // Never fatal: on any trouble it writes nothing and the page falls back to icon cards (their real photos go to the
 // gallery), the plain hero and the name set as a logo in type (wordmark.mjs), never a trade icon in a tile.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
 // Usage: node aiart.mjs <fastDir> [libraryDir] [demosDir]
-// env CF_AI_TOKEN (a token that can only run Workers AI) and CLOUDFLARE_ACCOUNT_ID. Writes <fastDir>/ai/. With a
+// env CF_AI_TOKEN (a token that can only run Workers AI), CLOUDFLARE_ACCOUNT_ID, MODAL_LOGO_URL and MODAL_LOGO_TOKEN (a
+// Modal proxy token: it can only call the logo engine). Reads <fastDir>/stock/, writes <fastDir>/ai/. With a
 // library (a checkout of the library branch, scripts/library.mjs), a service or hero picture another demo in the same
 // trade already has is reused instead of drawn, and every new picture is added to it. demosDir (a checkout of the demos
 // branch) is where a business built before keeps its logo from, and what an empty library starts from.
@@ -45,6 +48,17 @@ const DRAW_SERVICES = true;
 const MAX = 8; // the hero and up to 7 service pictures
 const READER = "@cf/meta/llama-4-scout-17b-16e-instruct"; // reads a drawn logo back, to keep only an exact spelling
 const OUT = path.join(dir, "ai");
+// the second engine (Baraa, 2026-11-11: "we can do modal as second engine"): our own FLUX.1 schnell on Modal
+// (logo-engine/app.py), the same model as Cloudflare's schnell, so a logo drawn there looks the same. Used only once
+// Cloudflare's pool is used up, on Modal's free $30 a month (the workspace budget stops it there, so the card is never
+// charged). It reads the lettering back in the same call, so it needs nothing from the used-up pool. Once a logo has
+// started a machine, it also draws this demo's pictures for a fraction of a cent; it is never started for pictures alone
+const MODAL_URL = String(process.env.MODAL_LOGO_URL || "").trim();
+const MODAL_TOKEN = String(process.env.MODAL_LOGO_TOKEN || "").trim();
+const MODAL = /^https:\/\/[a-z0-9-]+\.modal\.run$/.test(MODAL_URL) && /^wk-\S+\.ws-\S+$/.test(MODAL_TOKEN);
+let modalWarm = false;
+// set when Cloudflare refuses for a used-up pool (or there is no token): the logo goes to Modal from then on
+let cfOut = !TOKEN || !ACCOUNT;
 // what the last 24 hours of ship jobs spent, so pictures leave the logos their share (budget.mjs)
 const B = LIB_DIR && fs.existsSync(LIB_DIR) ? budget.load(LIB_DIR) : null;
 const paid = (n) => { if (B) budget.spend(B, n); };
@@ -75,7 +89,28 @@ A.services.items.forEach((it, i) => {
   if (!own) svc.push({ file: `svc-${i + 1}.webp`, kind: "svc", title: clean(it.title), scene: clean(it.scene), prompt: photo(clean(it.scene) || `${clean(it.title).toLowerCase()} work, finished and tidy`),
     plain: photo(`${clean(it.title).toLowerCase()}, the finished result`), w: 768, h: 512 });
 });
-// the library first: a picture another demo in this trade already has costs nothing
+const sharp = await import("sharp").then((m) => m.default, () => null);
+fs.mkdirSync(OUT, { recursive: true });
+// stock photos first (stock.mjs: real photos from Pixabay that Claude picked by eye in the build job): they look real
+// and cost no AI allowance. They are data from the build job, so each one is decoded and written again here at its
+// spot's size; one that does not decode, is too small or names no spot is left out
+const STOCK = path.join(dir, "stock");
+const stockMeta = (() => { try { return JSON.parse(fs.readFileSync(path.join(STOCK, "stock.json"), "utf8")); } catch { return {}; } })();
+const stocked = {};
+async function fromStock(job) {
+  const m = stockMeta[job.file];
+  if (!m || !sharp || !/^(hero|about|svc-[1-7])\.webp$/.test(job.file)) return false;
+  try {
+    const src = fs.readFileSync(path.join(STOCK, job.file));
+    const info = await sharp(src).metadata();
+    if (info.format !== "webp" || info.width < 600 || info.height < 300) return false;
+    const [w, h] = job.kind === "hero" ? [1280, 640] : [960, 640];
+    fs.writeFileSync(path.join(OUT, job.file), await sharp(src).resize(w, h, { fit: "cover" }).webp({ quality: 82 }).toBuffer());
+    stocked[job.file] = { id: Number(m.id) || 0, page: String(m.page || "").slice(0, 200), user: String(m.user || "").slice(0, 60) };
+    return true;
+  } catch { return false; }
+}
+// then the library: a picture another demo in this trade already has costs nothing
 const fam = library.family(`${A.trade} ${p.categoryName || ""} ${(p.categories || []).join(" ")}`);
 const lib = LIB_DIR ? library.load(LIB_DIR) : null;
 if (lib && lib.fresh) console.log(`ai library: started with ${library.seed(lib, DEMOS_DIR)} pictures from the saved demos`);
@@ -90,22 +125,28 @@ const fromLibrary = (job, i) => {
   reused.push(job.file);
   return true;
 };
-for (let i = jobs.length - 1; i >= 0; i--) if (fromLibrary(jobs[i], 0)) jobs.splice(i, 1);
-const svcDraw = svc.filter((job, i) => !fromLibrary(job, i + 1));
-if (!svcDraw.length) { /* every service picture came from the library */ }
+for (let i = jobs.length - 1; i >= 0; i--) if ((await fromStock(jobs[i])) || fromLibrary(jobs[i], 0)) jobs.splice(i, 1);
+const svcLeft = [];
+for (const job of svc) if (!(await fromStock(job))) svcLeft.push(job);
+const svcDraw = svcLeft.filter((job, i) => !fromLibrary(job, i + 1));
+if (!svcDraw.length) { /* every service picture came from stock or the library */ }
 else if (DRAW_SERVICES && jobs.length + svcDraw.length <= MAX) jobs.push(...svcDraw);
-else for (const job of svc) if (reused.includes(job.file)) fs.rmSync(path.join(dir, "ai", job.file), { force: true }); // all or nothing
+else for (const job of svc) if (reused.includes(job.file) || stocked[job.file]) { fs.rmSync(path.join(dir, "ai", job.file), { force: true }); delete stocked[job.file]; } // all or nothing
 jobs.length = Math.min(jobs.length, MAX);
-// the about section, when every real photo it could show is already higher up the page: a library picture of the trade,
-// else one drawn while there is room (after the hero and the services, which matter more)
+// the about section, when every real photo it could show is already higher up the page: a stock photo or a library
+// picture of the trade, else one drawn while there is room (after the hero and the services, which matter more)
 if (!laterPhotos(A, takenAbove(A, svcOwn)).about.length) {
   const job = { file: "about.webp", kind: "about", title: trade, scene: "", w: 768, h: 512,
     prompt: photo(`the tools and equipment of the ${trade} trade, clean and neatly laid out, ready for a job, close view`),
     plain: photo(`${trade} equipment at rest, close view`) };
-  const e = lib && (library.match(lib, fam, "about", trade, pick, usedIds) || library.match(lib, fam, "hero", trade, pick + 1, usedIds));
-  if (e) { usedIds.add(e.id); fs.copyFileSync(path.join(lib.dir, e.file), path.join(dir, "ai", job.file)); reused.push(job.file); }
+  const e = (await fromStock(job)) ? null : lib && (library.match(lib, fam, "about", trade, pick, usedIds) || library.match(lib, fam, "hero", trade, pick + 1, usedIds));
+  if (stocked[job.file]) { /* a stock photo */ }
+  else if (e) { usedIds.add(e.id); fs.copyFileSync(path.join(lib.dir, e.file), path.join(dir, "ai", job.file)); reused.push(job.file); }
   else if (jobs.length < MAX) jobs.push(job);
 }
+// fill.mjs words the page's TODOs from this: a stock photo is replaced at launch like a drawn picture
+fs.writeFileSync(path.join(OUT, "stock.json"), JSON.stringify(stocked));
+const stockNote = () => (Object.keys(stocked).length ? `, ${Object.keys(stocked).length} stock photos (${Object.keys(stocked).join(", ")})` : "");
 // the logo: the name lettered with a trade picture in chrome and the brand colour, on black so the ground can be cut away
 // a drawn logo passes only when its words match the name word for word: the right letters with a stray mark or a gap
 // inside a word ("SPRINGFIEL.D", "ELEC TRIC", 2026-11-10) are a visible flaw. Lettering spaced out wide and read one
@@ -132,9 +173,8 @@ const logoPrompt = (style, caps) => {
   return `A professional logo for a ${trade} business named "${name}". ${clean(A.emblem) || `A ${trade} symbol`} icon integrated with the bold lettering "${name}". ${colourName((A.colors || [])[0] || "#1E5BD8")} and white ${style}, crisp clean vector logo design, centered, on a solid pure black background. The only text is "${name}", spelled exactly. No other words, no mockup, no border.`;
 };
 
-if (!jobs.length && !wantLogo) { if (lib) library.save(lib); console.log(`ai pictures: none to draw${reused.length ? `, ${reused.length} from the library (${reused.join(", ")})` : ", the real photos cover every section"}`); process.exit(0); }
-if (!TOKEN || !ACCOUNT) { if (lib) library.save(lib); console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")})${wantLogo ? `, a logo for "${logoText}"` : ""}, no CF_AI_TOKEN, none drawn`); process.exit(0); }
-const sharp = (await import("sharp")).default;
+if (!jobs.length && !wantLogo) { if (lib) library.save(lib); console.log(`ai pictures: none to draw${stockNote()}${reused.length ? `, ${reused.length} from the library (${reused.join(", ")})` : ""}${reused.length || Object.keys(stocked).length ? "" : ", the real photos cover every section"}`); process.exit(0); }
+if (!sharp || ((!TOKEN || !ACCOUNT) && !MODAL)) { if (lib) library.save(lib); console.log(`ai pictures: ${jobs.length} wanted (${jobs.map((j) => j.file).join(", ")})${wantLogo ? `, a logo for "${logoText}"` : ""}${stockNote()}, ${sharp ? "no CF_AI_TOKEN" : "sharp is not installed"}, none drawn`); process.exit(0); }
 
 // one refused picture (Cloudflare's filter flags a harmless prompt now and then) used to turn every service card into an
 // icon card, so a refusal or a glitch gets one more try with a plainer prompt and a new seed, then a try on FLUX.1
@@ -149,11 +189,25 @@ async function draw(job) {
     fs.writeFileSync(path.join(OUT, job.file), await img.webp({ quality: 82 }).toBuffer());
     return job.file;
   };
-  const tries = picturesOnCloudflare ? [() => drawOnce(job, job.prompt), () => drawOnce(job, job.plain || job.prompt), async () => save(await generateLetters(job.prompt))] : [];
+  const tries = picturesOnCloudflare && !cfOut ? [() => drawOnce(job, job.prompt), () => drawOnce(job, job.plain || job.prompt), async () => save(await generateLetters(job.prompt))] : [];
   for (const t of tries) {
-    try { return await t(); } catch (e) { if (used(e)) break; }
+    try { return await t(); } catch (e) { if (used(e)) { cfOut = true; break; } }
   }
+  if (MODAL && modalWarm) { try { return await save((await modalDraw(job.prompt, job.w, job.h, false)).buf); } catch { /* Hugging Face next */ } }
   return save(await hfDraw(job.prompt, job.w, job.h));
+}
+
+// one drawing on Modal; with read, the words its reader finds in it (said) and how many text boxes it saw (boxes)
+async function modalDraw(prompt, w = 1024, h = 1024, read = true) {
+  const hide = (s) => String(s).split(MODAL_TOKEN).join("***");
+  const r = await fetch(MODAL_URL, { method: "POST", headers: { Authorization: `Bearer ${MODAL_TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({ prompt, width: w, height: h, read }), signal: AbortSignal.timeout(170000) });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`modal ${r.status} ${hide(text).replace(/\s+/g, " ").slice(0, 160)}`);
+  const j = JSON.parse(text);
+  if (!j.image) throw new Error(`modal: ${hide(j.error || "no picture in the answer").slice(0, 120)}`);
+  modalWarm = true;
+  return { buf: Buffer.from(j.image, "base64"), said: String(j.text || ""), boxes: Number(j.boxes) || 0 };
 }
 
 // the second free source (Baraa, 2026-11-09: "we cannot be relying on cloudflare alone"): Black Forest Labs' own FLUX.1
@@ -271,28 +325,50 @@ async function cutOut(buf, height = 240) {
 // came out "Jaiii's" 2 of 2), so the last tries ask for the name in capitals
 const LOGO_TRIES = [["with a metallic chrome shine"], ["with a metallic chrome shine"], ["with a glossy finish and a subtle glow"],
   ["with a metallic chrome shine", true], ["with a metallic chrome shine", true], ["with a glossy finish and a subtle glow", true]];
+// Modal's reader turns away more good logos than Cloudflare's (it never let a misspelt one through in the 2026-11-11
+// test), and a drawing there costs a fraction of a cent once the machine is up, so it gets two more tries
+const MODAL_TRIES = [...LOGO_TRIES, ["with a metallic chrome shine"], ["with a metallic chrome shine", true]];
 async function drawLogo() {
   const tried = [], refused = [];
-  for (const [style, caps] of LOGO_TRIES) {
+  const keep = async (buf, where) => {
+    const { out, w, h } = await cutOut(buf);
+    fs.writeFileSync(path.join(OUT, "logo.webp"), out);
+    fs.writeFileSync(path.join(OUT, "logo.json"), JSON.stringify({ w, h, header: "ink", art: true, text: logoText }));
+    return `logo "${logoText}" after ${tried.length} tries${where}`;
+  };
+  let stop = cfOut ? new Error("401 no Cloudflare token") : null;
+  for (const [style, caps] of stop ? [] : LOGO_TRIES) {
     let buf;
     try { buf = await letters(logoPrompt(style, caps)); } catch (e) {
-      if (/^(401|403|429) /.test(e.message)) throw e;
+      if (used(e)) { stop = e; break; }
       refused.push(String(e.message).slice(0, 120));
       continue;
     }
     let said;
     try { said = await readBack(buf); } catch (e) {
-      if (/^(401|403|429) /.test(e.message)) throw e;
+      if (used(e)) { stop = e; break; }
       refused.push(`reader: ${String(e.message).slice(0, 80)}`);
       continue;
     }
     tried.push(said.replace(/\s+/g, " ").trim().slice(0, 40));
-    if (!spelt(said, logoText)) continue;
-    const { out, w, h } = await cutOut(buf);
-    fs.writeFileSync(path.join(OUT, "logo.webp"), out);
-    fs.writeFileSync(path.join(OUT, "logo.json"), JSON.stringify({ w, h, header: "ink", art: true, text: logoText }));
-    return `logo "${logoText}" after ${tried.length} tries`;
+    if (spelt(said, logoText)) return keep(buf, "");
   }
+  // Cloudflare's pool is used up, and its reader with it: the same model on Modal, which reads the lettering itself
+  if (stop) cfOut = true;
+  if (stop && MODAL) {
+    let down = 0;
+    for (const [style, caps] of MODAL_TRIES) {
+      let r;
+      try { r = await modalDraw(logoPrompt(style, caps)); } catch (e) {
+        refused.push(String(e.message).slice(0, 120));
+        if (++down >= 2) break; // Modal is down or over its budget
+        continue;
+      }
+      tried.push(`${r.said.replace(/\s+/g, " ").trim().slice(0, 40)} (Modal)`);
+      if (spelt(r.said, logoText)) return keep(r.buf, " on Modal");
+    }
+  }
+  if (stop && !tried.length) throw new Error(`${String(stop.message).slice(0, 200)}${refused.length ? `; ${refused.join(" | ")}` : ""}`);
   throw new Error(`no logo spelt "${logoText}" in ${tried.length} read tries (read: ${tried.join(" | ") || "none"}; refused: ${refused.join(" | ") || "none"})`);
 }
 
@@ -304,9 +380,17 @@ async function drawMark() {
   for (let n = 0; n < 2; n++) {
     let buf, said;
     // on schnell too: klein's filter refuses most vehicles (a pickup truck emblem, 2 of 2 on 2026-11-10)
-    try { buf = await letters(prompt); said = await readBack(buf, "Does this image contain any letters, words or numbers? Reply with only YES or NO."); } catch (e) {
-      if (/^(401|403|429) /.test(e.message)) throw e;
-      continue;
+    if (!cfOut) {
+      try { buf = await letters(prompt); said = await readBack(buf, "Does this image contain any letters, words or numbers? Reply with only YES or NO."); } catch (e) {
+        if (!used(e)) continue;
+        if (!MODAL) throw e;
+        cfOut = true;
+      }
+    }
+    // on Modal, "no letters" means its reader found no text at all
+    if (cfOut) {
+      if (!MODAL) throw new Error("401 no Cloudflare token");
+      try { const r = await modalDraw(prompt); buf = r.buf; said = r.boxes ? "YES" : "NO"; } catch { continue; }
     }
     if (!/^\W*no\b/i.test(said)) continue; // it drew letters
     const { out, w, h } = await cutOut(buf, 200);
@@ -370,4 +454,4 @@ if (lib) {
   for (const job of jobs) if (ok.includes(job.file)) library.add(lib, fam, job.kind, job.title, job.scene, path.join(OUT, job.file), String(p.title || "").slice(0, 60));
   library.save(lib);
 }
-console.log(`ai pictures: ${ok.length} of ${jobs.length} drawn in ${Math.round((Date.now() - t0) / 1000)}s${ok.length ? ` (${ok.join(", ")})` : ""}${reused.length ? `, ${reused.length} from the library (${reused.join(", ")})` : ""}${bad.length ? `; failed: ${bad[0]}` : ""}${lib ? `; library ${lib.index ? lib.index.length : 0} pictures (${fam})` : ""}`);
+console.log(`ai pictures: ${ok.length} of ${jobs.length} drawn in ${Math.round((Date.now() - t0) / 1000)}s${ok.length ? ` (${ok.join(", ")})` : ""}${modalWarm ? ", Modal used" : ""}${stockNote()}${reused.length ? `, ${reused.length} from the library (${reused.join(", ")})` : ""}${bad.length ? `; failed: ${bad[0]}` : ""}${lib ? `; library ${lib.index ? lib.index.length : 0} pictures (${fam})` : ""}`);
