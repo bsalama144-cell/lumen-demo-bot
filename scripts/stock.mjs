@@ -36,10 +36,14 @@ async function get(u, ms = 20000) {
 // search words: the answer's own, then the service name, then the trade
 const STOP = new Set(["and", "the", "a", "an", "of", "for", "with", "to", "in", "on", "service", "services", "llc", "inc", "co", "company",
   "professional", "residential", "commercial", "local", "your", "our", "we", "us", "repair", "repairs"]);
+// numbers ("24/7") only narrow a search to the wrong photos
 const query = (s) => String(s || "").toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
-  .filter((w) => w && !STOP.has(w)).slice(0, 5).join(" ").slice(0, 100);
-const queriesFor = (slot) => [...new Set([slot.stock, slot.kind === "svc" ? slot.title : "", slot.kind === "about" ? `${trade} tools` : trade]
-  .map(query).filter(Boolean))];
+  .filter((w) => w && !STOP.has(w) && !/^\d+$/.test(w)).slice(0, 5).join(" ").slice(0, 100);
+// a one-word service name searches with the trade beside it: "emergency" alone found firefighters and surgeons
+const tradeWord = query(trade).split(" ")[0] || "";
+const titleQuery = (t) => { const q = query(t); return q && !q.includes(" ") && tradeWord && !q.includes(tradeWord) ? `${q} ${tradeWord}` : q; };
+const queriesFor = (slot) => [...new Set([query(slot.stock), slot.kind === "svc" ? titleQuery(slot.title) : "", query(slot.kind === "about" ? `${trade} tools` : trade)]
+  .filter(Boolean))];
 // tags that mean posed people or not a photograph; faces and lettering the tags miss are Claude's to catch
 const PEOPLE = /\b(people|person|man|men|woman|women|girl|girls|boy|boys|child|children|kid|kids|baby|portrait|face|faces|model|selfie|couple|family|businessman|businesswoman|smile|smiling)\b/i;
 const NOT_PHOTO = /\b(ai|generated|illustration|render|rendering|3d|cartoon|drawing|vector|clipart|mockup|logo|text|typography|quote)\b/i;
