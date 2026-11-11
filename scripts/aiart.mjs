@@ -17,6 +17,7 @@ import { check } from "./fastcheck.mjs";
 import * as library from "./library.mjs";
 import { serviceOwn, laterPhotos, takenAbove } from "./photo-plan.mjs";
 import { logoText as logoTextOf } from "./logo-text.mjs";
+import * as budget from "./budget.mjs";
 
 const dir = process.argv[2] || "work/fast";
 const LIB_DIR = process.argv[3] || "";
@@ -44,6 +45,10 @@ const DRAW_SERVICES = true;
 const MAX = 8; // the hero and up to 7 service pictures
 const READER = "@cf/meta/llama-4-scout-17b-16e-instruct"; // reads a drawn logo back, to keep only an exact spelling
 const OUT = path.join(dir, "ai");
+// what the last 24 hours of ship jobs spent, so pictures leave the logos their share (budget.mjs)
+const B = LIB_DIR && fs.existsSync(LIB_DIR) ? budget.load(LIB_DIR) : null;
+const paid = (n) => { if (B) budget.spend(B, n); };
+const tiles = (w, h) => Math.ceil(w / 512) * Math.ceil(h / 512);
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
 const imgs = fs.existsSync(path.join(dir, "images")) ? fs.readdirSync(path.join(dir, "images")).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
@@ -136,13 +141,15 @@ const sharp = (await import("sharp")).default;
 // schnell: klein's filter flags nearly every truck or car it draws (2026-11-10, a mobile detailer's hero, 2 of 2 refused),
 // schnell's does not. Then Hugging Face, which also takes over when Cloudflare's pool is used up
 const used = (e) => /^(401|403|429) /.test(e.message);
+// set once the logo is done: false when this demo's pictures would eat into what is kept for the next demos' logos
+let picturesOnCloudflare = true;
 async function draw(job) {
   const save = async (buf) => {
     const img = sharp(buf, { failOn: "none" }).resize(job.w, job.h, { fit: "cover", position: "attention" });
     fs.writeFileSync(path.join(OUT, job.file), await img.webp({ quality: 82 }).toBuffer());
     return job.file;
   };
-  const tries = [() => drawOnce(job, job.prompt), () => drawOnce(job, job.plain || job.prompt), async () => save(await generateLetters(job.prompt))];
+  const tries = picturesOnCloudflare ? [() => drawOnce(job, job.prompt), () => drawOnce(job, job.plain || job.prompt), async () => save(await generateLetters(job.prompt))] : [];
   for (const t of tries) {
     try { return await t(); } catch (e) { if (used(e)) break; }
   }
@@ -195,6 +202,7 @@ async function generate(prompt, w, h) {
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
   const b64 = JSON.parse(text)?.result?.image;
   if (!b64) throw new Error("no image in the answer");
+  paid(26 * tiles(w, h)); // 26.05 neurons for each 512 pixel tile drawn
   return Buffer.from(b64, "base64");
 }
 
@@ -209,6 +217,7 @@ async function generateLetters(prompt) {
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
   const b64 = JSON.parse(text)?.result?.image;
   if (!b64) throw new Error("no image in the answer");
+  paid(58); // 4 tiles of 4.8 and 4 steps of 9.6
   return Buffer.from(b64, "base64");
 }
 
@@ -232,6 +241,7 @@ async function readBack(buf, question = READ_WORDS) {
   const text = await r.text();
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
   const j = JSON.parse(text);
+  paid(26); // measured on this account's usage figures
   return String(j.result?.response ?? j.result?.choices?.[0]?.message?.content ?? "");
 }
 
@@ -348,6 +358,11 @@ if (wantLogo && !kept) await drawLogo().then((m) => console.log(`ai logo: ${m}`)
   if (/^(401|403|429) /.test(e.message)) return;
   await drawMark().then((m) => console.log(`ai logo: ${m}`), (e2) => console.log(`ai logo: none, ${String(e2.message || e2).slice(0, 200)}`));
 });
+// the logo has had its turn. Pictures go to Cloudflare only if they leave the reserve whole for the logos of the demos
+// built in the next 24 hours; otherwise Hugging Face draws what it can and the cards fall back to icons
+const picCost = jobs.reduce((n, j) => n + 26 * tiles(j.w, j.h), 0);
+if (B && jobs.length && !budget.roomFor(B, picCost)) picturesOnCloudflare = false;
+if (B) console.log(`ai budget: ${budget.used(B)} of ${budget.POOL} neurons used by builds in the last 24 hours${picturesOnCloudflare ? "" : `; ${jobs.length} pictures kept off Cloudflare so ${budget.LOGO_RESERVE} stay for logos`}`);
 const done = await Promise.allSettled(jobs.map(draw));
 const ok = done.filter((d) => d.status === "fulfilled").map((d) => d.value);
 const bad = done.filter((d) => d.status === "rejected").map((d) => String(d.reason.message || d.reason).slice(0, 160));
