@@ -16,6 +16,7 @@ import { family } from "./library.mjs";
 import { serviceOwn, serviceTiles, laterPhotos, takenAbove } from "./photo-plan.mjs";
 import { logoText } from "./logo-text.mjs";
 import { drawWordmark } from "./wordmark.mjs";
+import { reviewHeights, REVIEW_WIDTHS } from "./measure.mjs";
 import crypto from "node:crypto";
 
 const [dir, out, slug, reportFile] = process.argv.slice(2);
@@ -592,13 +593,29 @@ const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
 // Cards in a row are stretched to the tallest one, and a review is quoted word for word, so its length cannot be
 // evened out the way service text can. The rows are packed instead: every way of splitting the reviews into rows of
 // two or three is tried, a row of two may split its width unevenly (the longer review takes the wider card), and the
-// split whose cards need the most nearly equal number of lines wins. No short review stands in a tall, empty card.
+// split whose cards come out the most nearly equal in height wins. No short review stands in a tall, empty card.
 const reviewLen = (r) => r.text.replace(/\s*\n+\s*/g, " ").length;
-const reviewLines = (r, span) => Math.ceil(reviewLen(r) / Math.min(80, 11.2 * span - 10)); // characters to a desktop line at that span
+const reviewPicks = picks.slice(0, 12);
+// The real height of each review's text at each card width and each desktop width, from Chrome (scripts/measure.mjs).
+// Without it (Chrome would not start) the letter count stands in, as it did before, and the layout check has the last word
+const LINE = 27; // one line of review text, px
+let textH = null;
+try { textH = await reviewHeights({ texts: reviewPicks.map((r) => reviewText(r.text)), tplDir: TPL, type: look.type }); }
+catch (e) { console.error(`review heights were not measured (${String(e.message || e).slice(0, 120)}); rows packed by letter count`); }
+const pickAt = new Map(reviewPicks.map((r, i) => [r, i]));
+const guessLines = (r, span) => Math.ceil(reviewLen(r) / Math.min(80, 11.2 * span - 10)); // letters to a desktop line at that span
 const ROW_SPANS = { 1: [[12]], 2: [[6, 6], [5, 7], [7, 5], [4, 8], [8, 4]], 3: [[4, 4, 4]] };
+// how far apart the tallest and the shortest text of a row are, px, at the width where they are furthest apart
+const rowGap = (row, sp) => {
+  const apart = (h) => Math.max(...h) - Math.min(...h);
+  return textH ? Math.max(...REVIEW_WIDTHS.map((w) => apart(row.map((r, i) => textH[w][sp[i]][pickAt.get(r)])))) : apart(row.map((r, i) => guessLines(r, sp[i]) * LINE));
+};
+// Two lines apart is the most a row may be: the short card then has 54px blank above its footer. A third line makes it
+// 82px, a half empty box, and the layout check stops the build (over 72px with the footer's own 16px)
+const MAX_GAP = 2 * LINE + 2;
 const rowFit = (row) => ROW_SPANS[row.length].map((sp) => {
-  const ln = row.map((r, i) => reviewLines(r, sp[i])), top = Math.max(...ln);
-  return { spans: sp, cost: ln.reduce((s, x) => s + (top - x) ** 2, 0) + (Math.max(...sp) - Math.min(...sp)) * 0.05 };
+  const gap = rowGap(row, sp);
+  return { spans: sp, gap, cost: (gap / LINE) ** 2 + (Math.max(...sp) - Math.min(...sp)) * 0.05 + (gap > MAX_GAP ? 1000 : 0) };
 }).sort((a, b) => a.cost - b.cost)[0];
 const packReviews = (list) => {
   const n = list.length, memo = new Map();
@@ -611,7 +628,7 @@ const packReviews = (list) => {
       if (free.length - idx.length === 1) return; // never one review alone on the last row
       const fit = rowFit(idx.map((i) => list[i])), next = solve(idx.reduce((m, i) => m | (1 << i), mask));
       const cost = fit.cost + 0.75 + next.cost; // a little for each row, so equal splits take the fewer rows
-      if (!best || cost < best.cost) best = { cost, rows: [{ idx, spans: fit.spans }, ...next.rows] };
+      if (!best || cost < best.cost) best = { cost, rows: [{ idx, spans: fit.spans, gap: fit.gap }, ...next.rows] };
     };
     if (free.length === 1) tryRow(free);
     for (let j = 1; j < free.length; j++) {
@@ -621,10 +638,24 @@ const packReviews = (list) => {
     memo.set(mask, best);
     return best;
   };
-  // the row holding the best ranked review comes first; each card knows its span and its place in the row
-  return solve(0).rows.sort((a, b) => a.idx[0] - b.idx[0]).flatMap((row) => row.idx.map((i, col) => ({ r: list[i], span: row.spans[col], col })));
+  return solve(0).rows;
 };
-const reviewCards = packReviews(picks.slice(0, 12));
+// When no packing keeps every row within two lines (a test build of a pool service stopped on this on 2026-11-10: a 31
+// letter review had only 200 letter ones to sit beside), the shortest review of the worst row is left out of the grid
+// and the rest are packed again. It can still close the page as the closing quote. Only with measured heights: a guess
+// is not sure enough to drop a real review on.
+const evenReviews = (all) => {
+  let list = all.slice();
+  for (;;) {
+    const rows = packReviews(list);
+    const worst = textH ? rows.filter((row) => row.gap > MAX_GAP).sort((a, b) => b.gap - a.gap)[0] : null;
+    // the row holding the best ranked review comes first; each card knows its span and its place in the row
+    if (!worst || list.length < 2) return rows.sort((a, b) => a.idx[0] - b.idx[0]).flatMap((row) => row.idx.map((i, col) => ({ r: list[i], span: row.spans[col], col })));
+    const out = worst.idx.map((i) => list[i]).sort((a, b) => reviewLen(a) - reviewLen(b))[0];
+    list = list.filter((r) => r !== out);
+  }
+};
+const reviewCards = evenReviews(reviewPicks);
 // Google's G, as the reference sites mark each review (attribution only)
 const GOOGLE_G = `<svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -931,6 +962,6 @@ for (const page of ["index.html", path.join("review", "index.html")]) {
   }));
 }
 
-const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ", name set as a logo"}${aiHero ? ", AI hero" : ""}${aiAbout ? ", AI about picture" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
+const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ", name set as a logo"}${aiHero ? ", AI hero" : ""}${aiAbout ? ", AI about picture" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${reviewCards.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);
