@@ -10,7 +10,7 @@
 # name was ever read as right; a misread only costs another drawing. The read copies that test: the lettering cut out of
 # its black ground, scaled into 900x240, then to 480 tall, with a dark margin.
 #
-# Deploy (needs the Modal secret "huggingface" holding HF_TOKEN of an account that accepted the FLUX.1-schnell terms):
+# Deploy (needs the Modal secret "huggingface-secret" holding HF_TOKEN of an account that accepted the FLUX.1-schnell terms):
 #   modal deploy logo-engine/app.py
 # Calls need a Modal proxy token (requires_proxy_auth): Authorization: Bearer <token id>.<token secret>
 import base64
@@ -56,7 +56,7 @@ image = (
         "fastapi[standard]==0.115.6",
     )
     .env({"HF_HOME": "/models", "HF_HUB_ENABLE_HF_TRANSFER": "1"})
-    .run_function(download, secrets=[modal.Secret.from_name("huggingface")])
+    .run_function(download, secrets=[modal.Secret.from_name("huggingface-secret")])
     .env({"HF_HUB_OFFLINE": "1"})
 )
 
