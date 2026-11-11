@@ -1407,5 +1407,48 @@
   "file": "lawn/9bdcacb37f4c.webp",
   "from": "Jacob's Lawn Care LLC",
   "date": "2026-11-10"
+ },
+ {
+  "id": "4e42671354de",
+  "family": "plumbing",
+  "kind": "hero",
+  "title": "plumbing & remodeling",
+  "words": [
+   "plumbing",
+   "remodeling"
+  ],
+  "scene": "white PVC pipes and fittings laid out on a clean job site next to a new house on pilings, bright daylight",
+  "file": "plumbing/4e42671354de.webp",
+  "from": "RjRogers Plumbing & Contracting",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "75dcbf91ae54",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Clogs and main lines",
+  "words": [
+   "clog",
+   "line",
+   "main"
+  ],
+  "scene": "a clean white toilet and a stainless kitchen sink in a bright, tidy home",
+  "file": "plumbing/75dcbf91ae54.webp",
+  "from": "RjRogers Plumbing & Contracting",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "a1f6f2f794b6",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Well pumps",
+  "words": [
+   "pump",
+   "well"
+  ],
+  "scene": "a well pump and pressure tank with copper fittings in a clean utility area",
+  "file": "plumbing/a1f6f2f794b6.webp",
+  "from": "RjRogers Plumbing & Contracting",
+  "date": "2026-11-11"
  }
 ]
