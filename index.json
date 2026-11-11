@@ -1450,5 +1450,31 @@
   "file": "plumbing/a1f6f2f794b6.webp",
   "from": "RjRogers Plumbing & Contracting",
   "date": "2026-11-11"
+ },
+ {
+  "id": "6fcaee8bfb8e",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Drywall",
+  "words": [
+   "drywall"
+  ],
+  "scene": "a freshly finished white drywall wall in an empty room with a window",
+  "file": "painting/6fcaee8bfb8e.webp",
+  "from": "THL HomeImprovement",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "c44c51e34d91",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Flooring",
+  "words": [
+   "flooring"
+  ],
+  "scene": "gray wood look plank flooring in an empty bright room with white baseboards",
+  "file": "painting/c44c51e34d91.webp",
+  "from": "THL HomeImprovement",
+  "date": "2026-11-11"
  }
 ]
