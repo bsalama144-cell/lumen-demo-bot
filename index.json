@@ -1586,5 +1586,48 @@
   "file": "pressure/4d04a2ad4380.webp",
   "from": "Aqua Masters Pressure Washing",
   "date": "2026-11-11"
+ },
+ {
+  "id": "996b3e688ff5",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Furniture removal",
+  "words": [
+   "furniture",
+   "removal"
+  ],
+  "scene": "an old couch and a mattress stacked at the curb outside a house",
+  "file": "junk/996b3e688ff5.webp",
+  "from": "Frontier Junk Removal",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "0f2a44c4b5e8",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Appliance removal",
+  "words": [
+   "appliance",
+   "removal"
+  ],
+  "scene": "an old white refrigerator standing in a garage next to an open door",
+  "file": "junk/0f2a44c4b5e8.webp",
+  "from": "Frontier Junk Removal",
+  "date": "2026-11-11"
+ },
+ {
+  "id": "81312e3e0249",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Home and estate cleanouts",
+  "words": [
+   "cleanout",
+   "estate",
+   "home"
+  ],
+  "scene": "an empty bright living room with a few boxes and bags by the front door",
+  "file": "junk/81312e3e0249.webp",
+  "from": "Frontier Junk Removal",
+  "date": "2026-11-11"
  }
 ]
