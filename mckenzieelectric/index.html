@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://demo.lumennyc.studio/mckenzieelectric/images/owner-1.webp">
 <meta name="twitter:card" content="summary_large_image">
 
-<!-- TODO: no logo on the Google profile and no AI logo could be drawn, so the name in type is the wordmark until the client supplies a logo. -->
+<!-- TODO: no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it. -->
 <link rel="preload" href="assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/tokens.css?v=c04f03a981">
@@ -32,6 +32,7 @@
   "url": "https://demo.lumennyc.studio/mckenzieelectric/",
   "description": "Panels, breakers, light fixtures, repairs and upgrades for homes and businesses in your area. Call or send a request and we will get back to you.",
   "image": "https://demo.lumennyc.studio/mckenzieelectric/images/owner-1.webp",
+  "logo": "https://demo.lumennyc.studio/mckenzieelectric/images/logo.webp",
   "telephone": "+1-615-971-7369",
   "hasMap": "https://www.google.com/maps/search/?api=1&query=McKenzie%20Electric%2C%20LLC&query_place_id=ChIJj6K9G4rdc4gRA52HJzQdHpc",
   "openingHoursSpecification": [
@@ -57,7 +58,7 @@
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand brand--instant" href="./" aria-label="McKenzie Electric, LLC, home"><span class="brand__icon"><svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="m420-352-256-31q-30-4-39.5-32.5T137-465l469-432q5-4 12-7t20-3q21 0 32 18t1 36L536-603l257 29q30 4 39.5 33T820-492L354-64q-5 5-12 7.5T322-54q-21 0-32.5-17.5T288-107l132-245Z"/></svg></span><span class="brand__text"><span class="brand__name">McKenzie Electric, LLC</span><span class="brand__sub">Electrical services</span></span></a>
+    <a class="brand" href="./" aria-label="McKenzie Electric, LLC, home"><img class="brand__logo is-art" src="images/logo.webp?v=27f6b65266" alt="McKenzie Electric, LLC" width="555" height="240" decoding="async"></a>
     <nav class="nav" aria-label="Main">
       <a href="#services">Services</a>
       <a href="#work">Our work</a>
@@ -91,10 +92,10 @@
   <span class="hero__scrim" aria-hidden="true"></span>
   <div class="wrap hero__grid">
     <div class="reveal">
+      <img class="hero__logo is-art" src="images/logo.webp?v=27f6b65266" alt="McKenzie Electric, LLC" width="555" height="240" decoding="async">
       
-      <p class="lockup"><span class="brand__icon"><svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="m420-352-256-31q-30-4-39.5-32.5T137-465l469-432q5-4 12-7t20-3q21 0 32 18t1 36L536-603l257 29q30 4 39.5 33T820-492L354-64q-5 5-12 7.5T322-54q-21 0-32.5-17.5T288-107l132-245Z"/></svg></span><span class="lockup__text"><span class="lockup__name" aria-hidden="true">McKenzie Electric, LLC</span><span class="lockup__sub">Electrical services</span></span></p>
       <ul class="pills"><li>Open Mon to Fri</li><li>Real Google reviews</li></ul>
-      <p class="eyebrow eyebrow--sm">Electrical services</p>
+      <p class="eyebrow">Electrical services</p>
       <h1><em class="nw">Electrician</em> for Homes and Businesses</h1>
       <p class="hero__sub">Panels, breakers, light fixtures, repairs and upgrades for homes and businesses in your area. Call or send a request and we will get back to you.</p>
       <div class="hero__actions">
@@ -140,37 +141,32 @@
 </section>
 
 <section class="section section--dark" id="services">
-  <img class="backdrop" src="images/backdrop.webp?v=9140db87f1" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <img class="backdrop" src="images/backdrop.webp?v=04a83054b0" alt="" width="720" height="480" loading="lazy" decoding="async">
   <div class="wrap">
     <div class="head-row reveal">
       <div class="head"><p class="eyebrow">What we do</p><h2>Power, lighting and <em>repairs</em></h2><p>Residential, commercial, industrial and institutional electrical work, from one fixture to a full panel.</p></div>
       <div class="actions"><a class="btn btn--accent" href="tel:+16159717369"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(615) 971-7369</span></a></div>
     </div>
     <div class="cards g12">
-      <article class="card reveal s4" style="--i: 0">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></span>
-        <h3>Panels and breakers</h3><p>New service panels, breaker swaps and upgrades for houses, shops and garages.</p><ul class="ticks"><li>Service panel replacement</li><li>Circuit breakers</li><li>Meter and service work</li></ul>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s4" style="--i: 0">
+        <figure class="card__media"><img src="images/owner-3.webp?v=a4006e4b90" alt="" width="1468" height="1600" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Panels and breakers</h3><p>New service panels, breaker swaps and upgrades for houses, shops and garages.</p><ul class="ticks"><li>Service panel replacement</li><li>Circuit breakers</li><li>Meter and service work</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
-      <article class="card reveal s4" style="--i: 1">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3Z"/></svg></span>
-        <h3>Lights and fans</h3><p>Fixtures, recessed can lights and ceiling fans put in clean and working.</p><ul class="ticks"><li>Light fixtures</li><li>Recessed can lights</li><li>Ceiling fans</li></ul>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s4" style="--i: 1">
+        <figure class="card__media"><img src="images/owner-4.webp?v=ec64d945b9" alt="" width="1200" height="1600" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Lights and fans</h3><p>Fixtures, recessed can lights and ceiling fans put in clean and working.</p><ul class="ticks"><li>Light fixtures</li><li>Recessed can lights</li><li>Ceiling fans</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
-      <article class="card reveal s4" style="--i: 2">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg></span>
-        <h3>Troubleshooting</h3><p>Something tripping or not working? We find the cause and fix it.</p><ul class="ticks"><li>Finding the fault</li><li>Electrical repairs</li><li>Maintenance checks</li></ul>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s4" style="--i: 2">
+        <figure class="card__media"><img src="images/svc-3.webp?v=874dbe0c2f" alt="" width="1200" height="800" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Troubleshooting</h3><p>Something tripping or not working? We find the cause and fix it.</p><ul class="ticks"><li>Finding the fault</li><li>Electrical repairs</li><li>Maintenance checks</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
-      <article class="card reveal s6" style="--i: 3">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5h10v16M14 9h6v12M8 9h2M8 13h2M8 17h2"/></svg></span>
-        <h3>Commercial work</h3><p>Lighting and electrical installs for offices, shops and other buildings.</p><ul class="ticks"><li>Office lighting</li><li>Installs and upgrades</li><li>Ongoing maintenance</li></ul>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s6" style="--i: 3">
+        <figure class="card__media"><img src="images/owner-5.webp?v=3b614a4260" alt="" width="1600" height="882" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Commercial work</h3><p>Lighting and electrical installs for offices, shops and other buildings.</p><ul class="ticks"><li>Office lighting</li><li>Installs and upgrades</li><li>Ongoing maintenance</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
-      <article class="card reveal s6" style="--i: 0">
-        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.5"/></svg></span>
-        <h3>Christmas lighting</h3><p>Holiday lights hung on your home so the season looks bright.</p><ul class="ticks"><li>Roofline lights</li><li>Outdoor lighting</li><li>Seasonal setup</li></ul>
-        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <article class="card card--media reveal s6" style="--i: 0">
+        <figure class="card__media"><img src="images/svc-5.webp?v=101706e3a6" alt="" width="1200" height="800" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Christmas lighting</h3><p>Holiday lights hung on your home so the season looks bright.</p><ul class="ticks"><li>Roofline lights</li><li>Outdoor lighting</li><li>Seasonal setup</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       </article>
     </div>
     <div class="card card--dark card--band reveal">
@@ -195,15 +191,16 @@
 <div class="divider divider--bolt from-surface to-ink" aria-hidden="true"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false"><polygon class="fill-ink" points="0,100 0,65.1 60,35.8 120,63.7 180,34.3 240,63.6 300,39.4 360,70.5 420,41.3 480,68.1 540,35.1 600,62.2 660,39 720,63.7 780,36.4 840,62.9 900,39.2 960,64 1020,41.5 1080,69.8 1140,37.9 1200,70.1 1260,36.2 1320,64.5 1380,39.5 1440,67 1440,100"/><polyline class="stroke-accent-lt" points="0,65.1 60,35.8 120,63.7 180,34.3 240,63.6 300,39.4 360,70.5 420,41.3 480,68.1 540,35.1 600,62.2 660,39 720,63.7 780,36.4 840,62.9 900,39.2 960,64 1020,41.5 1080,69.8 1140,37.9 1200,70.1 1260,36.2 1320,64.5 1380,39.5 1440,67 " fill="none" stroke-width="3" opacity=".5"/><polyline class="stroke-accent-lt spark" points="0,65.1 60,35.8 120,63.7 180,34.3 240,63.6 300,39.4 360,70.5 420,41.3 480,68.1 540,35.1 600,62.2 660,39 720,63.7 780,36.4 840,62.9 900,39.2 960,64 1020,41.5 1080,69.8 1140,37.9 1200,70.1 1260,36.2 1320,64.5 1380,39.5 1440,67 " fill="none" stroke-width="3"/></svg></div>
 
 <section class="section section--dark" id="work">
-  <img class="backdrop" src="images/backdrop.webp?v=9140db87f1" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <img class="backdrop" src="images/backdrop.webp?v=04a83054b0" alt="" width="720" height="480" loading="lazy" decoding="async">
   <div class="wrap">
     <div class="head-row reveal">
       <div class="head"><p class="eyebrow">Our work</p><h2>Recent <em>jobs</em></h2><p>A look at panel and service work we have done.</p></div>
       <div class="actions"><a class="btn btn--accent" href="#request">Get a quote</a></div>
     </div>
     <div class="gallery g12 g12--pairs">
-      <figure class="shot reveal s6" style="--i: 0"><div class="shot__media"><img src="images/owner-3.webp?v=bb0af9046e" alt="Electrical meters and panels with conduit on a brick wall." width="1600" height="1200" loading="lazy" decoding="async"></div><figcaption><strong>Service panels on brick</strong><span>Meters and conduit on a house wall</span></figcaption></figure>
-      <figure class="shot reveal s6" style="--i: 1"><div class="shot__media"><img src="images/owner-4.webp?v=9956f4e859" alt="Electrical meter box mounted on the side of a white house." width="1200" height="1600" loading="lazy" decoding="async"></div><figcaption><strong>Meter on a house</strong><span>Clean exterior install</span></figcaption></figure>
+      <figure class="shot reveal s4" style="--i: 0"><div class="shot__media"><img src="images/owner-6.webp?v=bb0af9046e" alt="Electrical meters and panels with conduit on a brick wall." width="1600" height="1200" loading="lazy" decoding="async"></div><figcaption><strong>Service panels on brick</strong><span>Meters and conduit on a house wall</span></figcaption></figure>
+      <figure class="shot reveal s4" style="--i: 1"><div class="shot__media"><img src="images/owner-7.webp?v=9956f4e859" alt="Electrical meter box mounted on the side of a white house." width="1200" height="1600" loading="lazy" decoding="async"></div><figcaption><strong>Meter on a house</strong><span>Clean exterior install</span></figcaption></figure>
+      <figure class="shot reveal s4" style="--i: 2"><div class="shot__media"><img src="images/owner-8.webp?v=0ce26aeff7" alt="Meter bank with four meters and conduit on a house wall." width="1200" height="1600" loading="lazy" decoding="async"></div><figcaption><strong>Four-meter bank</strong><span>Meters and conduit on siding</span></figcaption></figure>
     </div>
   </div>
 </section>
@@ -211,7 +208,7 @@
 <section class="section section--paper" id="about">
   <div class="wrap about">
     <div class="reveal collage collage--one">
-      <figure class="collage__main"><img src="images/owner-2.webp?v=0ce26aeff7" alt="Meter bank with four meters and conduit on a house wall." width="1200" height="1600" loading="lazy" decoding="async"></figure>
+      <figure class="collage__main"><img src="images/owner-2.webp?v=003d1df4c0" alt="Work trailer with red tool cases stacked on shelves." width="1600" height="1200" loading="lazy" decoding="async"></figure>
       
     </div>
     <div class="reveal" style="--i: 1">
@@ -233,7 +230,7 @@
 <div class="divider divider--bolt from-paper to-ink" aria-hidden="true"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false"><polygon class="fill-ink" points="0,100 0,63.5 60,42.9 120,62 180,37.3 240,66.2 300,38.4 360,71.2 420,37.3 480,65.7 540,39.3 600,69.8 660,38.4 720,68.1 780,40.8 840,71.8 900,36.7 960,67.2 1020,41.6 1080,63.7 1140,37.7 1200,68.3 1260,34 1320,68.7 1380,43.6 1440,69.4 1440,100"/><polyline class="stroke-accent-lt" points="0,63.5 60,42.9 120,62 180,37.3 240,66.2 300,38.4 360,71.2 420,37.3 480,65.7 540,39.3 600,69.8 660,38.4 720,68.1 780,40.8 840,71.8 900,36.7 960,67.2 1020,41.6 1080,63.7 1140,37.7 1200,68.3 1260,34 1320,68.7 1380,43.6 1440,69.4 " fill="none" stroke-width="3" opacity=".5"/><polyline class="stroke-accent-lt spark" points="0,63.5 60,42.9 120,62 180,37.3 240,66.2 300,38.4 360,71.2 420,37.3 480,65.7 540,39.3 600,69.8 660,38.4 720,68.1 780,40.8 840,71.8 900,36.7 960,67.2 1020,41.6 1080,63.7 1140,37.7 1200,68.3 1260,34 1320,68.7 1380,43.6 1440,69.4 " fill="none" stroke-width="3"/></svg></div>
 
 <section class="section section--dark" id="reviews">
-  <img class="backdrop" src="images/backdrop.webp?v=9140db87f1" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <img class="backdrop" src="images/backdrop.webp?v=04a83054b0" alt="" width="720" height="480" loading="lazy" decoding="async">
   <div class="wrap">
     <div class="head-row reveal">
       <div class="head"><p class="eyebrow">Reviews</p><h2>What our <em>customers</em> say</h2><p>Real reviews from Google, in the customers&#39; own words.</p></div>
@@ -400,7 +397,7 @@
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div>
-      <a class="brand brand--instant" href="./" aria-label="McKenzie Electric, LLC, home"><span class="brand__icon"><svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="m420-352-256-31q-30-4-39.5-32.5T137-465l469-432q5-4 12-7t20-3q21 0 32 18t1 36L536-603l257 29q30 4 39.5 33T820-492L354-64q-5 5-12 7.5T322-54q-21 0-32.5-17.5T288-107l132-245Z"/></svg></span><span class="brand__text"><span class="brand__name">McKenzie Electric, LLC</span><span class="brand__sub">Electrical services</span></span></a>
+      <a class="brand" href="./" aria-label="McKenzie Electric, LLC, home"><img class="brand__logo is-art" src="images/logo.webp?v=27f6b65266" alt="McKenzie Electric, LLC" width="555" height="240" decoding="async"></a>
       <p class="footer-blurb">Electrical installs, repairs and upgrades for homes and businesses in your area.</p>
       <a class="footer-phone" href="tel:+16159717369"><span class="nw">(615) 971-7369</span></a>
       <div class="footer-actions"><a class="btn btn--accent" href="#request">Get a quote</a></div>
