@@ -57,8 +57,9 @@ const MODAL_URL = String(process.env.MODAL_LOGO_URL || "").trim();
 const MODAL_TOKEN = String(process.env.MODAL_LOGO_TOKEN || "").trim();
 const MODAL = /^https:\/\/[a-z0-9-]+\.modal\.run$/.test(MODAL_URL) && /^wk-\S+\.ws-\S+$/.test(MODAL_TOKEN);
 let modalWarm = false;
-// set when Cloudflare refuses for a used-up pool (or there is no token): the logo goes to Modal from then on
-let cfOut = !TOKEN || !ACCOUNT;
+// set when Cloudflare refuses for a used-up pool (or there is no token): the logo goes to Modal from then on. A dry run
+// whose slug starts with "modaltest" sets it from the start, to test Modal while Cloudflare still has room
+let cfOut = !TOKEN || !ACCOUNT || (MODAL && process.env.AIART_FORCE_MODAL === "true");
 // what the last 24 hours of ship jobs spent, so pictures leave the logos their share (budget.mjs)
 const B = LIB_DIR && fs.existsSync(LIB_DIR) ? budget.load(LIB_DIR) : null;
 const paid = (n) => { if (B) budget.spend(B, n); };

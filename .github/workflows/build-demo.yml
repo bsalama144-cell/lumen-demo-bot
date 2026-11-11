@@ -160,6 +160,10 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/stock.mjs pick work/fast
+      # test runs keep the sheets Claude picked from, to check its picks by eye
+      - uses: actions/upload-artifact@v4
+        if: env.DRY_RUN == 'true' && steps.stockfind.outcome == 'success'
+        with: { name: stock-sheets, path: "work/fast/stock/sheet-*.jpg", retention-days: 7, if-no-files-found: ignore }
 
       # the agent build sees what it always has, the profile and the photos, now with the photos the collector found
       - name: Make room for the agent build
@@ -321,6 +325,8 @@ jobs:
           # can only call it. Both empty until it is set up, and then aiart.mjs simply does not use it
           MODAL_LOGO_URL: ${{ secrets.MODAL_LOGO_URL }}
           MODAL_LOGO_TOKEN: ${{ secrets.MODAL_LOGO_TOKEN }}
+          # test only: a dry run whose slug starts with "modaltest" draws its logo on Modal even when Cloudflare has room
+          AIART_FORCE_MODAL: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && startsWith(inputs.slug, 'modaltest') }}
         run: |
           [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
           mkdir -p reason

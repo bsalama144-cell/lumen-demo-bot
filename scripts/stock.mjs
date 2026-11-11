@@ -20,7 +20,7 @@ const [mode, dir = "work/fast"] = process.argv.slice(2);
 const SD = path.join(dir, "stock");
 const CACHE = ".pixabay-cache/search.json";
 const DAY = 24 * 3600 * 1000;
-const PER = 6; // candidates shown for each spot
+const PER = 9; // candidates shown for each spot, from up to 3 searches
 const say = (s) => console.log(`stock: ${s}`);
 const sharp = (await import("sharp")).default;
 const A = JSON.parse(fs.readFileSync(path.join(dir, "checked.json"), "utf8")).answer;
@@ -77,11 +77,14 @@ async function find() {
       if (cands.length >= PER) break;
       let hits = [];
       try { hits = await search(q); } catch (e) { say(`"${q}": ${e.message}`); continue; }
-      const next = hits.filter((h) => !shown.has(h.id) && !PEOPLE.test(h.tags) && !NOT_PHOTO.test(h.tags)).slice(0, PER - cands.length + 2);
+      const before = cands.length;
+      const room = (q === qs[0] && qs.length > 1 ? 5 : PER) - cands.length; // the first search gives at most 5, so the sheet is not all one search
+      if (room <= 0) continue;
+      const next = hits.filter((h) => !shown.has(h.id) && !PEOPLE.test(h.tags) && !NOT_PHOTO.test(h.tags)).slice(0, room + 2);
       // the previews load side by side; one that will not load is skipped
       const loaded = await Promise.all(next.map((h) => get(h.web).then((b) => sharp(b).rotate().resize(640, 640, { fit: "inside" }).jpeg({ quality: 85 }).toBuffer()).catch(() => null)));
       for (const [k, h] of next.entries()) {
-        if (cands.length >= PER || !loaded[k] || shown.has(h.id)) continue;
+        if (cands.length >= PER || cands.length - before >= room || !loaded[k] || shown.has(h.id)) continue;
         const file = path.join(SD, "cand", `${i + 1}-${cands.length + 1}.jpg`);
         fs.writeFileSync(file, loaded[k]);
         shown.add(h.id);
@@ -92,7 +95,7 @@ async function find() {
     say(`${slot.file}: ${cands.length} found (${qs.map((q) => `"${q}"`).join(", ")})`);
   }
   fs.writeFileSync(CACHE, JSON.stringify(cache));
-  // one sheet a spot: 3 across, 2 down, each photo whole on dark grey with its number in the corner
+  // one sheet a spot: 3 across, up to 3 down, each photo whole on dark grey with its number in the corner
   const TW = 400, TH = 267, G = 8;
   for (const [i, s] of out.entries()) {
     if (!s.cands.length) continue;
@@ -102,7 +105,8 @@ async function find() {
       tiles.push({ input: await sharp(c.file).resize(TW, TH, { fit: "contain", background: "#222" }).toBuffer(), left, top });
       tiles.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="44" height="36"><rect width="44" height="36" fill="#000"/><text x="22" y="27" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="bold" fill="#fff" text-anchor="middle">${k + 1}</text></svg>`), left, top });
     }
-    await sharp({ create: { width: 3 * TW + 4 * G, height: 2 * TH + 3 * G, channels: 3, background: "#111" } })
+    const rows = Math.ceil(s.cands.length / 3);
+    await sharp({ create: { width: 3 * TW + 4 * G, height: rows * TH + (rows + 1) * G, channels: 3, background: "#111" } })
       .composite(tiles).jpeg({ quality: 82 }).toFile(path.join(SD, `sheet-${i + 1}.jpg`));
   }
   fs.writeFileSync(path.join(SD, "candidates.json"), JSON.stringify({ trade, slots: out }, null, 1));
@@ -111,20 +115,21 @@ async function find() {
 
 // ---------- pick ----------
 const int = (min, max) => ({ type: "integer", minimum: min, maximum: max });
-const PROMPT = (t) => `You choose stock photos for the website of a small local ${t || "trade"} business in the United States. Each sheet holds up to 6 numbered candidate photos for one spot on the page. For every sheet, give the number of the one photo that best fits that spot, or 0 when none is right. A wrong photo is worse than none: with 0 the page gets a drawn picture instead.
+const PROMPT = (t) => `You choose stock photos for the website of a small local ${t || "trade"} business in the United States. Each sheet holds up to 9 numbered candidate photos for one spot on the page. For every sheet, give the number of the one photo that best fits that spot, or 0 when none is right. A wrong photo is worse than none: with 0 the page gets a drawn picture instead.
 
 A photo may be picked only when all of this is true:
-- It plainly shows what the spot asks for. For a service, that exact service being done or its finished result: a related but different job does not count.
+- It plainly shows what the spot asks for. For a service, that service being done or its finished result: a related but different job does not count. The example in brackets is only one photo that would fit; any photo that clearly shows the service is right.
 - It is a real photograph, not an illustration, 3D render or AI image. Sharp, well lit, level (the camera was not tilted), one clear subject.
 - No person's face can be seen. Hands at work, or a worker seen from behind or far away, is fine.
-- No readable words anywhere: no company names, logos or brand names on vehicles, clothes, tools, equipment, signs or packaging.
+- No company names, logos or brand names you can read, on vehicles, clothes, tools, equipment, signs or packaging.
 - It looks like work a local tradesperson does in the United States: not a showroom, factory, laboratory or studio shot, and nothing that looks foreign (plugs and sockets, street signs, number plates, right-hand drive, building styles).
 - It looks good large on a phone: not cluttered, not dark, not a close-up texture with nothing to recognise.
 Never pick the same photo for two sheets. For each sheet say in a few words why.`;
+// the spot is what counts; the scene Claude wrote for a drawing is only one example of a photo that would fit
 const want = (s) => s.kind === "hero"
-  ? `the hero, the wide photo behind the headline at the top of the page. It should show: ${s.scene || `the finished work or the setting of a ${trade} job`}`
+  ? `the hero, the wide photo behind the headline at the top of the page: the finished work or the setting of a ${trade} job${s.scene ? ` (for example: ${s.scene})` : ""}`
   : s.kind === "about" ? `the about section: this trade's tools or equipment, set out neatly, ready for a job`
-    : `the service card "${s.title}". It should show: ${s.scene || `this service being done, or its finished result`}`;
+    : `the service card "${s.title}": this service being done, or its finished result${s.scene ? ` (for example: ${s.scene})` : ""}`;
 
 function ask(content, schema) {
   const args = ["-p", "--model", "claude-sonnet-5-5", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
