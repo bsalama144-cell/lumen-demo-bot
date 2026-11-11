@@ -1572,5 +1572,19 @@
   "file": "auto/8c3d6d930256.webp",
   "from": "All Around Truck & Trailer",
   "date": "2026-11-11"
+ },
+ {
+  "id": "4d04a2ad4380",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Deck cleaning",
+  "words": [
+   "cleaning",
+   "deck"
+  ],
+  "scene": "a clean wooden deck with steps beside a house",
+  "file": "pressure/4d04a2ad4380.webp",
+  "from": "Aqua Masters Pressure Washing",
+  "date": "2026-11-11"
  }
 ]
