@@ -321,10 +321,11 @@ jobs:
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
           # a free Hugging Face account's read token: its free GPU minutes draw a picture when Cloudflare refuses one
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          # the second logo engine (logo-engine/app.py) on Modal's free $30 a month: its address, and a proxy token that
-          # can only call it. Both empty until it is set up, and then aiart.mjs simply does not use it
-          MODAL_LOGO_URL: ${{ secrets.MODAL_LOGO_URL }}
-          MODAL_LOGO_TOKEN: ${{ secrets.MODAL_LOGO_TOKEN }}
+          # the second logo engine (logo-engine/app.py) on Modal's free $30 a month: its address, and the two halves of a
+          # proxy token that can only call it. Until both secrets are set, aiart.mjs simply does not use it
+          MODAL_LOGO_URL: https://bsalama144-cell--lumen-logo-engine-draw.us-east.modal.run
+          MODAL_LOGO_KEY: ${{ secrets.MODAL_LOGO_KEY }}
+          MODAL_LOGO_SECRET: ${{ secrets.MODAL_LOGO_SECRET }}
           # test only: a dry run whose slug starts with "modaltest" draws its logo on Modal even when Cloudflare has room
           AIART_FORCE_MODAL: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && startsWith(inputs.slug, 'modaltest') }}
         run: |
@@ -342,8 +343,9 @@ jobs:
             # sharp writes the stock photos and the drawn pictures
             for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
             A0=$(date +%s)
-            # 240 seconds: a logo on Modal starts a machine first (about a minute)
-            timeout 240 node scripts/aiart.mjs incoming/handoff/fast library-store demos-site || echo "ai pictures: none (the script stopped)"
+            # 420 seconds: a logo on Modal starts a machine first, about a minute, and up to five when Modal is short of
+            # GPUs (2026-11-11); without Modal this step takes well under a minute
+            timeout 420 node scripts/aiart.mjs incoming/handoff/fast library-store demos-site || echo "ai pictures: none (the script stopped)"
             echo "ai pictures took $(( $(date +%s)-A0 ))s"
             node scripts/fill.mjs incoming/handoff/fast "stage/$SLUG" "$SLUG" incoming/handoff/REPORT.md 2> >(tee reason/ship.txt >&2) || exit 1
             echo "fill took $(( $(date +%s)-T0 ))s"
