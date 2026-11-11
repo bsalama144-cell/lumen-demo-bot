@@ -1,26 +1,28 @@
-/* Frontier Junk Removal, page behaviour.
-   Vanilla JS, no dependencies, no build step.
-   - current year in the footer
-   - mobile nav toggle
-   - scroll reveal
-   - one FAQ answer open at a time
-   - lead forms posted to Web3Forms, with a loud failure state
-*/
+/* Frontier Junk Removal, page behaviour. Vanilla JS, no dependencies, no build step.
+   - sections rise in on scroll, current year, mobile menu, one FAQ answer open at a time
+   - quote and callback forms open the visitor's texting app with the request written to the business's number; a
+     device that cannot text shows the number to call or text. Private feedback is emailed to Lumen (feedback-worker/)
+   - the review funnel: 4 or 5 stars go to Google, 3 or fewer go privately to the owner */
 (function () {
   'use strict';
+  var PHONE_DISPLAY = "(904) 944-9418";
+  var PHONE_TEL = "tel:+19049449418";
 
-  /* Demo key: never ships on a live site. At launch swap in the client's own
-     Web3Forms key. If the placeholder is ever put back the form refuses to submit and shows the phone
-     number as a link, so a not-yet-wired form still turns into a call
-     instead of quietly swallowing the enquiry. */
-  var WEB3FORMS_ACCESS_KEY = 'd5cb4eab-1c8f-4a52-bc0c-73b692f1fb19';
-  var PHONE_DISPLAY = '(904) 944-9418';
-  var PHONE_TEL = 'tel:+19049449418';
+  // sections and cards rise in as they come into view (styles.css, .reveal); without IntersectionObserver they just show
+  var reveals = document.querySelectorAll('.reveal');
+  if (reveals.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('js');
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); seen.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    reveals.forEach(function (el) { seen.observe(el); });
+    // anything a jump link lands on shows at once
+    window.addEventListener('hashchange', function () { reveals.forEach(function (el) { el.classList.add('is-in'); }); });
+  }
 
   var yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-  /* ---- mobile nav ---- */
   var toggle = document.getElementById('nav-toggle');
   var mobileNav = document.getElementById('mobile-nav');
   if (toggle && mobileNav) {
@@ -29,55 +31,21 @@
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     };
-    toggle.addEventListener('click', function () {
-      setNav(mobileNav.getAttribute('data-open') !== 'true');
-    });
-    mobileNav.querySelectorAll('a').forEach(function (link) {
-      link.addEventListener('click', function () { setNav(false); });
-    });
+    toggle.addEventListener('click', function () { setNav(mobileNav.getAttribute('data-open') !== 'true'); });
+    mobileNav.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { setNav(false); }); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && mobileNav.getAttribute('data-open') === 'true') {
-        setNav(false);
-        toggle.focus();
-      }
+      if (e.key === 'Escape' && mobileNav.getAttribute('data-open') === 'true') { setNav(false); toggle.focus(); }
     });
   }
 
-  /* ---- scroll reveal ---- */
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var targets = document.querySelectorAll('.card, .tile, .step, .review, .value-item, .feature, .fit');
-  if (!reduced && 'IntersectionObserver' in window) {
-    targets.forEach(function (el) { el.classList.add('reveal'); });
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-visible');
-        io.unobserve(entry.target);
-      });
-    }, { rootMargin: '0px 0px -60px 0px', threshold: 0.08 });
-    targets.forEach(function (el) { io.observe(el); });
-
-    /* Two safety nets so nothing stays hidden for anyone who never scrolls:
-       print, and any renderer that captures the page without moving it. */
-    var revealAll = function () {
-      targets.forEach(function (el) { el.classList.add('is-visible'); io.unobserve(el); });
-    };
-    window.addEventListener('beforeprint', revealAll);
-    window.setTimeout(revealAll, 4000);
-  }
-
-  /* ---- FAQ, one open at a time ---- */
   var faqs = document.querySelectorAll('details.faq');
   faqs.forEach(function (item) {
     item.addEventListener('toggle', function () {
       if (!item.open) return;
-      faqs.forEach(function (other) { if (other !== item) other.open = false; });
+      faqs.forEach(function (o) { if (o !== item) o.open = false; });
     });
   });
 
-  /* ---- lead forms ---- */
-  /* Status messages are built as nodes rather than text so the phone number
-     is a real click to call link inside the failure message. */
   function setStatus(el, state, before, withPhone, after) {
     if (!el) return;
     el.setAttribute('data-state', state);
@@ -92,71 +60,52 @@
     }
   }
 
-  function send(form, payload) {
-    var body = {
-      access_key: WEB3FORMS_ACCESS_KEY,
-      subject: form.getAttribute('data-subject') || 'New request from the Frontier Junk Removal website',
-      from_name: 'Frontier Junk Removal website'
-    };
-    Object.keys(payload).forEach(function (key) { body[key] = payload[key]; });
-
-    return fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(function (res) {
-      return res.json().then(function (json) {
-        if (!res.ok || !json.success) throw new Error('submission rejected');
-        return json;
-      });
-    });
-  }
-
+  // the quote form opens the visitor's own texting app, written as they would text it, to the business's number (the
+  // same as the call buttons); a device that cannot text (a laptop) gets the number instead (Baraa, 2026-11-06)
+  var SMS_TO = PHONE_TEL.replace(/^tel:/, '');
+  var canText = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  // private feedback (1 to 3 stars) is emailed to Baraa by feedback-worker/; the visitor stays on the page
+  var FEEDBACK_URL = 'https://lumen-demo-feedback.bsalama144.workers.dev';
+  var business = function () {
+    var b = document.querySelector('a.brand[aria-label]');
+    return (b ? b.getAttribute('aria-label').replace(/,\s*home$/i, '') : '') || document.title.split('|').pop().trim();
+  };
   document.querySelectorAll('.js-lead-form').forEach(function (form) {
+    if (!/\d{7}/.test(SMS_TO.replace(/\D/g, ''))) { form.hidden = true; return; } // no phone number, no form
     var status = form.querySelector('.js-form-status');
-
     form.addEventListener('submit', function (event) {
       event.preventDefault();
-
-      /* honeypot: real people never see or tick this */
-      var trap = form.querySelector('[name="botcheck"]');
-      if (trap && trap.checked) return;
-
-      var name = form.querySelector('[name="name"]');
-      var phone = form.querySelector('[name="phone"]');
-      if (!name.value.trim() || !phone.value.trim()) {
+      var get = function (n) { var f = form.querySelector('[name="' + n + '"]'); return f ? String(f.value || '').trim() : ''; };
+      if (!get('name') || !get('phone')) {
         setStatus(status, 'err', 'Please add your name and phone number so we can call you back.');
-        (name.value.trim() ? phone : name).focus();
+        form.querySelector(get('name') ? '[name="phone"]' : '[name="name"]').focus();
         return;
       }
-
-      if (WEB3FORMS_ACCESS_KEY === 'YOUR_WEB3FORMS_ACCESS_KEY') {
-        setStatus(status, 'err', 'This form is not connected yet. Please call us on ', true, '.');
+      if (form.getAttribute('data-kind') === 'feedback') {
+        var reasons = [].slice.call(form.querySelectorAll('.rate__issues input:checked')).map(function (i) { return i.value; }).join(', ');
+        var button = form.querySelector('button[type="submit"]');
+        var label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Sending...';
+        fetch(FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          page: window.location.pathname, business: business(), rating: get('rating'), reasons: reasons,
+          message: get('message'), name: get('name'), phone: get('phone') }) })
+          .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.ok) throw new Error('rejected'); }); })
+          .then(function () { form.reset(); setStatus(status, 'ok', 'Thank you, your feedback was sent to the owner. If you would rather talk, call ', true, '.'); })
+          .catch(function () { setStatus(status, 'err', 'That did not go through. Please call us on ', true, ' and we will sort it on the phone.'); })
+          .then(function () { button.disabled = false; button.textContent = label; });
         return;
       }
-
-      var payload = {};
-      new FormData(form).forEach(function (value, key) { if (key !== 'botcheck') payload[key] = value; });
-
-      var button = form.querySelector('button[type="submit"]');
-      var label = button.textContent;
-      button.disabled = true;
-      button.textContent = 'Sending...';
-
-      send(form, payload).then(function () {
-        form.reset();
-        setStatus(status, 'ok', form.getAttribute('data-success') || 'Thank you. Your message was sent and we will call you back. If it cannot wait, call ', true, '.');
-      }).catch(function () {
-        setStatus(status, 'err', 'That did not go through. Please call us on ', true, ' and we will sort it on the phone.');
-      }).then(function () {
-        button.disabled = false;
-        button.textContent = label;
-      });
+      if (!canText) { setStatus(status, 'ok', 'Call or text us at ', true, '.'); return; }
+      // written the way the customer would text it themselves
+      var lines = ["Hi, this is " + get('name') + ". I'd like to get a quote.", get('message'),
+        get('where') && "I'm at " + get('where') + ".", "You can reach me at " + get('phone') + ". Thanks!"];
+      setStatus(status, 'ok', 'Your texting app is opening with your message to ', true, '. Tap send there.');
+      window.location.href = 'sms:' + SMS_TO + '?&body=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
     });
   });
 })();
 
-/* ---- rate us: 4 or 5 stars go to Google, 3 or fewer go to the owner ---- */
 (function () {
   'use strict';
   var root = document.querySelector('.js-rate');
@@ -169,9 +118,7 @@
   var words = ['Tap to rate', 'Poor', 'Not great', 'Okay', 'Good', 'Excellent'];
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var chosen = 0;
-
   function light(n) { stars.forEach(function (s, i) { s.classList.toggle('is-lit', i < n); }); }
-
   stars.forEach(function (star, i) {
     var n = i + 1;
     star.addEventListener('pointerenter', function () { light(n); hint.textContent = words[n]; });
@@ -185,18 +132,16 @@
       good.hidden = !happy;
       bad.hidden = happy;
       if (value) value.value = String(n);
-      var panel = happy ? good : bad;
-      panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+      (happy ? good : bad).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
     });
   });
-
   var go = root.querySelector('.js-rate-google');
   var note = root.querySelector('.js-rate-note');
   var text = root.querySelector('#rate-text');
   go.addEventListener('click', function () {
-    var words = (text.value || '').trim();
-    if (words && navigator.clipboard) { navigator.clipboard.writeText(words).catch(function () {}); }
-    note.textContent = words
+    var w = (text.value || '').trim();
+    if (w && navigator.clipboard) { navigator.clipboard.writeText(w).catch(function () {}); }
+    note.textContent = w
       ? 'Your review is copied. On Google, pick your stars, tap the box, paste it and tap Post.'
       : 'Google opened in a new tab. Pick your stars, write a few words and tap Post.';
   });
