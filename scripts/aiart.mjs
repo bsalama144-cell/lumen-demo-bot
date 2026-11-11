@@ -24,9 +24,10 @@ const DEMOS_DIR = process.argv[4] || (LIB_DIR ? path.dirname(LIB_DIR) : "");
 const TOKEN = String(process.env.CF_AI_TOKEN || "").trim();
 const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
 // The free pool is 10,000 neurons, shared with lumen-chat on the same account. Cloudflare's pricing page says it resets
-// at 00:00 UTC; on this account it does not: a pool used up at 02:00 UTC on 2026-11-10 still refused every call at 01:58
-// UTC on 11-11, with nothing used since midnight, so two demos built in between shipped without AI. Treat it as 10,000
-// in any 24 hours, and never spend it in a batch by hand: a demo that builds in the next day pays for it. So the cheapest
+// at 00:00 UTC; on this account it does not: a pool used up between 02:00 and 02:20 UTC on 2026-11-10 still refused every
+// call at 02:22 UTC on 11-11, with nothing used since midnight, and was open again at 02:38, so the two demos built in
+// between shipped without AI. Treat it as 10,000 in any 24 hours, and never spend it in a batch by hand: every demo
+// that builds in the next day pays for it. So the cheapest
 // model as measured on this account (Cloudflare's own usage figures): flux-2-klein-4b, 26 neurons for each 512 pixel
 // tile it draws, so 52 for a 768x512 or 1024x512 picture (1024x640 was 104). Each logo try is 52 and each read-back 26.
 // On 2026-11-09 the pool ran out by mid-afternoon at about 460 neurons a demo; half-size tiles and the library bring a

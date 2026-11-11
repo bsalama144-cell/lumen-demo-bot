@@ -23,17 +23,17 @@ export async function reviewHeights({ texts, tplDir, type }) {
     for (const f of ["tokens.css", "styles.css"]) fs.copyFileSync(path.join(tplDir, f), path.join(tmp, "styles", f));
     for (const f of fs.readdirSync(path.join(tplDir, "fonts"))) fs.copyFileSync(path.join(tplDir, "fonts", f), path.join(tmp, "assets", "fonts", f));
     const cards = texts.flatMap((t, i) => REVIEW_SPANS.map((s) => `<blockquote class="review s${s}" data-i="${i}" data-s="${s}"><p class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</p><p class="js-text">&ldquo;${t}&rdquo;</p><footer><span class="review__by"><b>Name</b><span>Google review</span></span></footer></blockquote>`)).join("\n");
-    fs.writeFileSync(path.join(tmp, "m.html"), `<!DOCTYPE html><html lang="en" data-type="${String(type).replace(/[^a-z]/g, "")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="styles/tokens.css"><link rel="stylesheet" href="styles/styles.css"></head><body><main><section class="section section--dark" id="reviews"><div class="wrap"><div class="quotes g12">\n${cards}\n</div></div></section></main></body></html>`);
-    const page = await browser.newPage({ viewport: { width: REVIEW_WIDTHS[0], height: 900 } });
+    // One page, one layout: the grid is laid out once in a box of each width, on a screen wider than all of them, instead
+    // of resizing the window seven times (14 seconds on the runner). The type size, the gutter and the page's largest
+    // width do not change from 1024px up, so a box that wide lays the grid out as a screen that wide does
+    const boxes = REVIEW_WIDTHS.map((w) => `<div data-w="${w}" style="width: ${w}px"><div class="wrap"><div class="quotes g12">\n${cards}\n</div></div></div>`).join("\n");
+    fs.writeFileSync(path.join(tmp, "m.html"), `<!DOCTYPE html><html lang="en" data-type="${String(type).replace(/[^a-z]/g, "")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="styles/tokens.css"><link rel="stylesheet" href="styles/styles.css"></head><body><main><section class="section section--dark" id="reviews">\n${boxes}\n</section></main></body></html>`);
+    const page = await browser.newPage({ viewport: { width: Math.max(...REVIEW_WIDTHS) + 200, height: 900 } });
     await page.goto(`file://${path.join(tmp, "m.html")}`);
     await page.evaluate(() => document.fonts.ready);
+    const rows = await page.evaluate(() => [...document.querySelectorAll(".review")].map((q) => [+q.closest("[data-w]").dataset.w, +q.dataset.i, +q.dataset.s, q.querySelector(".js-text").getBoundingClientRect().height]));
     const out = {};
-    for (const w of REVIEW_WIDTHS) {
-      await page.setViewportSize({ width: w, height: 900 });
-      const rows = await page.evaluate(() => [...document.querySelectorAll(".review")].map((q) => [+q.dataset.i, +q.dataset.s, q.querySelector(".js-text").getBoundingClientRect().height]));
-      out[w] = {};
-      for (const [i, s, h] of rows) (out[w][s] ||= [])[i] = h;
-    }
+    for (const [w, i, s, h] of rows) ((out[w] ||= {})[s] ||= [])[i] = h;
     return out;
   } finally {
     await browser.close();
