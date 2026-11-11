@@ -1476,5 +1476,18 @@
   "file": "painting/c44c51e34d91.webp",
   "from": "THL HomeImprovement",
   "date": "2026-11-11"
+ },
+ {
+  "id": "3ddfe2ba7602",
+  "family": "home",
+  "kind": "svc",
+  "title": "Painting",
+  "words": [
+   "painting"
+  ],
+  "scene": "a freshly painted empty room with a paint can and roller tray resting on a drop cloth",
+  "file": "home/3ddfe2ba7602.webp",
+  "from": "MARVIN Drywall & Framing Specialists",
+  "date": "2026-11-11"
  }
 ]
