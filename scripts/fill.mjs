@@ -12,9 +12,11 @@ import { fail, DEMO_ORIGIN } from "./lib.mjs";
 import { facts, reviewList } from "./facts.mjs";
 import { check } from "./fastcheck.mjs";
 import { icon } from "./icons.mjs";
-import { LOGO_ICONS } from "./logo-icons.mjs";
 import { family } from "./library.mjs";
-import { serviceOwn, laterPhotos, takenAbove } from "./photo-plan.mjs";
+import { serviceOwn, serviceTiles, laterPhotos, takenAbove } from "./photo-plan.mjs";
+import { logoText } from "./logo-text.mjs";
+import { drawWordmark } from "./wordmark.mjs";
+import { reviewHeights, REVIEW_WIDTHS } from "./measure.mjs";
 import crypto from "node:crypto";
 
 const [dir, out, slug, reportFile] = process.argv.slice(2);
@@ -131,10 +133,12 @@ if (collage.has(A.hero.photo)) {
 use(A.hero.photo);
 // one real photo shows once on the page, taken in page order: hero, service cards, gallery, about (scripts/photo-plan.mjs).
 // A service shows a picture only when every service has one (its own real photo, or an AI picture from ship); else they
-// are all icon cards and their photos go to the gallery and the about section
+// are all icon cards and the real photos picked for them go to the gallery, so no good photo is left off the page
 const svcOwn = serviceOwn(A, A.hero.photo);
 const svcShowsPhotos = A.services.items.every((it, i) => svcOwn[i] || webpInfo(path.join(dir, "ai", `svc-${i + 1}.webp`)));
-const { tiles: shownTiles, about: aboutLeft } = laterPhotos(A, svcShowsPhotos ? takenAbove(A, svcOwn, A.hero.photo) : [A.hero.photo].filter(Boolean));
+const { tiles: shownTiles, about: aboutLeft } = svcShowsPhotos
+  ? laterPhotos(A, takenAbove(A, svcOwn, A.hero.photo))
+  : laterPhotos(A, [A.hero.photo].filter(Boolean), serviceTiles(A, svcOwn));
 const hasWork = shownTiles.length >= 2;
 for (const x of aboutLeft) use(x.n);
 A.services.items.forEach((it, i) => { if (svcShowsPhotos && svcOwn[i]) use(it.photo); });
@@ -156,13 +160,16 @@ const extra = (name) => { // logo and AI pictures, when the build made them
   fs.copyFileSync(path.join(dir, name), path.join(out, file));
   return { file, ...info };
 };
-// the profile's own logo, else the lettered logo ship drew (aiart.mjs), else the name in type
+// the profile's own logo, else the lettered logo ship drew (aiart.mjs), else the name set as a logo in type (below)
 const realLogo = A.logo_photo ? extra("logo.webp") : null;
 const artLogo = realLogo ? null : extra("ai/logo.webp");
-const logo = realLogo || artLogo;
+let logo = realLogo || artLogo;
 // when Cloudflare refused or misspelt every lettered try, the drawn picture alone sits beside the name in chrome type
 const mark = logo ? null : extra("ai/mark.webp");
-const logoMeta = realLogo && fs.existsSync(path.join(dir, "logo.json")) ? JSON.parse(read(path.join(dir, "logo.json"))) : artLogo ? { header: "ink", art: true } : {};
+// no logo and nothing drawn (the free AI allowance is used up, or it drew nothing usable): the name is set as a logo once
+// the look and the colours are known. Like a drawn logo it is made for the dark header and carries the name itself
+const setLogo = !logo && !mark;
+const logoMeta = realLogo && fs.existsSync(path.join(dir, "logo.json")) ? JSON.parse(read(path.join(dir, "logo.json"))) : artLogo || setLogo ? { header: "ink", art: true } : {};
 const aiHero = A.hero.photo ? null : extra("ai/hero.webp");
 const lightHeader = !!logo && logoMeta.header === "white";
 const picks = A.reviews.picks.map((n) => R.find((r) => r.n === n)).filter(Boolean);
@@ -292,6 +299,19 @@ const tokens = {
   "--hero-plain": `radial-gradient(120% 90% at 85% 10%, ${rgba(accent, ".55")} 0%, ${rgba(accent, "0")} 60%), linear-gradient(135deg, #0F1318 0%, #1A2027 100%)`,
 };
 
+// ---------- the name set as a logo (scripts/wordmark.mjs): chrome lettering in the page's display type over the trade's shape ----------
+// Never a trade icon in a tile: that reads as an app icon, not a logo (Baraa, 2026-11-09 and 2026-11-10). No AI in it, so
+// it cannot be misspelt or run out; if Chrome cannot draw it the build stops here rather than ship a page with no logo
+if (setLogo) {
+  let made;
+  try {
+    made = await drawWordmark({ text: logoText(F.name, A.logo_text) || F.name, type: look.type, family: family(`${A.trade} ${F.categories.join(" ")}`),
+      accent: rgb2hex(B), light: rgb2hex(lt), fontsDir: path.join(TPL, "fonts") });
+  } catch (e) { fail(`could not set the name as a logo: ${String(e.message || e).slice(0, 200)}`); }
+  fs.writeFileSync(path.join(out, "images", "logo.webp"), made.data);
+  logo = { file: "images/logo.webp", w: made.w, h: made.h };
+}
+
 // ---------- facts used in several places ----------
 const showStreet = F.street && !A.address_is_home;
 if (A.address_is_home && F.street) todos.push("the Google street address looks like a home, so it is left off the page");
@@ -326,16 +346,11 @@ const brandText = `<span class="brand__text"><span class="brand__name">${NAME}</
 // The drawn logo always carries the name
 const logoMark = !!logo && !logoMeta.art && logo.w / logo.h < 1.8;
 const logoCls = logoMeta.boxed ? " is-boxed" : logoMeta.art ? " is-art" : "";
-// no logo and no AI logo picture (the free AI allowance is used up, or nothing could be drawn): the instant logo, the
-// trade's icon in a brand badge with the name in chrome lettering. It needs no AI, so a demo is never without a logo
-const instant = !logo && !mark;
-const tradeIcon = `<svg viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="${LOGO_ICONS[family(`${A.trade} ${F.categories.join(" ")}`)] || LOGO_ICONS.general}"/></svg>`;
-// a very long name steps down a size beside a logo, mark or badge (styles.css .brand--long) so it is never cut off
+// a very long name steps down a size beside a logo or a logo picture (styles.css .brand--long) so it is never cut off
 const longName = [...F.name].length > 34 ? " brand--long" : "";
 const brand = () => {
   if (logo) return `<a class="brand${logoMark ? longName : ""}" href="./" aria-label="${NAME}, home"><img class="brand__logo${logoCls}" src="${logo.file}" alt="${logoMark ? "" : NAME}" width="${logo.w}" height="${logo.h}" decoding="async">${logoMark ? brandText : ""}</a>`;
-  if (mark) return `<a class="brand brand--mark${longName}" href="./" aria-label="${NAME}, home"><img class="brand__mark" src="${mark.file}" alt="" width="${mark.w}" height="${mark.h}" decoding="async">${brandText}</a>`;
-  return `<a class="brand brand--instant${longName}" href="./" aria-label="${NAME}, home"><span class="brand__icon">${tradeIcon}</span>${brandText}</a>`;
+  return `<a class="brand brand--mark${longName}" href="./" aria-label="${NAME}, home"><img class="brand__mark" src="${mark.file}" alt="" width="${mark.w}" height="${mark.h}" decoding="async">${brandText}</a>`;
 };
 const nav = [["#services", "Services"], ...(hasWork ? [["#work", "Our work"]] : [["#about", "About"]]), ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
 const navLinks = nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("\n      ");
@@ -374,7 +389,7 @@ const head = `<!DOCTYPE html>
 ${A.hero.photo ? `<meta property="og:image" content="${DEMO_ORIGIN}/${slug}/images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
 <meta name="twitter:card" content="summary_large_image">
 
-${realLogo ? comment("the logo is the client's own, from the Google profile") : todo(artLogo ? "no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it." : mark ? "no usable logo on the Google profile and no lettered logo got through, so the header carries an AI drawn logo picture beside the name in type. Replace with the client's own logo at launch." : "no logo on the Google profile and no AI logo could be drawn, so the name in type is the wordmark until the client supplies a logo.")}
+${realLogo ? comment("the logo is the client's own, from the Google profile") : todo(artLogo ? "no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it." : mark ? "no usable logo on the Google profile and no lettered logo got through, so the header carries an AI drawn logo picture beside the name in type. Replace with the client's own logo at launch." : "no usable logo on the Google profile and none could be drawn, so the header carries the name set as a logo in type (no AI in it). Replace with the client's own logo at launch, or keep it if they like it.")}
 <link rel="preload" href="assets/fonts/${TYPES[look.type]}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/tokens.css">
@@ -425,20 +440,19 @@ const h1 = (() => {
 // the reference sites open on the business's own logo, big; a logo drawn for a white header, or one too small to show
 // big, keeps the plain headline hero
 const heroLogo = logo && !lightHeader && logo.h >= 90;
-// the trade line; with the instant logo it is the line under the name, so the hero does not say it twice
+// the trade line
 const eyebrow = `${t(A.trade)}${placeFull ? ` &middot; ${esc(F.city)}` : ""}`;
 const hero = `
 <main id="main">
 <span id="top"></span>
 
-<section class="hero${A.hero.photo || aiHero ? "" : " hero--plain"}${heroLogo || instant ? " hero--logo" : ""}">
+<section class="hero${A.hero.photo || aiHero ? "" : " hero--plain"}${heroLogo ? " hero--logo" : ""}">
   ${heroMedia}
   <div class="wrap hero__grid">
     <div class="reveal">
       ${heroLogo ? `<img class="hero__logo${logoCls}" src="${logo.file}" alt="${NAME}" width="${logo.w}" height="${logo.h}" decoding="async">` : ""}
-      ${instant ? `<p class="lockup${[...F.name].length > 24 ? " lockup--long" : ""}"><span class="brand__icon">${tradeIcon}</span><span class="lockup__text"><span class="lockup__name" aria-hidden="true">${NAME}</span><span class="lockup__sub">${eyebrow}</span></span></p>` : ""}
       ${pills.length ? `<ul class="pills">${pills.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
-      <p class="eyebrow${instant ? " eyebrow--sm" : ""}">${eyebrow}</p>
+      <p class="eyebrow">${eyebrow}</p>
       <h1>${h1}</h1>
       <p class="hero__sub">${t(A.hero.sub)}</p>
       <div class="hero__actions">
@@ -579,13 +593,29 @@ const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
 // Cards in a row are stretched to the tallest one, and a review is quoted word for word, so its length cannot be
 // evened out the way service text can. The rows are packed instead: every way of splitting the reviews into rows of
 // two or three is tried, a row of two may split its width unevenly (the longer review takes the wider card), and the
-// split whose cards need the most nearly equal number of lines wins. No short review stands in a tall, empty card.
+// split whose cards come out the most nearly equal in height wins. No short review stands in a tall, empty card.
 const reviewLen = (r) => r.text.replace(/\s*\n+\s*/g, " ").length;
-const reviewLines = (r, span) => Math.ceil(reviewLen(r) / Math.min(80, 11.2 * span - 10)); // characters to a desktop line at that span
+const reviewPicks = picks.slice(0, 12);
+// The real height of each review's text at each card width and each desktop width, from Chrome (scripts/measure.mjs).
+// Without it (Chrome would not start) the letter count stands in, as it did before, and the layout check has the last word
+const LINE = 27; // one line of review text, px
+let textH = null;
+try { textH = await reviewHeights({ texts: reviewPicks.map((r) => reviewText(r.text)), tplDir: TPL, type: look.type }); }
+catch (e) { console.error(`review heights were not measured (${String(e.message || e).slice(0, 120)}); rows packed by letter count`); }
+const pickAt = new Map(reviewPicks.map((r, i) => [r, i]));
+const guessLines = (r, span) => Math.ceil(reviewLen(r) / Math.min(80, 11.2 * span - 10)); // letters to a desktop line at that span
 const ROW_SPANS = { 1: [[12]], 2: [[6, 6], [5, 7], [7, 5], [4, 8], [8, 4]], 3: [[4, 4, 4]] };
+// how far apart the tallest and the shortest text of a row are, px, at the width where they are furthest apart
+const rowGap = (row, sp) => {
+  const apart = (h) => Math.max(...h) - Math.min(...h);
+  return textH ? Math.max(...REVIEW_WIDTHS.map((w) => apart(row.map((r, i) => textH[w][sp[i]][pickAt.get(r)])))) : apart(row.map((r, i) => guessLines(r, sp[i]) * LINE));
+};
+// Two lines apart is the most a row may be: the short card then has 54px blank above its footer. A third line makes it
+// 82px, a half empty box, and the layout check stops the build (over 72px with the footer's own 16px)
+const MAX_GAP = 2 * LINE + 2;
 const rowFit = (row) => ROW_SPANS[row.length].map((sp) => {
-  const ln = row.map((r, i) => reviewLines(r, sp[i])), top = Math.max(...ln);
-  return { spans: sp, cost: ln.reduce((s, x) => s + (top - x) ** 2, 0) + (Math.max(...sp) - Math.min(...sp)) * 0.05 };
+  const gap = rowGap(row, sp);
+  return { spans: sp, gap, cost: (gap / LINE) ** 2 + (Math.max(...sp) - Math.min(...sp)) * 0.05 + (gap > MAX_GAP ? 1000 : 0) };
 }).sort((a, b) => a.cost - b.cost)[0];
 const packReviews = (list) => {
   const n = list.length, memo = new Map();
@@ -598,7 +628,7 @@ const packReviews = (list) => {
       if (free.length - idx.length === 1) return; // never one review alone on the last row
       const fit = rowFit(idx.map((i) => list[i])), next = solve(idx.reduce((m, i) => m | (1 << i), mask));
       const cost = fit.cost + 0.75 + next.cost; // a little for each row, so equal splits take the fewer rows
-      if (!best || cost < best.cost) best = { cost, rows: [{ idx, spans: fit.spans }, ...next.rows] };
+      if (!best || cost < best.cost) best = { cost, rows: [{ idx, spans: fit.spans, gap: fit.gap }, ...next.rows] };
     };
     if (free.length === 1) tryRow(free);
     for (let j = 1; j < free.length; j++) {
@@ -608,10 +638,24 @@ const packReviews = (list) => {
     memo.set(mask, best);
     return best;
   };
-  // the row holding the best ranked review comes first; each card knows its span and its place in the row
-  return solve(0).rows.sort((a, b) => a.idx[0] - b.idx[0]).flatMap((row) => row.idx.map((i, col) => ({ r: list[i], span: row.spans[col], col })));
+  return solve(0).rows;
 };
-const reviewCards = packReviews(picks.slice(0, 12));
+// When no packing keeps every row within two lines (a test build of a pool service stopped on this on 2026-11-10: a 31
+// letter review had only 200 letter ones to sit beside), the shortest review of the worst row is left out of the grid
+// and the rest are packed again. It can still close the page as the closing quote. Only with measured heights: a guess
+// is not sure enough to drop a real review on.
+const evenReviews = (all) => {
+  let list = all.slice();
+  for (;;) {
+    const rows = packReviews(list);
+    const worst = textH ? rows.filter((row) => row.gap > MAX_GAP).sort((a, b) => b.gap - a.gap)[0] : null;
+    // the row holding the best ranked review comes first; each card knows its span and its place in the row
+    if (!worst || list.length < 2) return rows.sort((a, b) => a.idx[0] - b.idx[0]).flatMap((row) => row.idx.map((i, col) => ({ r: list[i], span: row.spans[col], col })));
+    const out = worst.idx.map((i) => list[i]).sort((a, b) => reviewLen(a) - reviewLen(b))[0];
+    list = list.filter((r) => r !== out);
+  }
+};
+const reviewCards = evenReviews(reviewPicks);
 // Google's G, as the reference sites mark each review (attribution only)
 const GOOGLE_G = `<svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -918,6 +962,6 @@ for (const page of ["index.html", path.join("review", "index.html")]) {
   }));
 }
 
-const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ""}${aiHero ? ", AI hero" : ""}${aiAbout ? ", AI about picture" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${picks.length} reviews, ${services.length} services, accent ${ACC}`;
+const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ", name set as a logo"}${aiHero ? ", AI hero" : ""}${aiAbout ? ", AI about picture" : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${reviewCards.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);
