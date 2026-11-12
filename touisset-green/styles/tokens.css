@@ -1,6 +1,7 @@
 /* ==========================================================================
    Touisset Construction Company, Swansea MA
    Design tokens. Nothing in styles.css may hardcode a colour, size or space.
+   Accent picked from the client's own logo and photos.
    Colours from the owner's yard sign: its dark green and gold, on white. Dark green on the gold is 5.9:1; --c-accent-ink (green) 8.1:1 on white; --c-accent-lt (gold) 7.6:1 on ink.
    ========================================================================== */
 :root {
@@ -54,7 +55,7 @@
   --fs-3: 1.0625rem;
   --fs-4: clamp(1.3rem, 1.05rem + .9vw, 1.65rem);
   --fs-5: clamp(2rem, 1.3rem + 2.7vw, 3.6rem);
-  --fs-6: clamp(2.6rem, 1.5rem + 4.4vw, 4.6rem);
+  --fs-6: clamp(2.3rem, 1.5rem + 4.4vw, 4.6rem);   /* scales down below 390px so a long headline word fits a small phone */
 
   --lh-body:  1.6;
   --lh-tight: 1.04;
@@ -87,7 +88,5 @@
 
   --t-fast: .18s ease;
   --t-slow: .5s cubic-bezier(.22,.61,.36,1);
-  --hero-photo-w: 40rem;     /* the framed hero photo: under its own pixel width, so it is never blown up */
-  --work-photo-w: 26rem;
-  --about-logo-w: 20rem;
+  --about-logo-w: 20rem;     /* the owner's logo over the About words */
 }
