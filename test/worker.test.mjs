@@ -119,6 +119,24 @@ test("an eligible contact that cannot start gets one plain note and tag site-fai
   assert.equal(w.store.has("client:" + ID), false);
 });
 
+test("GoHighLevel's error text never reaches the answer or the logs", async () => {
+  const marker = (status) => new Response(JSON.stringify({ message: "MARKER-ERR Harborline 9375550142" }), { status });
+  const readFails = world(contact(["paying", "form-in"]));
+  readFails.fetchMock = async (url, init = {}) => { readFails.calls.push({ url: String(url), method: init.method || "GET" }); return marker(422); };
+  const res = await withMocks(readFails, () => readFails.send("/client", { contact_id: ID }));
+  assert.equal(res.status, 200);
+  assert.doesNotMatch((await res.text()) + readFails.logs.join("\n"), /MARKER/);
+  const c = contact(["paying", "form-in"]);
+  c.contact.customFields = c.contact.customFields.filter((f) => f.id !== "5JsaUKD1KXK4pjcFwnX2");
+  const writeFails = world(c);
+  const base = writeFails.fetchMock;
+  writeFails.fetchMock = async (url, init = {}) => ((init.method || "GET") === "GET" ? base(url, init) : (writeFails.calls.push({ url: String(url), method: init.method }), marker(422)));
+  const res2 = await withMocks(writeFails, () => writeFails.send("/client", { contact_id: ID }));
+  assert.equal(res2.status, 202);
+  assert.ok(writeFails.logs.some((l) => l.includes("GoHighLevel answered 422")));
+  assert.doesNotMatch((await res2.text()) + writeFails.logs.join("\n"), /MARKER/);
+});
+
 test("/golive needs the go-live tag and a draft link in the bot's own shape", async () => {
   const ok = world(contact(["go-live"], [{ id: "theDraftLinkField000", value: DRAFT }]));
   assert.equal((await withMocks(ok, () => ok.send("/golive", { contact_id: ID }))).status, 202);

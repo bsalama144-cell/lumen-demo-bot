@@ -25,15 +25,15 @@ function slugify(name) {
   return words.slice(0, 3).join("").slice(0, 30);
 }
 
-// Copied from worker/src/index.js (ghl) so the demo route's file stays as it is.
+// Copied from worker/src/index.js (ghl), except its errors carry the HTTP status only, never GoHighLevel's response text.
 async function ghl(env, method, path, body) {
   const r = await fetch("https://services.leadconnectorhq.com" + path, {
     method,
     headers: { Authorization: "Bearer " + env.GHL_TOKEN, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (!r.ok) throw new Error(`GoHighLevel answered ${r.status}`);
   const t = await r.text();
-  if (!r.ok) throw new Error(`GoHighLevel ${method} ${path} ${r.status} ${t.slice(0, 200)}`);
   return t ? JSON.parse(t) : {};
 }
 
