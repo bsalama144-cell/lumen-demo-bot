@@ -7,6 +7,9 @@ import { spawn } from "node:child_process";
 import { fail } from "./lib.mjs";
 import { SCHEMA, PROMPT } from "./fast-schema.mjs";
 
+const CLIENT = process.env.CLIENT_MODE === "1"; // client build: the client answer shape and prompt (scripts/client-schema.mjs)
+const ASK = CLIENT ? await import("./client-schema.mjs").then((m) => ({ schema: m.CLIENT_SCHEMA, prompt: m.CLIENT_PROMPT })) : { schema: SCHEMA, prompt: PROMPT };
+
 const DIR = "work/fast";
 const brief = fs.readFileSync(`${DIR}/brief.txt`, "utf8");
 const content = [];
@@ -20,13 +23,13 @@ if (fs.existsSync(`${DIR}/levels.jpg`)) { // photos that may be crooked, large, 
   content.push({ type: "text", text: "Level check image:" });
   content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: fs.readFileSync(`${DIR}/levels.jpg`).toString("base64") } });
 }
-content.push({ type: "text", text: `${PROMPT}\n\n<profile>\n${brief}</profile>` });
+content.push({ type: "text", text: `${ASK.prompt}\n\n<profile>\n${brief}</profile>` });
 const input = JSON.stringify({ type: "user", message: { role: "user", content } }) + "\n";
 
 const args = ["-p", "--model", "claude-sonnet-5-5", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
   "--tools", "", "--max-turns", "5", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
   "--system-prompt", "You write the words for a small local business website from its Google profile. You answer only through the structured output.",
-  "--json-schema", JSON.stringify(SCHEMA)];
+  "--json-schema", JSON.stringify(ASK.schema)];
 
 function once() {
   return new Promise((resolve) => {
