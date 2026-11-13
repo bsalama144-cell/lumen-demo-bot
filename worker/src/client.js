@@ -34,7 +34,8 @@ async function ghl(env, method, path, body) {
   });
   if (!r.ok) throw new Error(`GoHighLevel answered ${r.status}`);
   const t = await r.text();
-  return t ? JSON.parse(t) : {};
+  if (!t) return {};
+  try { return JSON.parse(t); } catch { throw new Error(`GoHighLevel answered ${r.status} with unreadable JSON`); }
 }
 
 const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
@@ -150,7 +151,8 @@ async function start(env, kind, id, contact) {
   } catch (e) {
     const reason = String((e && e.message) || e);
     console.log("client route start failed", reason);
-    await env.SEEN.delete(kind + ":" + id); // a failed start must not block the retry
+    // a failed start must not block the retry, and a store error must not skip the note and tag below
+    try { await env.SEEN.delete(kind + ":" + id); } catch (e3) { console.log("could not clear the repeat key", String((e3 && e3.message) || e3)); }
     try {
       await ghl(env, "POST", `/contacts/${id}/notes`, { body: "Client site build failed: " + reason });
       await ghl(env, "DELETE", `/contacts/${id}/tags`, { tags: ["site-failed", "build-client", "go-live"] });

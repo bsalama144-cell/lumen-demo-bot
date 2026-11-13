@@ -135,6 +135,24 @@ test("GoHighLevel's error text never reaches the answer or the logs", async () =
   assert.equal(res2.status, 202);
   assert.ok(writeFails.logs.some((l) => l.includes("GoHighLevel answered 422")));
   assert.doesNotMatch((await res2.text()) + writeFails.logs.join("\n"), /MARKER/);
+  const notJson = world(c);
+  notJson.fetchMock = async (url, init = {}) => ((init.method || "GET") === "GET" ? base(url, init) : (notJson.calls.push({ url: String(url), method: init.method }), new Response("<html>MARKER-HTML 9375550142", { status: 200 })));
+  const res3 = await withMocks(notJson, () => notJson.send("/client", { contact_id: ID }));
+  assert.equal(res3.status, 202);
+  assert.ok(notJson.logs.some((l) => l.includes("GoHighLevel answered 200 with unreadable JSON")));
+  assert.doesNotMatch((await res3.text()) + notJson.logs.join("\n"), /MARKER/);
+});
+
+test("a key store error on the retry key still leaves the note and tag site-failed", async () => {
+  const c = contact(["paying", "form-in"]);
+  c.contact.customFields = c.contact.customFields.filter((f) => f.id !== "5JsaUKD1KXK4pjcFwnX2");
+  const w = world(c);
+  w.env.SEEN.delete = async () => { throw new Error("store down"); };
+  assert.equal((await withMocks(w, () => w.send("/client", { contact_id: ID }))).status, 202);
+  const wr = writes(w);
+  assert.equal(wr[0].body.body, "Client site build failed: the contact has no Google Link");
+  assert.deepEqual(wr[2].body.tags, ["site-failed"]);
+  assert.equal(wr[2].method, "POST");
 });
 
 test("/golive needs the go-live tag and a draft link in the bot's own shape", async () => {
