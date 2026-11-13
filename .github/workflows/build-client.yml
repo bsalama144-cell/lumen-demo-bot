@@ -1,0 +1,293 @@
+name: build-client
+
+# The draft run for a paying client's site (docs/superpowers/specs/2026-11-13-client-build-design.md, sections 3 and 8).
+# Fired by the lumen-demo-hook Worker (worker/src/client.js): repository_dispatch, event "build-client".
+# client_payload: contact_id, slug, business_name, google_link, city, state, phone, form (the five answers), photos
+#
+# The same scripts the demo build uses, in client mode (CLIENT_MODE=1). No agent fallback, no AI pictures, no stock
+# photos, no chat, no Web3Forms. Three jobs, so the model never sits next to a deploy token:
+#   build   (read-only): a script fetches the Google profile, a script downloads his own photos (GoHighLevel key in
+#           that step only), then one Claude request with no tools returns words and choices, and scripts check it.
+#           Claude holds no key except its own.
+#   ship    (write, no AI): trusted scripts fill the template, run every check, deploy the draft to a preview branch
+#           "d-" plus a new random draft id on the Pages project lumen-demos (never main, never a client's own project),
+#           prove it loads and answers noindex, save the checked folder to the clients branch, then write Draft Link,
+#           a note and tag draft-ready on the contact. One ship at a time.
+#   notify  (GoHighLevel token): a note with the reason and tag site-failed.
+# Nothing here writes the Demo Link field or the demo tags, and nothing here texts the client.
+#
+# Test mode: run by hand with dry_run ticked. DRY_RUN below is the only switch. A dry run uses contact DRYRUN0000001
+# and slug "test" + slug, still deploys to its own unguessable preview branch, saves nothing to the clients branch and
+# never calls GoHighLevel. A run started by the Worker is a repository_dispatch, so DRY_RUN is always false for it.
+
+on:
+  repository_dispatch:
+    types: [build-client]
+  workflow_dispatch:
+    inputs:
+      contact_id: { description: GoHighLevel contact id, required: true }
+      google_link: { required: true }
+      business_name: { required: true }
+      city: { required: false, default: "" }
+      state: { required: false, default: "" }
+      phone: { required: false, default: "" }
+      slug: { required: true }
+      form_json: { description: "The five answers as one JSON object", required: false, default: "{}" }
+      photos_json: { description: "Photo links as a JSON list", required: false, default: "[]" }
+      dry_run: { description: "Test only: no GoHighLevel, nothing saved", type: boolean, default: false }
+
+env:
+  CLIENT_MODE: "1"
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+  CONTACT_ID: ${{ github.event.client_payload.contact_id || inputs.contact_id }}
+  GOOGLE_LINK: ${{ github.event.client_payload.google_link || inputs.google_link }}
+  BUSINESS_NAME: ${{ github.event.client_payload.business_name || inputs.business_name }}
+  CITY: ${{ github.event.client_payload.city || inputs.city }}
+  STATE: ${{ github.event.client_payload.state || inputs.state }}
+  PHONE: ${{ github.event.client_payload.phone || inputs.phone }}
+  BASE_SLUG: ${{ github.event.client_payload.slug || inputs.slug }}
+  FORM_JSON: ${{ github.event_name == 'repository_dispatch' && toJSON(github.event.client_payload.form) || inputs.form_json }}
+  PHOTOS_JSON: ${{ github.event_name == 'repository_dispatch' && toJSON(github.event.client_payload.photos) || inputs.photos_json }}
+  CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      # installs run in the background while the profile is fetched, as in build-demo.yml
+      - name: Start installing the build tools
+        run: |
+          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/sharp.log" 2>&1; echo $? > "$RUNNER_TEMP/sharp.done"
+            mkdir -p work
+            if echo "$GOOGLE_LINK" | grep -Eq '^https://((www|maps)\.google\.[a-z.]+/maps|maps\.app\.goo\.gl/|goo\.gl/maps/|g\.page/)'; then
+              node scripts/gphotos.mjs "$GOOGLE_LINK" > "$RUNNER_TEMP/gphotos.log" 2>&1
+            fi
+            echo 0 > "$RUNNER_TEMP/gphotos.done" ) < /dev/null > /dev/null 2>&1 &
+          ( npm i -g --prefix "$RUNNER_TEMP/cc" --cache "$RUNNER_TEMP/cc-cache" --no-audit --no-fund @anthropic-ai/claude-code@2.1.289 > "$RUNNER_TEMP/cc.log" 2>&1; echo $? > "$RUNNER_TEMP/cc.done" ) < /dev/null > /dev/null 2>&1 &
+          echo "started at $(date -u +%T)"
+
+      - name: Validate input
+        run: |
+          [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
+          mkdir -p reason
+          bad() { echo "$1" > reason/build.txt; exit 1; }
+          for v in CONTACT_ID GOOGLE_LINK BUSINESS_NAME BASE_SLUG; do [ -n "${!v}" ] || bad "missing $v"; done
+          echo "$BASE_SLUG" | grep -Eq '^[a-z0-9]{2,30}$' || bad "bad slug"
+          echo "$GOOGLE_LINK" | grep -Eq '^https://' || bad "google link is not https"
+          echo "$CONTACT_ID" | grep -Eq '^[A-Za-z0-9]{6,40}$' || bad "bad contact id"
+          mkdir -p work
+          node scripts/client-form.mjs write work/form.json 2> >(tee reason/build.txt >&2) || exit 1
+
+      - name: Fetch the Google profile and photos
+        id: scrape
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: |
+          # only a failed fetch is a reason: ship stops on any text in reason/build.txt, and a good fetch can still print
+          # "Apify busy, retrying" on the way
+          rc=0; node scripts/scrape.mjs "$GOOGLE_LINK" 2> "$RUNNER_TEMP/scrape.err" || rc=$?
+          cat "$RUNNER_TEMP/scrape.err" >&2
+          [ "$rc" = 0 ] || { tail -c 500 "$RUNNER_TEMP/scrape.err" > reason/build.txt; exit 1; }
+
+      # his own uploads, before the Claude step (spec D17); the GoHighLevel key is in this step only
+      - name: Fetch his own photos
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: node scripts/client-photos.mjs work/form.json work/client-photos 2> >(tee reason/build.txt >&2) || exit 1
+
+      # One Claude request (scripts/ask.mjs, client mode: no tools, JSON matching the client schema), then the client
+      # checks. No fallback (spec D8): any failure here fails the run with its reason.
+      - name: Client build
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          bad() { echo "$1" > reason/build.txt; echo "$1" >&2; exit 1; }
+          waitfor() { for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/$1.done" ] && break; sleep 0.5; done; [ "$(cat "$RUNNER_TEMP/$1.done" 2>/dev/null)" = "0" ] || bad "could not install $1"; }
+          waitfor sharp
+          waitfor gphotos
+          node scripts/prep.mjs 2> "$RUNNER_TEMP/prep.err" || bad "prep: $(tail -c 300 "$RUNNER_TEMP/prep.err")"
+          waitfor cc
+          CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || bad "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
+          node scripts/client-check.mjs work/fast 2> "$RUNNER_TEMP/check.err" || bad "checks: $(tail -c 400 "$RUNNER_TEMP/check.err")"
+          # the profile's own logo: background box cut away, the header colour it was drawn for
+          LOGO=$(node -e 'const a=require("./work/fast/checked.json").answer; process.stdout.write(String(a.logo_photo||0)+" "+(a.logo_crop||[0,0,1,1]).join(","))')
+          if [ "${LOGO%% *}" != "0" ]; then
+            node scripts/logo.mjs "work/fast/images/owner-${LOGO%% *}.webp" work/fast/logo.webp "${LOGO#* }" > work/fast/logo.json 2> "$RUNNER_TEMP/logo.err" || { rm -f work/fast/logo.webp work/fast/logo.json; echo "logo not used: $(tail -c 200 "$RUNNER_TEMP/logo.err")"; }
+          fi
+
+      - name: Package only what ship needs
+        if: always()
+        run: |
+          mkdir -p handoff/fast reason
+          if [ -f work/fast/answer.json ]; then
+            # data only: the answer, the profile, his form, his photo counts, the logo and the WebP photos. Ship checks
+            # them again and fills the template.
+            for f in answer.json profile.json form.json own.json logo.webp logo.json; do
+              [ -f "work/fast/$f" ] && cp "work/fast/$f" handoff/fast/
+            done
+            [ -d work/fast/images ] && cp -R work/fast/images handoff/fast/images
+            [ -f work/fast/REPORT.md ] && cp work/fast/REPORT.md handoff/REPORT.md
+          fi
+          true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handoff
+          path: |
+            handoff
+            reason
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  ship:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # one ship at a time, queued in order: the slug check and the clients branch push must not race
+    concurrency:
+      group: client-site
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Playwright installs and wrangler warms npx's own cache while the clients branch checks out. wrangler must not
+      # go into node_modules: a second "npm i --no-save" there would prune Playwright.
+      - name: Start installing Playwright and wrangler
+        run: |
+          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
+            npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
+      # the saved client folders; the branch does not exist before the first client, and the next step starts it then
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { ref: clients, path: clients-site, persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: handoff, path: incoming }
+
+      - name: Gate and fill
+        run: |
+          [ "$DRY_RUN" = "true" ] && { CONTACT_ID=DRYRUN0000001; BASE_SLUG="$(echo "test$BASE_SLUG" | cut -c1-30)"; }
+          mkdir -p reason
+          bad() { echo "$1" > reason/ship.txt; echo "$1" >&2; exit 1; }
+          [ -s incoming/reason/build.txt ] && bad "$(head -c 500 incoming/reason/build.txt)"
+          [ -f incoming/handoff/fast/answer.json ] || bad "the build produced nothing to ship"
+          SLUG="$BASE_SLUG"
+          echo "$SLUG" | grep -Eq '^[a-z0-9]{2,30}$' || bad "bad slug"
+          # no clients branch yet (the checkout above failed): start it here, the first save pushes it. The .git test
+          # keeps git from walking up into this repo's own checkout when the folder has no repository of its own.
+          if ! { [ -d clients-site/.git ] && git -C clients-site rev-parse -q --verify HEAD > /dev/null 2>&1; }; then
+            rm -rf clients-site && mkdir clients-site && git -C clients-site init -q -b clients
+            git -C clients-site remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+            echo "Checked client site folders, one per client, written by the build-client and client-go-live runs. Never deployed as a whole." > clients-site/README.md
+          fi
+          if [ -f "clients-site/$SLUG/.contact" ] && [ "$(cat "clients-site/$SLUG/.contact")" != "$CONTACT_ID" ]; then
+            bad "the slug $SLUG already holds another client's site; nothing was overwritten. Change this contact's company name or Demo Link, then add tag build-client."
+          fi
+          echo "SLUG=$SLUG" >> "$GITHUB_ENV"
+          for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
+          rm -rf stage && mkdir -p stage
+          node scripts/fill.mjs incoming/handoff/fast "stage/$SLUG" "$SLUG" incoming/handoff/REPORT.md 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # postprocess, the secret scan, the 390px, layout and phone checks, the client folder checks: one fixed order
+      - name: Check everything
+        run: node scripts/client-verify.mjs stage "$SLUG" incoming/handoff/fast/site.json 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # A preview branch named "d-" plus a new random draft id, never main (spec D2). Beside his folder goes only the
+      # demo site's header file, which marks every path noindex (ruling R-4).
+      - name: Deploy the draft
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/wrangler.done" ] && break; sleep 0.5; done
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          DRAFT_ID="$(node -e 'process.stdout.write(require("crypto").randomBytes(10).toString("hex"))')"
+          rm -rf out && mkdir -p "out/$SLUG" && cp -R "stage/$SLUG/." "out/$SLUG/" && cp site-root/_headers out/_headers
+          npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch "d-$DRAFT_ID" > deploy.log 2> >(tee reason/ship.txt >&2) || { cat deploy.log; exit 1; }
+          cat deploy.log
+          PREVIEW="$(grep -i 'alias' deploy.log | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | tail -1)"
+          [ -n "$PREVIEW" ] || PREVIEW="$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1)"
+          DRAFT_URL="$PREVIEW/$SLUG/"
+          echo "$DRAFT_URL" | grep -Eq '^https://d-[0-9a-f]{20}\.lumen-demos-djs\.pages\.dev/[a-z0-9]{2,30}/$' || { echo "the draft link from Cloudflare is not in the expected shape: $DRAFT_URL" > reason/ship.txt; exit 1; }
+          echo "DRAFT_ID=$DRAFT_ID" >> "$GITHUB_ENV"; echo "PREVIEW=$PREVIEW" >> "$GITHUB_ENV"; echo "DRAFT_URL=$DRAFT_URL" >> "$GITHUB_ENV"
+          echo "::notice title=Draft link::$DRAFT_URL"
+
+      - name: Prove the draft
+        run: |
+          node scripts/live-check.mjs "$SLUG" "$BUSINESS_NAME" "$PREVIEW" 2> >(tee reason/ship.txt >&2) || exit 1
+          node scripts/client-live.mjs "$DRAFT_URL" draft 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # the saved copy (spec D18): his checked folder, whose contact it is, and which draft. .project and .live, written
+      # by the go-live run, are left alone.
+      - name: Save the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then echo "dry run: Save the draft skipped, the clients branch is unchanged"; exit 0; fi
+          mkdir -p "clients-site/$SLUG"
+          rm -rf "clients-site/$SLUG/site"
+          cp -R "stage/$SLUG" "clients-site/$SLUG/site"
+          echo "$CONTACT_ID" > "clients-site/$SLUG/.contact"
+          echo "$DRAFT_ID" > "clients-site/$SLUG/.draft"
+          cp incoming/handoff/fast/site.json "clients-site/$SLUG/site.json"
+          cp incoming/handoff/REPORT.md "clients-site/$SLUG/REPORT.md"
+          git config --global user.name "lumen-demo-bot"; git config --global user.email "bot@lumennyc.studio"
+          # the token stays off disk while pages run (persist-credentials: false); only this push gets it
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          (cd clients-site && git add -A && git commit -qm "draft $SLUG d-$DRAFT_ID" && git -c http.https://github.com/.extraheader="$AUTH" push origin HEAD:clients)
+
+      - name: Tell GoHighLevel (link first, tag second)
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry run: GoHighLevel not called. Would run: ghl-client.mjs draft DRYRUN0000001 $DRAFT_URL"
+            exit 0
+          fi
+          node scripts/ghl-client.mjs draft "$CONTACT_ID" "$DRAFT_URL" incoming/handoff/fast/note.txt 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # last, so a stop in the GoHighLevel step above still reaches the failure note with its own sentence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: |
+            shot-*.png
+            incoming/handoff/REPORT.md
+            incoming/handoff/fast/note.txt
+            reason
+          if-no-files-found: ignore
+
+  notify-failure:
+    needs: [build, ship]
+    if: failure() || cancelled()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "*", path: arts, merge-multiple: false }
+        continue-on-error: true
+      - name: Tag site-failed with the reason
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: |
+          R="$(cat arts/evidence/reason/ship.txt arts/handoff/reason/build.txt 2>/dev/null | head -c 600)"
+          [ -n "$R" ] || R="a step stopped before it could say why"
+          URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry run: GoHighLevel not called. Would add a note and tag site-failed on DRYRUN0000001: $R ($URL)"
+            exit 0
+          fi
+          [ -n "$CONTACT_ID" ] && node scripts/ghl-client.mjs failed "$CONTACT_ID" "$R ($URL)"
