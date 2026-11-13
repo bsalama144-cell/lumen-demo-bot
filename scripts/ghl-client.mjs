@@ -12,8 +12,8 @@ import { TAGS, GHL_LOCATION, DRAFT_LINK_FIELD_NAME, DRAFT_LINK_FIELD_ID, DRAFT_R
 const ID_RE = /^[A-Za-z0-9]{6,40}$/;
 const fieldValue = (f) => (f && typeof f === "object" ? f.value ?? f.field_value ?? f.fieldValue : undefined);
 
-async function draftFieldId(url, call) {
-  if (DRAFT_LINK_FIELD_ID) return DRAFT_LINK_FIELD_ID;
+async function draftFieldId(url, call, known) {
+  if (known) return known;
   let list;
   try { list = await call("GET", `/locations/${GHL_LOCATION}/customFields?model=contact`); }
   catch (e) {
@@ -24,7 +24,8 @@ async function draftFieldId(url, call) {
   return found.id;
 }
 
-export async function signal(cmd, args, call) {
+// opts.fieldId: the Draft Link field's id. Left out, it is the one in client-config.mjs. An empty string means look it up by name.
+export async function signal(cmd, args, call, opts = {}) {
   const id = String(args[0] || "");
   if (!ID_RE.test(id)) throw new Error("the contact id is not 6 to 40 letters and digits");
   const tags = (method, list) => call(method, `/contacts/${id}/tags`, { tags: list });
@@ -34,7 +35,7 @@ export async function signal(cmd, args, call) {
     const [, url, noteText] = args;
     if (!DRAFT_RE.test(String(url || ""))) throw new Error("the draft link is not in the draft link shape");
     await tags("DELETE", [TAGS.draftReady, TAGS.failed, TAGS.build, TAGS.goLive]);
-    const fieldId = await draftFieldId(url, call);
+    const fieldId = await draftFieldId(url, call, opts.fieldId ?? DRAFT_LINK_FIELD_ID);
     await call("PUT", `/contacts/${id}`, { customFields: [{ id: fieldId, field_value: url }] });
     const c = await call("GET", `/contacts/${id}`);
     const fields = Array.isArray(c && c.contact && c.contact.customFields) ? c.contact.customFields : [];
