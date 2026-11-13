@@ -1,0 +1,58 @@
+/* Monthly plans (added 2026-11-13). Reuses the page's section, head, steps, card, tag and button styles; this file only
+   lays out the vehicle switch, the three plan cards and the ways to join. Every value comes from styles/tokens.css. */
+.plans .head h2 { margin-top: 0; }
+.plans .steps { margin-top: var(--sp-7); }
+/* the step number sits in the page's step circle, in place of an icon */
+.plans .step__icon { font-family: var(--font-ui); font-weight: var(--fw-display); font-size: var(--fs-4); line-height: 1; }
+.plans .step { align-content: start; }
+.plans .step p { font-size: var(--fs-3); color: var(--tx-strong); text-wrap: balance; }
+
+/* Car / Truck / SUV: three page buttons, the pressed one in the brand colour (plans.js swaps btn--accent and btn--ghost) */
+.plans__switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); max-width: 26rem; margin: var(--sp-7) auto 0; }
+.plans__switch .btn { padding-inline: var(--sp-3); }
+
+/* the cards stretch to one height, the button sits at the foot of each, so the prices and buttons line up */
+.plans__cards { display: grid; gap: var(--sp-5); margin-top: var(--sp-6); }
+.plan h3 { margin-top: 0; }
+.plan .plan__price { margin-top: var(--sp-3); font-size: var(--fs-2); color: var(--tx-muted); }
+.plan__amount { font-family: var(--font-ui); font-weight: var(--fw-display); font-size: calc(var(--fs-5) * var(--ds)); line-height: 1; letter-spacing: var(--ls-display); color: var(--tx-strong); }
+.plan .plan__desc { margin-top: var(--sp-3); margin-bottom: var(--sp-4); }
+.plan .btn { margin-top: auto; }
+.plan--popular, .plan--popular:hover { border-color: var(--c-accent); }
+.plan--popular { box-shadow: 0 0 0 1px var(--c-accent), var(--shadow-md); }
+.plan__tag { position: absolute; top: 0; left: var(--sp-6); margin: 0; transform: translateY(-50%); white-space: nowrap; }
+
+/* under the cards: the perk, the small print, then calling or scanning, then the way back in for members */
+.plans__perk { margin-top: var(--sp-6); text-align: center; font-weight: var(--fw-bold); color: var(--tx-strong); }
+.plans__fine { margin-top: var(--sp-2); text-align: center; }
+.plans__fine small { font-size: var(--fs-1); color: var(--tx-muted); }
+.plans__more { display: flex; flex-direction: column; align-items: center; gap: var(--sp-5); margin-top: var(--sp-7); }
+.plans__call { text-align: center; color: var(--tx); }
+.plans__call a { display: inline-flex; align-items: center; min-height: 44px; margin-left: var(--sp-1); font-family: var(--font-ui); font-weight: var(--fw-display); font-size: var(--fs-4); letter-spacing: var(--ls-display); color: var(--tx-accent); text-decoration: none; }
+.plans__qr { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.plans__qr-code { flex: none; width: 9rem; height: 9rem; color: var(--c-ink); }
+.plans__qr p { max-width: 16ch; font-weight: var(--fw-bold); color: var(--c-ink); text-wrap: balance; }
+.plans__manage { margin-top: var(--sp-5); text-align: center; font-size: var(--fs-2); }
+.plans__manage a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tx-muted); }
+.plans__manage a:hover { color: var(--tx-strong); }
+
+@media (max-width: 39.99rem) {
+  .plans .steps { margin-top: var(--sp-6); }
+  .plans .step p { grid-row: 1 / span 3; align-self: center; }
+  .plan__tag { left: var(--sp-5); }
+  /* the tag hangs into the card, so the card under it starts its words a step lower */
+  .plans .plan--popular { padding-top: var(--sp-6); }
+  .plan__amount { font-size: calc(var(--fs-5) * max(var(--ds), .8)); }
+}
+@media (min-width: 40rem) {
+  .plans__more { flex-direction: row; justify-content: center; gap: var(--sp-8); }
+}
+@media (min-width: 40rem) and (max-width: 55.99rem) {
+  .plans__cards { max-width: 34rem; margin-inline: auto; }
+}
+@media (min-width: 56rem) {
+  .plans__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .plans__qr-code { width: 12rem; height: 12rem; }
+}

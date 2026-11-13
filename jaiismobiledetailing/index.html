@@ -23,6 +23,7 @@
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/tokens.css?v=3b3f24364d">
 <link rel="stylesheet" href="styles/styles.css?v=c750e89b9f">
+<link rel="stylesheet" href="styles/plans.css?v=d5f826a073">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -69,6 +70,7 @@
   <div class="wrap">
     <a class="brand" href="./" aria-label="Jaii&#39;s Mobile Detailing &amp; Auto Services, home"><img class="brand__logo is-art" src="images/logo.webp?v=67bd2e5040" alt="Jaii&#39;s Mobile Detailing &amp; Auto Services" width="315" height="240" decoding="async"></a>
     <nav class="nav" aria-label="Main">
+      <a href="#plans">Monthly Plans</a>
       <a href="#services">Services</a>
       <a href="#about">About</a>
       <a href="#reviews">Reviews</a>
@@ -83,6 +85,7 @@
   </div>
   <div class="mobile-nav" id="mobile-nav" data-open="false">
     <nav class="wrap" aria-label="Mobile">
+      <a href="#plans">Monthly Plans</a>
       <a href="#services">Services</a>
       <a href="#about">About</a>
       <a href="#reviews">Reviews</a>
@@ -110,6 +113,7 @@
       <p class="hero__sub">We detail trucks, cars and SUVs at your home or at our shop. We also handle small auto repairs. Call or send a request to get started.</p>
       <div class="hero__actions">
         <a class="btn btn--accent" href="#request">Get a quote</a>
+        <a class="btn btn--ghost" href="#plans">See monthly plans</a>
         <a class="btn btn--ghost" href="tel:+17013344074"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(701) 334-4074</span></a>
       </div>
       
@@ -129,6 +133,57 @@
         <p class="form__status js-form-status" role="status" aria-live="polite"></p>
       </form>
     </div>
+  </div>
+</section>
+
+<section class="section section--paper plans" id="plans" aria-labelledby="plans-title">
+  <div class="wrap">
+    <div class="head head--center reveal">
+      <h2 id="plans-title"><em>Monthly</em> detail plans</h2>
+      <p>One visit a month. Billed automatically. Cancel anytime from your phone.</p>
+    </div>
+    <ol class="steps">
+      <li class="step reveal" style="--i: 0"><span class="step__icon" aria-hidden="true">1</span><p>Pick your plan and vehicle.</p></li>
+      <li class="step reveal" style="--i: 1"><span class="step__icon" aria-hidden="true">2</span><p>Pay once. It renews every month by itself.</p></li>
+      <li class="step reveal" style="--i: 2"><span class="step__icon" aria-hidden="true">3</span><p>Jaii texts you to set your first detail.</p></li>
+    </ol>
+    <div class="plans__switch" role="group" aria-label="Your vehicle">
+      <button type="button" class="btn btn--ghost" data-vehicle="car" aria-pressed="false">Car</button>
+      <button type="button" class="btn btn--accent" data-vehicle="truck" aria-pressed="true">Truck</button>
+      <button type="button" class="btn btn--ghost" data-vehicle="suv" aria-pressed="false">SUV</button>
+    </div>
+    <p class="sr-only js-plans-status" aria-live="polite"></p>
+    <div class="plans__cards">
+      <article class="card plan reveal" style="--i: 0" data-plan="Light" data-car="$99" data-truck="$119" data-suv="$109" data-car-link="https://buy.stripe.com/test_28EeVccln4dm0grfktaIM05" data-truck-link="https://buy.stripe.com/test_cNicN40CF39igfpfktaIM06" data-suv-link="https://buy.stripe.com/test_bJefZg4SV4dm4wHgoxaIM07">
+        <h3>Light</h3>
+        <p class="plan__price"><span class="plan__amount js-price">$119</span> / month</p>
+        <p class="plan__desc">One visit a month: hand wash, wheels and tires, quick interior wipe-down.</p>
+        <a class="btn btn--accent btn--block js-plan-link" href="https://buy.stripe.com/test_cNicN40CF39igfpfktaIM06">Start my plan<span class="sr-only js-plan-for">, Light plan, Truck</span></a>
+      </article>
+      <article class="card plan plan--popular reveal" style="--i: 1" data-plan="Medium" data-car="$129" data-truck="$159" data-suv="$149" data-car-link="https://buy.stripe.com/test_7sY9AS0CF39ibZ96NXaIM08" data-truck-link="https://buy.stripe.com/test_5kQ4gy99b25efbl4FPaIM09" data-suv-link="https://buy.stripe.com/test_7sY5kCdprbFO2oz3BLaIM0a">
+        <span class="tag plan__tag">Most popular</span>
+        <h3>Medium</h3>
+        <p class="plan__price"><span class="plan__amount js-price">$159</span> / month</p>
+        <p class="plan__desc">One visit a month: hand wash, wheels and tires, full interior vacuum and wipe-down, windows inside and out.</p>
+        <a class="btn btn--accent btn--block js-plan-link" href="https://buy.stripe.com/test_5kQ4gy99b25efbl4FPaIM09">Start my plan<span class="sr-only js-plan-for">, Medium plan, Truck</span></a>
+      </article>
+      <article class="card plan reveal" style="--i: 2" data-plan="Heavy" data-car="$179" data-truck="$209" data-suv="$199" data-car-link="https://buy.stripe.com/test_fZuaEW2KN25e8MX7S1aIM0b" data-truck-link="https://buy.stripe.com/test_5kQ00i71311a9R14FPaIM0c" data-suv-link="https://buy.stripe.com/test_00wbJ0gBD7py8MXdclaIM0d">
+        <h3>Heavy</h3>
+        <p class="plan__price"><span class="plan__amount js-price">$209</span> / month</p>
+        <p class="plan__desc">One visit a month: full interior and exterior detail.</p>
+        <a class="btn btn--accent btn--block js-plan-link" href="https://buy.stripe.com/test_5kQ00i71311a9R14FPaIM0c">Start my plan<span class="sr-only js-plan-for">, Heavy plan, Truck</span></a>
+      </article>
+    </div>
+    <p class="plans__perk">Plan members get first pick of times.</p>
+    <p class="plans__fine"><small>Example plans and prices.</small></p>
+    <div class="plans__more">
+      <p class="plans__call">Rather call? <a href="tel:+17013344074"><span class="nw">(701) 334-4074</span></a></p>
+      <div class="plans__qr">
+        <svg class="plans__qr-code" viewBox="0 0 41 41" width="192" height="192" role="img" aria-label="QR code that opens these monthly plans" shape-rendering="crispEdges" focusable="false"><path fill="currentColor" d="M4 4h7v1h-7zM14 4h1v1h-1zM16 4h2v1h-2zM20 4h4v1h-4zM27 4h1v1h-1zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM14 5h7v1h-7zM24 5h2v1h-2zM28 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM15 6h3v1h-3zM20 6h1v1h-1zM22 6h2v1h-2zM25 6h3v1h-3zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h2v1h-2zM18 7h1v1h-1zM20 7h2v1h-2zM26 7h3v1h-3zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h4v1h-4zM27 8h1v1h-1zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h4v1h-4zM17 9h1v1h-1zM19 9h3v1h-3zM25 9h2v1h-2zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM12 11h2v1h-2zM19 11h1v1h-1zM22 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h2v1h-2zM17 12h3v1h-3zM21 12h1v1h-1zM26 12h1v1h-1zM28 12h1v1h-1zM30 12h5v1h-5zM5 13h2v1h-2zM8 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM23 13h2v1h-2zM26 13h3v1h-3zM30 13h2v1h-2zM33 13h4v1h-4zM4 14h3v1h-3zM8 14h1v1h-1zM10 14h5v1h-5zM19 14h2v1h-2zM22 14h1v1h-1zM24 14h3v1h-3zM29 14h2v1h-2zM32 14h1v1h-1zM34 14h2v1h-2zM4 15h2v1h-2zM7 15h2v1h-2zM13 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM25 15h1v1h-1zM27 15h1v1h-1zM32 15h4v1h-4zM5 16h1v1h-1zM8 16h1v1h-1zM10 16h5v1h-5zM16 16h1v1h-1zM21 16h1v1h-1zM23 16h2v1h-2zM26 16h4v1h-4zM31 16h3v1h-3zM36 16h1v1h-1zM6 17h4v1h-4zM11 17h1v1h-1zM16 17h1v1h-1zM18 17h3v1h-3zM22 17h4v1h-4zM27 17h1v1h-1zM30 17h1v1h-1zM34 17h3v1h-3zM5 18h1v1h-1zM7 18h4v1h-4zM15 18h4v1h-4zM21 18h2v1h-2zM24 18h3v1h-3zM28 18h3v1h-3zM33 18h1v1h-1zM35 18h1v1h-1zM5 19h4v1h-4zM11 19h1v1h-1zM13 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM25 19h2v1h-2zM29 19h6v1h-6zM7 20h4v1h-4zM13 20h2v1h-2zM21 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM28 20h2v1h-2zM31 20h2v1h-2zM36 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM18 21h1v1h-1zM20 21h2v1h-2zM23 21h2v1h-2zM27 21h1v1h-1zM30 21h2v1h-2zM33 21h2v1h-2zM36 21h1v1h-1zM4 22h1v1h-1zM7 22h2v1h-2zM10 22h3v1h-3zM14 22h3v1h-3zM18 22h4v1h-4zM25 22h1v1h-1zM29 22h1v1h-1zM31 22h2v1h-2zM34 22h2v1h-2zM4 23h1v1h-1zM7 23h3v1h-3zM12 23h1v1h-1zM14 23h2v1h-2zM19 23h1v1h-1zM22 23h5v1h-5zM29 23h1v1h-1zM31 23h5v1h-5zM4 24h3v1h-3zM8 24h3v1h-3zM13 24h1v1h-1zM15 24h1v1h-1zM18 24h1v1h-1zM20 24h2v1h-2zM23 24h1v1h-1zM26 24h2v1h-2zM29 24h1v1h-1zM31 24h3v1h-3zM36 24h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM8 25h1v1h-1zM12 25h1v1h-1zM15 25h1v1h-1zM17 25h3v1h-3zM23 25h1v1h-1zM27 25h1v1h-1zM30 25h1v1h-1zM33 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM7 26h2v1h-2zM10 26h1v1h-1zM12 26h1v1h-1zM15 26h3v1h-3zM19 26h2v1h-2zM24 26h3v1h-3zM29 26h1v1h-1zM31 26h5v1h-5zM4 27h1v1h-1zM9 27h1v1h-1zM11 27h1v1h-1zM13 27h1v1h-1zM15 27h3v1h-3zM19 27h1v1h-1zM22 27h5v1h-5zM31 27h1v1h-1zM33 27h2v1h-2zM4 28h1v1h-1zM7 28h2v1h-2zM10 28h1v1h-1zM12 28h1v1h-1zM14 28h3v1h-3zM19 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM28 28h5v1h-5zM36 28h1v1h-1zM12 29h1v1h-1zM14 29h3v1h-3zM18 29h1v1h-1zM20 29h1v1h-1zM23 29h2v1h-2zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM36 29h1v1h-1zM4 30h7v1h-7zM16 30h2v1h-2zM19 30h1v1h-1zM21 30h2v1h-2zM26 30h3v1h-3zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h2v1h-2zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h2v1h-2zM15 31h1v1h-1zM18 31h3v1h-3zM23 31h3v1h-3zM27 31h2v1h-2zM32 31h4v1h-4zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM12 32h3v1h-3zM16 32h1v1h-1zM18 32h2v1h-2zM22 32h2v1h-2zM26 32h1v1h-1zM28 32h6v1h-6zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM14 33h1v1h-1zM16 33h1v1h-1zM18 33h3v1h-3zM22 33h2v1h-2zM25 33h1v1h-1zM27 33h3v1h-3zM32 33h2v1h-2zM35 33h2v1h-2zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM12 34h1v1h-1zM14 34h1v1h-1zM16 34h2v1h-2zM24 34h5v1h-5zM30 34h2v1h-2zM33 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM16 35h2v1h-2zM20 35h1v1h-1zM23 35h4v1h-4zM29 35h1v1h-1zM32 35h3v1h-3zM4 36h7v1h-7zM12 36h2v1h-2zM16 36h1v1h-1zM18 36h1v1h-1zM21 36h1v1h-1zM26 36h3v1h-3zM31 36h1v1h-1zM35 36h1v1h-1z"/></svg>
+        <p>Scan to join from your phone</p>
+      </div>
+    </div>
+    <p class="plans__manage"><a href="https://billing.stripe.com/p/login/test_fZu5kC713cJS1kv1tDaIM00">Already on a plan? Manage it here</a></p>
   </div>
 </section>
 
@@ -388,6 +443,7 @@
     <div>
       <h3 class="footer-h">Company</h3>
       <ul class="footer-list">
+        <li><a href="#plans">Monthly Plans</a></li>
         <li><a href="#about">About</a></li>
         <li><a href="#reviews">Reviews</a></li>
         <li><a href="#faq">FAQ</a></li>
@@ -411,5 +467,6 @@
 </div>
 
 <script src="scripts/app.js?v=ae6d15e4a7"></script>
+<script src="scripts/plans.js?v=dc943e1ea3"></script>
 </body>
 </html>
