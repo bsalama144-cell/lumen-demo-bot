@@ -1,0 +1,171 @@
+// Checks Claude's client answer: the demo checks with the client shape and his form counted as shown, then his hours,
+// areas and after-hours line held to his own words, and every number in a claim held to his form or listing.
+// CLI: node client-check.mjs <dir>   (dir holds answer.json, profile.json, form.json, images/) writes checked.json and
+// REPORT.md, and stops with the reasons on failure.
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { check, validate } from "./fastcheck.mjs";
+import { CLIENT_SCHEMA } from "./client-schema.mjs";
+import { CLAIMS } from "./fast-rules.mjs";
+import { facts } from "./facts.mjs";
+import { domainOf, formWords, numbersIn } from "./client-form.mjs";
+import { BY_HAND } from "./client-config.mjs";
+import { fail } from "./lib.mjs";
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const RANGE = /^(\d{1,2})(?::(\d{2}))? (AM|PM) to (\d{1,2})(?::(\d{2}))? (AM|PM)$/;
+const EMERGENCY = /emergenc|after[- ]hours|24\s*\/\s*7|nights|weekends/i;
+const NO_EMERGENCY = /\b(no|not|don'?t|do not|never)\b[^.]{0,40}(emergenc|after[- ]hours)/i;
+const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const num = (s) => String(Number(s));
+
+// the clock numbers his hours answer shows: digits, number words, and both halves of a 24 hour time such as 0700 or 1730
+function clockNumbers(text) {
+  const out = numbersIn(text);
+  for (const m of String(text || "").matchAll(/(?<!\d)\d{3,4}(?!\d)/g)) {
+    out.add(num(m[0].slice(0, -2)));
+    out.add(num(m[0].slice(-2)));
+  }
+  return out;
+}
+
+export function verifyClientFacts(client, form, profile) {
+  void profile; // the listing's own hours stay as they are when his form gives none
+  const errors = [], flags = [];
+  const c = client || {};
+  let hours = null;
+  const list = Array.isArray(c.hours) ? c.hours : [];
+  if (list.length) {
+    if (list.length !== 7 || list.some((h, i) => !h || h.day !== DAYS[i])) errors.push("hours: need seven days, Monday to Sunday");
+    else {
+      const have = clockNumbers(form.hours_areas);
+      const before = errors.length;
+      for (const { day, hours: text } of list) {
+        if (text === "Closed") continue;
+        const used = [];
+        const m = text.match(RANGE);
+        if (text === "Open 24 hours") used.push(["24", null]);
+        else if (m) {
+          for (const [h, min, ap] of [[m[1], m[2], m[3]], [m[4], m[5], m[6]]]) {
+            used.push([num(h), ap === "PM" && +h >= 1 && +h <= 11 ? String(+h + 12) : null]);
+            if (min && min !== "00") used.push([num(min), null]);
+          }
+        } else { errors.push(`hours: not a time range (${day}: ${text})`); continue; }
+        for (const [n, alt] of used) if (!have.has(n) && !(alt && have.has(alt))) errors.push(`his form does not show the number ${n} used in the hours (${day}: ${text})`);
+      }
+      if (errors.length === before) hours = list.map((h) => ({ day: h.day, hours: h.hours }));
+    }
+  }
+
+  // Ruling: an area must match whole words of his answers, so "Day" is not found inside "Dayton"
+  const said = ` ${norm(`${form.hours_areas} ${form.locations}`)} `;
+  const areas = [];
+  for (const area of Array.isArray(c.areas) ? c.areas : []) {
+    const a = norm(area);
+    if (a && said.includes(` ${a} `)) areas.push(area);
+    else flags.push(`area left off, not in his answers: ${area}`);
+  }
+
+  let emergency = false;
+  if (c.emergency === true) {
+    emergency = EMERGENCY.test(form.hours_areas) && !NO_EMERGENCY.test(form.hours_areas);
+    if (!emergency) flags.push("after-hours line left off, his answers do not say it");
+  }
+  return { hours, areas, emergency, errors, flags };
+}
+
+export function claimNumberProblems(text, sourceWords) {
+  const have = numbersIn(sourceWords);
+  const out = [];
+  for (const c of CLAIMS) {
+    if (c.never) continue;
+    const re = new RegExp(c.re.source, c.re.flags.includes("g") ? c.re.flags : c.re.flags + "g");
+    for (const m of String(text || "").matchAll(re)) {
+      for (const n of numbersIn(m[0])) {
+        const p = `${c.id}: the number ${n} is not in his form or listing`;
+        if (!have.has(n) && !out.includes(p)) out.push(p);
+      }
+    }
+  }
+  return out;
+}
+
+// every string of the answer except the client block (checked above) and flags (notes for Baraa, never on the site)
+function strings(v, out = [], top = true) {
+  if (typeof v === "string") out.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => strings(x, out, false));
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!(top && (k === "client" || k === "flags"))) strings(x, out, false);
+  return out;
+}
+
+export function checkClient(answer, profile, form, photoCount) {
+  const domain = domainOf(form.web_address);
+  const schemaErrors = validate(answer, CLIENT_SCHEMA);
+  if (schemaErrors.length) {
+    return { ok: false, errors: schemaErrors.slice(0, 12), answer, dropped: [], logo: false, profile: structuredClone(profile),
+      facts: { areas: [], emergency: false, domain, hoursFrom: "google" }, flags: [] };
+  }
+  const base = check(answer, profile, photoCount, { schema: CLIENT_SCHEMA, shownWords: formWords(form) });
+  const v = verifyClientFacts(base.answer.client, form, profile);
+  const F = facts(profile);
+  const sourceWords = [formWords(form), F.description, F.tags.join(" ")].join(" ");
+  const claimErrors = [];
+  for (const s of strings(base.answer)) for (const p of claimNumberProblems(s, sourceWords)) if (!claimErrors.includes(p)) claimErrors.push(p);
+  const out = structuredClone(profile);
+  if (v.hours) out.openingHours = v.hours;
+  const errors = [...base.errors, ...v.errors, ...claimErrors];
+  return {
+    ok: base.ok && !v.errors.length && !claimErrors.length,
+    errors: errors.slice(0, 12),
+    answer: base.answer,
+    dropped: base.dropped,
+    logo: base.logo,
+    profile: out,
+    facts: { areas: v.areas, emergency: v.emergency, domain, hoursFrom: v.hours ? "form" : "google" },
+    flags: v.flags,
+  };
+}
+
+// the note Baraa reads with the draft link
+export function draftNote(info) {
+  const web = info.domain ? info.domain
+    : info.webAnswer ? `none yet (his answer was not a plain web address: "${String(info.webAnswer).slice(0, 120)}")` : "none yet (no answer)";
+  return [
+    `Hours on the site (${info.hoursFrom === "form" ? "from his form" : "from Google"}): ${info.hoursLines.join("; ") || "none"}`,
+    `Areas on the site: ${info.areas.length ? info.areas.join(", ") : "his Google town only"}`,
+    `After-hours line: ${info.emergency ? "shown" : "not shown"}`,
+    `Web address used for Google and the sitemap: ${web}`,
+    `His own photos: ${info.ownSent} sent, ${info.ownUsed} on the site`,
+    BY_HAND,
+    `Flags: ${info.flags.join("; ") || "none"}`,
+  ].join("\n").slice(0, 1800);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const dir = process.argv[2];
+  if (!dir) fail("usage: node client-check.mjs <dir>");
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+  const answer = read("answer.json"), profile = read("profile.json"), form = read("form.json");
+  const images = path.join(dir, "images");
+  const count = fs.existsSync(images) ? fs.readdirSync(images).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
+  const r = checkClient(answer, profile, form, count);
+  fs.writeFileSync(path.join(dir, "checked.json"), JSON.stringify(r, null, 1));
+  const flags = [...(answer.flags || []), ...r.flags];
+  fs.writeFileSync(path.join(dir, "REPORT.md"), `# ${profile.title}: client build
+
+Hours on the site: ${r.facts.hoursFrom === "form" ? "from his form" : "from Google"}.
+Areas on the site: ${r.facts.areas.join(", ") || "his Google town only"}.
+After-hours line: ${r.facts.emergency ? "shown" : "not shown"}.
+Web address: ${r.facts.domain || "none yet"}.
+Photos: ${count} in the build.
+Reviews shown: ${(r.answer.reviews?.picks || []).map((n) => "R" + n).join(", ") || "none"}.
+Dropped by the checks (reviews and photo choices): ${r.dropped.join("; ") || "none"}.
+${r.ok ? "" : `Checks failed: ${r.errors.join("; ")}\n`}
+## Flags for Baraa (never on the site)
+${flags.map((x) => `- ${x}`).join("\n") || "- none"}
+`);
+  if (r.dropped.length) console.log("dropped: " + r.dropped.join("; "));
+  if (!r.ok) fail("client checks: " + r.errors.join("; "));
+  console.log(`client checks ok: ${r.answer.reviews.picks.length} reviews, ${r.answer.work.tiles.length} tiles`);
+}

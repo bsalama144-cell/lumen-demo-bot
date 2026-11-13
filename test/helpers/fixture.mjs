@@ -6,6 +6,7 @@ import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { cleanForm } from "../../scripts/client-form.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BASE_SHA = "c748bd5f43322118a930ac8e61c0dede835df278"; // main on 2026-11-13, before the client build work
@@ -130,6 +131,46 @@ export const ANSWER = {
   flags: [],
 };
 
+// the owner's form answers for the client build, as GoHighLevel sends them
+export const FORM = {
+  hours_areas: "Mon-Fri 7-6, Sat 8-12, closed Sunday. We cover Dayton, Kettering and Beavercreek. Yes we take emergency calls after hours.",
+  locations: "Dayton",
+  services: "Water heater repair, drain cleaning, leak repair. Leave prices off.",
+  web_address: "https://www.Harborline-Plumbing.example/",
+  anything_else: "15 years in business, licensed and insured",
+  photos: [],
+};
+
+// the answer the stand-in for Claude gives on a client build: his three photos come first, so every Google photo
+// number moves up by 3, and the client block holds his hours, areas and after-hours line from FORM
+export function clientAnswer() {
+  const a = structuredClone(ANSWER);
+  a.hero.photo = 1;
+  const pages = [
+    ["We repair water heaters around {CITY} and put in new ones when the old heater is done.",
+      "We find out why the hot water stopped, tell you what it needs and get it running again. When a heater is worn out we put in a new one and haul the old one away."],
+    ["We clear kitchen, bathroom and basement drains for homes around {CITY}.",
+      "We find what is causing the clog, clear the line and show you what we found, so you know what happened and how to keep the drain running."],
+    ["We track down drips and hidden leaks in homes around {CITY} and fix them cleanly.",
+      "We check under sinks, along supply lines and behind walls until we find where the water is coming from, then fix it and clean up after."],
+  ];
+  a.services.items.forEach((it, i) => {
+    it.photo += 3;
+    it.page_lead = pages[i][0];
+    it.page_paragraphs = [pages[i][1]];
+  });
+  for (const t of a.work.tiles) t.photo += 3;
+  a.about.photo += 3;
+  a.logo_photo += 3;
+  a.about.paragraphs[0] = "We have fixed pipes in homes around {CITY} for 15 years, and we are licensed and insured. Customers tell us they like that we explain the job in plain words and clean up after.";
+  a.client = {
+    hours: DAYS.map((day, i) => ({ day, hours: i < 5 ? "7 AM to 6 PM" : i === 5 ? "8 AM to 12 PM" : "Closed" })),
+    areas: ["Dayton", "Kettering", "Beavercreek"],
+    emergency: true,
+  };
+  return a;
+}
+
 // eight drawings, laid out differently enough that prep's near-duplicate check keeps all eight. Photo 8 is the logo.
 const W = 1200, H = 800;
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${body}</svg>`;
@@ -161,14 +202,32 @@ const DRAWINGS = [
     <text x="600" y="432" font-family="DejaVu Sans, Arial, sans-serif" font-size="96" font-weight="bold" fill="#ffffff" text-anchor="middle">HARBORLINE</text>`),
 ];
 
+// his own uploads on a client build: three more drawings, unlike the eight
+const CLIENT_DRAWINGS = [
+  // 1 a new water heater: green wall, tall grey tank on the right
+  svg(`<rect width="1200" height="800" fill="#6f8f6a"/><rect x="700" y="80" width="300" height="660" rx="50" fill="#b9bec4"/>
+    <rect y="740" width="1200" height="60" fill="#3a332c"/><rect x="760" y="160" width="40" height="500" fill="#e6e8ea"/>`),
+  // 2 pipes under a sink: dark cabinet, white trap in a U across the middle
+  svg(`<rect width="1200" height="800" fill="#1e1a17"/><path d="M200 200 V520 Q200 640 400 640 H800 Q1000 640 1000 520 V200" fill="none" stroke="#f2f2f2" stroke-width="70"/>`),
+  // 3 a shop front: yellow band on top, red door, brick below
+  svg(`<rect width="1200" height="800" fill="#9b4a32"/><rect width="1200" height="220" fill="#f2c230"/>
+    <rect x="480" y="360" width="240" height="440" fill="#b81f24"/><rect x="100" y="360" width="260" height="200" fill="#cfe3ef"/><rect x="840" y="360" width="260" height="200" fill="#cfe3ef"/>`),
+];
+
 export async function makeFixture(dir, opts = {}) {
-  void opts; // { client } is the client build's (a later task)
   const photos = path.join(dir, "work/photos");
   fs.mkdirSync(photos, { recursive: true });
   fs.writeFileSync(path.join(dir, "work/profile.json"), JSON.stringify(PROFILE, null, 1));
   for (const [i, s] of DRAWINGS.entries()) {
     await sharp(Buffer.from(s)).resize(W, H).jpeg({ quality: 88 }).toFile(path.join(photos, `photo-${i + 1}.jpg`));
   }
+  if (!opts.client) return;
+  const own = path.join(dir, "work/client-photos");
+  fs.mkdirSync(own, { recursive: true });
+  for (const [i, s] of CLIENT_DRAWINGS.entries()) {
+    await sharp(Buffer.from(s)).resize(W, H).jpeg({ quality: 88 }).toFile(path.join(own, `photo-${i + 1}.jpg`));
+  }
+  fs.writeFileSync(path.join(dir, "work/form.json"), JSON.stringify(cleanForm(FORM), null, 1));
 }
 
 // runs a Node script with this Node; env is laid over process.env, and a key set to undefined is removed

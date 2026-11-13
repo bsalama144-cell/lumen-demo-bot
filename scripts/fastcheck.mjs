@@ -37,7 +37,7 @@ export function validate(v, s, at = "answer") {
 }
 
 // every piece of Claude's words that reaches the page, with where it sits
-const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "crooked", "collages", "scene", "stock", "emblem", "logo_photo", "logo_text", "look", "logo_crop", "address_is_home", "picks"]);
+const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "crooked", "collages", "scene", "stock", "emblem", "logo_photo", "logo_text", "look", "logo_crop", "address_is_home", "picks", "client"]);
 // fields that may be left empty
 const MAY_BE_EMPTY = /^(hero\.alt|hero\.h1_em|form\.where_label|about\.alt|about\.alt2|work\.tiles\[\d+\]\.detail)$/;
 function words(v, at = "", out = []) {
@@ -47,8 +47,10 @@ function words(v, at = "", out = []) {
   return out;
 }
 
-export function check(answer, profile, photoCount) {
-  const errors = validate(answer, SCHEMA);
+// opts.schema: the shape to validate against (client builds pass CLIENT_SCHEMA); opts.shownWords: more words that count as
+// shown for the claims rules (client builds pass the owner's form answers). Defaults keep the demo check as it was.
+export function check(answer, profile, photoCount, opts = {}) {
+  const errors = validate(answer, opts.schema || SCHEMA);
   if (errors.length) return { ok: false, errors: errors.slice(0, 12), answer, dropped: [], logo: false };
   const F = facts(profile);
   const R = reviewList(profile);
@@ -57,7 +59,7 @@ export function check(answer, profile, photoCount) {
   if (a.logo_photo > photoCount) a.logo_photo = 0;
 
   const names = offNames(a.keep_off_names, F.name);
-  const shown = shownClaims(`${F.description} ${F.tags.join(". ")}`);
+  const shown = shownClaims(`${F.description} ${F.tags.join(". ")}${opts.shownWords ? " " + opts.shownWords : ""}`);
   const bad = [];
   for (const [at, s] of words(a)) {
     if (s === "" && MAY_BE_EMPTY.test(at)) continue;
