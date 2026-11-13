@@ -1,0 +1,170 @@
+name: client-go-live
+
+# The go-live run for a paying client's site (docs/superpowers/specs/2026-11-13-client-build-design.md, section 9).
+# Fired by the lumen-demo-hook Worker (worker/src/client.js) when tag go-live is added: repository_dispatch, event
+# "client-go-live". client_payload: contact_id, draft_link, business_name.
+#
+# No AI in this run, and it never builds anything. It deploys only the saved and already checked folder in the clients
+# branch for the exact draft named in the contact's Draft Link, after proving the folder belongs to this contact and
+# running every check on it again. It deploys only to the client's own Pages project lumen-SLUG, and only when this bot
+# made that project itself (a marker file .project in the clients branch, spec D4): a project that is already there
+# without the marker stops the run and nothing is deployed. Nothing here writes the Demo Link field or the demo tags,
+# and nothing here texts the client. On success the contact gets a note and tag site-live; on any failure a note with
+# one plain sentence and tag site-failed. Either way tag go-live is taken off.
+
+on:
+  repository_dispatch:
+    types: [client-go-live]
+  workflow_dispatch:
+    inputs:
+      contact_id: { description: GoHighLevel contact id, required: true }
+      draft_link: { description: The Draft Link on the contact, required: true }
+      business_name: { required: true }
+
+env:
+  CLIENT_MODE: "1"
+  CONTACT_ID: ${{ github.event.client_payload.contact_id || inputs.contact_id }}
+  DRAFT_LINK: ${{ github.event.client_payload.draft_link || inputs.draft_link }}
+  BUSINESS_NAME: ${{ github.event.client_payload.business_name || inputs.business_name }}
+  CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
+
+jobs:
+  golive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # the same group as the draft run's ship job: a draft save and a go-live never run at the same time
+    concurrency:
+      group: client-site
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Playwright installs and wrangler warms npx's own cache while the clients branch checks out. wrangler must not
+      # go into node_modules: a second "npm i --no-save" there would prune Playwright.
+      - name: Start installing Playwright and wrangler
+        run: |
+          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
+            npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
+      # the saved client folders; with no clients branch yet the next step stops with its own sentence
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { ref: clients, path: clients-site, persist-credentials: false }
+
+      - name: Find the saved draft
+        run: |
+          mkdir -p reason
+          echo "$CONTACT_ID" | grep -Eq '^[A-Za-z0-9]{6,40}$' || { echo "bad contact id" > reason/ship.txt; exit 1; }
+          # the .git test keeps git from walking up into this repo's own checkout when the folder has no repository of its own
+          if ! { [ -d clients-site/.git ] && git -C clients-site rev-parse -q --verify HEAD > /dev/null 2>&1; }; then
+            echo "there is no clients branch yet, so there is no saved draft to put live; add tag build-client to build one" > reason/ship.txt; exit 1
+          fi
+          SLUG="$(node scripts/client-saved.mjs clients-site "$CONTACT_ID" "$DRAFT_LINK" 2> >(tee reason/ship.txt >&2))" || exit 1
+          echo "$SLUG" | grep -Eq '^[a-z0-9]{2,30}$' || { echo "bad slug" > reason/ship.txt; exit 1; }
+          echo "SLUG=$SLUG" >> "$GITHUB_ENV"
+          rm -rf stage && mkdir -p stage && cp -R "clients-site/$SLUG/site" "stage/$SLUG"
+
+      # postprocess, the secret scan, the 390px, layout and phone checks, the client folder checks: the same script
+      # and order as the draft run, on a copy of the saved folder
+      - name: Check everything again
+        run: |
+          for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
+          [ "$(cat "$RUNNER_TEMP/tools.done" 2>/dev/null)" = "0" ] || { echo "could not install the check tools" > reason/ship.txt; exit 1; }
+          node scripts/client-verify.mjs stage "$SLUG" "clients-site/$SLUG/site.json" 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # Only a project this bot made (spec D4). A project it makes now is marked in the clients branch and pushed at
+      # once, so the marker is saved even if a later step fails.
+      - name: Find or make his Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d clients-site/.git ] || { echo "the clients branch folder has no repository of its own" > reason/ship.txt; exit 1; }
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          rc=0
+          node scripts/pages-project.mjs ensure "lumen-$SLUG" "clients-site/$SLUG" > project.txt 2> >(tee reason/ship.txt >&2) || rc=$?
+          if [ -n "$(git -C clients-site status --porcelain -- "$SLUG/.project")" ]; then
+            git config --global user.name "lumen-demo-bot"; git config --global user.email "bot@lumennyc.studio"
+            # the token stays off disk (persist-credentials: false); only this push gets it
+            AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            (cd clients-site && git add "$SLUG/.project" && git commit -qm "project lumen-$SLUG" && git -c http.https://github.com/.extraheader="$AUTH" push origin HEAD:clients) \
+              || { echo "the Pages project lumen-$SLUG was made but its marker could not be saved to the clients branch; nothing was deployed" > reason/ship.txt; exit 1; }
+          fi
+          [ "$rc" = 0 ] || exit 1
+          cat project.txt
+          SUB="$(sed -n 's/^subdomain=//p' project.txt)"
+          echo "$SUB" | grep -Eq '^[a-z0-9][a-z0-9-]*\.pages\.dev$' || { echo "Cloudflare gave the Pages project lumen-$SLUG no pages.dev address, so nothing was deployed." > reason/ship.txt; exit 1; }
+          echo "LIVE_ORIGIN=https://$SUB" >> "$GITHUB_ENV"
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/wrangler.done" ] && break; sleep 0.5; done
+          [ "$(cat "$RUNNER_TEMP/wrangler.done" 2>/dev/null)" = "0" ] || { echo "could not install wrangler" > reason/ship.txt; exit 1; }
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          npx --yes wrangler@4 pages deploy "stage/$SLUG" --project-name "lumen-$SLUG" --branch main 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # the slug "." makes the live check read the site's root; then the home page must not be noindex and the review
+      # page must be
+      - name: Prove it is live
+        run: |
+          node scripts/live-check.mjs . "$BUSINESS_NAME" "$LIVE_ORIGIN" 2> >(tee reason/ship.txt >&2) || exit 1
+          node scripts/client-live.mjs "$LIVE_ORIGIN/" live 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # the saved copy (spec D18): which address went live, from which draft, when
+      - name: Save what went live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d clients-site/.git ] || { echo "the clients branch folder has no repository of its own" > reason/ship.txt; exit 1; }
+          DRAFT_ID="$(tr -d '[:space:]' < "clients-site/$SLUG/.draft")"
+          echo "$LIVE_ORIGIN/ d-$DRAFT_ID $(date -u +%Y-%m-%dT%H:%MZ)" > "clients-site/$SLUG/.live"
+          git config --global user.name "lumen-demo-bot"; git config --global user.email "bot@lumennyc.studio"
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          (cd clients-site && git add "$SLUG/.live" && git commit -qm "live $SLUG" && git -c http.https://github.com/.extraheader="$AUTH" push origin HEAD:clients) \
+            || { echo "the site is live at $LIVE_ORIGIN/ but the record of it could not be saved to the clients branch" > reason/ship.txt; exit 1; }
+
+      - name: Tell GoHighLevel
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: |
+          EXTRA=""
+          if [ "$LIVE_ORIGIN" != "https://lumen-$SLUG.pages.dev" ]; then
+            EXTRA="Cloudflare gave this project the address $LIVE_ORIGIN, not lumen-$SLUG.pages.dev, so lumen-mail will only accept his own web address."
+          fi
+          node scripts/ghl-client.mjs live "$CONTACT_ID" "$LIVE_ORIGIN/" "$EXTRA" 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # last, so a stop in the GoHighLevel step above still reaches the failure note with its own sentence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: |
+            shot-*.png
+            reason
+          if-no-files-found: ignore
+
+  notify-failure:
+    needs: [golive]
+    if: failure() || cancelled()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "*", path: arts, merge-multiple: false }
+        continue-on-error: true
+      - name: Tag site-failed with the reason
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: |
+          R="$(head -c 600 arts/evidence/reason/ship.txt 2>/dev/null)"
+          [ -n "$R" ] || R="a step stopped before it could say why"
+          URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          [ -n "$CONTACT_ID" ] && node scripts/ghl-client.mjs failed "$CONTACT_ID" "Go-live: $R ($URL)"

@@ -20,3 +20,17 @@ test("the draft run can never go live, text a client, or fall back to the old bu
   const build = y.slice(y.indexOf("\n  build:"), y.indexOf("\n  ship:"));
   assert.doesNotMatch(build, /CLOUDFLARE_API_TOKEN|contents: write/);
 });
+
+test("the go-live run has no model in it, rechecks before it deploys, and deploys only his own project", () => {
+  const y = wf("client-go-live.yml");
+  assert.match(y, /types: \[client-go-live\]/);
+  assert.doesNotMatch(y, /claude|anthropic/i);
+  assert.doesNotMatch(y, /fill\.mjs|ask\.mjs|prep\.mjs|ghl\.mjs|demo-ready|lumen-demos\b/);
+  assert.match(y, /--project-name "lumen-\$SLUG" --branch main/);
+  assert.match(y, /group: client-site/);
+  const order = ["client-saved.mjs", "client-verify.mjs", "pages-project.mjs ensure", "pages deploy", "client-live.mjs", "ghl-client.mjs live"].map((s) => y.indexOf(s));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.ok(order.every((i) => i > 0));
+  const runs = y.split(/\n\s+run: /).slice(1).join("\n");
+  assert.doesNotMatch(runs, /\$\{\{\s*(github\.event\.client_payload|inputs)\./);
+});
