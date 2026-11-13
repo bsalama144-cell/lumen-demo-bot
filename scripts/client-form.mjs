@@ -28,14 +28,21 @@ export function formWords(form) {
   return KEYS.map((k) => (form && form[k]) || "").join(" ");
 }
 
-const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, noon: 12, midnight: 12 };
-const WORD_RE = new RegExp(`(?<![a-z])(${Object.keys(WORDS).join("|")})(?![a-z])`, "gi");
+const UNITS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+const WORDS = { ...UNITS, ten: 10, eleven: 11, twelve: 12, noon: 12, midnight: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+// "twenty five" and "twenty-five" are one number, 25 (controller ruling, fix round 1)
+const WORD_RE = new RegExp(`(?<![a-z])(?:(${Object.keys(TENS).join("|")})(?:(?:\\s+|-)(${Object.keys(UNITS).join("|")}))?|(${Object.keys(WORDS).join("|")}))(?![a-z])`, "gi");
+export const NUMBER_WORD = new RegExp(`(?:${[...Object.keys(TENS), ...Object.keys(WORDS)].join("|")})`, "i");
 
 export function numbersIn(text) {
   const s = String(text || "");
   const out = new Set();
   for (const m of s.matchAll(/\d+/g)) out.add(String(Number(m[0])));
-  for (const m of s.matchAll(WORD_RE)) out.add(String(WORDS[m[1].toLowerCase()]));
+  for (const m of s.matchAll(WORD_RE)) {
+    out.add(String(m[1] ? TENS[m[1].toLowerCase()] + (m[2] ? UNITS[m[2].toLowerCase()] : 0) : WORDS[m[3].toLowerCase()]));
+  }
   return out;
 }
 

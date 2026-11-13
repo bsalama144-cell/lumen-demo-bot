@@ -4,7 +4,7 @@ import { check, validate } from "../scripts/fastcheck.mjs";
 import { CLIENT_SCHEMA, CLIENT_PROMPT } from "../scripts/client-schema.mjs";
 import { PROMPT } from "../scripts/fast-schema.mjs";
 import { checkClient, verifyClientFacts, claimNumberProblems, draftNote } from "../scripts/client-check.mjs";
-import { cleanForm } from "../scripts/client-form.mjs";
+import { cleanForm, numbersIn } from "../scripts/client-form.mjs";
 import { PROFILE, ANSWER, FORM, clientAnswer } from "./helpers/fixture.mjs";
 
 const form = cleanForm(FORM);
@@ -69,4 +69,19 @@ test("a blank form builds from Google alone", () => {
 });
 test("a demo answer still passes the demo check with the new optional setting unused", () => {
   assert.equal(check(ANSWER, PROFILE, 8).ok, true);
+});
+test("spelled-out numbers from thirteen to ninety-nine are read", () => {
+  assert.deepEqual([...numbersIn("thirteen, Twenty, twenty five, ninety-nine")].sort(), ["13", "20", "25", "99"]);
+});
+test("a spelled-out number in a claim is held to his words", () => {
+  assert.deepEqual(claimNumberProblems("Twenty years in business.", "We have twenty years in business"), []);
+  assert.deepEqual(claimNumberProblems("Twenty years in business.", "15 years in business"), ["years in business: the number 20 is not in his form or listing"]);
+  assert.deepEqual(claimNumberProblems("Over twenty-five years of experience.", "25 years"), []);
+  assert.deepEqual(claimNumberProblems("Over twenty five years of experience.", "twenty-five years"), []);
+  assert.deepEqual(claimNumberProblems("Over twenty-five years of experience.", "20 years"), ["years in business: the number 25 is not in his form or listing"]);
+  const a = clientAnswer();
+  a.about.paragraphs[0] = a.about.paragraphs[0].replace("15 years", "twenty years");
+  const r = checkClient(a, PROFILE, form, 11);
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join(" "), /years in business: the number 20 is not in his form or listing/);
 });
