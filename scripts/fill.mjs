@@ -48,6 +48,10 @@ const R = reviewList(CLIENT ? C.profile : profile);
 const CF = CLIENT ? C.facts : { areas: [], emergency: false, domain: "" };
 const BASE = CF.domain ? `https://${CF.domain}/` : "";
 const AFTER_HOURS = "Emergency calls taken after hours.";
+// a client site carries no AI picture and no stock photo, whatever folder a workflow hands over (controller ruling, Task 4 fix 1)
+if (CLIENT && fs.existsSync(path.join(dir, "ai"))) fail("the fast folder holds AI or stock pictures (ai/), and a client site may carry neither");
+// the after-hours line needs hours to stand beside, and means nothing on a listing open 24 hours
+const showAfterHours = CF.emergency && !F.all24 && !!F.hours;
 // "Dayton, Kettering and Beavercreek"
 const areaList = CF.areas.length > 1 ? `${CF.areas.slice(0, -1).join(", ")} and ${CF.areas[CF.areas.length - 1]}` : CF.areas.join("");
 const todos = [];
@@ -745,7 +749,7 @@ if (showStreet) faqs.push(["Where are you located?", `${F.street}, ${F.city}, ${
 else if (F.city && !CF.areas.length) faqs.push(["What areas do you cover?", `${F.city}, ${F.state} and nearby communities. Call ${F.phoneDisplay} to check your address.`]);
 if (CF.areas.length) faqs.push(["What areas do you cover?", `${areaList}. Call ${F.phoneDisplay} to check your address.`]); // ruling R-7
 // client: the after-hours line goes into the hours answer, before its closing "Call PHONE."
-if (CF.emergency && (F.all24 || F.hours)) {
+if (showAfterHours) {
   const tail = ` Call ${F.phoneDisplay}.`;
   if (!faqs[0][1].endsWith(tail)) fail("the hours answer no longer ends with the phone line");
   faqs[0][1] = `${faqs[0][1].slice(0, -tail.length)} ${AFTER_HOURS}${tail}`;
@@ -771,7 +775,8 @@ ${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${
 const mapQuery = showStreet ? `${F.street}, ${F.city}, ${F.state} ${F.postalCode || ""}`.trim() : F.city ? `${F.city}, ${F.state}` : "";
 const infoRows = [`<div class="info"><dt>Phone</dt><dd><a class="phone" href="${TEL}">${PHONE}</a></dd></div>`];
 if (showStreet) infoRows.push(`<div class="info"><dt>Address</dt><dd>${esc(F.street)}<br>${esc(`${F.city}, ${F.state} ${F.postalCode}`.trim())}</dd></div>`);
-if (F.hours) infoRows.push(`<div class="info"><dt>Hours</dt><dd>${hourLines.map(esc).join("<br>")}${CF.emergency ? `<br>${AFTER_HOURS}` : ""}</dd></div>`);
+if (F.hours) infoRows.push(`<div class="info"><dt>Hours</dt><dd>${hourLines.map(esc).join("<br>")}${showAfterHours ? `<br>${AFTER_HOURS}` : ""}</dd></div>`);
+if (CF.emergency && !F.all24 && !F.hours) infoRows.push(todo("his form says he takes after-hours calls, but there are no hours to show, so the after-hours line is left out. Add his hours, then the line."));
 if (CF.areas.length) infoRows.push(`<div class="info"><dt>We cover</dt><dd>${esc(areaList)}</dd></div>`);
 else if (!showStreet && F.city) infoRows.push(`<div class="info"><dt>We cover</dt><dd>${esc(`${F.city}, ${F.state} and nearby communities`)}</dd></div>`);
 infoRows.push(todo(showStreet ? "no email on the Google profile. Add a row if the client supplies one."
@@ -987,7 +992,7 @@ console.log(summary);
 if (CLIENT) {
   // what client-verify checks the folder against, and the note Baraa reads with the draft link
   fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify({ slug, name: F.name, city: F.city, state: F.state, phoneTel: F.phoneTel, domain: CF.domain, pages: [] }, null, 1));
-  fs.writeFileSync(path.join(dir, "note.txt"), CC.draftNote({ hoursFrom: CF.hoursFrom, hoursLines: F.hoursLines, areas: CF.areas, emergency: CF.emergency,
+  fs.writeFileSync(path.join(dir, "note.txt"), CC.draftNote({ hoursFrom: CF.hoursFrom, hoursLines: F.hoursLines, areas: CF.areas, emergency: showAfterHours,
     domain: CF.domain, webAnswer: form.web_address, ownSent: own.sent, ownUsed: order.filter((n) => n <= own.kept).length,
     flags: [...C.flags, ...C.dropped, ...todos] }));
 }

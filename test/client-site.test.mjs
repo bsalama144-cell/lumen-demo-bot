@@ -61,3 +61,49 @@ test("the folder checks catch what must never ship", async () => {
   fs.writeFileSync(path.join(b.out, "robots.txt"), "User-agent: *");
   assert.match(siteProblems(b.out, b.site).join(" | "), /robots\.txt must not ship/);
 });
+
+// one client build, then fill run again on a changed copy of its fast folder
+test("fill in client mode: no AI or stock pictures, and the after-hours line only beside real hours", async () => {
+  const dir = fresh("test-client-refill");
+  const b = clientBuild(dir);
+  const keep = path.join(dir, "work/fast-original");
+  fs.cpSync(b.fast, keep, { recursive: true });
+  const refill = (edit) => {
+    fs.rmSync(b.fast, { recursive: true, force: true });
+    fs.cpSync(keep, b.fast, { recursive: true });
+    edit();
+    const out = path.join(dir, "out-refill", SLUG);
+    fs.rmSync(path.dirname(out), { recursive: true, force: true });
+    const r = runNode(path.join(ROOT, "scripts/fill.mjs"), ["work/fast", `out-refill/${SLUG}`, SLUG], { cwd: dir, env: { CLIENT_MODE: "1" } });
+    const home = fs.existsSync(path.join(out, "index.html")) ? fs.readFileSync(path.join(out, "index.html"), "utf8") : "";
+    const note = fs.existsSync(path.join(b.fast, "note.txt")) ? fs.readFileSync(path.join(b.fast, "note.txt"), "utf8") : "";
+    return { ...r, home, note };
+  };
+  const json = (f, change) => { const file = path.join(b.fast, f); const v = JSON.parse(fs.readFileSync(file, "utf8")); change(v); fs.writeFileSync(file, JSON.stringify(v)); };
+
+  // a stray ai/ folder stops the build before anything is written
+  const ai = refill(() => { fs.mkdirSync(path.join(b.fast, "ai")); fs.copyFileSync(path.join(b.fast, "images/owner-1.webp"), path.join(b.fast, "ai/hero.webp")); });
+  assert.equal(ai.status, 1);
+  assert.match(ai.stderr, /^FAIL: the fast folder holds AI or stock pictures \(ai\/\), and a client site may carry neither$/m);
+  assert.ok(!fs.existsSync(path.join(dir, "out-refill", SLUG)));
+
+  // a listing open 24 hours: no after-hours line, though his form says he takes such calls
+  const allDay = refill(() => {
+    json("answer.json", (a) => { a.client.hours = []; });
+    json("profile.json", (p) => { p.openingHours = p.openingHours.map((h) => ({ day: h.day, hours: "Open 24 hours" })); });
+  });
+  assert.equal(allDay.status, 0, allDay.stderr);
+  assert.match(allDay.home, /open 24 hours/i);
+  assert.doesNotMatch(allDay.home, /Emergency calls taken after hours/);
+  assert.match(allDay.note, /After-hours line: not shown/);
+
+  // no hours anywhere: the line is left out with a todo that reaches the note
+  const none = refill(() => {
+    json("answer.json", (a) => { a.client.hours = []; });
+    json("profile.json", (p) => { p.openingHours = []; });
+  });
+  assert.equal(none.status, 0, none.stderr);
+  assert.doesNotMatch(none.home, /Emergency calls taken after hours/);
+  assert.match(none.home, /TODO: his form says he takes after-hours calls, but there are no hours to show/);
+  assert.match(none.note, /Flags: .*his form says he takes after-hours calls, but there are no hours to show/);
+});
