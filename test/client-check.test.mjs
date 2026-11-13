@@ -85,3 +85,8 @@ test("a spelled-out number in a claim is held to his words", () => {
   assert.equal(r.ok, false);
   assert.match(r.errors.join(" "), /years in business: the number 20 is not in his form or listing/);
 });
+test("a number word before a claim that holds no number is not read as its count", () => {
+  assert.deepEqual(claimNumberProblems("Our one licensed plumber answers.", "licensed and insured"), []);
+  assert.deepEqual(claimNumberProblems("Two licensed techs.", "licensed and insured"), []);
+  assert.deepEqual(claimNumberProblems("Over twenty-five years of experience.", "25 years"), []);
+});

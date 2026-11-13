@@ -9,7 +9,7 @@ import { check, validate } from "./fastcheck.mjs";
 import { CLIENT_SCHEMA } from "./client-schema.mjs";
 import { CLAIMS } from "./fast-rules.mjs";
 import { facts } from "./facts.mjs";
-import { domainOf, formWords, numbersIn, NUMBER_WORD } from "./client-form.mjs";
+import { domainOf, formWords, numbersIn, TENS_WORD, UNIT_WORD } from "./client-form.mjs";
 import { BY_HAND } from "./client-config.mjs";
 import { fail } from "./lib.mjs";
 
@@ -75,8 +75,10 @@ export function verifyClientFacts(client, form, profile) {
   return { hours, areas, emergency, errors, flags };
 }
 
-// the claim rules match "five years" out of "twenty-five years": the number words just before a match are read with it
-const WORDS_BEFORE = new RegExp(`(?:(?<![a-z])${NUMBER_WORD.source}(?:\\s+|-))+$`, "i");
+// the claim rules match "five years" out of "twenty-five years". Only then, a match that starts with a unit word right
+// after a tens word, is the word before it part of the number; any other word before a claim ("one licensed plumber") is not
+const TENS_BEFORE = new RegExp(`(?<![a-z])${TENS_WORD}(?:\\s+|-)$`, "i");
+const STARTS_WITH_UNIT = new RegExp(`^${UNIT_WORD}(?![a-z])`, "i");
 export function claimNumberProblems(text, sourceWords) {
   const have = numbersIn(sourceWords);
   const out = [];
@@ -85,7 +87,7 @@ export function claimNumberProblems(text, sourceWords) {
     const re = new RegExp(c.re.source, c.re.flags.includes("g") ? c.re.flags : c.re.flags + "g");
     const s = String(text || "");
     for (const m of s.matchAll(re)) {
-      const lead = (s.slice(0, m.index).match(WORDS_BEFORE) || [""])[0];
+      const lead = STARTS_WITH_UNIT.test(m[0]) ? (s.slice(0, m.index).match(TENS_BEFORE) || [""])[0] : "";
       for (const n of numbersIn(lead + m[0])) {
         const p = `${c.id}: the number ${n} is not in his form or listing`;
         if (!have.has(n) && !out.includes(p)) out.push(p);

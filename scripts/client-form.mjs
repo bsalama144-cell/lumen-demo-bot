@@ -34,7 +34,9 @@ const WORDS = { ...UNITS, ten: 10, eleven: 11, twelve: 12, noon: 12, midnight: 1
 const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 // "twenty five" and "twenty-five" are one number, 25 (controller ruling, fix round 1)
 const WORD_RE = new RegExp(`(?<![a-z])(?:(${Object.keys(TENS).join("|")})(?:(?:\\s+|-)(${Object.keys(UNITS).join("|")}))?|(${Object.keys(WORDS).join("|")}))(?![a-z])`, "gi");
-export const NUMBER_WORD = new RegExp(`(?:${[...Object.keys(TENS), ...Object.keys(WORDS)].join("|")})`, "i");
+// for the claim check: a tens word and a unit word, the two halves of a number like "twenty five"
+export const TENS_WORD = `(?:${Object.keys(TENS).join("|")})`;
+export const UNIT_WORD = `(?:${Object.keys(UNITS).join("|")})`;
 
 export function numbersIn(text) {
   const s = String(text || "");
