@@ -32,4 +32,8 @@
   buttons.forEach(function (b) {
     b.addEventListener('click', function () { choose(b.getAttribute('data-vehicle')); });
   });
+
+  // a link straight to #plans (the QR code, a texted link) shows the whole section at once, as app.js does for a jump
+  // inside the page; otherwise cards that open just under the fold stay hidden until the visitor scrolls
+  if (location.hash === '#plans') root.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('is-in'); });
 })();
