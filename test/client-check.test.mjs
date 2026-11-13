@@ -85,6 +85,16 @@ test("a spelled-out number in a claim is held to his words", () => {
   assert.equal(r.ok, false);
   assert.match(r.errors.join(" "), /years in business: the number 20 is not in his form or listing/);
 });
+test("years claims with number words past fifty or in the teens are held to his form or listing", () => {
+  assert.deepEqual(claimNumberProblems("Sixty years in business.", "15 years"), ["years in business: the number 60 is not in his form or listing"]);
+  assert.deepEqual(claimNumberProblems("Over twelve years of fixing pipes.", "15 years"), ["years in business: the number 12 is not in his form or listing"]);
+  assert.deepEqual(claimNumberProblems("Seventy-five years serving Dayton.", "15 years"), ["years in business: the number 75 is not in his form or listing"]);
+  assert.deepEqual(claimNumberProblems("Sixty plus years of work.", "15 years"), ["years in business: the number 60 is not in his form or listing"]);
+  assert.deepEqual(claimNumberProblems("Sixty years in business.", "We have been at it sixty years"), []);
+  assert.deepEqual(claimNumberProblems("Twelve years on the job.", "12 years"), []);
+  assert.deepEqual(claimNumberProblems("Seventy-five years serving Dayton.", "75 years"), []);
+  assert.deepEqual(claimNumberProblems("A sixty year old house.", "15 years"), []);
+});
 test("a number word before a claim that holds no number is not read as its count", () => {
   assert.deepEqual(claimNumberProblems("Our one licensed plumber answers.", "licensed and insured"), []);
   assert.deepEqual(claimNumberProblems("Two licensed techs.", "licensed and insured"), []);

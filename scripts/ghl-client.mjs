@@ -60,22 +60,29 @@ export async function signal(cmd, args, call) {
   throw new Error("usage: ghl-client.mjs draft <contactId> <url> <noteFile> | live <contactId> <url> [extra] | failed <contactId> <reason>");
 }
 
+// Copied from scripts/ghl.mjs (call), except a non 2xx answer throws an Error with .status and no response text, and a
+// call that takes over 30 seconds stops with its own sentence.
+export function makeCall(token, fetchFn = fetch) {
+  const H = { Authorization: `Bearer ${token}`, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" };
+  const timedOut = (e) => e && (e.name === "TimeoutError" || e.name === "AbortError");
+  return async (method, path, body) => {
+    const where = `${method} ${path.split("?")[0].replace(/\/contacts\/[^/]+/, "/contacts/ID")}`;
+    const late = () => new Error(`GoHighLevel did not answer within 30 seconds (${where})`);
+    let r, t;
+    try { r = await fetchFn("https://services.leadconnectorhq.com" + path, { method, headers: H, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) }); }
+    catch (e) { throw timedOut(e) ? late() : new Error(`GoHighLevel could not be reached (${where})`); }
+    if (!r.ok) throw Object.assign(new Error(`GoHighLevel answered ${r.status} (${where})`), { status: r.status });
+    try { t = await r.text(); } catch (e) { throw timedOut(e) ? late() : new Error(`GoHighLevel answered ${r.status} with an unreadable body (${where})`); }
+    if (!t) return {};
+    try { return JSON.parse(t); } catch { throw new Error(`GoHighLevel answered ${r.status} with unreadable JSON (${where})`); }
+  };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, ...rest] = process.argv.slice(2);
   const T = (process.env.GHL_TOKEN || "").replace(/\s+/g, "");
   if (!T) fail("GHL_TOKEN not set");
-  const H = { Authorization: `Bearer ${T}`, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" };
-  // Copied from scripts/ghl.mjs (call), except a non 2xx answer throws an Error with .status and no response text.
-  const call = async (method, path, body) => {
-    const where = `${method} ${path.split("?")[0].replace(/\/contacts\/[^/]+/, "/contacts/ID")}`;
-    let r;
-    try { r = await fetch("https://services.leadconnectorhq.com" + path, { method, headers: H, body: body ? JSON.stringify(body) : undefined }); }
-    catch { throw new Error(`GoHighLevel could not be reached (${where})`); }
-    if (!r.ok) throw Object.assign(new Error(`GoHighLevel answered ${r.status} (${where})`), { status: r.status });
-    const t = await r.text();
-    if (!t) return {};
-    try { return JSON.parse(t); } catch { throw new Error(`GoHighLevel answered ${r.status} with unreadable JSON (${where})`); }
-  };
+  const call = makeCall(T);
   let args = rest;
   if (cmd === "draft") {
     const [id, url, noteFile] = rest;

@@ -11,6 +11,8 @@ name: client-go-live
 # without the marker stops the run and nothing is deployed. Nothing here writes the Demo Link field or the demo tags,
 # and nothing here texts the client. On success the contact gets a note and tag site-live; on any failure a note with
 # one plain sentence and tag site-failed. Either way tag go-live is taken off.
+# Nothing from the contact record goes under env: here (GitHub prints env values in each step's log), and never set -x.
+# The live check reads the Google name from the saved site.json; the business_name value in the event is not used.
 
 on:
   repository_dispatch:
@@ -25,7 +27,6 @@ env:
   CLIENT_MODE: "1"
   CONTACT_ID: ${{ github.event.client_payload.contact_id || inputs.contact_id }}
   DRAFT_LINK: ${{ github.event.client_payload.draft_link || inputs.draft_link }}
-  BUSINESS_NAME: ${{ github.event.client_payload.business_name || inputs.business_name }}
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
 
 jobs:
@@ -112,7 +113,8 @@ jobs:
       # page must be
       - name: Prove it is live
         run: |
-          node scripts/live-check.mjs . "$BUSINESS_NAME" "$LIVE_ORIGIN" 2> >(tee reason/ship.txt >&2) || exit 1
+          NAME="$(node -e 'process.stdout.write(String(require("./clients-site/" + process.argv[1] + "/site.json").name || ""))' "$SLUG")"
+          node scripts/live-check.mjs . "$NAME" "$LIVE_ORIGIN" 2> >(tee reason/ship.txt >&2) || exit 1
           node scripts/client-live.mjs "$LIVE_ORIGIN/" live 2> >(tee reason/ship.txt >&2) || exit 1
 
       # the saved copy (spec D18): which address went live, from which draft, when
@@ -152,6 +154,9 @@ jobs:
     needs: [golive]
     if: failure() || cancelled()
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

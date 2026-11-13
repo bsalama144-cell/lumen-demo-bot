@@ -40,6 +40,13 @@ test("a missing project is made and marked, and Cloudflare's own address is retu
   assert.deepEqual(await ensureProject("lumen-harborlineplumbingdrain", dir, again.fn), { subdomain: "lumen-harborlineplumbingdrain-9k2.pages.dev", created: false });
   assert.equal(again.calls.length, 1);
 });
+test("a create answered with any 2xx counts as made, and is marked", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rec-"));
+  const a = api({ status: 404, json: {} }, { status: 201, json: { result: { subdomain: "lumen-harborlineplumbingdrain.pages.dev" } } });
+  assert.deepEqual(await ensureProject("lumen-harborlineplumbingdrain", dir, a.fn), { subdomain: "lumen-harborlineplumbingdrain.pages.dev", created: true });
+  assert.equal(fs.readFileSync(path.join(dir, ".project"), "utf8").trim(), "lumen-harborlineplumbingdrain");
+  await assert.rejects(ensureProject("lumen-x", dir, api({ status: 404, json: {} }, { status: 300, json: {} }).fn), /Cloudflare answered 300/);
+});
 test("a project the bot did not make is never deployed onto, and a refused create says what to do", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rec-"));
   const existing = api({ status: 200, json: { result: { subdomain: "lumen-lgdepotappliances.pages.dev" } } }, null);

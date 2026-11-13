@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { signal } from "../scripts/ghl-client.mjs";
+import { signal, makeCall } from "../scripts/ghl-client.mjs";
 import { liveProblems } from "../scripts/client-live.mjs";
 import { BY_HAND } from "../scripts/client-config.mjs";
 
@@ -63,4 +63,19 @@ test("a draft must answer noindex, a live home page must not, a live review page
   assert.match(liveProblems("live", { status: 200, robots: "noindex", html }, { status: 200, html: hidden }).join(), /the live home page is marked noindex/);
   assert.match(liveProblems("live", { status: 200, robots: "", html }, { status: 200, html }).join(), /the live review page is not marked noindex/);
   assert.equal(liveProblems("live", { status: 404, robots: "", html }, { status: 200, html: hidden }).length, 1);
+});
+
+test("a GoHighLevel call is cut off after 30 seconds with its own sentence and no response text", async () => {
+  const seen = [];
+  const slow = async (url, init) => { seen.push(init.signal); throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); };
+  const call = makeCall("not-a-real-key", slow);
+  await assert.rejects(call("POST", `/contacts/${ID}/notes`, { body: "x" }), (e) => {
+    assert.equal(e.message, "GoHighLevel did not answer within 30 seconds (POST /contacts/ID/notes)");
+    return true;
+  });
+  assert.ok(seen[0] instanceof AbortSignal);
+  const down = makeCall("not-a-real-key", async () => { throw new TypeError("fetch failed MARKER"); });
+  await assert.rejects(down("GET", `/contacts/${ID}`), (e) => e.message === "GoHighLevel could not be reached (GET /contacts/ID)");
+  const refused = makeCall("not-a-real-key", async () => new Response("MARKER-ERR", { status: 422 }));
+  await assert.rejects(refused("PUT", `/contacts/${ID}`, {}), (e) => e.status === 422 && e.message === "GoHighLevel answered 422 (PUT /contacts/ID)");
 });

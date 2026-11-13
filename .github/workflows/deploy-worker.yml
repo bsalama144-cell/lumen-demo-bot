@@ -10,6 +10,8 @@ concurrency:
   group: deploy-worker
 jobs:
   deploy:
+    # this Worker also serves the demo hook: only main's code may go live, even on a hand run from another branch
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

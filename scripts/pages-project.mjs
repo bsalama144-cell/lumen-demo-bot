@@ -30,7 +30,7 @@ export async function ensureProject(name, recordDir, api) {
   }
   if (got.status !== 404) throw new Error(`Cloudflare answered ${got.status} when asked about the Pages project ${name}.`);
   const made = await api("POST", "/pages/projects", { name, production_branch: "main" });
-  if (made.status !== 200) {
+  if (made.status < 200 || made.status > 299) {
     throw new Error(`The bot's Cloudflare key could not make the Pages project ${name} (Cloudflare answered ${made.status}). Make the project by hand, or give the key Pages Edit.`);
   }
   // the marker first: the project is the bot's from here on, even if the address check below stops the run

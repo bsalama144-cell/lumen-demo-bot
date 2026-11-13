@@ -79,6 +79,11 @@ export function verifyClientFacts(client, form, profile) {
 // after a tens word, is the word before it part of the number; any other word before a claim ("one licensed plumber") is not
 const TENS_BEFORE = new RegExp(`(?<![a-z])${TENS_WORD}(?:\\s+|-)$`, "i");
 const STARTS_WITH_UNIT = new RegExp(`^${UNIT_WORD}(?![a-z])`, "i");
+// The frozen years rule (scripts/fast-rules.mjs) knows number words only up to fifty, so "sixty years" or "twelve years"
+// is not a claim there. This one more pattern holds any number numbersIn reads (digits, or words up to ninety-nine),
+// with an optional "+" or "plus", before "year" or "years", to his form or listing the same way (spec D10).
+const NUMBER = `(?:\\d+|${TENS_WORD}(?:(?:\\s+|-)${UNIT_WORD})?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|${UNIT_WORD})`;
+const YEARS = new RegExp(`(?<![a-z\\d])${NUMBER}(?![a-z\\d])\\s*(?:\\+|plus)?\\s*years?\\b(?! old)`, "gi");
 export function claimNumberProblems(text, sourceWords) {
   const have = numbersIn(sourceWords);
   const out = [];
@@ -92,6 +97,12 @@ export function claimNumberProblems(text, sourceWords) {
         const p = `${c.id}: the number ${n} is not in his form or listing`;
         if (!have.has(n) && !out.includes(p)) out.push(p);
       }
+    }
+  }
+  for (const m of String(text || "").matchAll(YEARS)) {
+    for (const n of numbersIn(m[0])) {
+      const p = `years in business: the number ${n} is not in his form or listing`;
+      if (!have.has(n) && !out.includes(p)) out.push(p);
     }
   }
   return out;

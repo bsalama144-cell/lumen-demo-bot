@@ -1,5 +1,6 @@
 // The owner's form answers: cleaned, and read for the numbers, web address and page names the client build needs.
-// CLI: node client-form.mjs write <outFile>   reads env FORM_JSON (object) and PHOTOS_JSON (array), writes the cleaned form.
+// CLI: node client-form.mjs write <outFile>   reads the form (object) and photo links (array) from the event file at
+// $GITHUB_EVENT_PATH, writes the cleaned form.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { MAX_ANSWER, MAX_PHOTOS, RESERVED_PAGES } from "./client-config.mjs";
@@ -63,10 +64,20 @@ export function pageSlugs(titles) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, outFile] = process.argv.slice(2);
   if (cmd !== "write" || !outFile) fail("usage: node client-form.mjs write <outFile>");
+  // From the run's event file, never from env, so nothing from a contact is printed in a step's env header (final
+  // review F1). A Worker run carries client_payload.form and .photos; a manual run carries inputs.form_json and
+  // inputs.photos_json as JSON text.
   let form, photos;
   try {
-    form = JSON.parse(process.env.FORM_JSON || "");
-    photos = JSON.parse(process.env.PHOTOS_JSON || "[]");
+    const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH || "", "utf8"));
+    if (event && event.client_payload) {
+      form = event.client_payload.form;
+      photos = event.client_payload.photos ?? [];
+    } else {
+      const inputs = (event && event.inputs) || {};
+      form = JSON.parse(inputs.form_json || "{}");
+      photos = JSON.parse(inputs.photos_json || "[]");
+    }
   } catch { fail("the form answers did not arrive as JSON"); }
   if (!form || typeof form !== "object" || Array.isArray(form) || !Array.isArray(photos)) fail("the form answers did not arrive as JSON");
   let clean;

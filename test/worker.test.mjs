@@ -88,7 +88,7 @@ test("an id that fails the tag check gets no build, no note and no tag", async (
     assert.equal(w.store.size, 0);
   }
   const none = world(null);
-  assert.equal((await withMocks(none, () => none.send("/client", { contact_id: ID }))).status, 200);
+  assert.equal((await withMocks(none, () => none.send("/client", { contact_id: ID }))).status, 502);
   assert.deepEqual(writes(none), []);
   const bad = world(contact(["paying", "form-in"]));
   assert.equal((await withMocks(bad, () => bad.send("/client", { contact_id: "x" }))).status, 400);
@@ -124,7 +124,7 @@ test("GoHighLevel's error text never reaches the answer or the logs", async () =
   const readFails = world(contact(["paying", "form-in"]));
   readFails.fetchMock = async (url, init = {}) => { readFails.calls.push({ url: String(url), method: init.method || "GET" }); return marker(422); };
   const res = await withMocks(readFails, () => readFails.send("/client", { contact_id: ID }));
-  assert.equal(res.status, 200);
+  assert.equal(res.status, 502);
   assert.doesNotMatch((await res.text()) + readFails.logs.join("\n"), /MARKER/);
   const c = contact(["paying", "form-in"]);
   c.contact.customFields = c.contact.customFields.filter((f) => f.id !== "5JsaUKD1KXK4pjcFwnX2");
@@ -141,6 +141,26 @@ test("GoHighLevel's error text never reaches the answer or the logs", async () =
   assert.equal(res3.status, 202);
   assert.ok(notJson.logs.some((l) => l.includes("GoHighLevel answered 200 with unreadable JSON")));
   assert.doesNotMatch((await res3.text()) + notJson.logs.join("\n"), /MARKER/);
+});
+
+test("a failed contact read is logged with its status only and answered 502; a missing contact stays a quiet 200", async () => {
+  for (const status of [401, 429, 500, 503]) {
+    const w = world(contact(["paying", "form-in"]));
+    w.fetchMock = async (url, init = {}) => { w.calls.push({ url: String(url), method: init.method || "GET" }); return new Response("MARKER-ERR Harborline 9375550142", { status }); };
+    const res = await withMocks(w, () => w.send("/client", { contact_id: ID }));
+    assert.equal(res.status, 502);
+    assert.deepEqual(w.logs, [`contact read failed ${status}`]);
+    assert.doesNotMatch(await res.text(), /MARKER|Harborline|9375550142/);
+    assert.deepEqual(github(w), []);
+    assert.deepEqual(writes(w), []);
+    assert.equal(w.store.size, 0);
+  }
+  const gone = world(contact(["paying", "form-in"]));
+  gone.fetchMock = async (url, init = {}) => { gone.calls.push({ url: String(url), method: init.method || "GET" }); return new Response("MARKER", { status: 404 }); };
+  const res = await withMocks(gone, () => gone.send("/golive", { contact_id: ID }));
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).ignored, "not eligible");
+  assert.deepEqual(gone.logs, []);
 });
 
 test("a key store error on the retry key still leaves the note and tag site-failed", async () => {
@@ -185,4 +205,6 @@ test("the deploy job tests first, deploys the one Worker, and proves the new cod
   assert.ok(y.indexOf("node --test test/worker.test.mjs") < y.indexOf("wrangler@4 deploy"));
   assert.match(y, /https:\/\/lumen-demo-hook\.bsalama144\.workers\.dev\/client/);
   assert.doesNotMatch(y, /secret put|pages deploy/);
+  // a hand run from another branch must not put that branch's Worker live
+  assert.match(y, /\n  deploy:\n(    .*\n)*?    if: github\.ref == 'refs\/heads\/main'\n/);
 });

@@ -32,10 +32,10 @@ async function ghl(env, method, path, body) {
     headers: { Authorization: "Bearer " + env.GHL_TOKEN, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!r.ok) throw new Error(`GoHighLevel answered ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`GoHighLevel answered ${r.status}`), { status: r.status });
   const t = await r.text();
   if (!t) return {};
-  try { return JSON.parse(t); } catch { throw new Error(`GoHighLevel answered ${r.status} with unreadable JSON`); }
+  try { return JSON.parse(t); } catch { throw Object.assign(new Error(`GoHighLevel answered ${r.status} with unreadable JSON`), { status: r.status }); }
 }
 
 const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
@@ -179,7 +179,13 @@ export async function handleClientRoute(request, env, ctx, kind) {
 
   let contact;
   try { contact = (await ghl(env, "GET", `/contacts/${id}`)).contact || {}; }
-  catch { return json(200, { ok: false, ignored: "not eligible" }); }
+  catch (e) {
+    const status = (e && e.status) || 0;
+    if (status === 404) return json(200, { ok: false, ignored: "not eligible" });
+    // fixed words and the status only, never GoHighLevel's response text; 502 so the failure is seen, not dropped
+    console.log("contact read failed " + (Number.isInteger(status) ? status : 0));
+    return json(502, { ok: false, error: "contact read failed" });
+  }
   if (!eligible(kind, contact)) return json(200, { ok: false, ignored: "not eligible" });
 
   await env.SEEN.put(key, "1", { expirationTtl: WINDOW_SECONDS });
