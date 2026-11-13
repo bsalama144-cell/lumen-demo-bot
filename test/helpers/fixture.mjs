@@ -142,8 +142,9 @@ export const FORM = {
 };
 
 // the answer the stand-in for Claude gives on a client build: his three photos come first, so every Google photo
-// number moves up by 3, and the client block holds his hours, areas and after-hours line from FORM
-export function clientAnswer() {
+// number moves up by 3, and the client block holds his hours, areas and after-hours line from FORM.
+// clientAnswer({ town: false }) is the same answer with every {CITY} and {PLACE} token worded out, for a listing with no town
+export function clientAnswer({ town = true } = {}) {
   const a = structuredClone(ANSWER);
   a.hero.photo = 1;
   const pages = [
@@ -168,7 +169,21 @@ export function clientAnswer() {
     areas: ["Dayton", "Kettering", "Beavercreek"],
     emergency: true,
   };
-  return a;
+  return town ? a : noTown(a);
+}
+
+// every string in the answer with its town tokens worded out so it still reads: "in {PLACE}" and the like go,
+// "{CITY} & nearby" and "{CITY} homes" become local
+function noTown(v) {
+  if (Array.isArray(v)) return v.map(noTown);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, noTown(x)]));
+  if (typeof v !== "string") return v;
+  const s = v.replace(/^\{(CITY|PLACE)\}$/, "")
+    .replace(/\{CITY\} & nearby/g, "Local & nearby")
+    .replace(/ (in|around|across) \{(CITY|PLACE)\}/g, "")
+    .replace(/\{(CITY|PLACE)\} /g, "local ");
+  if (/\{(CITY|PLACE)\}/.test(s)) throw new Error(`noTown left a town token in: ${s}`);
+  return s;
 }
 
 // eight drawings, laid out differently enough that prep's near-duplicate check keeps all eight. Photo 8 is the logo.
@@ -289,7 +304,7 @@ export function demoBuild(scriptsRoot, dir) {
 
 // a client build of the fixture in dir, as the draft run builds it, with CLIENT_MODE=1 and no network: the fixture with
 // his form and uploads (opts.form and opts.profile written over them when given), prep, the stand-in for Claude answering
-// opts.answer (clientAnswer() by default), the client check, the logo (Google photo 8 is owner-11 after his 3 uploads), fill
+// opts.answer (clientAnswer() by default, with no town when opts.profile has no city), the client check, the logo (Google photo 8 is owner-11 after his 3 uploads), fill
 export function clientBuild(dir, opts = {}) {
   // makeFixture draws with sharp, which is async; a child Node runs it so this helper can stay synchronous
   const made = spawnSync(process.execPath, ["--input-type=module", "-e",
@@ -299,7 +314,7 @@ export function clientBuild(dir, opts = {}) {
   if (opts.form) fs.writeFileSync(path.join(dir, "work/form.json"), JSON.stringify(opts.form, null, 1));
   if (opts.profile) fs.writeFileSync(path.join(dir, "work/profile.json"), JSON.stringify(opts.profile, null, 1));
   const answerFile = path.join(dir, "fake-claude-answer.json"), logFile = path.join(dir, "fake-claude-log.json");
-  fs.writeFileSync(answerFile, JSON.stringify(opts.answer ?? clientAnswer()));
+  fs.writeFileSync(answerFile, JSON.stringify(opts.answer ?? clientAnswer({ town: !(opts.profile && opts.profile.city === "") })));
   const S = (name) => path.join(ROOT, "scripts", name);
   const step = (script, args, env = {}) => {
     const r = runNode(S(script), args, { cwd: dir, env: { CLIENT_MODE: "1", ...env } });

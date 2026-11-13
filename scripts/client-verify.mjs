@@ -1,6 +1,6 @@
 // Runs every check on a client folder, in one fixed order, and stops at the first that fails with its exit status:
-// postprocess (client mode), a scan for secret-looking strings, the 390px, layout and phone checks in Chrome, then the
-// client folder checks. Used by the draft run, the go-live run and the dry run test.
+// postprocess (client mode), a scan for secret-looking strings, the 390px, layout and phone checks in Chrome (layout and
+// phone on every service page too), then the client folder checks. Used by the draft run, the go-live run and the dry run test.
 // Usage: node client-verify.mjs <parentDir> <slug> <site.json>
 //   SKIP_BROWSER=1 skips the three Chrome checks on a machine without Chrome; never allowed when CI is set.
 import fs from "node:fs";
@@ -14,6 +14,7 @@ const [parent, slug, siteFile] = process.argv.slice(2);
 if (!parent || !/^[a-z0-9]{2,30}$/.test(slug || "") || !siteFile) fail("usage: client-verify.mjs <parentDir> <slug> <site.json>");
 const site = JSON.parse(fs.readFileSync(siteFile, "utf8"));
 const folder = path.join(parent, slug);
+if ((site.pages || []).some((p) => !/^[a-z0-9][a-z0-9-]*$/.test(p))) fail("site.json names a service page that is not a plain page name");
 if (process.env.SKIP_BROWSER === "1" && process.env.CI) fail("browser checks may not be skipped in CI");
 
 const run = (script, args, env = {}) => {
@@ -32,7 +33,11 @@ for (const f of walk(folder)) {
 }
 
 if (process.env.SKIP_BROWSER === "1") console.log("browser checks skipped");
-else for (const script of ["check-390.mjs", "check-layout.mjs", "check-phone.mjs"]) run(script, [parent, slug]);
+else {
+  for (const script of ["check-390.mjs", "check-layout.mjs", "check-phone.mjs"]) run(script, [parent, slug]);
+  // every service page gets the layout and phone checks too
+  for (const page of site.pages || []) for (const script of ["check-layout.mjs", "check-phone.mjs"]) run(script, [parent, `${slug}/${page}`]);
+}
 
 run("client-checks.mjs", [folder, siteFile]);
 console.log("client verify ok");

@@ -1,6 +1,7 @@
 // Client rules on a finished client folder: his phone in every call link, his name and town in the title, noindex on the
 // review page only, no demo or chat leftovers, no link to a file the folder lacks, no review count or star rating, clean
-// WebP pictures, and no file that must never ship.
+// WebP pictures, no file that must never ship, a page for each service named in its title and heading, and the
+// canonical tags and the sitemap on his own web address (none of either without one).
 // CLI: node client-checks.mjs <siteDir> <site.json>   prints "client checks ok" or stops with the problems.
 import fs from "node:fs";
 import path from "node:path";
@@ -60,6 +61,38 @@ export function siteProblems(dir, site) {
     if (!title.includes(site.name) || (site.city && !title.includes(site.city))) out.push("index.html title does not name the business and the town");
   }
   if (!fs.existsSync(path.join(dir, "review/index.html"))) out.push("review/index.html is missing");
+
+  // a page for each service: its title and heading name a service from the home page footer list, and the town
+  const home = fs.existsSync(index) ? fs.readFileSync(index, "utf8") : "";
+  const list = (home.match(/<h3 class="footer-h">Services<\/h3>\s*<ul class="footer-list">([\s\S]*?)<\/ul>/) || [, ""])[1];
+  const titles = [...list.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((m) => unescape(m[1].replace(/<[^>]*>/g, "")).trim()).filter(Boolean);
+  const names = (s) => titles.some((x) => s.includes(x)) && (!site.city || s.includes(site.city));
+  const pages = site.pages || [];
+  for (const pg of pages) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(pg)) { out.push(`${pg} is not a page name`); continue; }
+    const f = path.join(dir, pg, "index.html");
+    if (!fs.existsSync(f)) { out.push(`${pg}/index.html is missing`); continue; }
+    const s = fs.readFileSync(f, "utf8");
+    const tag = (re) => unescape(((s.match(re) || [, ""])[1]).replace(/<[^>]*>/g, ""));
+    if (!names(tag(/<title>([\s\S]*?)<\/title>/i))) out.push(`${pg}/index.html title does not name a service and the town`);
+    if (!names(tag(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i))) out.push(`${pg}/index.html heading does not name a service and the town`);
+  }
+
+  // his web address: every page but the review page names its own address, and the sitemap lists exactly those
+  const map = path.join(dir, "sitemap.xml");
+  if (site.domain) {
+    const own = [["index.html", `https://${site.domain}/`], ...pages.filter((pg) => /^[a-z0-9][a-z0-9-]*$/.test(pg)).map((pg) => [`${pg}/index.html`, `https://${site.domain}/${pg}/`])];
+    for (const [name, url] of own) {
+      const f = path.join(dir, name);
+      if (fs.existsSync(f) && !fs.readFileSync(f, "utf8").includes(`<link rel="canonical" href="${url}">`)) out.push(`${name} has no canonical tag for its own address`);
+    }
+    const locs = fs.existsSync(map) ? [...fs.readFileSync(map, "utf8").matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => unescape(m[1])) : null;
+    if (!locs) out.push("sitemap.xml is missing");
+    else if ([...locs].sort().join("\n") !== own.map(([, url]) => url).sort().join("\n")) out.push("sitemap.xml does not list exactly the home page and the service pages");
+  } else {
+    for (const f of html) if (/rel=["']canonical["']/i.test(fs.readFileSync(f, "utf8"))) out.push(`${rel(f)} has a canonical tag but he has no web address`);
+    if (fs.existsSync(map)) out.push("sitemap.xml must not ship without his web address");
+  }
   return out;
 }
 

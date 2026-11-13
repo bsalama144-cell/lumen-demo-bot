@@ -326,6 +326,8 @@ const reviewLink = `https://search.google.com/local/writereview?placeid=${encode
 if (!F.placeId) fail("the Google profile has no place id, so the review funnel has no Google link");
 const titleTail = F.city ? ` in ${F.city}, ${F.state}` : "";
 const services = A.services.items;
+// client build: one page per service card, same order (scripts/client-form.mjs pageSlugs)
+const pages = CLIENT ? (await import("./client-form.mjs")).pageSlugs(services.map((s) => sub(s.title))) : [];
 
 // JSON-LD, built as data
 const ld = { "@context": "https://schema.org", "@type": A.schema_type, name: F.fullName, url: `${DEMO_ORIGIN}/${slug}/`, description: sub(A.hero.sub) };
@@ -842,7 +844,7 @@ const footer = `
     <div>
       <h3 class="footer-h">Services</h3>
       <ul class="footer-list">
-${services.map((c) => `        <li><a href="#services">${t(c.title)}</a></li>`).join("\n")}
+${services.map((c, i) => `        <li><a href="${CLIENT ? `${pages[i]}/` : "#services"}">${t(c.title)}</a></li>`).join("\n")}
       </ul>
     </div>
     <div>
@@ -934,6 +936,80 @@ ${funnel("h2")}
 </html>
 `;
 
+// ---------- client build: a page for each service, and the sitemap when he has a web address ----------
+// a service page sits one folder down, so its links to files, to home page sections and to other service pages go up one
+const rebase = (html) => html
+  .replace(/\b(src|href)="(images|styles|scripts|assets)\//g, '$1="../$2/')
+  .replace(/href="\.\/"/g, 'href="../"')
+  .replace(/href="#(?!request"|main")/g, 'href="../#')
+  .replace(new RegExp(`href="(${pages.join("|")})/"`, "g"), 'href="../$1/"');
+const servicePages = !CLIENT ? [] : services.map((it, i) => {
+  const pg = pages[i];
+  // the hero shows the card's own real photo only when the home page shows it on that card
+  const pic = svcPic[i] && !svcPic[i].ai ? svcPic[i] : null;
+  const pageTitle = `${t(it.title)}${esc(titleTail)}`;
+  const page = `<!DOCTYPE html>
+<html lang="en" data-type="${look.type}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="${lightHeader ? "#FFFFFF" : "#0F1318"}">
+<title>${pageTitle} | ${NAME}</title>
+<meta name="description" content="${t(it.text)}">
+${BASE ? `<link rel="canonical" href="${BASE}${pg}/">\n<meta property="og:url" content="${BASE}${pg}/">` : ""}
+<meta property="og:type" content="website">
+<meta property="og:title" content="${NAME} | ${pageTitle}">
+<link rel="preload" href="../assets/fonts/${TYPES[look.type]}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/styles.css">
+</head>
+${rebase(header)}
+<main id="main">
+<section class="hero${pic ? "" : " hero--plain"}">
+  ${pic ? `<img class="hero__media" src="../${pic.file}" alt="" width="${pic.w}" height="${pic.h}" fetchpriority="high" decoding="async">\n  <span class="hero__scrim" aria-hidden="true"></span>` : ""}
+  <div class="wrap hero__grid">
+    <div class="reveal">
+      <p class="eyebrow">${eyebrow}</p>
+      <h1>${pageTitle}</h1>
+      <p class="hero__sub">${t(it.text)}</p>
+      <div class="hero__actions">
+        <a class="btn btn--accent" href="#request">${t(A.form.heading)}</a>
+        <a class="btn btn--ghost" href="${TEL}">${PHONE_SVG}Call ${PHONE}</a>
+      </div>
+    </div>
+    <div class="quote-card reveal" id="request" style="--i: 2">
+      <h2>${t(A.form.heading)}</h2>
+      ${quoteForm("lead", A.form.message_placeholder, A.form.submit)}
+    </div>
+  </div>
+</section>
+
+<section class="section section--paper">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="eyebrow">${t(A.services.eyebrow)}</p>
+      <h2>${t(it.title)}</h2>
+      <p>${t(it.page_lead)}</p>
+      ${it.page_paragraphs.map((p) => `<p>${t(p)}</p>`).join("\n      ")}
+      ${it.bullets.length ? `<ul class="ticks">${it.bullets.map((b) => `<li>${t(b)}</li>`).join("")}</ul>` : ""}
+    </div>
+  </div>
+</section>
+${stepsHtml}
+</main>
+${closer}
+${rebase(footer)}`;
+  return [pg, page];
+});
+// the home page and the service pages; never the review page
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[BASE, ...pages.map((pg) => `${BASE}${pg}/`)].map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
+</urlset>
+`;
+
 // ---------- tokens, styles, script, fonts ----------
 let tk = read(path.join(TPL, "tokens.css"));
 tk = tk.replace(/\/\* =+[\s\S]*?=+ \*\//, `/* ==========================================================================
@@ -967,6 +1043,11 @@ const keepPhone = (html) => {
 };
 fs.writeFileSync(path.join(out, "index.html"), keepPhone(index));
 fs.writeFileSync(path.join(out, "review", "index.html"), keepPhone(reviewPage));
+for (const [pg, html] of servicePages) {
+  fs.mkdirSync(path.join(out, pg), { recursive: true });
+  fs.writeFileSync(path.join(out, pg, "index.html"), keepPhone(html));
+}
+if (CLIENT && BASE) fs.writeFileSync(path.join(out, "sitemap.xml"), sitemap);
 fs.writeFileSync(path.join(out, "styles", "tokens.css"), tk);
 fs.copyFileSync(path.join(TPL, "styles.css"), path.join(out, "styles", "styles.css"));
 fs.writeFileSync(path.join(out, "scripts", "app.js"), js);
@@ -978,7 +1059,7 @@ for (const f of ["inter-var.woff2", ...Object.values(TYPES)]) fs.copyFileSync(pa
 // layout after a rebuild (Baraa still saw two logos on Jaii's after the 2026-11-10 deploy). Fonts never change and stay
 // as they are, so their preload still matches the stylesheet
 const stamp = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 10);
-for (const page of ["index.html", path.join("review", "index.html")]) {
+for (const page of ["index.html", path.join("review", "index.html"), ...servicePages.map(([pg]) => path.join(pg, "index.html"))]) {
   const f = path.join(out, page);
   fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\b(src|href)="((?:\.\.\/)?(?:styles|scripts|images)\/[^"?#]+)"/g, (m, a, ref) => {
     const file = path.join(path.dirname(f), ref);
@@ -991,7 +1072,7 @@ if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\
 console.log(summary);
 if (CLIENT) {
   // what client-verify checks the folder against, and the note Baraa reads with the draft link
-  fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify({ slug, name: F.name, city: F.city, state: F.state, phoneTel: F.phoneTel, domain: CF.domain, pages: [] }, null, 1));
+  fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify({ slug, name: F.name, city: F.city, state: F.state, phoneTel: F.phoneTel, domain: CF.domain, pages }, null, 1));
   fs.writeFileSync(path.join(dir, "note.txt"), CC.draftNote({ hoursFrom: CF.hoursFrom, hoursLines: F.hoursLines, areas: CF.areas, emergency: showAfterHours,
     domain: CF.domain, webAnswer: form.web_address, ownSent: own.sent, ownUsed: order.filter((n) => n <= own.kept).length,
     flags: [...C.flags, ...C.dropped, ...todos] }));
