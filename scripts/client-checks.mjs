@@ -1,0 +1,105 @@
+// Client rules on a finished client folder: his phone in every call link, his name and town in the title, noindex on the
+// review page only, no demo or chat leftovers, no link to a file the folder lacks, no review count or star rating, clean
+// WebP pictures, no file that must never ship, a page for each service named in its title and heading, and the
+// canonical tags and the sitemap on his own web address (none of either without one).
+// CLI: node client-checks.mjs <siteDir> <site.json>   prints "client checks ok" or stops with the problems.
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { webpInfo } from "./webp.mjs";
+import { fail } from "./lib.mjs";
+
+const unescape = (s) => String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+const LEFTOVER = /web3forms|demo\.lumennyc\.studio|lumen-demo-feedback|lumen-chat|chat\.js/i;
+const COUNT = /\b\d[\d,]*\s+(google\s+)?reviews?\b/i;
+const STAR = /\b[0-5]\.\d\s*(stars?\b|out of 5|\/\s*5)/i;
+const NEVER = /^(robots\.txt|_headers|\.contact)$|\.(json|md)$/i;
+const OUTSIDE = /^(http|tel:|sms:|mailto:|#|data:)/i;
+
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+
+export function siteProblems(dir, site) {
+  const out = [];
+  const files = walk(dir);
+  const rel = (f) => path.relative(dir, f).split(path.sep).join("/");
+  const html = files.filter((f) => f.endsWith(".html"));
+  const tel = `tel:${site.phoneTel}`;
+  for (const f of files) {
+    const name = rel(f);
+    if (NEVER.test(path.basename(f))) out.push(`${name} must not ship`);
+    if (f.endsWith(".webp") && !webpInfo(f)) out.push(`${name} is not a clean WebP file`);
+    if (!/\.(html|js)$/.test(f)) continue;
+    const s = fs.readFileSync(f, "utf8");
+    const left = s.match(LEFTOVER);
+    if (left) out.push(`${name} carries a leftover (${left[0]})`);
+  }
+  for (const f of html) {
+    const name = rel(f), s = fs.readFileSync(f, "utf8");
+    if ([...s.matchAll(/href=["'](tel:[^"']*)["']/gi)].some((m) => m[1] !== tel)) out.push(`${name} has a phone link that is not his number`);
+    const noindex = /noindex/i.test(s);
+    if (name === "review/index.html" && !noindex) out.push(`${name} is not marked noindex`);
+    if (name !== "review/index.html" && noindex) out.push(`${name} is marked noindex`);
+    if (/aggregateRating|ratingValue|reviewCount/.test(s)) out.push(`${name} shows a review count or a star rating`);
+    else {
+      const words = unescape(s.replace(/<[^>]*>/g, " "));
+      if (COUNT.test(words) || STAR.test(words)) out.push(`${name} shows a review count or a star rating`);
+    }
+    for (const m of s.matchAll(/\b(?:href|src)=["']([^"']*)["']/gi)) {
+      const target = unescape(m[1]);
+      if (!target || OUTSIDE.test(target)) continue;
+      const clean = target.replace(/[?#].*$/, "");
+      let file = path.resolve(path.dirname(f), clean || ".");
+      if (clean === "" || clean.endsWith("/") || (fs.existsSync(file) && fs.statSync(file).isDirectory())) file = path.join(file, "index.html");
+      if (!file.startsWith(path.resolve(dir) + path.sep) || !fs.existsSync(file)) out.push(`${name} links to ${target}, which is not in the folder`);
+    }
+  }
+  const index = path.join(dir, "index.html");
+  if (!fs.existsSync(index)) out.push("index.html is missing");
+  else {
+    const title = unescape((fs.readFileSync(index, "utf8").match(/<title>([\s\S]*?)<\/title>/i) || [, ""])[1]);
+    if (!title.includes(site.name) || (site.city && !title.includes(site.city))) out.push("index.html title does not name the business and the town");
+  }
+  if (!fs.existsSync(path.join(dir, "review/index.html"))) out.push("review/index.html is missing");
+
+  // a page for each service: its title and heading name a service from the home page footer list, and the town
+  const home = fs.existsSync(index) ? fs.readFileSync(index, "utf8") : "";
+  const list = (home.match(/<h3 class="footer-h">Services<\/h3>\s*<ul class="footer-list">([\s\S]*?)<\/ul>/) || [, ""])[1];
+  const titles = [...list.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((m) => unescape(m[1].replace(/<[^>]*>/g, "")).trim()).filter(Boolean);
+  const names = (s) => titles.some((x) => s.includes(x)) && (!site.city || s.includes(site.city));
+  const pages = site.pages || [];
+  for (const pg of pages) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(pg)) { out.push(`${pg} is not a page name`); continue; }
+    const f = path.join(dir, pg, "index.html");
+    if (!fs.existsSync(f)) { out.push(`${pg}/index.html is missing`); continue; }
+    const s = fs.readFileSync(f, "utf8");
+    const tag = (re) => unescape(((s.match(re) || [, ""])[1]).replace(/<[^>]*>/g, ""));
+    if (!names(tag(/<title>([\s\S]*?)<\/title>/i))) out.push(`${pg}/index.html title does not name a service and the town`);
+    if (!names(tag(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i))) out.push(`${pg}/index.html heading does not name a service and the town`);
+  }
+
+  // his web address: every page but the review page names its own address, and the sitemap lists exactly those
+  const map = path.join(dir, "sitemap.xml");
+  if (site.domain) {
+    const own = [["index.html", `https://${site.domain}/`], ...pages.filter((pg) => /^[a-z0-9][a-z0-9-]*$/.test(pg)).map((pg) => [`${pg}/index.html`, `https://${site.domain}/${pg}/`])];
+    for (const [name, url] of own) {
+      const f = path.join(dir, name);
+      if (fs.existsSync(f) && !fs.readFileSync(f, "utf8").includes(`<link rel="canonical" href="${url}">`)) out.push(`${name} has no canonical tag for its own address`);
+    }
+    const locs = fs.existsSync(map) ? [...fs.readFileSync(map, "utf8").matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => unescape(m[1])) : null;
+    if (!locs) out.push("sitemap.xml is missing");
+    else if ([...locs].sort().join("\n") !== own.map(([, url]) => url).sort().join("\n")) out.push("sitemap.xml does not list exactly the home page and the service pages");
+  } else {
+    for (const f of html) if (/rel=["']canonical["']/i.test(fs.readFileSync(f, "utf8"))) out.push(`${rel(f)} has a canonical tag but he has no web address`);
+    if (fs.existsSync(map)) out.push("sitemap.xml must not ship without his web address");
+  }
+  return out;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [dir, siteFile] = process.argv.slice(2);
+  if (!dir || !siteFile) fail("usage: node client-checks.mjs <siteDir> <site.json>");
+  const problems = siteProblems(dir, JSON.parse(fs.readFileSync(siteFile, "utf8")));
+  if (problems.length) fail(problems.join("; "));
+  console.log("client checks ok");
+}
