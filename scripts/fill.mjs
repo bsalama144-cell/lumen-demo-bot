@@ -16,10 +16,14 @@ import { family } from "./library.mjs";
 import { serviceOwn, serviceTiles, laterPhotos, takenAbove } from "./photo-plan.mjs";
 import { logoText } from "./logo-text.mjs";
 import { drawWordmark } from "./wordmark.mjs";
+import { webpInfo } from "./webp.mjs";
 import { reviewHeights, REVIEW_WIDTHS } from "./measure.mjs";
 import crypto from "node:crypto";
 
 const [dir, out, slug, reportFile] = process.argv.slice(2);
+// client build (a paying client's site): his form facts from checkClient (scripts/client-check.mjs), his own web address,
+// lumen-mail for the private feedback form, and the marker comments Baraa swaps by hand. Every client difference is behind it
+const CLIENT = process.env.CLIENT_MODE === "1";
 if (!dir || !out || !/^[a-z0-9]{2,30}$/.test(slug || "")) fail("usage: fill.mjs <fastDir> <outDir> <slug> [reportFile]");
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TPL = path.join(ROOT, "template");
@@ -30,11 +34,22 @@ const imgDir = path.join(dir, "images");
 const photoCount = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
 
 // the same checks as the build job, again, on what arrived
-const C = check(raw, profile, photoCount);
+const CC = CLIENT ? { ...(await import("./client-check.mjs")), MAIL_URL: (await import("./client-config.mjs")).MAIL_URL } : null;
+const readFast = (f) => { const file = path.join(dir, f); if (!fs.existsSync(file)) fail(`no ${f} in the fast folder`); return JSON.parse(read(file)); };
+const form = CLIENT ? readFast("form.json") : null;
+const own = CLIENT ? readFast("own.json") : null;
+const C = CLIENT ? CC.checkClient(raw, profile, form, photoCount) : check(raw, profile, photoCount);
+if (CLIENT && !C.ok) fail("client checks failed in ship: " + C.errors.join("; "));
 if (!C.ok) fail("fast checks failed in ship: " + C.errors.join("; "));
 const A = C.answer;
-const F = facts(profile);
-const R = reviewList(profile);
+const F = facts(CLIENT ? C.profile : profile);
+const R = reviewList(CLIENT ? C.profile : profile);
+// client facts: areas and the after-hours line checked against his words, and his web address (empty when none yet)
+const CF = CLIENT ? C.facts : { areas: [], emergency: false, domain: "" };
+const BASE = CF.domain ? `https://${CF.domain}/` : "";
+const AFTER_HOURS = "Emergency calls taken after hours.";
+// "Dayton, Kettering and Beavercreek"
+const areaList = CF.areas.length > 1 ? `${CF.areas.slice(0, -1).join(", ")} and ${CF.areas[CF.areas.length - 1]}` : CF.areas.join("");
 const todos = [];
 
 // ---------- text helpers ----------
@@ -96,22 +111,6 @@ const parseRange = (h) => {
 };
 
 // ---------- images: real WebP, no EXIF or XMP ----------
-function webpInfo(file) {
-  if (!fs.existsSync(file)) return null;
-  const b = fs.readFileSync(file);
-  if (b.length < 30 || b.length > 6e6 || b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP") return null;
-  let w = 0, h = 0, meta = false;
-  for (let o = 12; o + 8 <= b.length;) {
-    const id = b.toString("latin1", o, o + 4), n = b.readUInt32LE(o + 4), d = o + 8;
-    if (d + n > b.length) return null;
-    if (id === "VP8X") { if (b[d] & 0x0c) meta = true; w = 1 + b.readUIntLE(d + 4, 3); h = 1 + b.readUIntLE(d + 7, 3); }
-    else if (id === "VP8 " && !w) { w = b.readUInt16LE(d + 6) & 0x3fff; h = b.readUInt16LE(d + 8) & 0x3fff; }
-    else if (id === "VP8L" && !w) { const v = b.readUInt32LE(d + 1); w = (v & 0x3fff) + 1; h = ((v >> 14) & 0x3fff) + 1; }
-    else if (id === "EXIF" || id === "XMP ") meta = true;
-    o = d + n + (n & 1);
-  }
-  return w && h && !meta ? { w, h } : null;
-}
 fs.mkdirSync(path.join(out, "images"), { recursive: true });
 const order = [];
 const use = (n) => { if (n && !order.includes(n)) order.push(n); };
@@ -326,13 +325,15 @@ const services = A.services.items;
 
 // JSON-LD, built as data
 const ld = { "@context": "https://schema.org", "@type": A.schema_type, name: F.fullName, url: `${DEMO_ORIGIN}/${slug}/`, description: sub(A.hero.sub) };
-if (A.hero.photo) ld.image = `${DEMO_ORIGIN}/${slug}/images/owner-1.webp`;
-if (logo) ld.logo = `${DEMO_ORIGIN}/${slug}/${logo.file}`;
+if (CLIENT) { if (BASE) ld.url = BASE; else delete ld.url; } // his own web address, or none yet
+if (A.hero.photo && (!CLIENT || BASE)) ld.image = CLIENT ? `${BASE}images/owner-1.webp` : `${DEMO_ORIGIN}/${slug}/images/owner-1.webp`;
+if (logo && (!CLIENT || BASE)) ld.logo = CLIENT ? `${BASE}${logo.file}` : `${DEMO_ORIGIN}/${slug}/${logo.file}`;
 ld.telephone = `+1-${F.phoneDigits.slice(0, 3)}-${F.phoneDigits.slice(3, 6)}-${F.phoneDigits.slice(6)}`;
 if (showStreet) ld.address = { "@type": "PostalAddress", streetAddress: F.street, addressLocality: F.city, addressRegion: F.state, postalCode: F.postalCode, addressCountry: "US" };
 else if (F.city) ld.address = { "@type": "PostalAddress", addressLocality: F.city, addressRegion: F.state, addressCountry: "US" };
 ld.hasMap = hasMap;
 if (F.city) ld.areaServed = [`${F.city} ${F.state}`];
+if (CF.areas.length) ld.areaServed = CF.areas.slice(); // client: the areas from his form
 const spec = [];
 for (const g of groups) {
   if (/^closed$/i.test(g.hours)) continue;
@@ -360,7 +361,8 @@ const navLinks = nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("\n      ")
 const field = (id, label, name, attrs = "", type = "text") =>
   `<div><label class="field-label" for="${id}">${label}</label><input class="field" id="${id}" name="${name}" type="${type}" ${attrs}></div>`;
 const consent = (id) => `<label class="consent" for="${id}"><input type="checkbox" id="${id}" name="consent" value="yes"><span>I agree to receive text messages from ${NAME} about my request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>`;
-const quoteForm = (prefix, msgPlaceholder, submit) => `<form class="form js-lead-form" novalidate data-kind="quote">
+const QUOTE_MARKER = CLIENT ? `${comment("LUMEN-MARKER quote-form: his GoHighLevel form embed replaces this form once his sub-account exists (05_NEW_CLIENT, Build)")}\n      ` : "";
+const quoteForm = (prefix, msgPlaceholder, submit) => `${QUOTE_MARKER}<form class="form js-lead-form" novalidate data-kind="quote">
         ${field(`${prefix}-name`, "Full name *", "name", 'autocomplete="name" placeholder="John Smith" required')}
         ${field(`${prefix}-phone`, "Phone *", "phone", 'autocomplete="tel" placeholder="(555) 555-1234" required', "tel")}
         ${A.form.where_label ? field(`${prefix}-where`, t(A.form.where_label), "where", 'autocomplete="street-address"') : ""}
@@ -383,13 +385,14 @@ const head = `<!DOCTYPE html>
 <meta name="description" content="${t(A.meta_description)}">
 <meta name="keywords" content="${esc(keywords)}">
 
-<!-- TODO at launch: swap the demo URL for the client's domain. -->
+${CLIENT ? (BASE ? `<link rel="canonical" href="${esc(BASE)}">
+<meta property="og:url" content="${esc(BASE)}">` : todo("no web address yet, so the canonical tag, the share address and the sitemap are left out")) : `<!-- TODO at launch: swap the demo URL for the client's domain. -->
 <link rel="canonical" href="${DEMO_ORIGIN}/${slug}/">
-<meta property="og:url" content="${DEMO_ORIGIN}/${slug}/">
+<meta property="og:url" content="${DEMO_ORIGIN}/${slug}/">`}
 <meta property="og:type" content="website">
 <meta property="og:title" content="${NAME} | ${t(A.title_lead)}${esc(titleTail)}">
 <meta property="og:description" content="${t(A.meta_description)}">
-${A.hero.photo ? `<meta property="og:image" content="${DEMO_ORIGIN}/${slug}/images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
+${CLIENT && !BASE ? "" : A.hero.photo ? `<meta property="og:image" content="${CLIENT ? esc(BASE) : `${DEMO_ORIGIN}/${slug}/`}images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
 <meta name="twitter:card" content="summary_large_image">
 
 ${realLogo ? comment("the logo is the client's own, from the Google profile") : todo(artLogo ? "no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it." : mark ? "no usable logo on the Google profile and no lettered logo got through, so the header carries an AI drawn logo picture beside the name in type. Replace with the client's own logo at launch." : "no usable logo on the Google profile and none could be drawn, so the header carries the name set as a logo in type (no AI in it). Replace with the client's own logo at launch, or keep it if they like it.")}
@@ -696,13 +699,13 @@ ${[1, 2, 3, 4, 5].map((n) => `        <button type="button" class="rate__star" d
       <p class="rate__hint" aria-live="polite">Tap to rate</p>
 
       <div class="rate__go" data-panel="good" hidden>
-        <a class="btn btn--accent btn--block js-rate-google" href="${esc(reviewLink)}" target="_blank" rel="noopener">Leave your review on Google<span class="sr-only"> (opens in a new tab)</span></a>
+        ${CLIENT ? `${comment("LUMEN-MARKER review-link: built from his Google place id")}\n        ` : ""}<a class="btn btn--accent btn--block js-rate-google" href="${esc(reviewLink)}" target="_blank" rel="noopener">Leave your review on Google<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
 
       <div class="rate__panel" data-panel="bad" hidden>
         <${h}>We are sorry. What happened?</${h}>
         <p>This goes to the owner privately, not to Google.</p>
-        <form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
+        ${CLIENT ? `${comment(`LUMEN-MARKER feedback-form: posts to lumen-mail as site ${slug}. Add his line to lumen-mail, or swap for his GoHighLevel form`)}\n        ` : ""}<form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
           <input type="hidden" name="rating" class="js-rate-value" value="">
           <fieldset class="rate__issues">
             <legend>What went wrong? Tap any that apply.</legend>
@@ -739,7 +742,14 @@ if (F.all24) {
     : ["Are you open 24 hours?", `Our Google profile lists us as open 24 hours, 7 days a week. Call ${F.phoneDisplay}.`]);
 } else if (F.hours) faqs.push(["What are your hours?", `${longLines.map((l) => l.charAt(0).toUpperCase() + l.slice(1)).join(". ")}. Call ${F.phoneDisplay}.`]);
 if (showStreet) faqs.push(["Where are you located?", `${F.street}, ${F.city}, ${F.state} ${F.postalCode}.`.replace(/ \./, ".")]);
-else if (F.city) faqs.push(["What areas do you cover?", `${F.city}, ${F.state} and nearby communities. Call ${F.phoneDisplay} to check your address.`]);
+else if (F.city && !CF.areas.length) faqs.push(["What areas do you cover?", `${F.city}, ${F.state} and nearby communities. Call ${F.phoneDisplay} to check your address.`]);
+if (CF.areas.length) faqs.push(["What areas do you cover?", `${areaList}. Call ${F.phoneDisplay} to check your address.`]); // ruling R-7
+// client: the after-hours line goes into the hours answer, before its closing "Call PHONE."
+if (CF.emergency && (F.all24 || F.hours)) {
+  const tail = ` Call ${F.phoneDisplay}.`;
+  if (!faqs[0][1].endsWith(tail)) fail("the hours answer no longer ends with the phone line");
+  faqs[0][1] = `${faqs[0][1].slice(0, -tail.length)} ${AFTER_HOURS}${tail}`;
+}
 const faqHtml = `
 <section class="section section--dark" id="faq">
   <div class="wrap faq-layout">
@@ -751,7 +761,7 @@ const faqHtml = `
     </div>
     <div class="faq-list reveal" style="--i: 1">
 ${faqs.map(([q, a]) => `      <details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("\n")}
-${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${t(f.a)}</p></details>`).join("\n")}${!showStreet && !F.city ? `\n      ${todo('no service area on the Google profile, so no "what areas do you cover" answer. Add one when the client confirms it.')}` : ""}
+${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${t(f.a)}</p></details>`).join("\n")}${!showStreet && !F.city && !CF.areas.length ? `\n      ${todo('no service area on the Google profile, so no "what areas do you cover" answer. Add one when the client confirms it.')}` : ""}
     </div>
   </div>
 </section>
@@ -761,10 +771,11 @@ ${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${
 const mapQuery = showStreet ? `${F.street}, ${F.city}, ${F.state} ${F.postalCode || ""}`.trim() : F.city ? `${F.city}, ${F.state}` : "";
 const infoRows = [`<div class="info"><dt>Phone</dt><dd><a class="phone" href="${TEL}">${PHONE}</a></dd></div>`];
 if (showStreet) infoRows.push(`<div class="info"><dt>Address</dt><dd>${esc(F.street)}<br>${esc(`${F.city}, ${F.state} ${F.postalCode}`.trim())}</dd></div>`);
-if (F.hours) infoRows.push(`<div class="info"><dt>Hours</dt><dd>${hourLines.map(esc).join("<br>")}</dd></div>`);
-if (!showStreet && F.city) infoRows.push(`<div class="info"><dt>We cover</dt><dd>${esc(`${F.city}, ${F.state} and nearby communities`)}</dd></div>`);
+if (F.hours) infoRows.push(`<div class="info"><dt>Hours</dt><dd>${hourLines.map(esc).join("<br>")}${CF.emergency ? `<br>${AFTER_HOURS}` : ""}</dd></div>`);
+if (CF.areas.length) infoRows.push(`<div class="info"><dt>We cover</dt><dd>${esc(areaList)}</dd></div>`);
+else if (!showStreet && F.city) infoRows.push(`<div class="info"><dt>We cover</dt><dd>${esc(`${F.city}, ${F.state} and nearby communities`)}</dd></div>`);
 infoRows.push(todo(showStreet ? "no email on the Google profile. Add a row if the client supplies one."
-  : F.city ? "no email or street address on the Google profile. Add rows if the client supplies them."
+  : F.city || CF.areas.length ? "no email or street address on the Google profile. Add rows if the client supplies them."
     : "no email, street address or service area on the Google profile. Add rows if the client supplies them."));
 const contactHtml = `
 <section class="section" id="contact">
@@ -936,6 +947,13 @@ for (const [k, v] of [["/* __NAME__,", `/* ${cssSafe(F.name)},`], ["'__PHONE_DIS
   if (!js.includes(k)) fail(`app.js template changed: ${k} not found`);
   js = js.replace(k, v);
 }
+if (CLIENT) { // the private feedback form posts to lumen-mail as this site (scripts/client-config.mjs MAIL_URL)
+  for (const [k, v] of [["var FEEDBACK_URL = 'https://lumen-demo-feedback.bsalama144.workers.dev';", `var FEEDBACK_URL = '${CC.MAIL_URL}';`],
+    ["page: window.location.pathname, business: business(),", `site: ${JSON.stringify(slug)}, kind: 'feedback', hp: '', ms: Math.round(performance.now()), page: window.location.pathname, business: business(),`]]) {
+    if (!js.includes(k)) fail(`app.js template changed: ${k} not found`);
+    js = js.replace(k, v);
+  }
+}
 for (const d of ["review", "styles", "scripts", "assets/fonts"]) fs.mkdirSync(path.join(out, d), { recursive: true });
 const keepPhone = (html) => {
   const b = html.indexOf("<body");
@@ -966,3 +984,10 @@ for (const page of ["index.html", path.join("review", "index.html")]) {
 const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ", name set as a logo"}${aiHero ? (isStock("hero.webp") ? ", stock hero" : ", AI hero") : ""}${allPhotos && svcStock ? `, ${svcStock} stock service photos` : ""}${aiAbout ? (isStock("about.webp") ? ", stock about photo" : ", AI about picture") : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${reviewCards.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);
+if (CLIENT) {
+  // what client-verify checks the folder against, and the note Baraa reads with the draft link
+  fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify({ slug, name: F.name, city: F.city, state: F.state, phoneTel: F.phoneTel, domain: CF.domain, pages: [] }, null, 1));
+  fs.writeFileSync(path.join(dir, "note.txt"), CC.draftNote({ hoursFrom: CF.hoursFrom, hoursLines: F.hoursLines, areas: CF.areas, emergency: CF.emergency,
+    domain: CF.domain, webAnswer: form.web_address, ownSent: own.sent, ownUsed: order.filter((n) => n <= own.kept).length,
+    flags: [...C.flags, ...C.dropped, ...todos] }));
+}

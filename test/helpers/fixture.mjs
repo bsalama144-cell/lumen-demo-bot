@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { cleanForm } from "../../scripts/client-form.mjs";
 
@@ -285,4 +285,35 @@ export function demoBuild(scriptsRoot, dir) {
   step("fill.mjs", ["work/fast", `out/${SLUG}`, SLUG, "work/fast/REPORT.md"]);
   step("postprocess.mjs", [`out/${SLUG}`, SLUG], { WEB3FORMS_DEMO_KEY: "testkey", PHONE: "+19375550142", CITY: "Dayton" });
   return { fast: path.join(dir, "work/fast"), out: path.join(dir, "out", SLUG), log: JSON.parse(fs.readFileSync(logFile, "utf8")) };
+}
+
+// a client build of the fixture in dir, as the draft run builds it, with CLIENT_MODE=1 and no network: the fixture with
+// his form and uploads (opts.form and opts.profile written over them when given), prep, the stand-in for Claude answering
+// opts.answer (clientAnswer() by default), the client check, the logo (Google photo 8 is owner-11 after his 3 uploads), fill
+export function clientBuild(dir, opts = {}) {
+  // makeFixture draws with sharp, which is async; a child Node runs it so this helper can stay synchronous
+  const made = spawnSync(process.execPath, ["--input-type=module", "-e",
+    `import { makeFixture } from ${JSON.stringify(pathToFileURL(fileURLToPath(import.meta.url)).href)}; await makeFixture(process.argv[1], { client: true });`, dir],
+  { cwd: ROOT, encoding: "utf8" });
+  if (made.status !== 0) throw new Error(`makeFixture exited ${made.status}: ${made.stderr}`);
+  if (opts.form) fs.writeFileSync(path.join(dir, "work/form.json"), JSON.stringify(opts.form, null, 1));
+  if (opts.profile) fs.writeFileSync(path.join(dir, "work/profile.json"), JSON.stringify(opts.profile, null, 1));
+  const answerFile = path.join(dir, "fake-claude-answer.json"), logFile = path.join(dir, "fake-claude-log.json");
+  fs.writeFileSync(answerFile, JSON.stringify(opts.answer ?? clientAnswer()));
+  const S = (name) => path.join(ROOT, "scripts", name);
+  const step = (script, args, env = {}) => {
+    const r = runNode(S(script), args, { cwd: dir, env: { CLIENT_MODE: "1", ...env } });
+    if (r.status !== 0) throw new Error(`${script} exited ${r.status}: ${r.stderr}`);
+    return r;
+  };
+  step("prep.mjs", []);
+  step("ask.mjs", [], { CLAUDE_BIN: FAKE_CLAUDE, FAKE_CLAUDE_ANSWER: answerFile, FAKE_CLAUDE_LOG: logFile,
+    PATH: `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH || ""}` }); // the fake's #! finds this Node
+  step("client-check.mjs", ["work/fast"]);
+  const logo = step("logo.mjs", ["work/fast/images/owner-11.webp", "work/fast/logo.webp", "0,0,1,1"]);
+  fs.writeFileSync(path.join(dir, "work/fast/logo.json"), logo.stdout);
+  step("fill.mjs", ["work/fast", `out/${SLUG}`, SLUG, "work/fast/REPORT.md"]);
+  const fast = path.join(dir, "work/fast");
+  return { fast, out: path.join(dir, "out", SLUG), site: JSON.parse(fs.readFileSync(path.join(fast, "site.json"), "utf8")),
+    note: fs.readFileSync(path.join(fast, "note.txt"), "utf8") };
 }

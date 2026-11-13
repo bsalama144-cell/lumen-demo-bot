@@ -7,9 +7,12 @@ import path from "node:path";
 import { fail } from "./lib.mjs";
 
 const [dir, slug] = process.argv.slice(2);
+// client build: no Web3Forms key and nothing swapped; lumen-mail and his own domain (env DOMAIN) are allowed hosts, and
+// any trace of the demo (Web3Forms, the demo domain, the demo feedback sender) fails the folder
+const CLIENT = process.env.CLIENT_MODE === "1";
 const key = process.env.WEB3FORMS_DEMO_KEY;
 if (!dir || !slug) fail("usage: postprocess.mjs <folder> <slug>");
-if (!key) fail("WEB3FORMS_DEMO_KEY not set");
+if (!key && !CLIENT) fail("WEB3FORMS_DEMO_KEY not set");
 if (!fs.existsSync(path.join(dir, "index.html"))) fail("index.html missing in " + dir);
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
@@ -30,7 +33,7 @@ for (const f of text) {
   } else if (f.endsWith(".css")) {
     s = s.replace(/url\((["']?)\/(?!\/)([^)"']*)\1\)/g, (m, q, p) => `url(${q}${"../".repeat(depth + 1)}${p}${q})`);
   }
-  s = s.split("__WEB3FORMS_DEMO_KEY__").join(key);
+  if (!CLIENT) s = s.split("__WEB3FORMS_DEMO_KEY__").join(key);
   fs.writeFileSync(f, s);
 }
 
@@ -51,6 +54,7 @@ for (const f of text) {
   const s = fs.readFileSync(f, "utf8");
   for (const re of LEFT) if (re.test(s)) errs.push(`${path.relative(dir, f)} matches ${re}`);
   if (/—|–/.test(s)) errs.push(`${path.relative(dir, f)} has an em or en dash`);
+  if (CLIENT && [/web3forms/i, /demo\.lumennyc\.studio/, /lumen-demo-feedback/].some((re) => re.test(s))) errs.push(`${path.relative(dir, f)} carries a demo leftover`);
   if (/\.html$/.test(f)) {
     if (/chat\.js|lumen-chat/.test(s)) errs.push(`${path.relative(dir, f)} carries the chat assistant; auto demos have none`);
     if (/(href|src)=["']\/(?!\/)/.test(s)) errs.push(`${path.relative(dir, f)} still has a root-absolute path`);
@@ -58,7 +62,10 @@ for (const f of text) {
 }
 // the site may only talk to these hosts (the page is published on a shared origin); the one workers.dev host is Lumen's
 // feedback email sender (feedback-worker/)
-const HOSTS = /^(?:(?:[a-z0-9-]+\.)?(?:web3forms\.com|google\.com|lumennyc\.studio|w3\.org|schema\.org|gstatic\.com|goo\.gl|g\.page|maps\.app\.goo\.gl)|lumen-demo-feedback\.bsalama144\.workers\.dev)$/i;
+const DEMO_HOSTS = /^(?:(?:[a-z0-9-]+\.)?(?:web3forms\.com|google\.com|lumennyc\.studio|w3\.org|schema\.org|gstatic\.com|goo\.gl|g\.page|maps\.app\.goo\.gl)|lumen-demo-feedback\.bsalama144\.workers\.dev)$/i;
+// a client site also posts to lumen-mail and names its own domain in the canonical tag (controller ruling R-1)
+const clientDomain = (process.env.DOMAIN || "").toLowerCase();
+const HOSTS = CLIENT ? { test: (h) => DEMO_HOSTS.test(h) || /^lumen-mail\.bsalama144\.workers\.dev$/i.test(h) || (!!clientDomain && h.toLowerCase() === clientDomain) } : DEMO_HOSTS;
 for (const f of text) {
   const s = fs.readFileSync(f, "utf8");
   for (const m of s.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
