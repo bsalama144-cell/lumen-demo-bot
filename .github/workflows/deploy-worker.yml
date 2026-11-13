@@ -1,0 +1,39 @@
+name: deploy-worker
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/deploy-worker.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-worker
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test the Worker
+        run: node --test test/worker.test.mjs
+      - name: Deploy lumen-demo-hook
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          cd worker && npx --yes wrangler@4 deploy
+      - name: Prove the new code is live
+        run: |
+          # an id in the wrong shape: the new code answers 400 before it reads anything, the old code answers 404
+          for i in 1 2 3 4 5 6; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"contact_id":"x"}' https://lumen-demo-hook.bsalama144.workers.dev/client)"
+            [ "$code" = "400" ] && exit 0
+            sleep 5
+          done
+          echo "the Worker did not take the new code (last answer $code)"; exit 1
