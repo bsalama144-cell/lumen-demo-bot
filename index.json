@@ -1986,5 +1986,48 @@
   "file": "lawn/14338ba972e0.webp",
   "from": "Nicks lawn & Snow Care",
   "date": "2026-11-14"
+ },
+ {
+  "id": "0f6dc4e91a9d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Starter replacement",
+  "words": [
+   "replacement",
+   "starter"
+  ],
+  "scene": "a new car starter motor resting on a workbench",
+  "file": "auto/0f6dc4e91a9d.webp",
+  "from": "Moe mobile mechanic",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "4e54d57ac230",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Suspension upgrades",
+  "words": [
+   "suspension",
+   "upgrade"
+  ],
+  "scene": "an air suspension kit laid out beside a pickup truck rear axle",
+  "file": "auto/4e54d57ac230.webp",
+  "from": "Moe mobile mechanic",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "094866fd9a03",
+  "family": "auto",
+  "kind": "svc",
+  "title": "General car repair",
+  "words": [
+   "car",
+   "general",
+   "repair"
+  ],
+  "scene": "a socket set and wrenches laid out neatly on a driveway mat",
+  "file": "auto/094866fd9a03.webp",
+  "from": "Moe mobile mechanic",
+  "date": "2026-11-14"
  }
 ]
