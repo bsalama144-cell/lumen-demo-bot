@@ -1644,5 +1644,35 @@
   "file": "home/001701e69250.webp",
   "from": "A James Installations",
   "date": "2026-11-14"
+ },
+ {
+  "id": "6e036153beee",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Clogs and sewer backups",
+  "words": [
+   "backup",
+   "clog",
+   "sewer"
+  ],
+  "scene": "a floor drain cleanout cap in a clean basement floor",
+  "file": "plumbing/6e036153beee.webp",
+  "from": "JD Plumbing Sewer and Water LLC",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "18ea5c725af3",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Sump and ejector pumps",
+  "words": [
+   "ejector",
+   "pump",
+   "sump"
+  ],
+  "scene": "a sump pump pit in a basement with a pump installed",
+  "file": "plumbing/18ea5c725af3.webp",
+  "from": "JD Plumbing Sewer and Water LLC",
+  "date": "2026-11-14"
  }
 ]
