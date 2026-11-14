@@ -1972,5 +1972,19 @@
   "file": "home/53ba1792ded2.webp",
   "from": "Phil’s Drywall and Plaster Repair",
   "date": "2026-11-14"
+ },
+ {
+  "id": "14338ba972e0",
+  "family": "lawn",
+  "kind": "svc",
+  "title": "Snow plowing",
+  "words": [
+   "plowing",
+   "snow"
+  ],
+  "scene": "a snowy cleared driveway beside a house",
+  "file": "lawn/14338ba972e0.webp",
+  "from": "Nicks lawn & Snow Care",
+  "date": "2026-11-14"
  }
 ]
