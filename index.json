@@ -1688,5 +1688,48 @@
   "file": "lawn/4547049b5fc7.webp",
   "from": "Elite NC Properties",
   "date": "2026-11-14"
+ },
+ {
+  "id": "af02cbb8319e",
+  "family": "electrical",
+  "kind": "svc",
+  "title": "Landscape lighting",
+  "words": [
+   "landscape",
+   "lighting"
+  ],
+  "scene": "garden path lights glowing along a stone walkway at dusk",
+  "file": "electrical/af02cbb8319e.webp",
+  "from": "Shock Tech 2",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "c0fc467c296f",
+  "family": "electrical",
+  "kind": "svc",
+  "title": "Remodels and new builds",
+  "words": [
+   "build",
+   "new",
+   "remodel"
+  ],
+  "scene": "an open framed room with new electrical boxes and wires before drywall",
+  "file": "electrical/c0fc467c296f.webp",
+  "from": "Shock Tech 2",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "8ecdbad5f7bc",
+  "family": "electrical",
+  "kind": "svc",
+  "title": "Troubleshooting and repair",
+  "words": [
+   "repair",
+   "troubleshooting"
+  ],
+  "scene": "an open electrical panel with neat rows of breakers on a garage wall",
+  "file": "electrical/8ecdbad5f7bc.webp",
+  "from": "Shock Tech 2",
+  "date": "2026-11-14"
  }
 ]
