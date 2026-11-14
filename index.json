@@ -1629,5 +1629,20 @@
   "file": "junk/81312e3e0249.webp",
   "from": "Frontier Junk Removal",
   "date": "2026-11-11"
+ },
+ {
+  "id": "001701e69250",
+  "family": "home",
+  "kind": "svc",
+  "title": "Smoke and CO detectors",
+  "words": [
+   "co",
+   "detector",
+   "smoke"
+  ],
+  "scene": "a white smoke detector on a ceiling in a bright hallway",
+  "file": "home/001701e69250.webp",
+  "from": "A James Installations",
+  "date": "2026-11-14"
  }
 ]
