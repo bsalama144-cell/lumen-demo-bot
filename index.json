@@ -1873,5 +1873,19 @@
   "file": "pool/f78e030021d3.webp",
   "from": "Genesis Pool Services LLC",
   "date": "2026-11-14"
+ },
+ {
+  "id": "6ebd561e759d",
+  "family": "home",
+  "kind": "svc",
+  "title": "Drywall and paint",
+  "words": [
+   "drywall",
+   "paint"
+  ],
+  "scene": "a freshly painted living room with smooth white walls and a ceiling fan",
+  "file": "home/6ebd561e759d.webp",
+  "from": "CGC Construction & Renovation",
+  "date": "2026-11-14"
  }
 ]
