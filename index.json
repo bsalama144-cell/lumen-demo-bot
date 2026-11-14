@@ -1859,5 +1859,19 @@
   "file": "hvac/021e8273675e.webp",
   "from": "Hotshot Heating and Cooling",
   "date": "2026-11-14"
+ },
+ {
+  "id": "f78e030021d3",
+  "family": "pool",
+  "kind": "svc",
+  "title": "Equipment installs",
+  "words": [
+   "equipment",
+   "install"
+  ],
+  "scene": "new pool filter and pump equipment on a concrete pad beside a pool",
+  "file": "pool/f78e030021d3.webp",
+  "from": "Genesis Pool Services LLC",
+  "date": "2026-11-14"
  }
 ]
