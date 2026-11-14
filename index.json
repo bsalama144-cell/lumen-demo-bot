@@ -1887,5 +1887,90 @@
   "file": "home/6ebd561e759d.webp",
   "from": "CGC Construction & Renovation",
   "date": "2026-11-14"
+ },
+ {
+  "id": "e9553eefba4f",
+  "family": "home",
+  "kind": "svc",
+  "title": "Drywall repair",
+  "words": [
+   "drywall",
+   "repair"
+  ],
+  "scene": "A smooth repaired white drywall wall in a bright hallway",
+  "file": "home/e9553eefba4f.webp",
+  "from": "Phil’s Drywall and Plaster Repair",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "89905db61583",
+  "family": "home",
+  "kind": "svc",
+  "title": "Plaster repair",
+  "words": [
+   "plaster",
+   "repair"
+  ],
+  "scene": "A smooth plaster wall in an older home with trim",
+  "file": "home/89905db61583.webp",
+  "from": "Phil’s Drywall and Plaster Repair",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "d0c237b04ad6",
+  "family": "home",
+  "kind": "svc",
+  "title": "Ceiling repair",
+  "words": [
+   "ceiling",
+   "repair"
+  ],
+  "scene": "A clean white ceiling with a crown molding corner",
+  "file": "home/d0c237b04ad6.webp",
+  "from": "Phil’s Drywall and Plaster Repair",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "3ff1d59c985c",
+  "family": "home",
+  "kind": "svc",
+  "title": "Hang and finish",
+  "words": [
+   "finish",
+   "hang"
+  ],
+  "scene": "Stacked drywall sheets in an empty room",
+  "file": "home/3ff1d59c985c.webp",
+  "from": "Phil’s Drywall and Plaster Repair",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "851770f6cd03",
+  "family": "home",
+  "kind": "svc",
+  "title": "Material delivery",
+  "words": [
+   "delivery",
+   "material"
+  ],
+  "scene": "Drywall sheets and buckets of joint compound stacked in a garage",
+  "file": "home/851770f6cd03.webp",
+  "from": "Phil’s Drywall and Plaster Repair",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "53ba1792ded2",
+  "family": "home",
+  "kind": "about",
+  "title": "drywall & plaster repair",
+  "words": [
+   "drywall",
+   "plaster",
+   "repair"
+  ],
+  "scene": "",
+  "file": "home/53ba1792ded2.webp",
+  "from": "Phil’s Drywall and Plaster Repair",
+  "date": "2026-11-14"
  }
 ]
