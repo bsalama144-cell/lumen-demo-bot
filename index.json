@@ -1760,5 +1760,104 @@
   "file": "hvac/ef1f23b36c59.webp",
   "from": "QH Refrigeration. Heating and cooling LLC",
   "date": "2026-11-14"
+ },
+ {
+  "id": "5f8693dac46e",
+  "family": "hvac",
+  "kind": "hero",
+  "title": "heating and cooling",
+  "words": [
+   "cooling",
+   "heating"
+  ],
+  "scene": "a clean outdoor air conditioner condenser unit beside a modern house on a sunny day",
+  "file": "hvac/5f8693dac46e.webp",
+  "from": "Hotshot Heating and Cooling",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "151d6dfe5498",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "AC repair",
+  "words": [
+   "ac",
+   "repair"
+  ],
+  "scene": "an air conditioner condenser unit with its side panel off, in a backyard",
+  "file": "hvac/151d6dfe5498.webp",
+  "from": "Hotshot Heating and Cooling",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "f3c88ab56650",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Heating repair",
+  "words": [
+   "heating",
+   "repair"
+  ],
+  "scene": "a gas furnace in a clean utility closet",
+  "file": "hvac/f3c88ab56650.webp",
+  "from": "Hotshot Heating and Cooling",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "c103c09fde23",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "System installation",
+  "words": [
+   "installation",
+   "system"
+  ],
+  "scene": "a new white mini split unit mounted on a living room wall",
+  "file": "hvac/c103c09fde23.webp",
+  "from": "Hotshot Heating and Cooling",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "84716ee2e47a",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Preventative maintenance",
+  "words": [
+   "maintenance",
+   "preventative"
+  ],
+  "scene": "a new air filter beside a thermostat on a wall",
+  "file": "hvac/84716ee2e47a.webp",
+  "from": "Hotshot Heating and Cooling",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "c8b7c96f4bcc",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Indoor air quality",
+  "words": [
+   "air",
+   "indoor",
+   "quality"
+  ],
+  "scene": "a bright living room with a white air vent on the ceiling",
+  "file": "hvac/c8b7c96f4bcc.webp",
+  "from": "Hotshot Heating and Cooling",
+  "date": "2026-11-14"
+ },
+ {
+  "id": "021e8273675e",
+  "family": "hvac",
+  "kind": "about",
+  "title": "heating and cooling",
+  "words": [
+   "cooling",
+   "heating"
+  ],
+  "scene": "",
+  "file": "hvac/021e8273675e.webp",
+  "from": "Hotshot Heating and Cooling",
+  "date": "2026-11-14"
  }
 ]
