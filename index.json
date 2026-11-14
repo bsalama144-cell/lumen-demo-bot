@@ -1674,5 +1674,19 @@
   "file": "plumbing/18ea5c725af3.webp",
   "from": "JD Plumbing Sewer and Water LLC",
   "date": "2026-11-14"
+ },
+ {
+  "id": "4547049b5fc7",
+  "family": "lawn",
+  "kind": "svc",
+  "title": "Cleanup and debris",
+  "words": [
+   "cleanup",
+   "debri"
+  ],
+  "scene": "a neat pile of cut branches and bagged yard debris beside a lawn",
+  "file": "lawn/4547049b5fc7.webp",
+  "from": "Elite NC Properties",
+  "date": "2026-11-14"
  }
 ]
