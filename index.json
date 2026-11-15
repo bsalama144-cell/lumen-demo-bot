@@ -2057,5 +2057,33 @@
   "file": "auto/341afa66e68e.webp",
   "from": "All about auto garage and mobile llc.",
   "date": "2026-11-15"
+ },
+ {
+  "id": "f1534fc98bee",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Wheels and tires",
+  "words": [
+   "tire",
+   "wheel"
+  ],
+  "scene": "a set of car wheels and tires stacked on a garage floor",
+  "file": "auto/f1534fc98bee.webp",
+  "from": "Burke's Mobile Auto Clinic L.L.C",
+  "date": "2026-11-15"
+ },
+ {
+  "id": "31ac6db5963b",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Sensors and diagnosis",
+  "words": [
+   "diagnosi",
+   "sensor"
+  ],
+  "scene": "an open car engine bay with a sensor connector visible",
+  "file": "auto/31ac6db5963b.webp",
+  "from": "Burke's Mobile Auto Clinic L.L.C",
+  "date": "2026-11-15"
  }
 ]
