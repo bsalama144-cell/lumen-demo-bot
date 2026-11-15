@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" data-type="heavy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#0F1318">
+<title>Mobile Auto Repair &amp; Diagnostics | Weekend Auto</title>
+<meta name="description" content="Weekend Auto is a mobile mechanic who comes to you for auto repair and diagnostics, open late and on weekends. Call (910) 922-2715.">
+<meta name="keywords" content="diagnostics, brakes, suspension and steering, battery and electrical, tune-ups, tires and flats">
+
+<!-- TODO at launch: swap the demo URL for the client's domain. -->
+<link rel="canonical" href="https://demo.lumennyc.studio/weekendauto/">
+<meta property="og:url" content="https://demo.lumennyc.studio/weekendauto/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Weekend Auto | Mobile Auto Repair &amp; Diagnostics">
+<meta property="og:description" content="Weekend Auto is a mobile mechanic who comes to you for auto repair and diagnostics, open late and on weekends. Call (910) 922-2715.">
+<meta property="og:image" content="https://demo.lumennyc.studio/weekendauto/images/owner-1.webp">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- TODO: no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it. -->
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/tokens.css?v=76a42ca825">
+<link rel="stylesheet" href="styles/styles.css?v=9bde32592a">
+<!-- TODO: no street address, city or service area on the Google profile. Add address and areaServed once the client confirms them. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "AutoRepair",
+  "name": "Weekend Auto",
+  "url": "https://demo.lumennyc.studio/weekendauto/",
+  "description": "Friendly, affordable repair and diagnostics at your home, work or roadside. Open late and weekends, so call or send a request.",
+  "image": "https://demo.lumennyc.studio/weekendauto/images/owner-1.webp",
+  "logo": "https://demo.lumennyc.studio/weekendauto/images/logo.webp",
+  "telephone": "+1-910-922-2715",
+  "hasMap": "https://www.google.com/maps/search/?api=1&query=Weekend%20Auto&query_place_id=ChIJ8-WHcKO6NIARk5uQO6O8vgo",
+  "openingHoursSpecification": [
+    {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": [
+        "Saturday"
+      ],
+      "opens": "08:00",
+      "closes": "23:00"
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": [
+        "Sunday"
+      ],
+      "opens": "10:00",
+      "closes": "23:00"
+    }
+  ]
+}
+</script>
+</head>
+
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Weekend Auto, home"><img class="brand__logo is-art" src="images/logo.webp?v=b495bf17af" alt="Weekend Auto" width="367" height="240" decoding="async"></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#services">Services</a>
+      <a href="#work">Our work</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="header-cta">
+      <a class="pill-phone" href="tel:+19109222715"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(910) 922-2715</span></a>
+      <a class="btn btn--accent" href="#request">Get a quote</a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+  <div class="mobile-nav" id="mobile-nav" data-open="false">
+    <nav class="wrap" aria-label="Mobile">
+      <a href="#services">Services</a>
+      <a href="#work">Our work</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+      <a class="btn btn--accent btn--block" href="tel:+19109222715">Call <span class="nw">(910) 922-2715</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<span id="top"></span>
+
+<section class="hero hero--logo">
+  <img class="hero__media" src="images/owner-1.webp?v=56b975875a" alt="A black pickup truck raised on a jack on a lawn with tools laid out beside it." width="1600" height="1200" fetchpriority="high" decoding="async">
+  <span class="hero__scrim" aria-hidden="true"></span>
+  <div class="wrap hero__grid">
+    <div class="reveal">
+      <img class="hero__logo is-art" src="images/logo.webp?v=b495bf17af" alt="Weekend Auto" width="367" height="240" decoding="async">
+      <ul class="pills"><li>Open 7 days</li><li>Real Google reviews</li></ul>
+      <p class="eyebrow">Mobile auto repair &amp; diagnostics</p>
+      <h1><em>Mobile Auto Repair</em> That Comes to You</h1>
+      <p class="hero__sub">Friendly, affordable repair and diagnostics at your home, work or roadside. Open late and weekends, so call or send a request.</p>
+      <div class="hero__actions">
+        <a class="btn btn--accent" href="#request">Get a quote</a>
+        <a class="btn btn--ghost" href="tel:+19109222715"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(910) 922-2715</span></a>
+      </div>
+      <blockquote class="proof"><p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p><p>&ldquo;Best auto experience. He showed videos of what he was seeing and very reasonable price. He&#39;s our mechanic from now on&rdquo;</p><footer>Erica &middot; Google review</footer></blockquote>
+    </div>
+
+    <div class="quote-card reveal" id="request" style="--i: 2">
+      
+      <h2>Get a quote</h2>
+      <form class="form js-lead-form" novalidate data-kind="quote">
+        <div><label class="field-label" for="lead-name">Full name *</label><input class="field" id="lead-name" name="name" type="text" autocomplete="name" placeholder="John Smith" required></div>
+        <div><label class="field-label" for="lead-phone">Phone *</label><input class="field" id="lead-phone" name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-1234" required></div>
+        <div><label class="field-label" for="lead-where">Where is the vehicle?</label><input class="field" id="lead-where" name="where" type="text" autocomplete="street-address"></div>
+        <div><label class="field-label" for="lead-message">What is going on with it?</label><textarea class="field" id="lead-message" name="message" rows="3" placeholder="2012 Dodge van, brakes grinding when I stop"></textarea></div>
+        <label class="consent" for="lead-consent"><input type="checkbox" id="lead-consent" name="consent" value="yes"><span>I agree to receive text messages from Weekend Auto about my request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+        <button class="btn btn--light btn--block" type="submit">Send request</button>
+        <p class="form__note">Prefer to talk? Call <a href="tel:+19109222715"><span class="nw">(910) 922-2715</span></a></p>
+        <p class="form__status js-form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-label="Why customers call">
+  <div class="wrap band--4">
+    <div class="hl"><span class="hl__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h14v-3h4l1 3v4h-3"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg></span><div><h3>We come to you</h3><p>Mobile service at your home, work or wherever you are stuck.</p></div></div>
+    <div class="hl"><span class="hl__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h3>Open late, open weekends</h3><p>Evenings and weekends, so you do not have to work around your job.</p></div></div>
+    <div class="hl"><span class="hl__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg></span><div><h3>Clear diagnosis</h3><p>We show and explain what we find before the work starts.</p></div></div>
+    <div class="hl"><span class="hl__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><div><h3>Fair pricing</h3><p>Customers keep telling us the price made sense.</p></div></div>
+  </div>
+</section>
+
+<section class="ticker" aria-label="Call us for">
+  <div class="ticker__track">
+    <ul><li>Diagnostics</li><li>Brakes</li><li>Suspension</li><li>Batteries</li><li>Tune-ups</li><li>Flat tires</li><li>Mobile repair</li></ul>
+    <ul aria-hidden="true"><li>Diagnostics</li><li>Brakes</li><li>Suspension</li><li>Batteries</li><li>Tune-ups</li><li>Flat tires</li><li>Mobile repair</li></ul>
+    <ul aria-hidden="true"><li>Diagnostics</li><li>Brakes</li><li>Suspension</li><li>Batteries</li><li>Tune-ups</li><li>Flat tires</li><li>Mobile repair</li></ul>
+    <ul aria-hidden="true"><li>Diagnostics</li><li>Brakes</li><li>Suspension</li><li>Batteries</li><li>Tune-ups</li><li>Flat tires</li><li>Mobile repair</li></ul>
+  </div>
+</section>
+
+<section class="section section--dark" id="services">
+  <img class="backdrop" src="images/backdrop.webp?v=5aa93ba613" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <div class="wrap">
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">What we fix</p><h2>Repairs in your <em>driveway</em></h2><p>We bring the tools and fix common car, truck and van problems where it is parked.</p></div>
+      <div class="actions"><a class="btn btn--accent" href="tel:+19109222715"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(910) 922-2715</span></a></div>
+    </div>
+    <div class="cards g12">
+      <article class="card card--media reveal s4" style="--i: 0">
+        <figure class="card__media"><img src="images/svc-1.webp?v=860d264584" alt="" width="960" height="640" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Diagnostics</h3><p>We find out what is wrong and explain it in plain words, so you know your options.</p><ul class="ticks"><li>Warning lights</li><li>Stalling and noises</li><li>Show and explain</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </article>
+      <article class="card card--media reveal s4" style="--i: 1">
+        <figure class="card__media"><img src="images/owner-3.webp?v=9894532cab" alt="" width="810" height="1080" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Brakes</h3><p>Worn pads and rotors replaced at your place, so your car stops the way it should.</p><ul class="ticks"><li>Brake pads</li><li>Rotors</li><li>Grinding or squealing</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </article>
+      <article class="card card--media reveal s4" style="--i: 2">
+        <figure class="card__media"><img src="images/owner-4.webp?v=53b1a89cad" alt="" width="810" height="1080" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Suspension and steering</h3><p>Struts, springs and ball joints fixed when the ride feels loose or noisy.</p><ul class="ticks"><li>Ball joints</li><li>Struts and springs</li><li>Wheel bearings</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </article>
+      <article class="card card--media reveal s4" style="--i: 3">
+        <figure class="card__media"><img src="images/owner-5.webp?v=3cd81bd3eb" alt="" width="1200" height="1600" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Battery and electrical</h3><p>We test the battery and replace it, plus key fob batteries when they die.</p><ul class="ticks"><li>Battery testing</li><li>Battery replacement</li><li>Key fob batteries</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </article>
+      <article class="card card--media reveal s4" style="--i: 0">
+        <figure class="card__media"><img src="images/owner-6.webp?v=d0609f8356" alt="" width="1440" height="1080" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Tune-ups</h3><p>Spark plugs and routine parts swapped out so the engine runs smooth again.</p><ul class="ticks"><li>Spark plugs</li><li>Belts and hoses</li><li>Routine maintenance</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </article>
+      <article class="card card--media reveal s4" style="--i: 1">
+        <figure class="card__media"><img src="images/svc-6.webp?v=51af69715a" alt="" width="960" height="640" loading="lazy" decoding="async"></figure>
+        <div class="card__body"><h3>Tires and flats</h3><p>Flat tire or a wheel that locked up? We come out and sort it where you are.</p><ul class="ticks"><li>Flat tires</li><li>Air and leaks</li><li>Locked or bad wheels</li></ul><a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </article>
+    </div>
+    <div class="card card--dark card--band reveal">
+      <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></span>
+      <div class="card--band__text"><h3>Car trouble right now?</h3><p>Call and tell us what the car is doing.</p></div>
+      <a class="btn btn--accent" href="tel:+19109222715"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(910) 922-2715</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-label="How it works">
+  <div class="wrap">
+    <div class="head head--center reveal"><p class="eyebrow">How it works</p><h2>Getting help is <em>simple</em></h2></div>
+    <ol class="steps">
+      <li class="step reveal" style="--i: 0"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></span><span class="step__n">Step 01</span><h3>Call or send a request</h3><p>Tell us the vehicle and what it is doing, and where it is parked.</p></li>
+      <li class="step reveal" style="--i: 1"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></span><span class="step__n">Step 02</span><h3>We come to you</h3><p>We look it over, find the problem and explain it before we start.</p></li>
+      <li class="step reveal" style="--i: 2"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><span class="step__n">Step 03</span><h3>Back on the road</h3><p>We make the repair on site and check that everything works.</p></li>
+    </ol>
+  </div>
+</section>
+
+<div class="divider divider--road from-surface to-ink" aria-hidden="true"><span class="road__car"><svg viewBox="0 0 200 66" aria-hidden="true" focusable="false"><path class="fill-ink" d="M10 48c0-6 4-10 11-11l31-3c9-10 23-20 44-21h32c16 0 28 9 38 18l17 3c8 1 12 6 12 13v4c0 2-2 4-4 4H13c-2 0-3-2-3-4z"/><path class="fill-accent-lt" d="M63 33c7-8 17-14 33-15h10v15zM112 18h15c11 0 20 6 26 15h-41z" opacity=".9"/><circle class="fill-road" cx="50" cy="54" r="11"/><circle class="fill-road" cx="156" cy="54" r="11"/><circle class="fill-paper" cx="50" cy="54" r="4"/><circle class="fill-paper" cx="156" cy="54" r="4"/></svg></span></div>
+
+<section class="section section--dark" id="work">
+  <img class="backdrop" src="images/backdrop.webp?v=5aa93ba613" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <div class="wrap">
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">Our work</p><h2>Recent <em>jobs</em></h2><p>Real repairs from our own work, on cars, trucks and vans.</p></div>
+      <div class="actions"><a class="btn btn--accent" href="#request">Get a quote</a></div>
+    </div>
+    <div class="gallery g12 g12--pairs">
+      <figure class="shot reveal s3" style="--i: 0"><div class="shot__media"><img src="images/owner-7.webp?v=e7af20d5ed" alt="A mechanic holding a fuel pump assembly over an open fuel tank." width="810" height="1080" loading="lazy" decoding="async"></div><figcaption><strong>Fuel pump</strong><span>Pump assembly out of the tank</span></figcaption></figure>
+      <figure class="shot reveal s3" style="--i: 1"><div class="shot__media"><img src="images/owner-8.webp?v=abfd602e69" alt="A removed water pump sitting on a concrete floor." width="1440" height="1080" loading="lazy" decoding="async"></div><figcaption><strong>Water pump</strong><span>Old pump off the engine</span></figcaption></figure>
+      <figure class="shot reveal s3" style="--i: 2"><div class="shot__media"><img src="images/owner-9.webp?v=88ee36c1c4" alt="An engine with the intake manifold removed showing open ports." width="810" height="1080" loading="lazy" decoding="async"></div><figcaption><strong>Intake manifold</strong><span>Engine opened up for repair</span></figcaption></figure>
+      <figure class="shot reveal s3" style="--i: 3"><div class="shot__media"><img src="images/owner-10.webp?v=14d65f6ba5" alt="A steering knuckle and axle removed from a vehicle on a driveway." width="810" height="1080" loading="lazy" decoding="async"></div><figcaption><strong>Front hub work</strong><span>Knuckle and axle apart</span></figcaption></figure>
+      <figure class="shot reveal s3" style="--i: 0"><div class="shot__media"><img src="images/owner-11.webp?v=6f45969b73" alt="A coil spring and strut assembly seen from above in a vehicle." width="810" height="1080" loading="lazy" decoding="async"></div><figcaption><strong>Strut and spring</strong><span>Spring assembly in the tower</span></figcaption></figure>
+      <figure class="shot reveal s3" style="--i: 1"><div class="shot__media"><img src="images/owner-12.webp?v=775e1c3e33" alt="A hand holding a throttle body in front of an engine." width="810" height="1080" loading="lazy" decoding="async"></div><figcaption><strong>Throttle body</strong><span>Cleaned and checked</span></figcaption></figure>
+      <figure class="shot reveal s3" style="--i: 2"><div class="shot__media"><img src="images/owner-13.webp?v=f99b90bac0" alt="A black Mustang raised on a jack with a wheel removed in a parking lot." width="1600" height="1200" loading="lazy" decoding="async"></div><figcaption><strong>Wheel off, Mustang</strong><span>Parking lot repair</span></figcaption></figure>
+      <figure class="shot reveal s3" style="--i: 3"><div class="shot__media"><img src="images/owner-14.webp?v=58e39998be" alt="The front of an engine with the cover off and a pulley below." width="1440" height="1080" loading="lazy" decoding="async"></div><figcaption><strong>Engine front cover</strong><span>Leak repair area</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section section--paper" id="about">
+  <div class="wrap about">
+    <div class="reveal collage collage--one">
+      <figure class="collage__main"><img src="images/owner-2.webp?v=d52a3067a2" alt="A suspension and wheel hub taken apart next to a set of sockets on wet pavement." width="1200" height="1600" loading="lazy" decoding="async"></figure>
+      
+    </div>
+    <div class="reveal" style="--i: 1">
+      <p class="eyebrow">About Weekend Auto</p>
+      <h2>A mechanic who shows up and <em class="box">explains</em></h2>
+      <p class="lead">We are a mobile mechanic with 20+ years of experience, offering friendly, affordable repair and diagnostics.</p>
+      <p>We are open late and on weekends, so you do not have to stress about working around your work schedule. Yes, we are mobile. We come to you.</p>
+      <p>Customers tell us they like how we show them the problem, explain it and keep the price fair.</p>
+      <div class="features">
+        <div class="feature"><strong>20+ years</strong><p>Hands-on experience with cars, trucks and vans.</p></div>
+        <div class="feature"><strong>Mobile</strong><p>We bring the tools to your driveway or parking lot.</p></div>
+        <div class="feature"><strong>Honest talk</strong><p>We explain what is wrong before we fix it.</p></div>
+        <div class="feature"><strong>Late and weekends</strong><p>Evening and weekend hours that fit your schedule.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider divider--road from-paper to-ink" aria-hidden="true"><span class="road__car"><svg viewBox="0 0 200 66" aria-hidden="true" focusable="false"><path class="fill-ink" d="M10 48c0-6 4-10 11-11l31-3c9-10 23-20 44-21h32c16 0 28 9 38 18l17 3c8 1 12 6 12 13v4c0 2-2 4-4 4H13c-2 0-3-2-3-4z"/><path class="fill-accent-lt" d="M63 33c7-8 17-14 33-15h10v15zM112 18h15c11 0 20 6 26 15h-41z" opacity=".9"/><circle class="fill-road" cx="50" cy="54" r="11"/><circle class="fill-road" cx="156" cy="54" r="11"/><circle class="fill-paper" cx="50" cy="54" r="4"/><circle class="fill-paper" cx="156" cy="54" r="4"/></svg></span></div>
+
+<section class="section section--dark" id="reviews">
+  <img class="backdrop" src="images/backdrop.webp?v=5aa93ba613" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <div class="wrap">
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">Reviews</p><h2>What <em>drivers</em> say</h2><p>Real reviews from Google, in the customers&#39; own words.</p></div>
+      <div class="actions"><a class="btn btn--accent" href="#feedback">Rate your experience</a></div>
+    </div>
+    <ul class="topics" aria-label="What customers mention"><li>Pricing <b>9</b></li><li>Punctuality <b>5</b></li><li>Reliability <b>4</b></li><li>Affordability <b>2</b></li><li>Tire <b>2</b></li><li>Politeness <b>2</b></li></ul>
+    <div class="quotes g12">
+      <blockquote class="review reveal s6" style="--i: 0">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;Excellent service.  He came to my home after hours so I didn&#39;t have to take off work. He was professional, knowledgeable and quickly resolved the issues. Placed air in a flat tire, replaced a battery, and replaced 2 batteries in my key fobs. Extremely happy with his service and definitely plan to use him in the future!&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">G</span><span class="review__by"><b>Gina</b><span>Google review &middot; Dec 2025</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s6" style="--i: 1">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;Very nice, respectful, and friendly person. He gave me an ETA before he arrived and he came on time and helped me to understand the problem with my van. Absolutely knowledgeable and had a good amount of tools. I will be calling him back again. Don’t use any other mobile mechanic. This is your guy.&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">S</span><span class="review__by"><b>Shay</b><span>Google review &middot; Nov 2026</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s5" style="--i: 0">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;Best auto experience. He showed videos of what he was seeing and very reasonable price. He&#39;s our mechanic from now on&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">E</span><span class="review__by"><b>Erica</b><span>Google review &middot; Dec 2025</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s7" style="--i: 1">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;Showed up in a timely manner and didn’t leave until he figured it out. Excellent customer service and very knowledgeable. All around good guy, and would recommend him for any mechanical issue.&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">T</span><span class="review__by"><b>Tony</b><span>Google review &middot; Nov 2026</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s5" style="--i: 0">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;Very professional guy, fast and reliable. He’s a great mechanic for sure on top of that, he shows you what’s he’s doing along the way if you’re interested in knowing&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">D</span><span class="review__by"><b>Donte</b><span>Google review &middot; Jul 2026</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s7" style="--i: 1">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;If you are looking for a reliable and dependable mobile mechanic, Darell is your guy. He came out right away and worked on my daughter car in the dark. He also, showed/explain to us what was going on with the car. He was quick and the cost was very reasonable.&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">C</span><span class="review__by"><b>Contrina</b><span>Google review &middot; Nov 2026</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+    </div>
+    <div class="reviews-cta"><a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Weekend%20Auto&amp;query_place_id=ChIJ8-WHcKO6NIARk5uQO6O8vgo" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
+  </div>
+</section>
+
+<section class="section section--paper" id="feedback">
+  <div class="wrap">
+    <div class="head head--center reveal">
+      <p class="eyebrow">Used us before?</p>
+      <h2>How did we do?</h2>
+      <p>Tap a star to rate your experience.</p>
+    </div>
+    <div class="rate js-rate">
+      <div class="rate__stars" role="group" aria-label="Rate Weekend Auto from 1 to 5 stars">
+        <button type="button" class="rate__star" data-rating="1" aria-label="1 star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button type="button" class="rate__star" data-rating="2" aria-label="2 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button type="button" class="rate__star" data-rating="3" aria-label="3 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button type="button" class="rate__star" data-rating="4" aria-label="4 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button type="button" class="rate__star" data-rating="5" aria-label="5 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+      </div>
+      <p class="rate__hint" aria-live="polite">Tap to rate</p>
+
+      <div class="rate__go" data-panel="good" hidden>
+        <a class="btn btn--accent btn--block js-rate-google" href="https://search.google.com/local/writereview?placeid=ChIJ8-WHcKO6NIARk5uQO6O8vgo" target="_blank" rel="noopener">Leave your review on Google<span class="sr-only"> (opens in a new tab)</span></a>
+      </div>
+
+      <div class="rate__panel" data-panel="bad" hidden>
+        <h3>We are sorry. What happened?</h3>
+        <p>This goes to the owner privately, not to Google.</p>
+        <form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
+          <input type="hidden" name="rating" class="js-rate-value" value="">
+          <fieldset class="rate__issues">
+            <legend>What went wrong? Tap any that apply.</legend>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Price"> Price</label>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Communication"> Communication</label>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Repair quality"> Repair quality</label>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Diagnosis"> Diagnosis</label>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Something else"> Something else</label>
+          </fieldset>
+          <label class="sr-only" for="fb-msg">What could we have done better?</label>
+          <textarea class="field" id="fb-msg" name="message" rows="3" placeholder="What could we have done better?"></textarea>
+          <div><label class="field-label" for="fb-name">Your name</label><input class="field" id="fb-name" name="name" type="text" autocomplete="name" required></div>
+          <div><label class="field-label" for="fb-phone">Phone number</label><input class="field" id="fb-phone" name="phone" type="tel" autocomplete="tel" required></div>
+          <button class="btn btn--accent btn--block" type="submit">Send to the owner</button>
+          <p class="form__status js-form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--dark" id="faq">
+  <div class="wrap faq-layout">
+    <div class="head reveal">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions we get <em>asked</em></h2>
+      <p>Anything not answered here, call us and ask.</p>
+      <div class="hero__actions"><a class="btn btn--accent" href="tel:+19109222715"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(910) 922-2715</span></a></div>
+    </div>
+    <div class="faq-list reveal" style="--i: 1">
+      <details class="faq"><summary>What are your hours?</summary><p>Monday to Friday 6 to 11 PM. Saturday 8 AM to 11 PM. Sunday 10 AM to 11 PM. Call <span class="nw">(910) 922-2715</span>.</p></details>
+      <details class="faq"><summary>Do you come to me?</summary><p>Yes. We are mobile and come to your home, work or wherever the vehicle is. Call <span class="nw">(910) 922-2715</span> or send the form.</p></details>
+      <details class="faq"><summary>How much does a job cost?</summary><p>Call <span class="nw">(910) 922-2715</span> for a price. Tell us the vehicle, what it is doing and where it is parked.</p></details>
+      <details class="faq"><summary>Can you find out what is wrong with my car?</summary><p>Yes. Diagnostics is a big part of what we do, and we explain what we find in plain words.</p></details>
+      <details class="faq"><summary>What kind of repairs do you do?</summary><p>Brakes, suspension, batteries, tune-ups, flat tires and more. Ask us about your problem.</p></details>
+      <!-- TODO: no service area on the Google profile, so no "what areas do you cover" answer. Add one when the client confirms it. -->
+    </div>
+  </div>
+</section>
+
+<section class="section" id="contact">
+  <div class="wrap contact">
+    <div class="reveal">
+      <div class="head"><p class="eyebrow">Contact</p><h2>Tell us about the <em>car</em></h2><p>Call or text <span class="nw">(910) 922-2715</span>, or send the form and we will call you back.</p></div>
+      <dl class="rows-info">
+        <div class="info"><dt>Phone</dt><dd><a class="phone" href="tel:+19109222715"><span class="nw">(910) 922-2715</span></a></dd></div>
+        <div class="info"><dt>Hours</dt><dd>Mon to Fri 6 to 11 PM<br>Sat 8 AM to 11 PM<br>Sun 10 AM to 11 PM</dd></div>
+        <!-- TODO: no email, street address or service area on the Google profile. Add rows if the client supplies them. -->
+      </dl>
+      <div class="area"><strong>Weekend Auto</strong><span>Mobile mechanic</span><a class="btn btn--light" href="https://www.google.com/maps/search/?api=1&amp;query=Weekend%20Auto&amp;query_place_id=ChIJ8-WHcKO6NIARk5uQO6O8vgo" target="_blank" rel="noopener">Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a></div>
+    </div>
+    <div class="card-form reveal" style="--i: 1">
+      <h3>Request a callback</h3>
+      <p>Tell us what the vehicle is doing and where it is.</p>
+      <form class="form js-lead-form" novalidate data-kind="quote">
+        <div><label class="field-label" for="c-name">Full name *</label><input class="field" id="c-name" name="name" type="text" autocomplete="name" placeholder="John Smith" required></div>
+        <div><label class="field-label" for="c-phone">Phone *</label><input class="field" id="c-phone" name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-1234" required></div>
+        <div><label class="field-label" for="c-where">Where is the vehicle?</label><input class="field" id="c-where" name="where" type="text" autocomplete="street-address"></div>
+        <div><label class="field-label" for="c-message">What is going on with it?</label><textarea class="field" id="c-message" name="message" rows="3" placeholder="Van is stalling and the check engine light is on"></textarea></div>
+        <label class="consent" for="c-consent"><input type="checkbox" id="c-consent" name="consent" value="yes"><span>I agree to receive text messages from Weekend Auto about my request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+        <button class="btn btn--accent btn--block" type="submit">Request a callback</button>
+        <p class="form__note">Prefer to talk? Call <a href="tel:+19109222715"><span class="nw">(910) 922-2715</span></a></p>
+        <p class="form__status js-form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="divider divider--road from-surface to-accent" aria-hidden="true"><span class="road__car"><svg viewBox="0 0 200 66" aria-hidden="true" focusable="false"><path class="fill-ink" d="M10 48c0-6 4-10 11-11l31-3c9-10 23-20 44-21h32c16 0 28 9 38 18l17 3c8 1 12 6 12 13v4c0 2-2 4-4 4H13c-2 0-3-2-3-4z"/><path class="fill-accent-lt" d="M63 33c7-8 17-14 33-15h10v15zM112 18h15c11 0 20 6 26 15h-41z" opacity=".9"/><circle class="fill-road" cx="50" cy="54" r="11"/><circle class="fill-road" cx="156" cy="54" r="11"/><circle class="fill-paper" cx="50" cy="54" r="4"/><circle class="fill-paper" cx="156" cy="54" r="4"/></svg></span></div>
+
+<section class="closer" aria-label="Get started">
+  <div class="wrap reveal">
+    <p class="eyebrow">Ready when you are</p>
+    <h2 class="closer__name" style="--chars: 12; --chars-sm: 12">Weekend Auto</h2>
+    <p>Call <span class="nw">(910) 922-2715</span> and we will come to you, even evenings and weekends.</p>
+    <div class="actions"><a class="btn btn--light" href="#request">Get a quote</a><a class="btn btn--ghost" href="tel:+19109222715"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(910) 922-2715</span></a></div>
+    <blockquote><p>&ldquo;Very professional guy, fast and reliable. He’s a great mechanic for sure on top of that, he shows you what’s he’s doing along the way if you’re interested in knowing&rdquo;</p><footer>Donte &middot; Google review</footer></blockquote>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a class="brand" href="./" aria-label="Weekend Auto, home"><img class="brand__logo is-art" src="images/logo.webp?v=b495bf17af" alt="Weekend Auto" width="367" height="240" decoding="async"></a>
+      <p class="footer-blurb">Mobile auto repair and diagnostics for drivers in your area, open late and weekends.</p>
+      <a class="footer-phone" href="tel:+19109222715"><span class="nw">(910) 922-2715</span></a>
+      <div class="footer-actions"><a class="btn btn--accent" href="#request">Get a quote</a></div>
+    </div>
+    <div>
+      <h3 class="footer-h">Services</h3>
+      <ul class="footer-list">
+        <li><a href="#services">Diagnostics</a></li>
+        <li><a href="#services">Brakes</a></li>
+        <li><a href="#services">Suspension and steering</a></li>
+        <li><a href="#services">Battery and electrical</a></li>
+        <li><a href="#services">Tune-ups</a></li>
+        <li><a href="#services">Tires and flats</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="footer-h">Company</h3>
+      <ul class="footer-list">
+        <li><a href="#work">Our work</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#reviews">Reviews</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="footer-h">Hours</h3>
+      <table class="hours"><tbody><tr><th scope="row">Mon to Fri</th><td>6 to 11 PM</td></tr><tr><th scope="row">Sat</th><td>8 AM to 11 PM</td></tr><tr><th scope="row">Sun</th><td>10 AM to 11 PM</td></tr></tbody></table>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>&copy; <span id="year"></span> Weekend Auto. All rights reserved.</p>
+    <p>Mobile auto repair &amp; diagnostics</p>
+  </div>
+</footer>
+
+<div class="mobile-bar">
+  <a class="call" href="tel:+19109222715"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call now</a>
+  <a class="msg" href="#request">Get a quote</a>
+</div>
+
+<script src="scripts/app.js?v=6dc1ce761a"></script>
+</body>
+</html>
