@@ -2029,5 +2029,33 @@
   "file": "auto/094866fd9a03.webp",
   "from": "Moe mobile mechanic",
   "date": "2026-11-14"
+ },
+ {
+  "id": "ea335a3dcea3",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Starter and alternator",
+  "words": [
+   "alternator",
+   "starter"
+  ],
+  "scene": "a car alternator and starter motor set on a clean workbench",
+  "file": "auto/ea335a3dcea3.webp",
+  "from": "All about auto garage and mobile llc.",
+  "date": "2026-11-15"
+ },
+ {
+  "id": "341afa66e68e",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Truck repair",
+  "words": [
+   "repair",
+   "truck"
+  ],
+  "scene": "a pickup truck parked in front of an auto garage",
+  "file": "auto/341afa66e68e.webp",
+  "from": "All about auto garage and mobile llc.",
+  "date": "2026-11-15"
  }
 ]
