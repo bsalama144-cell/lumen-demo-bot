@@ -2100,5 +2100,34 @@
   "file": "plumbing/94ba95cef6b4.webp",
   "from": "Maready Plumbing Landscaping & Septic Tank Repair",
   "date": "2026-11-15"
+ },
+ {
+  "id": "8a5879f2aa82",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Roof soft washing",
+  "words": [
+   "roof",
+   "soft",
+   "washing"
+  ],
+  "scene": "a clean shingle roof on a house under a clear sky",
+  "file": "pressure/8a5879f2aa82.webp",
+  "from": "Grizzly Cleaning",
+  "date": "2026-11-16"
+ },
+ {
+  "id": "a0d6709275ed",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Fence washing",
+  "words": [
+   "fence",
+   "washing"
+  ],
+  "scene": "a clean wooden backyard fence along a green lawn",
+  "file": "pressure/a0d6709275ed.webp",
+  "from": "Grizzly Cleaning",
+  "date": "2026-11-16"
  }
 ]
