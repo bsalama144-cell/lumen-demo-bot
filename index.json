@@ -2143,5 +2143,19 @@
   "file": "auto/2be8b3232570.webp",
   "from": "CPA Roadside",
   "date": "2026-11-17"
+ },
+ {
+  "id": "fa1150cdb76a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Alternator and cooling",
+  "words": [
+   "alternator",
+   "cooling"
+  ],
+  "scene": "a new car alternator and coolant hoses set on a clean workbench",
+  "file": "auto/fa1150cdb76a.webp",
+  "from": "Scotty And Son Auto",
+  "date": "2026-11-17"
  }
 ]
