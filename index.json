@@ -2129,5 +2129,19 @@
   "file": "pressure/a0d6709275ed.webp",
   "from": "Grizzly Cleaning",
   "date": "2026-11-16"
+ },
+ {
+  "id": "2be8b3232570",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Fuel delivery",
+  "words": [
+   "delivery",
+   "fuel"
+  ],
+  "scene": "a red gas can sitting beside a parked car on a quiet road",
+  "file": "auto/2be8b3232570.webp",
+  "from": "CPA Roadside",
+  "date": "2026-11-17"
  }
 ]
