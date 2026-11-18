@@ -4,10 +4,76 @@ import fs from "node:fs";
 import path from "node:path";
 import { siteProblems } from "../scripts/client-checks.mjs";
 import { cleanForm } from "../scripts/client-form.mjs";
-import { ROOT, SLUG, ANSWER, clientBuild, clientAnswer, runNode, needChrome } from "./helpers/fixture.mjs";
+import { validate } from "../scripts/fastcheck.mjs";
+import { CLIENT_SCHEMA, CLIENT_PROMPT } from "../scripts/client-schema.mjs";
+import { checkClient } from "../scripts/client-check.mjs";
+import { ROOT, SLUG, ANSWER, PROFILE, FORM, clientBuild, clientAnswer, runNode, needChrome } from "./helpers/fixture.mjs";
 
 const fresh = (name) => { const d = path.join(ROOT, "work", name); fs.rmSync(d, { recursive: true, force: true }); return d; };
 const read = (b, f) => fs.readFileSync(path.join(b.out, f), "utf8");
+const form = cleanForm(FORM);
+
+// point 1: what Claude may write for a service page, and how the checks treat it
+test("the four service page fields are optional and limited", () => {
+  const a = clientAnswer();
+  assert.deepEqual(validate(a, CLIENT_SCHEMA), []);
+  Object.assign(a.services.items[0], { page_points: ["Repair or replace"], page_faq: [{ q: "Can you fix an old heater?", a: "Often, yes. We check it first." }],
+    page_reviews: [1], alt: "A new water heater against a green wall." });
+  assert.deepEqual(validate(a, CLIENT_SCHEMA), []);
+  const over = (key, v) => { const b = structuredClone(a); b.services.items[0][key] = v; return validate(b, CLIENT_SCHEMA).join(" "); };
+  assert.match(over("page_points", Array(7).fill("Repair or replace")), /page_points: more than 6 items/);
+  assert.match(over("page_faq", Array(4).fill({ q: "Can you fix it?", a: "Often, yes." })), /page_faq: more than 3 items/);
+  assert.match(over("page_reviews", [1, 2, 3, 4]), /page_reviews: more than 3 items/);
+});
+
+test("the prompt holds the three rules for service pages", () => {
+  assert.match(CLIENT_PROMPT, /only from his answers, his Google profile and his reviews/);
+  assert.match(CLIENT_PROMPT, /a review number goes on at most 2 service pages/i);
+  assert.match(CLIENT_PROMPT, /never repeat a sentence across service pages/i);
+});
+
+test("a bad optional line is dropped alone and the service stays", () => {
+  const a = clientAnswer();
+  Object.assign(a.services.items[0], {
+    page_points: ["Repair or replace", "Free estimates on every job"],
+    page_faq: [{ q: "Can you fix an old heater?", a: "Often, yes. We check it first." }, { q: "Do you charge to look?", a: "No, we give free estimates." }],
+    alt: "Free estimates on a new heater.",
+  });
+  const r = checkClient(a, PROFILE, form, 11);
+  assert.equal(r.ok, true, r.errors.join("; "));
+  assert.equal(r.answer.services.items.length, 3);
+  const it = r.answer.services.items[0];
+  assert.deepEqual(it.page_points, ["Repair or replace"]);
+  assert.deepEqual(it.page_faq.map((f) => f.q), ["Can you fix an old heater?"]);
+  assert.equal(it.alt, "");
+  const said = r.dropped.join(" | ");
+  assert.match(said, /page_points\[1\] dropped/);
+  assert.match(said, /page_faq\[1\] dropped/);
+  assert.match(said, /services\.items\[0\]\.alt dropped/);
+});
+
+test("a number the client did not give fails the build from a service page line", () => {
+  const a = clientAnswer();
+  a.services.items[0].page_points = ["20 years in business"];
+  const r = checkClient(a, PROFILE, form, 11);
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join(" "), /years in business: the number 20 is not in his form or listing/);
+});
+
+test("a service page review follows the review rules", () => {
+  const profile = structuredClone(PROFILE);
+  profile.reviews[1].text = "They cleared the drain \u2014 and cleaned up after.";
+  const a = clientAnswer();
+  a.services.items[0].page_reviews = [1, 2, 30];
+  a.services.items[1].page_reviews = [3, 3];
+  const r = checkClient(a, profile, form, 11);
+  assert.equal(r.ok, true, r.errors.join("; "));
+  assert.deepEqual(r.answer.services.items[0].page_reviews, [1]);
+  assert.deepEqual(r.answer.services.items[1].page_reviews, [3]);
+  const said = r.dropped.join(" | ");
+  assert.match(said, /R2 on the Water heater repair page: em or en dash/);
+  assert.match(said, /R30 on the Water heater repair page: no such review/);
+});
 
 test("dry run: a client folder is built with no network and no Claude, and passes every check", async (t) => {
   const dir = fresh("test-client");
@@ -33,6 +99,91 @@ test("dry run: a client folder is built with no network and no Claude, and passe
   const env = needChrome(t) ? {} : { SKIP_BROWSER: "1" };
   const v = runNode(path.join(ROOT, "scripts/client-verify.mjs"), [path.dirname(b.out), SLUG, siteJson], { cwd: dir, env });
   assert.equal(v.status, 0, v.stderr);
+  assert.equal(fs.existsSync(path.join(b.out, "404")), false, "the folder lent to the 404 page checks is gone");
+});
+
+// points 7 and 8: the pages the bot makes, and the 404 page
+const pagesIn = (dir) => fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join("/")).filter((f) => f.endsWith(".html")).sort();
+
+test("a client site has a 404 page marked noindex, with a way home", () => {
+  const b = clientBuild(fresh("test-404"));
+  const page = read(b, "404.html");
+  assert.match(page, /<meta name="robots" content="noindex">/);
+  assert.match(page, /<title>Page not found \| Harborline Plumbing &amp; Drain<\/title>/);
+  assert.match(page, /<h1>That page is not here<\/h1>/);
+  assert.match(page, /<div class="footer-actions">\s*<a class="btn btn--accent" href="\.\/">Go to the home page<\/a>/);
+  assert.match(page, /class="btn btn--ghost" href="tel:\+19375550142"/);
+  assert.doesNotMatch(page, /rel="canonical"|class="skip-link"|hero__actions/);
+  assert.doesNotMatch(read(b, "sitemap.xml"), /404/);
+  // point 7: the home page, the review page, the 404 page and one page per service, and nothing for an area
+  assert.deepEqual(pagesIn(b.out), ["404.html", "drain-cleaning/index.html", "index.html", "leak-repair/index.html", "review/index.html", "water-heater-repair/index.html"]);
+  assert.match(read(b, "index.html"), /Dayton, Kettering and Beavercreek/);
+});
+
+test("noindex belongs on the review page and the 404 page only", () => {
+  const b = clientBuild(fresh("test-noindex"));
+  assert.deepEqual(siteProblems(b.out, b.site), []);
+  const after = (file, edit) => {
+    const f = path.join(b.out, file), html = fs.readFileSync(f, "utf8");
+    fs.writeFileSync(f, edit(html));
+    const p = siteProblems(b.out, b.site).join(" | ");
+    fs.writeFileSync(f, html);
+    return p;
+  };
+  const tag = '<meta name="robots" content="noindex">';
+  assert.match(after("drain-cleaning/index.html", (h) => h.replace("<head>", `<head>${tag}`)), /drain-cleaning\/index\.html is marked noindex/);
+  assert.match(after("index.html", (h) => h.replace("<head>", '<head><meta content="noindex, nofollow" name="robots">')), /index\.html is marked noindex/);
+  // the word in a comment is not the tag: the review page's own comment says noindex
+  assert.equal(after("drain-cleaning/index.html", (h) => h.replace("</body>", "<!-- noindex --></body>")), "");
+  assert.match(read(b, "review/index.html"), /<!--[^>]*noindex[^>]*-->/);
+  assert.match(after("review/index.html", (h) => h.replace(tag, "")), /review\/index\.html is not marked noindex/);
+  assert.match(after("404.html", (h) => h.replace(tag, "")), /404\.html is not marked noindex/);
+  fs.rmSync(path.join(b.out, "404.html"));
+  assert.match(siteProblems(b.out, b.site).join(" | "), /404\.html is missing/);
+});
+
+test("the 404 page finds its files at a deep address, live and on the draft", async (t) => {
+  if (!needChrome(t)) return;
+  const { chromium } = await import("playwright");
+  const { serve } = await import("../scripts/lib.mjs");
+  const b = clientBuild(fresh("test-404-deep"));
+  fs.mkdirSync(path.join(b.out, "old/page"), { recursive: true });
+  fs.copyFileSync(path.join(b.out, "404.html"), path.join(b.out, "old/page/index.html"));
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    for (const [root, at, home] of [[path.dirname(b.out), `/${SLUG}/old/page/`, `/${SLUG}/`], [b.out, "/old/page/", "/"]]) {
+      const server = await serve(root);
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${server.address().port}${at}`, { waitUntil: "load" });
+      const seen = await page.evaluate(() => ({
+        sheets: [...document.styleSheets].filter((s) => s.cssRules.length).length,
+        pictures: [...document.images].every((i) => i.complete && i.naturalWidth > 0),
+        button: getComputedStyle(document.querySelector(".footer-actions .btn--accent")).backgroundColor,
+        home: new URL(document.querySelector(".footer-actions .btn--accent").href).pathname,
+      }));
+      assert.equal(seen.sheets, 2, at);
+      assert.equal(seen.pictures, true, at);
+      assert.notEqual(seen.button, "rgba(0, 0, 0, 0)", at);
+      assert.equal(seen.home, home, at);
+      await page.close();
+      server.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("the 404 page goes through the phone check, and the check leaves nothing behind", async (t) => {
+  if (!needChrome(t)) return;
+  const dir = fresh("test-404-phone");
+  const b = clientBuild(dir);
+  const f = path.join(b.out, "404.html");
+  fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/<div class="mobile-bar">[\s\S]*?<\/div>/, ""));
+  // with no service pages listed the run reaches the 404 page sooner
+  const siteFile = path.join(dir, "site-no-pages.json");
+  fs.writeFileSync(siteFile, JSON.stringify({ ...b.site, pages: [] }));
+  const v = runNode(path.join(ROOT, "scripts/client-verify.mjs"), [path.dirname(b.out), SLUG, siteFile], { cwd: dir });
+  assert.notEqual(v.status, 0);
+  assert.match(v.stderr, /BARS the call bar is missing/);
+  assert.equal(fs.existsSync(path.join(b.out, "404")), false);
 });
 
 test("a blank form gives a Google-only client site that still passes the folder checks", async () => {

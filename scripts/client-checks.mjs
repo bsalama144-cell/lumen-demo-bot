@@ -1,8 +1,10 @@
 // Client rules on a finished client folder: his phone in every call link, his name and town in the title, noindex on the
-// review page only, no demo or chat leftovers, no link to a file the folder lacks, no review count or star rating, clean
-// WebP pictures, no file that must never ship, a page for each service named in its title and heading, and the
-// canonical tags and the sitemap on his own web address (none of either without one).
-// CLI: node client-checks.mjs <siteDir> <site.json>   prints "client checks ok" or stops with the problems.
+// review page and the 404 page only, no demo or chat leftovers, no link to a file the folder lacks, no review count or star rating, clean
+// WebP pictures, no file that must never ship, a page for each service named in its title and heading, the canonical
+// tags, the sitemap and the service page schema on the client's own web address (none of them without one), no FAQ, review or
+// rating schema, no keywords tag, and no review on more than 2 service pages.
+// CLI: node client-checks.mjs <siteDir> <site.json>   prints "client checks ok" or stops with the problems. Service pages
+// that read alike never stop a build: they go at the top of the draft note, when there is a note.txt beside site.json.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -15,6 +17,75 @@ const COUNT = /\b\d[\d,]*\s+(google\s+)?reviews?\b/i;
 const STAR = /\b[0-5]\.\d\s*(stars?\b|out of 5|\/\s*5)/i;
 const NEVER = /^(robots\.txt|_headers|\.contact)$|\.(json|md)$/i;
 const OUTSIDE = /^(http|tel:|sms:|mailto:|#|data:)/i;
+
+// noindex is the robots tag itself, never the word in a comment. /404 answers 200 on Cloudflare Pages, so that page needs it too
+const NOINDEX_PAGES = ["review/index.html", "404.html"];
+const noindexTag = (s) => [...s.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<meta\b[^>]*>/gi)].some((m) =>
+  /\bname\s*=\s*["']?(?:robots|googlebot)\b/i.test(m[0]) && /\bcontent\s*=\s*["'][^"']*\b(?:noindex|none)\b/i.test(m[0]));
+
+// every JSON-LD block on a page, each its parsed data or NOT_JSON
+const NOT_JSON = Symbol("not json");
+const ldBlocks = (s) => [...s.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((m) => {
+  try { return JSON.parse(m[1]); } catch { return NOT_JSON; }
+});
+// the schema Google must never get from us: FAQ, reviews and ratings, however it is written
+const SCHEMA_TYPE = /^(?:https?:\/\/schema\.org\/)?(FAQPage|Review|AggregateRating)$/;
+const SCHEMA_KEY = { review: "Review", reviews: "Review", aggregateRating: "AggregateRating" };
+function bannedTypes(v, out = new Set()) {
+  if (Array.isArray(v)) v.forEach((x) => bannedTypes(x, out));
+  else if (v && typeof v === "object") {
+    for (const [k, x] of Object.entries(v)) {
+      if (k === "@type") for (const type of [x].flat()) { const m = SCHEMA_TYPE.exec(String(type)); if (m) out.add(m[1]); }
+      if (Object.hasOwn(SCHEMA_KEY, k)) out.add(SCHEMA_KEY[k]);
+      bannedTypes(x, out);
+    }
+  }
+  return out;
+}
+const bannedSchema = (s, blocks) => {
+  const out = bannedTypes(blocks.filter((b) => b !== NOT_JSON));
+  for (const m of s.matchAll(/\b(?:itemtype|typeof)\s*=\s*["'][^"']*\b(FAQPage|Review|AggregateRating)\b/g)) out.add(m[1]);
+  return out;
+};
+
+// the review quotes on a page, without their stars and names
+const reviewQuotes = (s) => new Set([...s.matchAll(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi)].map((m) =>
+  unescape(m[1].replace(/<footer\b[\s\S]*?<\/footer>/gi, " ").replace(/<p class="stars"[\s\S]*?<\/p>/gi, " ").replace(/<[^>]*>/g, " "))
+    .replace(/&[a-z]+;|&#\d+;/gi, " ").replace(/\s+/g, " ").trim().toLowerCase()).filter(Boolean));
+
+// How alike two service pages read: the runs of 5 words they share, divided by all the runs on the two pages together,
+// on the words inside <main> without forms, header, nav and footer
+const mainWords = (html) => unescape(((html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i) || [, ""])[1])
+  .replace(/<!--[\s\S]*?-->/g, " ").replace(/<(form|header|nav|footer|script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " "))
+  .replace(/&[a-z]+;|&#\d+;/gi, " ").toLowerCase().match(/[\p{L}\p{N}]+(?:['\u2019]\p{L}+)?/gu) || [];
+const fiveWordRuns = (html) => {
+  const w = mainWords(html), out = new Set();
+  for (let i = 0; i + 5 <= w.length; i++) out.add(w.slice(i, i + 5).join(" "));
+  return out;
+};
+export function pageScore(htmlA, htmlB) {
+  const a = fiveWordRuns(htmlA), b = fiveWordRuns(htmlB);
+  const shared = [...a].filter((run) => b.has(run)).length;
+  const all = a.size + b.size - shared;
+  return all ? shared / all : 0;
+}
+// every pair of service pages scoring over 0.50
+export function samePairs(dir, pages) {
+  const html = pages.map((pg) => { const f = path.join(dir, pg, "index.html"); return fs.existsSync(f) ? fs.readFileSync(f, "utf8") : ""; });
+  const out = [];
+  for (let i = 0; i < pages.length; i++) for (let j = i + 1; j < pages.length; j++) {
+    const score = pageScore(html[i], html[j]);
+    if (score > 0.5) out.push({ a: pages[i], b: pages[j], score });
+  }
+  return out;
+}
+const ALIKE = "Service pages that read alike";
+function noteAlike(noteFile, pairs) {
+  if (!fs.existsSync(noteFile)) return;
+  const kept = fs.readFileSync(noteFile, "utf8").split("\n").filter((l) => !l.startsWith(ALIKE)).join("\n");
+  const line = pairs.length ? `${ALIKE} (score over 0.50): ${pairs.map((p) => `${p.a} and ${p.b} ${(Math.ceil(p.score * 100) / 100).toFixed(2)}`).join("; ")}\n` : "";
+  fs.writeFileSync(noteFile, line + kept);
+}
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
@@ -37,9 +108,13 @@ export function siteProblems(dir, site) {
   for (const f of html) {
     const name = rel(f), s = fs.readFileSync(f, "utf8");
     if ([...s.matchAll(/href=["'](tel:[^"']*)["']/gi)].some((m) => m[1] !== tel)) out.push(`${name} has a phone link that is not his number`);
-    const noindex = /noindex/i.test(s);
-    if (name === "review/index.html" && !noindex) out.push(`${name} is not marked noindex`);
-    if (name !== "review/index.html" && noindex) out.push(`${name} is marked noindex`);
+    const noindex = noindexTag(s), mustHave = NOINDEX_PAGES.includes(name);
+    if (mustHave && !noindex) out.push(`${name} is not marked noindex`);
+    if (!mustHave && noindex) out.push(`${name} is marked noindex`);
+    const blocks = ldBlocks(s);
+    if (blocks.includes(NOT_JSON)) out.push(`${name} has JSON-LD that does not parse`);
+    for (const type of bannedSchema(s, blocks)) out.push(`${name} carries ${type} schema`);
+    if (/<meta\b[^>]*\bname\s*=\s*["']?keywords\b/i.test(s)) out.push(`${name} carries a keywords tag`);
     if (/aggregateRating|ratingValue|reviewCount/.test(s)) out.push(`${name} shows a review count or a star rating`);
     else {
       const words = unescape(s.replace(/<[^>]*>/g, " "));
@@ -60,7 +135,7 @@ export function siteProblems(dir, site) {
     const title = unescape((fs.readFileSync(index, "utf8").match(/<title>([\s\S]*?)<\/title>/i) || [, ""])[1]);
     if (!title.includes(site.name) || (site.city && !title.includes(site.city))) out.push("index.html title does not name the business and the town");
   }
-  if (!fs.existsSync(path.join(dir, "review/index.html"))) out.push("review/index.html is missing");
+  for (const page of NOINDEX_PAGES) if (!fs.existsSync(path.join(dir, page))) out.push(`${page} is missing`);
 
   // a page for each service: its title and heading name a service from the home page footer list, and the town
   const home = fs.existsSync(index) ? fs.readFileSync(index, "utf8") : "";
@@ -68,6 +143,7 @@ export function siteProblems(dir, site) {
   const titles = [...list.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((m) => unescape(m[1].replace(/<[^>]*>/g, "")).trim()).filter(Boolean);
   const names = (s) => titles.some((x) => s.includes(x)) && (!site.city || s.includes(site.city));
   const pages = site.pages || [];
+  const quoted = new Map(); // review quote -> how many service pages show it
   for (const pg of pages) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(pg)) { out.push(`${pg} is not a page name`); continue; }
     const f = path.join(dir, pg, "index.html");
@@ -76,7 +152,12 @@ export function siteProblems(dir, site) {
     const tag = (re) => unescape(((s.match(re) || [, ""])[1]).replace(/<[^>]*>/g, ""));
     if (!names(tag(/<title>([\s\S]*?)<\/title>/i))) out.push(`${pg}/index.html title does not name a service and the town`);
     if (!names(tag(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i))) out.push(`${pg}/index.html heading does not name a service and the town`);
+    const ld = ldBlocks(s);
+    if (site.domain && !ld.length) out.push(`${pg}/index.html has no JSON-LD`);
+    if (!site.domain && ld.length) out.push(`${pg}/index.html has JSON-LD but the site has no web address`);
+    for (const q of reviewQuotes(s)) quoted.set(q, (quoted.get(q) || 0) + 1);
   }
+  for (const [q, n] of quoted) if (n > 2) out.push(`a review ("${q.slice(0, 40)}") shows on ${n} service pages`);
 
   // his web address: every page but the review page names its own address, and the sitemap lists exactly those
   const map = path.join(dir, "sitemap.xml");
@@ -99,7 +180,9 @@ export function siteProblems(dir, site) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [dir, siteFile] = process.argv.slice(2);
   if (!dir || !siteFile) fail("usage: node client-checks.mjs <siteDir> <site.json>");
-  const problems = siteProblems(dir, JSON.parse(fs.readFileSync(siteFile, "utf8")));
+  const site = JSON.parse(fs.readFileSync(siteFile, "utf8"));
+  const problems = siteProblems(dir, site);
   if (problems.length) fail(problems.join("; "));
+  noteAlike(path.join(path.dirname(siteFile), "note.txt"), samePairs(dir, site.pages || []));
   console.log("client checks ok");
 }
