@@ -41,7 +41,7 @@
   - `"the four service page fields are optional and limited"`: `validate(clientAnswer(), CLIENT_SCHEMA)` is `[]`; 7 `page_points`, 4 `page_faq` and 4 `page_reviews` each give an error; all four fields filled give none.
   - `"the prompt holds the three rules for service pages"`: `CLIENT_PROMPT` matches `/only from his answers, his Google profile and his reviews/`, `/at most 2 service pages/` and `/never repeat a sentence across service pages/i`.
   - `"a bad optional line is dropped alone and the service stays"`: a `page_points` line with "free estimates", a `page_faq` entry with "free estimates" in `a`, and an `alt` with "free estimates": `checkClient` is ok, three services remain, the good lines remain, `alt` is `""`, and `dropped` names all three.
-  - `"a number that is not his fails the build from a service page line"`: `page_points: ["20 years in business"]` gives `ok === false` and the error `/the number 20 is not in his form or listing/`.
+  - `"a number the client did not give fails the build from a service page line"`: `page_points: ["20 years in business"]` gives `ok === false` and the error `/the number 20 is not in his form or listing/`.
   - `"a service page review follows the review rules"`: with a profile whose review 2 holds a long dash, `page_reviews: [1, 2, 1, 99]` comes back `[1]` and `dropped` names `R2` and `R99`.
 
 - [ ] **Step 2: Run them and see them fail**
@@ -152,7 +152,7 @@ Expected: PASS.
 - Produces: `404.html` at the top of every client folder.
 
 - [ ] **Step 1: Write the failing tests**
-  - `"a client site has a 404 page marked noindex, with a way home"`: robots meta, `<h1>`, a link to `./`, his `tel:` link, no canonical tag, and no skip link.
+  - `"a client site has a 404 page marked noindex, with a way home"`: robots meta, `<h1>`, a link to `./`, the client's `tel:` link, no canonical tag, and no skip link.
   - `"the bot builds no area pages"`: the folder's HTML files are exactly the home, review, 404 and service pages (point 7).
   - `"the 404 page finds its files from a deep address and on a draft"`: in Chrome, the page copied to `SLUG/old/page/index.html` loads every stylesheet with no failed request.
   - The dry run test passes with the 404 page in the phone and layout checks.

@@ -1,7 +1,7 @@
 // Client rules on a finished client folder: his phone in every call link, his name and town in the title, noindex on the
 // review page and the 404 page only, no demo or chat leftovers, no link to a file the folder lacks, no review count or star rating, clean
 // WebP pictures, no file that must never ship, a page for each service named in its title and heading, the canonical
-// tags, the sitemap and the service page schema on his own web address (none of them without one), no FAQ, review or
+// tags, the sitemap and the service page schema on the client's own web address (none of them without one), no FAQ, review or
 // rating schema, no keywords tag, and no review on more than 2 service pages.
 // CLI: node client-checks.mjs <siteDir> <site.json>   prints "client checks ok" or stops with the problems. Service pages
 // that read alike never stop a build: they go at the top of the draft note, when there is a note.txt beside site.json.
@@ -154,7 +154,7 @@ export function siteProblems(dir, site) {
     if (!names(tag(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i))) out.push(`${pg}/index.html heading does not name a service and the town`);
     const ld = ldBlocks(s);
     if (site.domain && !ld.length) out.push(`${pg}/index.html has no JSON-LD`);
-    if (!site.domain && ld.length) out.push(`${pg}/index.html has JSON-LD but he has no web address`);
+    if (!site.domain && ld.length) out.push(`${pg}/index.html has JSON-LD but the site has no web address`);
     for (const q of reviewQuotes(s)) quoted.set(q, (quoted.get(q) || 0) + 1);
   }
   for (const [q, n] of quoted) if (n > 2) out.push(`a review ("${q.slice(0, 40)}") shows on ${n} service pages`);

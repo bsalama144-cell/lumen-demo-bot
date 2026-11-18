@@ -331,7 +331,7 @@ const pages = CLIENT ? (await import("./client-form.mjs")).pageSlugs(services.ma
 
 // JSON-LD, built as data
 const ld = { "@context": "https://schema.org", "@type": A.schema_type, name: F.fullName, url: `${DEMO_ORIGIN}/${slug}/`, description: sub(A.hero.sub) };
-if (CLIENT) { if (BASE) { ld.url = BASE; ld["@id"] = `${BASE}#business`; } else delete ld.url; } // his own web address, or none yet
+if (CLIENT) { if (BASE) { ld.url = BASE; ld["@id"] = `${BASE}#business`; } else delete ld.url; } // the client's own web address, or none yet
 if (A.hero.photo && (!CLIENT || BASE)) ld.image = CLIENT ? `${BASE}images/owner-1.webp` : `${DEMO_ORIGIN}/${slug}/images/owner-1.webp`;
 if (logo && (!CLIENT || BASE)) ld.logo = CLIENT ? `${BASE}${logo.file}` : `${DEMO_ORIGIN}/${slug}/${logo.file}`;
 ld.telephone = `+1-${F.phoneDigits.slice(0, 3)}-${F.phoneDigits.slice(3, 6)}-${F.phoneDigits.slice(6)}`;
@@ -993,7 +993,7 @@ const servicePages = !CLIENT ? [] : services.map((it, i) => {
   // the hero shows the card's own real photo only when the home page shows it on that card
   const pic = svcPic[i] && !svcPic[i].ai ? svcPic[i] : null;
   const pageTitle = `${t(it.title)}${esc(titleTail)}`;
-  // the schema Google reads for this page, only with his web address (no ratings, reviews or FAQ, ever)
+  // the schema Google reads for this page, only with the client's web address (no ratings, reviews or FAQ, ever)
   const plainTitle = sub(it.title).replace(/[[\]]/g, "");
   const pageLd = BASE ? `${jsonLd({ "@context": "https://schema.org", "@type": "Service", name: plainTitle, serviceType: plainTitle, provider: { "@id": `${BASE}#business` }, areaServed: ld.areaServed, url: `${BASE}${pg}/` })}
 ${jsonLd({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: BASE }, { "@type": "ListItem", position: 2, name: plainTitle, item: `${BASE}${pg}/` }] })}

@@ -52,7 +52,7 @@ test("a bad optional line is dropped alone and the service stays", () => {
   assert.match(said, /services\.items\[0\]\.alt dropped/);
 });
 
-test("a number that is not his fails the build from a service page line", () => {
+test("a number the client did not give fails the build from a service page line", () => {
   const a = clientAnswer();
   a.services.items[0].page_points = ["20 years in business"];
   const r = checkClient(a, PROFILE, form, 11);

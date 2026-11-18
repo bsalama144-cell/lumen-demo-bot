@@ -247,7 +247,7 @@ test("a service page without JSON-LD, or with JSON-LD that does not parse, fails
 test("without a web address a service page may not carry JSON-LD", () => {
   const b = noAddress();
   assert.deepEqual(siteProblems(b.out, b.site), []);
-  assert.match(problemsAfter(b, "leak-repair/index.html", addLd({ "@type": "Service" })), /leak-repair\/index\.html has JSON-LD but he has no web address/);
+  assert.match(problemsAfter(b, "leak-repair/index.html", addLd({ "@type": "Service" })), /leak-repair\/index\.html has JSON-LD but the site has no web address/);
 });
 
 test("FAQPage, Review and AggregateRating fail on any page", () => {
