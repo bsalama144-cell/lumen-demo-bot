@@ -610,13 +610,16 @@ const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
 // split whose cards come out the most nearly equal in height wins. No short review stands in a tall, empty card.
 const reviewLen = (r) => r.text.replace(/\s*\n+\s*/g, " ").length;
 const reviewPicks = picks.slice(0, 12);
+// client: the reviews named on service pages are measured with the home page's, so their rows are packed the same way
+const pageOnly = CLIENT ? [...new Set(services.flatMap((it) => it.page_reviews || []))].map((n) => R.find((r) => r.n === n)).filter((r) => r && !reviewPicks.includes(r)) : [];
+const measured = [...reviewPicks, ...pageOnly];
 // The real height of each review's text at each card width and each desktop width, from Chrome (scripts/measure.mjs).
 // Without it (Chrome would not start) the letter count stands in, as it did before, and the layout check has the last word
 const LINE = 27; // one line of review text, px
 let textH = null;
-try { textH = await reviewHeights({ texts: reviewPicks.map((r) => reviewText(r.text)), tplDir: TPL, type: look.type }); }
+try { textH = await reviewHeights({ texts: measured.map((r) => reviewText(r.text)), tplDir: TPL, type: look.type }); }
 catch (e) { console.error(`review heights were not measured (${String(e.message || e).slice(0, 120)}); rows packed by letter count`); }
-const pickAt = new Map(reviewPicks.map((r, i) => [r, i]));
+const pickAt = new Map(measured.map((r, i) => [r, i]));
 const guessLines = (r, span) => Math.ceil(reviewLen(r) / Math.min(80, 11.2 * span - 10)); // letters to a desktop line at that span
 const ROW_SPANS = { 1: [[12]], 2: [[6, 6], [5, 7], [7, 5], [4, 8], [8, 4]], 3: [[4, 4, 4]] };
 // how far apart the tallest and the shortest text of a row are, px, at the width where they are furthest apart
@@ -674,6 +677,11 @@ const reviewCards = evenReviews(reviewPicks);
 const GOOGLE_G = `<svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : ` &middot; ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const reviewCard = ({ r, span, col }) => `      <blockquote class="review reveal s${span}" style="--i: ${col}">
+        <p class="stars" aria-hidden="true">${STARS}</p>
+        <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span class="review__by"><b>${esc(r.first)}</b><span>Google review${when(r.date)}</span></span>${GOOGLE_G}</footer>
+      </blockquote>`;
 const reviewsHtml = hasReviews ? `
 <section class="section section--dark" id="reviews">
   ${backdropImg}
@@ -684,11 +692,7 @@ const reviewsHtml = hasReviews ? `
     </div>
     ${F.tagCounts.length ? `<ul class="topics" aria-label="What customers mention">${F.tagCounts.slice(0, 6).map((x) => `<li>${esc(x.title.charAt(0).toUpperCase() + x.title.slice(1))}${x.count ? ` <b>${x.count}</b>` : ""}</li>`).join("")}</ul>` : ""}
     <div class="quotes g12">
-${reviewCards.map(({ r, span, col }) => `      <blockquote class="review reveal s${span}" style="--i: ${col}">
-        <p class="stars" aria-hidden="true">${STARS}</p>
-        <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
-        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span class="review__by"><b>${esc(r.first)}</b><span>Google review${when(r.date)}</span></span>${GOOGLE_G}</footer>
-      </blockquote>`).join("\n")}
+${reviewCards.map(reviewCard).join("\n")}
     </div>
     <div class="reviews-cta"><a class="btn btn--ghost" href="${esc(hasMap)}" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
   </div>
@@ -819,17 +823,19 @@ const closerLine = (() => {
   }
   return best;
 })();
-const closer = `
+// a service page closes without the quote: the same review on every service page would break the two page limit
+const closerBand = (quote) => `
 <section class="closer" aria-label="Get started">
   <div class="wrap reveal">
     <p class="eyebrow">${t(A.closer.heading)}</p>
     <h2 class="closer__name" style="--chars: ${Math.min(28, [...F.name].length)}; --chars-sm: ${closerLine}">${NAME}</h2>
     <p>${t(A.closer.text)}</p>
     <div class="actions"><a class="btn btn--light" href="#request">${t(A.form.heading)}</a><a class="btn btn--ghost" href="${TEL}">${PHONE_SVG}${PHONE}</a></div>
-    ${closerQuote ? `<blockquote><p>&ldquo;${reviewText(closerQuote.text)}&rdquo;</p><footer>${esc(closerQuote.first)} &middot; Google review</footer></blockquote>` : ""}
+    ${quote ? `<blockquote><p>&ldquo;${reviewText(quote.text)}&rdquo;</p><footer>${esc(quote.first)} &middot; Google review</footer></blockquote>` : ""}
   </div>
 </section>
 `;
+const closer = closerBand(closerQuote);
 
 const company = [...(hasWork ? [["#work", "Our work"]] : []), ["#about", "About"], ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
 const footer = `
@@ -948,6 +954,38 @@ const servicePages = !CLIENT ? [] : services.map((it, i) => {
   // the hero shows the card's own real photo only when the home page shows it on that card
   const pic = svcPic[i] && !svcPic[i].ai ? svcPic[i] : null;
   const pageTitle = `${t(it.title)}${esc(titleTail)}`;
+  // what the job includes: the lines written for this page, else the card's bullets
+  const points = it.page_points && it.page_points.length ? it.page_points : it.bullets;
+  // the service before this one and the one after it, going round the list
+  const near = [(i + services.length - 1) % services.length, (i + 1) % services.length].filter((n, k, all) => n !== i && all.indexOf(n) === k);
+  const nearLinks = near.map((n) => `<a href="../${pages[n]}/">${t(services[n].title)}</a>`).join(" and ");
+  const quoted = evenReviews((it.page_reviews || []).map((n) => R.find((r) => r.n === n)).filter(Boolean));
+  const pageReviews = quoted.length ? rebase(`
+<section class="section section--dark">
+  ${backdropImg}
+  <div class="wrap">
+    <div class="head reveal"><p class="eyebrow">Reviews</p><h2>${th(A.reviews.heading)}</h2><p>${t(A.reviews.intro)}</p></div>
+    <div class="quotes g12">
+${quoted.map(reviewCard).join("\n")}
+    </div>
+  </div>
+</section>
+`) : "";
+  const pageFaq = it.page_faq && it.page_faq.length ? `
+<section class="section section--dark">
+  <div class="wrap faq-layout">
+    <div class="head reveal">
+      <p class="eyebrow">FAQ</p>
+      <h2>${t(it.title)} <em>questions</em></h2>
+      <p>Anything not answered here, call us and ask.${F.all24 ? " Day or night." : ""}</p>
+      <div class="hero__actions"><a class="btn btn--accent" href="${TEL}">${PHONE_SVG}${PHONE}</a></div>
+    </div>
+    <div class="faq-list reveal" style="--i: 1">
+${it.page_faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${t(f.a)}</p></details>`).join("\n")}
+    </div>
+  </div>
+</section>
+` : "";
   const page = `<!DOCTYPE html>
 <html lang="en" data-type="${look.type}">
 <head>
@@ -968,7 +1006,7 @@ ${BASE ? `<link rel="canonical" href="${BASE}${pg}/">\n<meta property="og:url" c
 ${rebase(header)}
 <main id="main">
 <section class="hero${pic ? "" : " hero--plain"}">
-  ${pic ? `<img class="hero__media" src="../${pic.file}" alt="" width="${pic.w}" height="${pic.h}" fetchpriority="high" decoding="async">\n  <span class="hero__scrim" aria-hidden="true"></span>` : ""}
+  ${pic ? `<img class="hero__media" src="../${pic.file}" alt="${t(it.alt || "")}" width="${pic.w}" height="${pic.h}" fetchpriority="high" decoding="async">\n  <span class="hero__scrim" aria-hidden="true"></span>` : ""}
   <div class="wrap hero__grid">
     <div class="reveal">
       <p class="eyebrow">${eyebrow}</p>
@@ -993,13 +1031,14 @@ ${rebase(header)}
       <h2>${t(it.title)}</h2>
       <p>${t(it.page_lead)}</p>
       ${it.page_paragraphs.map((p) => `<p>${t(p)}</p>`).join("\n      ")}
-      ${it.bullets.length ? `<ul class="ticks">${it.bullets.map((b) => `<li>${t(b)}</li>`).join("")}</ul>` : ""}
+      ${points.length ? `<ul class="ticks">${points.map((b) => `<li>${t(b)}</li>`).join("")}</ul>` : ""}
+      ${nearLinks ? `<p>Also see ${nearLinks}.</p>` : ""}
     </div>
   </div>
 </section>
-${stepsHtml}
+${pageReviews}${stepsHtml}${pageFaq}
 </main>
-${closer}
+${closerBand(null)}
 ${rebase(footer)}`;
   return [pg, page];
 });
