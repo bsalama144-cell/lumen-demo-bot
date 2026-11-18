@@ -7,8 +7,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { check, validate } from "./fastcheck.mjs";
 import { CLIENT_SCHEMA } from "./client-schema.mjs";
-import { CLAIMS } from "./fast-rules.mjs";
-import { facts } from "./facts.mjs";
+import { CLAIMS, reviewProblems } from "./fast-rules.mjs";
+import { facts, reviewList } from "./facts.mjs";
 import { domainOf, formWords, numbersIn, TENS_WORD, UNIT_WORD } from "./client-form.mjs";
 import { BY_HAND } from "./client-config.mjs";
 import { fail } from "./lib.mjs";
@@ -124,6 +124,19 @@ export function checkClient(answer, profile, form, photoCount) {
       facts: { areas: [], emergency: false, domain, hoursFrom: "google" }, flags: [] };
   }
   const base = check(answer, profile, photoCount, { schema: CLIENT_SCHEMA, shownWords: formWords(form) });
+  // a review on a service page follows the rules of a review on the home page: by number, word for word, or left off
+  const R = reviewList(profile);
+  for (const it of base.answer.services.items) {
+    if (!it.page_reviews) continue;
+    const keep = [];
+    for (const n of it.page_reviews) {
+      const r = R.find((x) => x.n === n);
+      const why = r ? reviewProblems(r) : ["no such review"];
+      if (why.length) base.dropped.push(`R${n} on the ${it.title} page: ${why.join(", ")}`);
+      else if (!keep.includes(n)) keep.push(n);
+    }
+    it.page_reviews = keep;
+  }
   const v = verifyClientFacts(base.answer.client, form, profile);
   const F = facts(profile);
   const sourceWords = [formWords(form), F.description, F.tags.join(" ")].join(" ");

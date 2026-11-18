@@ -39,7 +39,7 @@ export function validate(v, s, at = "answer") {
 // every piece of Claude's words that reaches the page, with where it sits
 const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "crooked", "collages", "scene", "stock", "emblem", "logo_photo", "logo_text", "look", "logo_crop", "address_is_home", "picks", "client"]);
 // fields that may be left empty
-const MAY_BE_EMPTY = /^(hero\.alt|hero\.h1_em|form\.where_label|about\.alt|about\.alt2|work\.tiles\[\d+\]\.detail)$/;
+const MAY_BE_EMPTY = /^(hero\.alt|hero\.h1_em|form\.where_label|about\.alt|about\.alt2|work\.tiles\[\d+\]\.detail|services\.items\[\d+\]\.alt)$/;
 function words(v, at = "", out = []) {
   if (typeof v === "string") out.push([at, v]);
   else if (Array.isArray(v)) v.forEach((x, i) => words(x, `${at}[${i}]`, out));
@@ -77,7 +77,10 @@ export function check(answer, profile, photoCount, opts = {}) {
   const byList = new Map();
   for (const [at, x, s] of bad) {
     let list = null, idx = -1, min = 0;
-    const b = at.match(/^(services\.items\[\d+\]\.bullets)\[(\d+)\]$/);
+    // a client build's optional lines for a service page: a bad one goes alone, and the service keeps its page
+    const alt = at.match(/^services\.items\[(\d+)\]\.alt$/);
+    if (alt) { a.services.items[+alt[1]].alt = ""; dropped.push(`${at} dropped: ${x} ("${s.slice(0, 60)}")`); continue; }
+    const b = at.match(/^(services\.items\[\d+\]\.(?:bullets|page_points|page_faq))\[(\d+)\]/);
     if (b) { list = b[1]; idx = +b[2]; }
     else for (const [name, mn] of LISTS) {
       const m = at.match(new RegExp(`^${name.replace(".", "\\.")}\\[(\\d+)\\]`));

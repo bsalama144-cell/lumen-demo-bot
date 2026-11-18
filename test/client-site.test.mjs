@@ -4,10 +4,76 @@ import fs from "node:fs";
 import path from "node:path";
 import { siteProblems } from "../scripts/client-checks.mjs";
 import { cleanForm } from "../scripts/client-form.mjs";
-import { ROOT, SLUG, ANSWER, clientBuild, clientAnswer, runNode, needChrome } from "./helpers/fixture.mjs";
+import { validate } from "../scripts/fastcheck.mjs";
+import { CLIENT_SCHEMA, CLIENT_PROMPT } from "../scripts/client-schema.mjs";
+import { checkClient } from "../scripts/client-check.mjs";
+import { ROOT, SLUG, ANSWER, PROFILE, FORM, clientBuild, clientAnswer, runNode, needChrome } from "./helpers/fixture.mjs";
 
 const fresh = (name) => { const d = path.join(ROOT, "work", name); fs.rmSync(d, { recursive: true, force: true }); return d; };
 const read = (b, f) => fs.readFileSync(path.join(b.out, f), "utf8");
+const form = cleanForm(FORM);
+
+// point 1: what Claude may write for a service page, and how the checks treat it
+test("the four service page fields are optional and limited", () => {
+  const a = clientAnswer();
+  assert.deepEqual(validate(a, CLIENT_SCHEMA), []);
+  Object.assign(a.services.items[0], { page_points: ["Repair or replace"], page_faq: [{ q: "Can you fix an old heater?", a: "Often, yes. We check it first." }],
+    page_reviews: [1], alt: "A new water heater against a green wall." });
+  assert.deepEqual(validate(a, CLIENT_SCHEMA), []);
+  const over = (key, v) => { const b = structuredClone(a); b.services.items[0][key] = v; return validate(b, CLIENT_SCHEMA).join(" "); };
+  assert.match(over("page_points", Array(7).fill("Repair or replace")), /page_points: more than 6 items/);
+  assert.match(over("page_faq", Array(4).fill({ q: "Can you fix it?", a: "Often, yes." })), /page_faq: more than 3 items/);
+  assert.match(over("page_reviews", [1, 2, 3, 4]), /page_reviews: more than 3 items/);
+});
+
+test("the prompt holds the three rules for service pages", () => {
+  assert.match(CLIENT_PROMPT, /only from his answers, his Google profile and his reviews/);
+  assert.match(CLIENT_PROMPT, /a review number goes on at most 2 service pages/i);
+  assert.match(CLIENT_PROMPT, /never repeat a sentence across service pages/i);
+});
+
+test("a bad optional line is dropped alone and the service stays", () => {
+  const a = clientAnswer();
+  Object.assign(a.services.items[0], {
+    page_points: ["Repair or replace", "Free estimates on every job"],
+    page_faq: [{ q: "Can you fix an old heater?", a: "Often, yes. We check it first." }, { q: "Do you charge to look?", a: "No, we give free estimates." }],
+    alt: "Free estimates on a new heater.",
+  });
+  const r = checkClient(a, PROFILE, form, 11);
+  assert.equal(r.ok, true, r.errors.join("; "));
+  assert.equal(r.answer.services.items.length, 3);
+  const it = r.answer.services.items[0];
+  assert.deepEqual(it.page_points, ["Repair or replace"]);
+  assert.deepEqual(it.page_faq.map((f) => f.q), ["Can you fix an old heater?"]);
+  assert.equal(it.alt, "");
+  const said = r.dropped.join(" | ");
+  assert.match(said, /page_points\[1\] dropped/);
+  assert.match(said, /page_faq\[1\] dropped/);
+  assert.match(said, /services\.items\[0\]\.alt dropped/);
+});
+
+test("a number that is not his fails the build from a service page line", () => {
+  const a = clientAnswer();
+  a.services.items[0].page_points = ["20 years in business"];
+  const r = checkClient(a, PROFILE, form, 11);
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join(" "), /years in business: the number 20 is not in his form or listing/);
+});
+
+test("a service page review follows the review rules", () => {
+  const profile = structuredClone(PROFILE);
+  profile.reviews[1].text = "They cleared the drain — and cleaned up after.";
+  const a = clientAnswer();
+  a.services.items[0].page_reviews = [1, 2, 30];
+  a.services.items[1].page_reviews = [3, 3];
+  const r = checkClient(a, profile, form, 11);
+  assert.equal(r.ok, true, r.errors.join("; "));
+  assert.deepEqual(r.answer.services.items[0].page_reviews, [1]);
+  assert.deepEqual(r.answer.services.items[1].page_reviews, [3]);
+  const said = r.dropped.join(" | ");
+  assert.match(said, /R2 on the Water heater repair page: em or en dash/);
+  assert.match(said, /R30 on the Water heater repair page: no such review/);
+});
 
 test("dry run: a client folder is built with no network and no Claude, and passes every check", async (t) => {
   const dir = fresh("test-client");
