@@ -201,7 +201,7 @@ Expected: the new tests FAIL.
 
 - [ ] **Step 3: Implement in `scripts/client-checks.mjs`** the failures, the robots meta reading, `pageScore`, `samePairs` and the note line in the CLI.
 
-The note line reads `Service pages that read alike (over 50% the same wording): a and b 63%; c and d 55%`.
+The note line reads `Service pages that read alike (score over 0.50): a and b 0.63; c and d 0.55`.
 
 - [ ] **Step 4: Run the whole suite**
 

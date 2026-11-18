@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { siteProblems } from "../scripts/client-checks.mjs";
+import { siteProblems, pageScore, samePairs } from "../scripts/client-checks.mjs";
 import { cleanForm } from "../scripts/client-form.mjs";
 import { ROOT, SLUG, PROFILE, FORM, clientAnswer, clientBuild, runNode, needChrome } from "./helpers/fixture.mjs";
 
@@ -224,4 +224,87 @@ test("every sitemap entry carries the build date", () => {
     const day = (e.match(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/) || [])[1];
     assert.ok(b.days.includes(day), e);
   }
+});
+
+// point 6: what stops a build, and what only reaches the note
+const problemsAfter = (b, file, edit) => {
+  const f = path.join(b.out, file), html = fs.readFileSync(f, "utf8");
+  fs.writeFileSync(f, edit(html));
+  const p = siteProblems(b.out, b.site).join(" | ");
+  fs.writeFileSync(f, html);
+  return p;
+};
+const addLd = (data) => (h) => h.replace("</head>", `<script type="application/ld+json">${JSON.stringify(data)}</script>\n</head>`);
+
+test("a service page without JSON-LD, or with JSON-LD that does not parse, fails", () => {
+  const b = plain();
+  assert.deepEqual(siteProblems(b.out, b.site), []);
+  assert.match(problemsAfter(b, "leak-repair/index.html", (h) => h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, "")), /leak-repair\/index\.html has no JSON-LD/);
+  assert.match(problemsAfter(b, "leak-repair/index.html", (h) => h.replace('"@type": "Service"', '"@type": "Service",,')), /leak-repair\/index\.html has JSON-LD that does not parse/);
+  assert.match(problemsAfter(b, "index.html", (h) => h.replace('"@type": "WebSite"', '"@type": "WebSite",,')), /index\.html has JSON-LD that does not parse/);
+});
+
+test("without a web address a service page may not carry JSON-LD", () => {
+  const b = noAddress();
+  assert.deepEqual(siteProblems(b.out, b.site), []);
+  assert.match(problemsAfter(b, "leak-repair/index.html", addLd({ "@type": "Service" })), /leak-repair\/index\.html has JSON-LD but he has no web address/);
+});
+
+test("FAQPage, Review and AggregateRating fail on any page", () => {
+  const b = plain();
+  assert.match(problemsAfter(b, "index.html", addLd({ "@type": "FAQPage" })), /index\.html carries FAQPage schema/);
+  assert.match(problemsAfter(b, "drain-cleaning/index.html", addLd({ "@graph": [{ "@type": ["Service", "Review"] }] })), /drain-cleaning\/index\.html carries Review schema/);
+  assert.match(problemsAfter(b, "leak-repair/index.html", addLd({ "@type": "https://schema.org/AggregateRating" })), /leak-repair\/index\.html carries AggregateRating schema/);
+  assert.match(problemsAfter(b, "leak-repair/index.html", addLd({ "@type": "Service", review: { author: "Maria" } })), /leak-repair\/index\.html carries Review schema/);
+  assert.match(problemsAfter(b, "review/index.html", (h) => h.replace("<main", '<div itemscope itemtype="https://schema.org/Review"></div><main')), /review\/index\.html carries Review schema/);
+  // the words Reviews and FAQ on a page are not schema: the built pages use them and pass
+  assert.match(fs.readFileSync(path.join(b.out, "index.html"), "utf8"), />Reviews<[\s\S]*>FAQ</);
+  assert.deepEqual(siteProblems(b.out, b.site), []);
+});
+
+test("a review on three service pages fails, on two passes", () => {
+  const a = clientAnswer();
+  for (const it of a.services.items) it.page_reviews = [1];
+  const b = clientBuild(fresh("test-pages-repeat"), { answer: a });
+  assert.match(siteProblems(b.out, b.site).join(" | "), /a review \("our water heater quit on a cold morning\."\) shows on 3 service pages/);
+  assert.deepEqual(problemsAfter(b, "leak-repair/index.html", (h) => h.replace(/<blockquote class="review[\s\S]*?<\/blockquote>/g, "")), "");
+});
+
+test("a keywords tag fails", () => {
+  const b = plain();
+  assert.match(problemsAfter(b, "drain-cleaning/index.html", (h) => h.replace("</head>", '<meta name="keywords" content="drain cleaning">\n</head>')), /drain-cleaning\/index\.html carries a keywords tag/);
+});
+
+test("the score counts shared runs over all runs, inside main only", () => {
+  const words = (n, from = 0) => Array.from({ length: n }, (_, i) => `w${i + from}`).join(" ");
+  const page = (main, around = "") => `<html><body><header>${around}</header><nav>${around}</nav><main><form><label>${around}</label></form><p>${main}</p><footer>${around}</footer></main><footer>${around}</footer></body></html>`;
+  assert.equal(pageScore(page(words(10)), page(words(10))), 1);
+  assert.equal(pageScore(page(words(10)), page(words(10, 100))), 0);
+  // ten words make 6 runs a page; sharing the first seven words gives 3 shared runs of the 9 on the two pages together
+  assert.equal(pageScore(page(words(10)), page(`${words(7)} ${words(3, 100)}`)), 3 / 9);
+  assert.equal(pageScore(page(words(10), words(50, 200)), page(words(10, 100), words(50, 200))), 0);
+  assert.equal(pageScore(page("only four words here"), page("only four words here")), 0);
+});
+
+test("look-alike service pages reach the note and do not fail the build", () => {
+  const dir = fresh("test-pages-alike");
+  const b = clientBuild(dir);
+  assert.deepEqual(samePairs(b.out, b.site.pages), []);
+  const [one, two] = ["water-heater-repair", "drain-cleaning"].map((pg) => path.join(b.out, pg, "index.html"));
+  const main = fs.readFileSync(one, "utf8").match(/<main[\s\S]*<\/main>/)[0];
+  fs.writeFileSync(two, fs.readFileSync(two, "utf8").replace(/<main[\s\S]*<\/main>/, () => main));
+  const note = path.join(b.fast, "note.txt"), before = fs.readFileSync(note, "utf8");
+  const checks = () => runNode(path.join(ROOT, "scripts/client-checks.mjs"), [b.out, path.join(b.fast, "site.json")]);
+  let r = checks();
+  assert.equal(r.status, 0, r.stderr);
+  const said = fs.readFileSync(note, "utf8");
+  assert.equal(said, `Service pages that read alike (score over 0.50): water-heater-repair and drain-cleaning 1.00\n${before}`);
+  // a second run leaves the one line
+  r = checks();
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(fs.readFileSync(note, "utf8"), said);
+  // the go-live run has no note beside site.json, and none is made
+  fs.rmSync(note);
+  assert.equal(checks().status, 0);
+  assert.equal(fs.existsSync(note), false);
 });
