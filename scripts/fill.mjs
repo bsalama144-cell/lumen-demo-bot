@@ -944,6 +944,43 @@ ${funnel("h2")}
 </html>
 `;
 
+// ---------- client build: the page Cloudflare answers every wrong address with ----------
+// It can open at any depth, on the draft (under /SLUG/) or live, so a small script makes every link on it start from the
+// site's own root before anything loads. Its buttons sit in footer-actions because the template hides hero__actions on
+// phones, and it has no skip link because that would leave the page once the links start from the root
+const notFoundPage = !CLIENT ? "" : `<!DOCTYPE html>
+<html lang="en" data-type="${look.type}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>(function () { var m = location.pathname.match(/^\\/${slug}(?=\\/)/), b = document.createElement("base"); b.setAttribute("href", (m ? m[0] : "") + "/"); document.head.appendChild(b); })();</script>
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="${lightHeader ? "#FFFFFF" : "#0F1318"}">
+<title>Page not found | ${NAME}</title>
+<link rel="preload" href="assets/fonts/${TYPES[look.type]}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/styles.css">
+</head>
+${header.replace('<a class="skip-link" href="#main">Skip to content</a>\n', "")}
+<main id="main">
+<section class="hero hero--plain">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="eyebrow">Page not found</p>
+      <h1>That page is not here</h1>
+      <p class="hero__sub">The link may be old or mistyped. Call or text us, or head back to the home page.</p>
+      <div class="footer-actions">
+        <a class="btn btn--accent" href="./">Go to the home page</a>
+        <a class="btn btn--ghost" href="${TEL}">${PHONE_SVG}Call ${PHONE}</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+${footer}`;
+
 // ---------- client build: a page for each service, and the sitemap when he has a web address ----------
 // a service page sits one folder down, so its links to files, to home page sections and to other service pages go up one
 const rebase = (html) => html
@@ -1093,6 +1130,7 @@ const keepPhone = (html) => {
 };
 fs.writeFileSync(path.join(out, "index.html"), keepPhone(index));
 fs.writeFileSync(path.join(out, "review", "index.html"), keepPhone(reviewPage));
+if (CLIENT) fs.writeFileSync(path.join(out, "404.html"), keepPhone(notFoundPage));
 for (const [pg, html] of servicePages) {
   fs.mkdirSync(path.join(out, pg), { recursive: true });
   fs.writeFileSync(path.join(out, pg, "index.html"), keepPhone(html));
@@ -1109,7 +1147,7 @@ for (const f of ["inter-var.woff2", ...Object.values(TYPES)]) fs.copyFileSync(pa
 // layout after a rebuild (Baraa still saw two logos on Jaii's after the 2026-11-10 deploy). Fonts never change and stay
 // as they are, so their preload still matches the stylesheet
 const stamp = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 10);
-for (const page of ["index.html", path.join("review", "index.html"), ...servicePages.map(([pg]) => path.join(pg, "index.html"))]) {
+for (const page of ["index.html", path.join("review", "index.html"), ...(CLIENT ? ["404.html"] : []), ...servicePages.map(([pg]) => path.join(pg, "index.html"))]) {
   const f = path.join(out, page);
   fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\b(src|href)="((?:\.\.\/)?(?:styles|scripts|images)\/[^"?#]+)"/g, (m, a, ref) => {
     const file = path.join(path.dirname(f), ref);

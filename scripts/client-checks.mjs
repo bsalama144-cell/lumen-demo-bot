@@ -1,5 +1,5 @@
 // Client rules on a finished client folder: his phone in every call link, his name and town in the title, noindex on the
-// review page only, no demo or chat leftovers, no link to a file the folder lacks, no review count or star rating, clean
+// review page and the 404 page only, no demo or chat leftovers, no link to a file the folder lacks, no review count or star rating, clean
 // WebP pictures, no file that must never ship, a page for each service named in its title and heading, and the
 // canonical tags and the sitemap on his own web address (none of either without one).
 // CLI: node client-checks.mjs <siteDir> <site.json>   prints "client checks ok" or stops with the problems.
@@ -15,6 +15,11 @@ const COUNT = /\b\d[\d,]*\s+(google\s+)?reviews?\b/i;
 const STAR = /\b[0-5]\.\d\s*(stars?\b|out of 5|\/\s*5)/i;
 const NEVER = /^(robots\.txt|_headers|\.contact)$|\.(json|md)$/i;
 const OUTSIDE = /^(http|tel:|sms:|mailto:|#|data:)/i;
+
+// noindex is the robots tag itself, never the word in a comment. /404 answers 200 on Cloudflare Pages, so that page needs it too
+const NOINDEX_PAGES = ["review/index.html", "404.html"];
+const noindexTag = (s) => [...s.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<meta\b[^>]*>/gi)].some((m) =>
+  /\bname\s*=\s*["']?(?:robots|googlebot)\b/i.test(m[0]) && /\bcontent\s*=\s*["'][^"']*\b(?:noindex|none)\b/i.test(m[0]));
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
@@ -37,9 +42,9 @@ export function siteProblems(dir, site) {
   for (const f of html) {
     const name = rel(f), s = fs.readFileSync(f, "utf8");
     if ([...s.matchAll(/href=["'](tel:[^"']*)["']/gi)].some((m) => m[1] !== tel)) out.push(`${name} has a phone link that is not his number`);
-    const noindex = /noindex/i.test(s);
-    if (name === "review/index.html" && !noindex) out.push(`${name} is not marked noindex`);
-    if (name !== "review/index.html" && noindex) out.push(`${name} is marked noindex`);
+    const noindex = noindexTag(s), mustHave = NOINDEX_PAGES.includes(name);
+    if (mustHave && !noindex) out.push(`${name} is not marked noindex`);
+    if (!mustHave && noindex) out.push(`${name} is marked noindex`);
     if (/aggregateRating|ratingValue|reviewCount/.test(s)) out.push(`${name} shows a review count or a star rating`);
     else {
       const words = unescape(s.replace(/<[^>]*>/g, " "));
@@ -60,7 +65,7 @@ export function siteProblems(dir, site) {
     const title = unescape((fs.readFileSync(index, "utf8").match(/<title>([\s\S]*?)<\/title>/i) || [, ""])[1]);
     if (!title.includes(site.name) || (site.city && !title.includes(site.city))) out.push("index.html title does not name the business and the town");
   }
-  if (!fs.existsSync(path.join(dir, "review/index.html"))) out.push("review/index.html is missing");
+  for (const page of NOINDEX_PAGES) if (!fs.existsSync(path.join(dir, page))) out.push(`${page} is missing`);
 
   // a page for each service: its title and heading name a service from the home page footer list, and the town
   const home = fs.existsSync(index) ? fs.readFileSync(index, "utf8") : "";

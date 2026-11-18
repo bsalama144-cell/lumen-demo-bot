@@ -99,6 +99,88 @@ test("dry run: a client folder is built with no network and no Claude, and passe
   const env = needChrome(t) ? {} : { SKIP_BROWSER: "1" };
   const v = runNode(path.join(ROOT, "scripts/client-verify.mjs"), [path.dirname(b.out), SLUG, siteJson], { cwd: dir, env });
   assert.equal(v.status, 0, v.stderr);
+  assert.equal(fs.existsSync(path.join(b.out, "404")), false, "the folder lent to the 404 page checks is gone");
+});
+
+// points 7 and 8: the pages the bot makes, and the 404 page
+const pagesIn = (dir) => fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join("/")).filter((f) => f.endsWith(".html")).sort();
+
+test("a client site has a 404 page marked noindex, with a way home", () => {
+  const b = clientBuild(fresh("test-404"));
+  const page = read(b, "404.html");
+  assert.match(page, /<meta name="robots" content="noindex">/);
+  assert.match(page, /<title>Page not found \| Harborline Plumbing &amp; Drain<\/title>/);
+  assert.match(page, /<h1>That page is not here<\/h1>/);
+  assert.match(page, /<div class="footer-actions">\s*<a class="btn btn--accent" href="\.\/">Go to the home page<\/a>/);
+  assert.match(page, /class="btn btn--ghost" href="tel:\+19375550142"/);
+  assert.doesNotMatch(page, /rel="canonical"|class="skip-link"|hero__actions/);
+  assert.doesNotMatch(read(b, "sitemap.xml"), /404/);
+  // point 7: the home page, the review page, the 404 page and one page per service, and nothing for an area
+  assert.deepEqual(pagesIn(b.out), ["404.html", "drain-cleaning/index.html", "index.html", "leak-repair/index.html", "review/index.html", "water-heater-repair/index.html"]);
+  assert.match(read(b, "index.html"), /Dayton, Kettering and Beavercreek/);
+});
+
+test("noindex belongs on the review page and the 404 page only", () => {
+  const b = clientBuild(fresh("test-noindex"));
+  assert.deepEqual(siteProblems(b.out, b.site), []);
+  const after = (file, edit) => {
+    const f = path.join(b.out, file), html = fs.readFileSync(f, "utf8");
+    fs.writeFileSync(f, edit(html));
+    const p = siteProblems(b.out, b.site).join(" | ");
+    fs.writeFileSync(f, html);
+    return p;
+  };
+  const tag = '<meta name="robots" content="noindex">';
+  assert.match(after("drain-cleaning/index.html", (h) => h.replace("<head>", `<head>${tag}`)), /drain-cleaning\/index\.html is marked noindex/);
+  assert.match(after("index.html", (h) => h.replace("<head>", '<head><meta content="noindex, nofollow" name="robots">')), /index\.html is marked noindex/);
+  // the word in a comment is not the tag: the review page's own comment says noindex
+  assert.equal(after("drain-cleaning/index.html", (h) => h.replace("</body>", "<!-- noindex --></body>")), "");
+  assert.match(read(b, "review/index.html"), /<!--[^>]*noindex[^>]*-->/);
+  assert.match(after("review/index.html", (h) => h.replace(tag, "")), /review\/index\.html is not marked noindex/);
+  assert.match(after("404.html", (h) => h.replace(tag, "")), /404\.html is not marked noindex/);
+  fs.rmSync(path.join(b.out, "404.html"));
+  assert.match(siteProblems(b.out, b.site).join(" | "), /404\.html is missing/);
+});
+
+test("the 404 page finds its files at a deep address, live and on the draft", async (t) => {
+  if (!needChrome(t)) return;
+  const { chromium } = await import("playwright");
+  const { serve } = await import("../scripts/lib.mjs");
+  const b = clientBuild(fresh("test-404-deep"));
+  fs.mkdirSync(path.join(b.out, "old/page"), { recursive: true });
+  fs.copyFileSync(path.join(b.out, "404.html"), path.join(b.out, "old/page/index.html"));
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    for (const [root, at, home] of [[path.dirname(b.out), `/${SLUG}/old/page/`, `/${SLUG}/`], [b.out, "/old/page/", "/"]]) {
+      const server = await serve(root);
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${server.address().port}${at}`, { waitUntil: "load" });
+      const seen = await page.evaluate(() => ({
+        sheets: [...document.styleSheets].filter((s) => s.cssRules.length).length,
+        pictures: [...document.images].every((i) => i.complete && i.naturalWidth > 0),
+        button: getComputedStyle(document.querySelector(".footer-actions .btn--accent")).backgroundColor,
+        home: new URL(document.querySelector(".footer-actions .btn--accent").href).pathname,
+      }));
+      assert.equal(seen.sheets, 2, at);
+      assert.equal(seen.pictures, true, at);
+      assert.notEqual(seen.button, "rgba(0, 0, 0, 0)", at);
+      assert.equal(seen.home, home, at);
+      await page.close();
+      server.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("the 404 page goes through the phone check, and the check leaves nothing behind", async (t) => {
+  if (!needChrome(t)) return;
+  const dir = fresh("test-404-phone");
+  const b = clientBuild(dir);
+  const f = path.join(b.out, "404.html");
+  fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/<div class="mobile-bar">[\s\S]*?<\/div>/, ""));
+  const v = runNode(path.join(ROOT, "scripts/client-verify.mjs"), [path.dirname(b.out), SLUG, path.join(b.fast, "site.json")], { cwd: dir });
+  assert.notEqual(v.status, 0);
+  assert.match(v.stderr, /BARS the call bar is missing/);
+  assert.equal(fs.existsSync(path.join(b.out, "404")), false);
 });
 
 test("a blank form gives a Google-only client site that still passes the folder checks", async () => {
