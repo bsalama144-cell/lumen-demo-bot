@@ -104,12 +104,12 @@ test("page points replace the card's bullets, and a page with none keeps them", 
 
 test("reviews use the review card and questions use the FAQ block", () => {
   const b = full();
-  const full = pageOf(b, "water-heater-repair"), plain = pageOf(b, "leak-repair");
-  assert.match(full, /<blockquote class="review reveal s\d+"[^>]*>[\s\S]*?Our water heater quit on a cold morning/);
-  assert.match(full, /<div class="quotes g12">/);
-  assert.match(full, /<details class="faq"><summary>Can an old heater be repaired\?<\/summary><p>Often it can\. We check it first and tell you what it needs\.<\/p><\/details>/);
-  assert.match(full, /<div class="faq-list/);
-  assert.doesNotMatch(plain, /class="review |class="faq"|class="quotes/);
+  const rich = pageOf(b, "water-heater-repair"), bare = pageOf(b, "leak-repair");
+  assert.match(rich, /<blockquote class="review reveal s\d+"[^>]*>[\s\S]*?Our water heater quit on a cold morning/);
+  assert.match(rich, /<div class="quotes g12">/);
+  assert.match(rich, /<details class="faq"><summary>Can an old heater be repaired\?<\/summary><p>Often it can\. We check it first and tell you what it needs\.<\/p><\/details>/);
+  assert.match(rich, /<div class="faq-list/);
+  assert.doesNotMatch(bare, /class="review |class="faq"|class="quotes/);
 });
 
 test("a review the home page does not show is packed and shown on a service page", () => {
@@ -257,6 +257,8 @@ test("FAQPage, Review and AggregateRating fail on any page", () => {
   assert.match(problemsAfter(b, "leak-repair/index.html", addLd({ "@type": "https://schema.org/AggregateRating" })), /leak-repair\/index\.html carries AggregateRating schema/);
   assert.match(problemsAfter(b, "leak-repair/index.html", addLd({ "@type": "Service", review: { author: "Maria" } })), /leak-repair\/index\.html carries Review schema/);
   assert.match(problemsAfter(b, "review/index.html", (h) => h.replace("<main", '<div itemscope itemtype="https://schema.org/Review"></div><main')), /review\/index\.html carries Review schema/);
+  // a key that only looks like a built-in name is not a banned one
+  assert.equal(problemsAfter(b, "leak-repair/index.html", addLd({ "@type": "Service", constructor: "plain text" })), "");
   // the words Reviews and FAQ on a page are not schema: the built pages use them and pass
   assert.match(fs.readFileSync(path.join(b.out, "index.html"), "utf8"), />Reviews<[\s\S]*>FAQ</);
   assert.deepEqual(siteProblems(b.out, b.site), []);

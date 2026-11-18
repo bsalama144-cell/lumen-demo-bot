@@ -62,7 +62,7 @@ test("a number that is not his fails the build from a service page line", () => 
 
 test("a service page review follows the review rules", () => {
   const profile = structuredClone(PROFILE);
-  profile.reviews[1].text = "They cleared the drain — and cleaned up after.";
+  profile.reviews[1].text = "They cleared the drain \u2014 and cleaned up after.";
   const a = clientAnswer();
   a.services.items[0].page_reviews = [1, 2, 30];
   a.services.items[1].page_reviews = [3, 3];
@@ -177,7 +177,10 @@ test("the 404 page goes through the phone check, and the check leaves nothing be
   const b = clientBuild(dir);
   const f = path.join(b.out, "404.html");
   fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/<div class="mobile-bar">[\s\S]*?<\/div>/, ""));
-  const v = runNode(path.join(ROOT, "scripts/client-verify.mjs"), [path.dirname(b.out), SLUG, path.join(b.fast, "site.json")], { cwd: dir });
+  // with no service pages listed the run reaches the 404 page sooner
+  const siteFile = path.join(dir, "site-no-pages.json");
+  fs.writeFileSync(siteFile, JSON.stringify({ ...b.site, pages: [] }));
+  const v = runNode(path.join(ROOT, "scripts/client-verify.mjs"), [path.dirname(b.out), SLUG, siteFile], { cwd: dir });
   assert.notEqual(v.status, 0);
   assert.match(v.stderr, /BARS the call bar is missing/);
   assert.equal(fs.existsSync(path.join(b.out, "404")), false);

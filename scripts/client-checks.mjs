@@ -36,7 +36,7 @@ function bannedTypes(v, out = new Set()) {
   else if (v && typeof v === "object") {
     for (const [k, x] of Object.entries(v)) {
       if (k === "@type") for (const type of [x].flat()) { const m = SCHEMA_TYPE.exec(String(type)); if (m) out.add(m[1]); }
-      if (SCHEMA_KEY[k]) out.add(SCHEMA_KEY[k]);
+      if (Object.hasOwn(SCHEMA_KEY, k)) out.add(SCHEMA_KEY[k]);
       bannedTypes(x, out);
     }
   }
