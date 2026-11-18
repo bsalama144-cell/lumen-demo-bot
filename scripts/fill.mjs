@@ -331,7 +331,7 @@ const pages = CLIENT ? (await import("./client-form.mjs")).pageSlugs(services.ma
 
 // JSON-LD, built as data
 const ld = { "@context": "https://schema.org", "@type": A.schema_type, name: F.fullName, url: `${DEMO_ORIGIN}/${slug}/`, description: sub(A.hero.sub) };
-if (CLIENT) { if (BASE) ld.url = BASE; else delete ld.url; } // his own web address, or none yet
+if (CLIENT) { if (BASE) { ld.url = BASE; ld["@id"] = `${BASE}#business`; } else delete ld.url; } // his own web address, or none yet
 if (A.hero.photo && (!CLIENT || BASE)) ld.image = CLIENT ? `${BASE}images/owner-1.webp` : `${DEMO_ORIGIN}/${slug}/images/owner-1.webp`;
 if (logo && (!CLIENT || BASE)) ld.logo = CLIENT ? `${BASE}${logo.file}` : `${DEMO_ORIGIN}/${slug}/${logo.file}`;
 ld.telephone = `+1-${F.phoneDigits.slice(0, 3)}-${F.phoneDigits.slice(3, 6)}-${F.phoneDigits.slice(6)}`;
@@ -348,6 +348,9 @@ for (const g of groups) {
 }
 if (spec.length) ld.openingHoursSpecification = spec;
 const ldText = JSON.stringify(ld, null, 2).replace(/</g, "\\u003c");
+const jsonLd = (data) => `<script type="application/ld+json">\n${JSON.stringify(data, null, 2).replace(/</g, "\\u003c")}\n</script>`;
+// the picture a shared link shows: the home page's, on every page that has an address to share
+const shareImage = CLIENT && BASE && A.hero.photo ? `${BASE}images/owner-1.webp` : "";
 const keywords = services.slice(0, 8).map((c) => `${sub(c.title).toLowerCase()}${F.city ? ` ${F.city} ${F.state}` : ""}`).join(", ");
 
 // ---------- pieces ----------
@@ -389,14 +392,13 @@ const head = `<!DOCTYPE html>
 <meta name="theme-color" content="${lightHeader ? "#FFFFFF" : "#0F1318"}">
 <title>${t(A.title_lead)}${esc(titleTail)} | ${NAME}</title>
 <meta name="description" content="${t(A.meta_description)}">
-<meta name="keywords" content="${esc(keywords)}">
-
+${CLIENT ? "" : `<meta name="keywords" content="${esc(keywords)}">\n`}
 ${CLIENT ? (BASE ? `<link rel="canonical" href="${esc(BASE)}">
 <meta property="og:url" content="${esc(BASE)}">` : todo("no web address yet, so the canonical tag, the share address and the sitemap are left out")) : `<!-- TODO at launch: swap the demo URL for the client's domain. -->
 <link rel="canonical" href="${DEMO_ORIGIN}/${slug}/">
 <meta property="og:url" content="${DEMO_ORIGIN}/${slug}/">`}
 <meta property="og:type" content="website">
-<meta property="og:title" content="${NAME} | ${t(A.title_lead)}${esc(titleTail)}">
+${CLIENT ? `<meta property="og:site_name" content="${NAME}">\n` : ""}<meta property="og:title" content="${NAME} | ${t(A.title_lead)}${esc(titleTail)}">
 <meta property="og:description" content="${t(A.meta_description)}">
 ${CLIENT && !BASE ? "" : A.hero.photo ? `<meta property="og:image" content="${CLIENT ? esc(BASE) : `${DEMO_ORIGIN}/${slug}/`}images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
 <meta name="twitter:card" content="summary_large_image">
@@ -409,7 +411,7 @@ ${realLogo ? comment("the logo is the client's own, from the Google profile") : 
 ${ld.address ? "" : todo("no street address, city or service area on the Google profile. Add address and areaServed once the client confirms them.") + "\n"}<script type="application/ld+json">
 ${ldText}
 </script>
-</head>
+${CLIENT && BASE ? `${jsonLd({ "@context": "https://schema.org", "@type": "WebSite", name: F.name, url: BASE })}\n` : ""}</head>
 `;
 
 const header = `
@@ -954,6 +956,11 @@ const servicePages = !CLIENT ? [] : services.map((it, i) => {
   // the hero shows the card's own real photo only when the home page shows it on that card
   const pic = svcPic[i] && !svcPic[i].ai ? svcPic[i] : null;
   const pageTitle = `${t(it.title)}${esc(titleTail)}`;
+  // the schema Google reads for this page, only with his web address (no ratings, reviews or FAQ, ever)
+  const plainTitle = sub(it.title).replace(/[[\]]/g, "");
+  const pageLd = BASE ? `${jsonLd({ "@context": "https://schema.org", "@type": "Service", name: plainTitle, serviceType: plainTitle, provider: { "@id": `${BASE}#business` }, areaServed: ld.areaServed, url: `${BASE}${pg}/` })}
+${jsonLd({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: BASE }, { "@type": "ListItem", position: 2, name: plainTitle, item: `${BASE}${pg}/` }] })}
+` : "";
   // what the job includes: the lines written for this page, else the card's bullets
   const points = it.page_points && it.page_points.length ? it.page_points : it.bullets;
   // the service before this one and the one after it, going round the list
@@ -997,12 +1004,15 @@ ${it.page_faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary
 <meta name="description" content="${t(it.text)}">
 ${BASE ? `<link rel="canonical" href="${BASE}${pg}/">\n<meta property="og:url" content="${BASE}${pg}/">` : ""}
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="${NAME}">
 <meta property="og:title" content="${NAME} | ${pageTitle}">
+<meta property="og:description" content="${t(it.text)}">
+${shareImage ? `<meta property="og:image" content="${shareImage}">\n` : ""}<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="../assets/fonts/${TYPES[look.type]}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../styles/tokens.css">
 <link rel="stylesheet" href="../styles/styles.css">
-</head>
+${pageLd}</head>
 ${rebase(header)}
 <main id="main">
 <section class="hero${pic ? "" : " hero--plain"}">
@@ -1042,10 +1052,11 @@ ${closerBand(null)}
 ${rebase(footer)}`;
   return [pg, page];
 });
-// the home page and the service pages; never the review page
+// the home page and the service pages, each with the day it was built; never the review page or the 404 page
+const builtOn = new Date().toISOString().slice(0, 10);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[BASE, ...pages.map((pg) => `${BASE}${pg}/`)].map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
+${[BASE, ...pages.map((pg) => `${BASE}${pg}/`)].map((u) => `  <url><loc>${u}</loc><lastmod>${builtOn}</lastmod></url>`).join("\n")}
 </urlset>
 `;
 

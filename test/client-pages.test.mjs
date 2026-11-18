@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { siteProblems } from "../scripts/client-checks.mjs";
-import { ROOT, SLUG, PROFILE, clientAnswer, clientBuild, runNode, needChrome } from "./helpers/fixture.mjs";
+import { cleanForm } from "../scripts/client-form.mjs";
+import { ROOT, SLUG, PROFILE, FORM, clientAnswer, clientBuild, runNode, needChrome } from "./helpers/fixture.mjs";
 
 const fresh = (name) => { const d = path.join(ROOT, "work", name); fs.rmSync(d, { recursive: true, force: true }); return d; };
 const pageOf = (b, pg) => fs.readFileSync(path.join(b.out, pg, "index.html"), "utf8");
@@ -20,6 +21,12 @@ const fuller = () => {
   a.services.items[1].page_reviews = [2, 4];
   return a;
 };
+// a client build takes a while, so the tests that only read a folder share one
+const once = (make) => { let b; return () => (b ||= make()); };
+const today = () => new Date().toISOString().slice(0, 10);
+const plain = once(() => { const before = today(); const b = clientBuild(fresh("test-pages-plain")); return { ...b, days: [before, today()] }; });
+const full = once(() => clientBuild(fresh("test-pages-full"), { answer: fuller() }));
+const noAddress = once(() => clientBuild(fresh("test-pages-noaddress"), { form: cleanForm({ ...FORM, web_address: "" }) }));
 
 test("each service gets its own page with the service and the town in title and heading", async (t) => {
   const dir = fresh("test-pages");
@@ -71,7 +78,7 @@ test("the canonical tags and the sitemap must match his web address, or be absen
   const b = clientBuild(fresh("test-pages-canon"));
   const map = path.join(b.out, "sitemap.xml");
   const xml = fs.readFileSync(map, "utf8");
-  fs.writeFileSync(map, xml.replace(/\s*<url><loc>[^<]*leak-repair\/<\/loc><\/url>/, ""));
+  fs.writeFileSync(map, xml.replace(/\s*<url><loc>[^<]*leak-repair\/<\/loc>.*?<\/url>/, ""));
   assert.match(siteProblems(b.out, b.site).join(" | "), /sitemap\.xml/);
   fs.writeFileSync(map, xml);
   const f = path.join(b.out, "leak-repair/index.html");
@@ -88,7 +95,7 @@ test("the canonical tags and the sitemap must match his web address, or be absen
 
 // point 2: the service page shows the new blocks with the parts it already has
 test("page points replace the card's bullets, and a page with none keeps them", () => {
-  const b = clientBuild(fresh("test-pages-points"), { answer: fuller() });
+  const b = full();
   const ticks = (pg) => (pageOf(b, pg).match(/<ul class="ticks">([\s\S]*?)<\/ul>/) || [, ""])[1];
   assert.match(ticks("water-heater-repair"), /<li>Repair or replace the heater<\/li><li>Check the water lines around it<\/li><li>Haul the old tank away<\/li>/);
   assert.doesNotMatch(ticks("water-heater-repair"), /Old heater hauled away/);
@@ -96,7 +103,7 @@ test("page points replace the card's bullets, and a page with none keeps them", 
 });
 
 test("reviews use the review card and questions use the FAQ block", () => {
-  const b = clientBuild(fresh("test-pages-blocks"), { answer: fuller() });
+  const b = full();
   const full = pageOf(b, "water-heater-repair"), plain = pageOf(b, "leak-repair");
   assert.match(full, /<blockquote class="review reveal s\d+"[^>]*>[\s\S]*?Our water heater quit on a cold morning/);
   assert.match(full, /<div class="quotes g12">/);
@@ -106,27 +113,27 @@ test("reviews use the review card and questions use the FAQ block", () => {
 });
 
 test("a review the home page does not show is packed and shown on a service page", () => {
-  const b = clientBuild(fresh("test-pages-extra"), { answer: fuller() });
+  const b = full();
   const extra = /hauled the old one away/;
   assert.doesNotMatch(fs.readFileSync(path.join(b.out, "index.html"), "utf8"), extra);
   assert.match(pageOf(b, "water-heater-repair"), new RegExp(`<blockquote class="review reveal s\\d+"[^>]*>(?:(?!</blockquote>)[\\s\\S])*${extra.source}`));
 });
 
 test("each page links by name to the service before and after it, wrapping round", () => {
-  const b = clientBuild(fresh("test-pages-near"));
+  const b = plain();
   assert.match(pageOf(b, "water-heater-repair"), /<p>Also see <a href="\.\.\/leak-repair\/">Leak repair<\/a> and <a href="\.\.\/drain-cleaning\/">Drain cleaning<\/a>\.<\/p>/);
   assert.match(pageOf(b, "drain-cleaning"), /<p>Also see <a href="\.\.\/water-heater-repair\/">Water heater repair<\/a> and <a href="\.\.\/leak-repair\/">Leak repair<\/a>\.<\/p>/);
   assert.match(pageOf(b, "leak-repair"), /<p>Also see <a href="\.\.\/drain-cleaning\/">Drain cleaning<\/a> and <a href="\.\.\/water-heater-repair\/">Water heater repair<\/a>\.<\/p>/);
 });
 
 test("the hero photo uses the service's alt", () => {
-  const b = clientBuild(fresh("test-pages-alt"), { answer: fuller() });
+  const b = full();
   assert.match(pageOf(b, "water-heater-repair"), /<img class="hero__media" src="[^"]+" alt="A new water heater against a green wall\."/);
   assert.match(pageOf(b, "leak-repair"), /<img class="hero__media" src="[^"]+" alt=""/);
 });
 
 test("the closing band on a service page carries no review, and the home page keeps its quote", () => {
-  const b = clientBuild(fresh("test-pages-closer"));
+  const b = plain();
   const band = (html) => html.match(/<section class="closer"[\s\S]*?<\/section>/)[0];
   assert.doesNotMatch(band(pageOf(b, "drain-cleaning")), /<blockquote/);
   assert.match(band(fs.readFileSync(path.join(b.out, "index.html"), "utf8")), /<blockquote>/);
@@ -141,4 +148,80 @@ test("full service pages pass every browser check, with a long title in the wide
   const b = clientBuild(dir, { answer: a });
   const v = runNode(path.join(ROOT, "scripts/client-verify.mjs"), [path.dirname(b.out), SLUG, path.join(b.fast, "site.json")], { cwd: dir });
   assert.equal(v.status, 0, v.stderr);
+});
+
+// points 3, 4 and 5: schema, head tags and the sitemap
+const ldOf = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+const metaOf = (html, key) => (html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)">`)) || [])[1];
+const HOME = "https://harborline-plumbing.example/";
+
+test("the home page names the business and the website", () => {
+  const b = plain();
+  const ld = ldOf(fs.readFileSync(path.join(b.out, "index.html"), "utf8"));
+  assert.equal(ld.length, 2);
+  assert.equal(ld[0]["@type"], "Plumber");
+  assert.equal(ld[0]["@id"], `${HOME}#business`);
+  assert.equal(ld[0].url, HOME);
+  assert.deepEqual(ld[1], { "@context": "https://schema.org", "@type": "WebSite", name: "Harborline Plumbing & Drain", url: HOME });
+});
+
+test("a service page carries Service and BreadcrumbList", () => {
+  const b = plain();
+  const url = `${HOME}drain-cleaning/`;
+  assert.deepEqual(ldOf(pageOf(b, "drain-cleaning")), [
+    { "@context": "https://schema.org", "@type": "Service", name: "Drain cleaning", serviceType: "Drain cleaning", provider: { "@id": `${HOME}#business` }, areaServed: ["Dayton", "Kettering", "Beavercreek"], url },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: HOME },
+      { "@type": "ListItem", position: 2, name: "Drain cleaning", item: url },
+    ] },
+  ]);
+});
+
+test("a service title with an ampersand stays plain text in the schema", () => {
+  const a = clientAnswer();
+  a.services.items[1].title = "Drain & sewer cleaning";
+  const b = clientBuild(fresh("test-ld-amp"), { answer: a });
+  const [service, crumbs] = ldOf(pageOf(b, "drain-and-sewer-cleaning"));
+  assert.equal(service.name, "Drain & sewer cleaning");
+  assert.equal(crumbs.itemListElement[1].name, "Drain & sewer cleaning");
+});
+
+test("without a web address the service pages carry no JSON-LD and the home page no WebSite", () => {
+  const b = noAddress();
+  assert.deepEqual(ldOf(pageOf(b, "drain-cleaning")), []);
+  const ld = ldOf(fs.readFileSync(path.join(b.out, "index.html"), "utf8"));
+  assert.equal(ld.length, 1);
+  assert.equal(ld[0]["@type"], "Plumber");
+  assert.equal(ld[0]["@id"], undefined);
+});
+
+test("head tags on service pages and the home page, and no keywords tag", () => {
+  const b = plain();
+  const home = fs.readFileSync(path.join(b.out, "index.html"), "utf8"), page = pageOf(b, "drain-cleaning");
+  assert.equal(metaOf(home, "og:site_name"), "Harborline Plumbing &amp; Drain");
+  assert.equal(metaOf(page, "og:site_name"), "Harborline Plumbing &amp; Drain");
+  assert.equal(metaOf(page, "og:description"), metaOf(page, "description"));
+  assert.ok(metaOf(page, "og:description").length > 20);
+  assert.equal(metaOf(page, "og:image"), `${HOME}images/owner-1.webp`);
+  assert.equal(metaOf(page, "og:image"), metaOf(home, "og:image"));
+  assert.equal(metaOf(page, "twitter:card"), "summary_large_image");
+  for (const html of [home, page, fs.readFileSync(path.join(b.out, "review/index.html"), "utf8")]) assert.doesNotMatch(html, /name="keywords"/);
+});
+
+test("no share picture on the home page means none on a service page", () => {
+  const b = noAddress();
+  assert.equal(metaOf(fs.readFileSync(path.join(b.out, "index.html"), "utf8"), "og:image"), undefined);
+  const page = pageOf(b, "drain-cleaning");
+  assert.equal(metaOf(page, "og:image"), undefined);
+  assert.equal(metaOf(page, "twitter:card"), "summary_large_image");
+});
+
+test("every sitemap entry carries the build date", () => {
+  const b = plain();
+  const entries = [...fs.readFileSync(path.join(b.out, "sitemap.xml"), "utf8").matchAll(/<url>(.*?)<\/url>/g)].map((m) => m[1]);
+  assert.equal(entries.length, 4);
+  for (const e of entries) {
+    const day = (e.match(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/) || [])[1];
+    assert.ok(b.days.includes(day), e);
+  }
 });
