@@ -2200,5 +2200,33 @@
   "file": "hvac/13f78443ac44.webp",
   "from": "AMERICAS FINEST OF ST LOUIS",
   "date": "2026-11-19"
+ },
+ {
+  "id": "1d2e38308b50",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Fleet maintenance",
+  "words": [
+   "fleet",
+   "maintenance"
+  ],
+  "scene": "a row of clean white work vans parked in a lot",
+  "file": "auto/1d2e38308b50.webp",
+  "from": "Eslait Detailing",
+  "date": "2026-11-19"
+ },
+ {
+  "id": "0d2055546b95",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Boat and aircraft",
+  "words": [
+   "aircraft",
+   "boat"
+  ],
+  "scene": "a clean white boat docked at a marina in the sun",
+  "file": "auto/0d2055546b95.webp",
+  "from": "Eslait Detailing",
+  "date": "2026-11-19"
  }
 ]
