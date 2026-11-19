@@ -2,7 +2,8 @@
 // review page and the 404 page only, no demo or chat leftovers, no link to a file the folder lacks, no review count or star rating, clean
 // WebP pictures, no file that must never ship, a page for each service named in its title and heading, the canonical
 // tags, the sitemap and the service page schema on the client's own web address (none of them without one), no FAQ, review or
-// rating schema, no keywords tag, and no review on more than 2 service pages.
+// rating schema, no keywords tag, no review on more than 2 service pages, and his GoHighLevel forms on the page whenever
+// his contact names them, with no form address or form script in a page's HTML before it loads.
 // CLI: node client-checks.mjs <siteDir> <site.json>   prints "client checks ok" or stops with the problems. Service pages
 // that read alike never stop a build: they go at the top of the draft note, when there is a note.txt beside site.json.
 import fs from "node:fs";
@@ -90,6 +91,46 @@ function noteAlike(noteFile, pairs) {
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 
+// His GoHighLevel forms (site.forms, from the two ids on his contact). A page holds only the form's id: the loader in
+// scripts/app.js builds the address once the page has shown, so no address and no form script may sit in a page's HTML.
+const GHL_IN_HTML = /form_embed\.js|msgsndr\.com|leadconnectorhq\.com\/widget/i;
+const ghlFrames = (s) => [...s.matchAll(/<iframe\b[^>]*\bdata-form-id\s*=\s*["']([^"']*)["'][^>]*>/gi)].map((m) => ({ id: m[1], tag: m[0], at: m.index }));
+function formProblems(dir, site, htmlFiles, rel) {
+  const out = [];
+  const { quote = "", feedback = "" } = site.forms || {};
+  const raw = (name) => { const f = path.join(dir, name); return fs.existsSync(f) ? fs.readFileSync(f, "utf8") : ""; };
+  const page = (name) => raw(name).replace(/<!--[\s\S]*?-->/g, "");
+  const his = (s, id) => ghlFrames(s).filter((f) => f.id === id && f.tag.includes(` id="inline-${id}"`));
+  for (const f of htmlFiles) {
+    const name = rel(f), s = page(name);
+    if (GHL_IN_HTML.test(raw(name))) out.push(`${name} has form_embed.js or a GoHighLevel form address in its HTML`);
+    for (const frame of ghlFrames(s)) {
+      if (!frame.id || (frame.id !== quote && frame.id !== feedback)) out.push(`${name} carries a GoHighLevel form that is not one of his (${frame.id.slice(0, 40)})`);
+      if (/\ssrc\s*=/i.test(frame.tag)) out.push(`${name} has a form frame that loads with the page`);
+    }
+    if (quote && /\bdata-kind=["']quote["']/.test(s)) out.push(`${name} still has the site's own quote form`);
+  }
+  if (quote) {
+    // the home page has two quote forms, the hero's and the callback card's; a service page has one
+    const pages = (site.pages || []).filter((pg) => /^[a-z0-9][a-z0-9-]*$/.test(pg)).map((pg) => [`${pg}/index.html`, 1]);
+    for (const [name, need] of [["index.html", 2], ...pages]) {
+      if (fs.existsSync(path.join(dir, name)) && his(page(name), quote).length < need) out.push(`${name} does not carry his quote form`);
+    }
+  }
+  // the star section is on the home page and the review page, and his form sits in its 1 to 3 star panel on both
+  if (feedback) for (const name of ["index.html", "review/index.html"]) {
+    const s = page(name), panel = s.indexOf('data-panel="bad"'), end = s.indexOf("</section>", panel);
+    if (panel < 0 || !his(s, feedback).some((f) => f.at > panel && f.at < end)) out.push(`${name} does not carry his 1 to 3 star form`);
+    if (/\bdata-kind=["']feedback["']/.test(s)) out.push(`${name} still has the site's own 1 to 3 star form`);
+  }
+  const loads = (raw("scripts/app.js").match(/form_embed\.js/g) || []).length;
+  if (quote || feedback) {
+    if (loads !== 1) out.push("scripts/app.js does not load his GoHighLevel forms");
+    if (!/\.ghl-form__room\s*\{[^}]*--ghl-h/.test(raw("styles/styles.css"))) out.push("styles/styles.css holds no room for his GoHighLevel forms");
+  } else if (loads) out.push("scripts/app.js loads GoHighLevel forms he does not have");
+  return out;
+}
+
 export function siteProblems(dir, site) {
   const out = [];
   const files = walk(dir);
@@ -158,6 +199,7 @@ export function siteProblems(dir, site) {
     for (const q of reviewQuotes(s)) quoted.set(q, (quoted.get(q) || 0) + 1);
   }
   for (const [q, n] of quoted) if (n > 2) out.push(`a review ("${q.slice(0, 40)}") shows on ${n} service pages`);
+  out.push(...formProblems(dir, site, html, rel));
 
   // his web address: every page but the review page names its own address, and the sitemap lists exactly those
   const map = path.join(dir, "sitemap.xml");

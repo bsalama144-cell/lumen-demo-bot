@@ -161,12 +161,16 @@ export function checkClient(answer, profile, form, photoCount) {
 export function draftNote(info) {
   const web = info.domain ? info.domain
     : info.webAnswer ? `none yet (his answer was not a plain web address: "${String(info.webAnswer).slice(0, 120)}")` : "none yet (no answer)";
+  const forms = info.forms || {};
   return [
     `Hours on the site (${info.hoursFrom === "form" ? "from his form" : "from Google"}): ${info.hoursLines.join("; ") || "none"}`,
     `Areas on the site: ${info.areas.length ? info.areas.join(", ") : "his Google town only"}`,
     `After-hours line: ${info.emergency ? "shown" : "not shown"}`,
     `Web address used for Google and the sitemap: ${web}`,
     `His own photos: ${info.ownSent} sent, ${info.ownUsed} on the site`,
+    `Quote forms: ${forms.quote ? "his GoHighLevel form" : "the site's own form (no Quote Form ID on his contact)"}`,
+    `1 to 3 star form: ${forms.feedback ? "his GoHighLevel form on the home page and the review page" : "the site's own form (no Feedback Form ID on his contact)"}`,
+    ...(forms.quote || forms.feedback ? ["His forms: the room held on the page fits the snapshot's forms. If his have other fields, look for a jump on the draft."] : []),
     BY_HAND,
     `Flags: ${info.flags.join("; ") || "none"}`,
   ].join("\n").slice(0, 1800);

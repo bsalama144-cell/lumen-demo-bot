@@ -2,7 +2,8 @@ name: build-client
 
 # The draft run for a paying client's site (docs/superpowers/specs/2026-11-13-client-build-design.md, sections 3 and 8).
 # Fired by the lumen-demo-hook Worker (worker/src/client.js): repository_dispatch, event "build-client".
-# client_payload: contact_id, slug, business_name, google_link, city, state, phone, form (the five answers), photos
+# client_payload: contact_id, slug, business_name, google_link, city, state, phone, form (the five answers), photos,
+# ghl_forms (his Quote Form ID and Feedback Form ID)
 #
 # The same scripts the demo build uses, in client mode (CLIENT_MODE=1). No agent fallback, no AI pictures, no stock
 # photos, no chat, no Web3Forms. Three jobs, so the model never sits next to a deploy token:
@@ -36,7 +37,7 @@ on:
       state: { required: false, default: "" }
       phone: { required: false, default: "" }
       slug: { required: true }
-      form_json: { description: "The five answers as one JSON object", required: false, default: "{}" }
+      form_json: { description: "The five answers as one JSON object, with ghl_forms {quote, feedback} when he has form ids", required: false, default: "{}" }
       photos_json: { description: "Photo links as a JSON list", required: false, default: "[]" }
       dry_run: { description: "Test only: no GoHighLevel, nothing saved", type: boolean, default: false }
 

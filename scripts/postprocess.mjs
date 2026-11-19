@@ -63,9 +63,10 @@ for (const f of text) {
 // the site may only talk to these hosts (the page is published on a shared origin); the one workers.dev host is Lumen's
 // feedback email sender (feedback-worker/)
 const DEMO_HOSTS = /^(?:(?:[a-z0-9-]+\.)?(?:web3forms\.com|google\.com|lumennyc\.studio|w3\.org|schema\.org|gstatic\.com|goo\.gl|g\.page|maps\.app\.goo\.gl)|lumen-demo-feedback\.bsalama144\.workers\.dev)$/i;
-// a client site also posts to lumen-mail and names its own domain in the canonical tag (controller ruling R-1)
+// a client site also posts to lumen-mail, names its own domain in the canonical tag (controller ruling R-1), and its script
+// may load his GoHighLevel forms
 const clientDomain = (process.env.DOMAIN || "").toLowerCase();
-const HOSTS = CLIENT ? { test: (h) => DEMO_HOSTS.test(h) || /^lumen-mail\.bsalama144\.workers\.dev$/i.test(h) || (!!clientDomain && h.toLowerCase() === clientDomain) } : DEMO_HOSTS;
+const HOSTS = CLIENT ? { test: (h) => DEMO_HOSTS.test(h) || /^(lumen-mail\.bsalama144\.workers\.dev|api\.leadconnectorhq\.com|link\.msgsndr\.com)$/i.test(h) || (!!clientDomain && h.toLowerCase() === clientDomain) } : DEMO_HOSTS;
 for (const f of text) {
   const s = fs.readFileSync(f, "utf8");
   for (const m of s.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {

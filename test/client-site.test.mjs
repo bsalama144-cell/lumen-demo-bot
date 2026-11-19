@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { siteProblems } from "../scripts/client-checks.mjs";
-import { cleanForm } from "../scripts/client-form.mjs";
+import { cleanForm, formIds } from "../scripts/client-form.mjs";
+import { BY_HAND } from "../scripts/client-config.mjs";
 import { validate } from "../scripts/fastcheck.mjs";
 import { CLIENT_SCHEMA, CLIENT_PROMPT } from "../scripts/client-schema.mjs";
 import { checkClient } from "../scripts/client-check.mjs";
@@ -73,6 +74,51 @@ test("a service page review follows the review rules", () => {
   const said = r.dropped.join(" | ");
   assert.match(said, /R2 on the Water heater repair page: em or en dash/);
   assert.match(said, /R30 on the Water heater repair page: no such review/);
+});
+
+// point 9: his two form ids, from his contact to the build. Made up, in the shape GoHighLevel gives them
+const QUOTE = "QuoteFormFixture0001", FEEDBACK = "FeedbackFixture00002";
+const SENTENCE = (label) => new RegExp(`the ${label} on his contact is not a GoHighLevel form id \\(20 letters and digits\\)`);
+
+test("his form ids: a good id is kept, and an empty one leaves the site's own form alone", () => {
+  assert.deepEqual(formIds({ quote: ` ${QUOTE} `, feedback: "" }), { quote: QUOTE, feedback: "" });
+  assert.deepEqual(formIds(undefined), { quote: "", feedback: "" });
+  assert.equal("ghl_forms" in cleanForm(FORM), false);
+  assert.equal("ghl_forms" in cleanForm({ ...FORM, ghl_forms: { quote: "", feedback: "" } }), false);
+  const clean = cleanForm({ ...FORM, ghl_forms: { quote: QUOTE, feedback: FEEDBACK } });
+  assert.deepEqual(clean.ghl_forms, { quote: QUOTE, feedback: FEEDBACK });
+  // prep cleans the saved form a second time
+  assert.deepEqual(cleanForm(clean), clean);
+});
+
+test("his form ids: anything but a form id stops the build with one plain sentence", () => {
+  for (const bad of [`https://api.leadconnectorhq.com/widget/form/${QUOTE}`, "Quote request", QUOTE.slice(1), `${QUOTE}1`, `<iframe src="${QUOTE}">`]) {
+    assert.throws(() => formIds({ quote: bad }), SENTENCE("Quote Form ID"), bad);
+    assert.throws(() => formIds({ feedback: bad }), SENTENCE("Feedback Form ID"), bad);
+    assert.throws(() => cleanForm({ ...FORM, ghl_forms: { quote: bad } }), SENTENCE("Quote Form ID"), bad);
+  }
+});
+
+test("his form ids: they reach form.json from the Worker's dispatch and from a run by hand", () => {
+  const dir = fresh("test-forms-event");
+  fs.mkdirSync(dir, { recursive: true });
+  const write = (event) => {
+    fs.writeFileSync(path.join(dir, "event.json"), JSON.stringify(event));
+    fs.rmSync(path.join(dir, "form.json"), { force: true });
+    const r = runNode(path.join(ROOT, "scripts/client-form.mjs"), ["write", path.join(dir, "form.json")], { env: { GITHUB_EVENT_PATH: path.join(dir, "event.json") } });
+    return { ...r, form: r.status === 0 ? JSON.parse(fs.readFileSync(path.join(dir, "form.json"), "utf8")) : null };
+  };
+  const ids = { quote: QUOTE, feedback: FEEDBACK };
+  assert.deepEqual(write({ client_payload: { form: FORM, photos: [], ghl_forms: ids } }).form.ghl_forms, ids);
+  assert.deepEqual(write({ inputs: { form_json: JSON.stringify({ ...FORM, ghl_forms: ids }), photos_json: "[]" } }).form.ghl_forms, ids);
+  assert.equal("ghl_forms" in write({ client_payload: { form: FORM, photos: [], ghl_forms: { quote: "", feedback: "" } } }).form, false);
+  const bad = write({ client_payload: { form: FORM, photos: [], ghl_forms: { quote: "not a form id", feedback: "" } } });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, SENTENCE("Quote Form ID"));
+});
+
+test("the by-hand list claims his forms only when his contact had no id for them", () => {
+  assert.match(BY_HAND, /^Still by hand: his GoHighLevel quote form if his contact had no Quote Form ID, his line in lumen-mail for the private feedback form if his contact had no Feedback Form ID, /);
 });
 
 test("dry run: a client folder is built with no network and no Claude, and passes every check", async (t) => {
@@ -258,3 +304,44 @@ test("fill in client mode: no AI or stock pictures, and the after-hours line onl
   assert.match(none.home, /TODO: his form says he takes after-hours calls, but there are no hours to show/);
   assert.match(none.note, /Flags: .*his form says he takes after-hours calls, but there are no hours to show/);
 });
+
+// points 1 to 8 again, for a client with both form ids and a client with neither: his forms must not cost the site standard
+const ldTypes = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])["@type"]);
+for (const [who, ids] of [["both form ids", { quote: QUOTE, feedback: FEEDBACK }], ["neither form id", null]]) {
+  test(`the site standard holds for a client with ${who}`, () => {
+    const a = clientAnswer();
+    Object.assign(a.services.items[0], {
+      page_points: ["Repair or replace the heater", "Haul the old tank away"],
+      page_faq: [{ q: "Can an old heater be repaired?", a: "Often it can. We check it first and tell you what it needs." }],
+      page_reviews: [1, 5],
+      alt: "A new water heater against a green wall.",
+    });
+    const b = clientBuild(fresh(`test-standard-${ids ? "both" : "neither"}`), { answer: a, form: cleanForm({ ...FORM, ...(ids ? { ghl_forms: ids } : {}) }) });
+    const home = read(b, "index.html"), page = read(b, "water-heater-repair/index.html");
+    // points 1 and 2: the page shows what was written for it
+    assert.match(page, /<ul class="ticks"><li>Repair or replace the heater<\/li><li>Haul the old tank away<\/li><\/ul>/);
+    assert.match(page, /<details class="faq"><summary>Can an old heater be repaired\?<\/summary>/);
+    assert.match(page, /<blockquote class="review reveal s\d+"/);
+    assert.match(page, /<p>Also see <a href="\.\.\/leak-repair\/">Leak repair<\/a> and <a href="\.\.\/drain-cleaning\/">Drain cleaning<\/a>\.<\/p>/);
+    assert.match(page, /<img class="hero__media" src="[^"]+" alt="A new water heater against a green wall\."/);
+    // point 3: schema, with no FAQ, review or rating in it
+    assert.deepEqual(ldTypes(page), ["Service", "BreadcrumbList"]);
+    assert.deepEqual(ldTypes(home), ["Plumber", "WebSite"]);
+    assert.doesNotMatch(home + page, /FAQPage|AggregateRating|"@type": "Review"/);
+    // point 4: head tags
+    for (const tag of [/property="og:description"/, /property="og:image"/, /property="og:site_name"/, /name="twitter:card"/]) assert.match(page, tag);
+    assert.match(home, /property="og:site_name"/);
+    assert.doesNotMatch(home + page, /name="keywords"/);
+    // point 5: the sitemap
+    const map = read(b, "sitemap.xml");
+    assert.equal(map.match(/<url>/g).length, 4);
+    assert.equal(map.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length, 4);
+    // point 7: no page for an area
+    assert.deepEqual(pagesIn(b.out), ["404.html", "drain-cleaning/index.html", "index.html", "leak-repair/index.html", "review/index.html", "water-heater-repair/index.html"]);
+    // point 8: noindex on the review page and the 404 page only
+    const noindex = pagesIn(b.out).filter((f) => /<meta name="robots" content="noindex">/.test(read(b, f)));
+    assert.deepEqual(noindex, ["404.html", "review/index.html"]);
+    // point 6: every folder check passes
+    assert.deepEqual(siteProblems(b.out, b.site), []);
+  });
+}

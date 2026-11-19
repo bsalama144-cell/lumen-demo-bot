@@ -34,10 +34,13 @@ const imgDir = path.join(dir, "images");
 const photoCount = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
 
 // the same checks as the build job, again, on what arrived
-const CC = CLIENT ? { ...(await import("./client-check.mjs")), MAIL_URL: (await import("./client-config.mjs")).MAIL_URL } : null;
+const CC = CLIENT ? { ...(await import("./client-check.mjs")), ...(await import("./client-config.mjs")), formIds: (await import("./client-form.mjs")).formIds } : null;
 const readFast = (f) => { const file = path.join(dir, f); if (!fs.existsSync(file)) fail(`no ${f} in the fast folder`); return JSON.parse(read(file)); };
 const form = CLIENT ? readFast("form.json") : null;
 const own = CLIENT ? readFast("own.json") : null;
+// his own GoHighLevel forms, from the Quote Form ID and Feedback Form ID on his contact. Empty leaves the site's own form
+let GHL = { quote: "", feedback: "" };
+if (CLIENT) { try { GHL = CC.formIds(form.ghl_forms); } catch (e) { fail(e.message); } }
 const C = CLIENT ? CC.checkClient(raw, profile, form, photoCount) : check(raw, profile, photoCount);
 if (CLIENT && !C.ok) fail("client checks failed in ship: " + C.errors.join("; "));
 if (!C.ok) fail("fast checks failed in ship: " + C.errors.join("; "));
@@ -371,7 +374,14 @@ const field = (id, label, name, attrs = "", type = "text") =>
   `<div><label class="field-label" for="${id}">${label}</label><input class="field" id="${id}" name="${name}" type="${type}" ${attrs}></div>`;
 const consent = (id) => `<label class="consent" for="${id}"><input type="checkbox" id="${id}" name="consent" value="yes"><span>I agree to receive text messages from ${NAME} about my request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>`;
 const QUOTE_MARKER = CLIENT ? `${comment("LUMEN-MARKER quote-form: his GoHighLevel form embed replaces this form once his sub-account exists (05_NEW_CLIENT, Build)")}\n      ` : "";
-const quoteForm = (prefix, msgPlaceholder, submit) => `${QUOTE_MARKER}<form class="form js-lead-form" novalidate data-kind="quote">
+// his GoHighLevel form as GoHighLevel's embed code gives it, except for the address: the page holds only the form's id, and
+// the loader at the end of scripts/app.js builds the address once the page has shown. Two on one page may share the id:
+// GoHighLevel's script gives the second its own before it sizes it
+const ghlBox = (id, name, height) => `<div class="ghl-form"><div class="ghl-form__room">
+        <iframe style="width:100%;height:100%;border:none;border-radius:8px" id="inline-${id}" data-layout="{'id':'INLINE'}" data-trigger-type="alwaysShow" data-trigger-value="" data-activation-type="alwaysActivated" data-activation-value="" data-deactivation-type="neverDeactivate" data-deactivation-value="" data-form-name="${name}" data-height="${height}" data-layout-iframe-id="inline-${id}" data-form-id="${id}" data-cookie-consent="true" data-cookie-consent-provider="auto" title="${name}"></iframe>
+      </div></div>`;
+const quoteForm = (prefix, msgPlaceholder, submit) => GHL.quote ? `${ghlBox(GHL.quote, "Quote request", 1001)}
+      <p class="form__note">Prefer to talk? Call <a href="${TEL}">${PHONE}</a></p>` : `${QUOTE_MARKER}<form class="form js-lead-form" novalidate data-kind="quote">
         ${field(`${prefix}-name`, "Full name *", "name", 'autocomplete="name" placeholder="John Smith" required')}
         ${field(`${prefix}-phone`, "Phone *", "phone", 'autocomplete="tel" placeholder="(555) 555-1234" required', "tel")}
         ${A.form.where_label ? field(`${prefix}-where`, t(A.form.where_label), "where", 'autocomplete="street-address"') : ""}
@@ -704,7 +714,7 @@ ${reviewCards.map(reviewCard).join("\n")}
 // the review funnel: 4 or 5 stars open the Google review box straight away (app.js), and the link below only shows
 // when the browser blocks that tab; 1 to 3 stars open the private form to the owner
 const reasons = [...A.feedback.reasons.filter((x) => !/^something else$/i.test(x)), "Something else"];
-const funnel = (h) => `    <div class="rate js-rate">
+const funnel = (h, feedbackId = "") => `    <div class="rate js-rate">
       <div class="rate__stars" role="group" aria-label="Rate ${NAME} from 1 to 5 stars">
 ${[1, 2, 3, 4, 5].map((n) => `        <button type="button" class="rate__star" data-rating="${n}" aria-label="${n} star${n > 1 ? "s" : ""}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>`).join("\n")}
       </div>
@@ -717,7 +727,7 @@ ${[1, 2, 3, 4, 5].map((n) => `        <button type="button" class="rate__star" d
       <div class="rate__panel" data-panel="bad" hidden>
         <${h}>We are sorry. What happened?</${h}>
         <p>This goes to the owner privately, not to Google.</p>
-        ${CLIENT ? `${comment(`LUMEN-MARKER feedback-form: posts to lumen-mail as site ${slug}. Add his line to lumen-mail, or swap for his GoHighLevel form`)}\n        ` : ""}<form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
+        ${feedbackId ? ghlBox(feedbackId, "Private feedback (1 to 3 stars)", 737) : `${CLIENT ? `${comment(`LUMEN-MARKER feedback-form: posts to lumen-mail as site ${slug}. Add his line to lumen-mail, or swap for his GoHighLevel form`)}\n        ` : ""}<form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
           <input type="hidden" name="rating" class="js-rate-value" value="">
           <fieldset class="rate__issues">
             <legend>What went wrong? Tap any that apply.</legend>
@@ -729,7 +739,7 @@ ${reasons.map((x) => `            <label class="rate__chip"><input type="checkbo
           <div><label class="field-label" for="fb-phone">Phone number</label><input class="field" id="fb-phone" name="phone" type="tel" autocomplete="tel" required></div>
           <button class="btn btn--accent btn--block" type="submit">Send to the owner</button>
           <p class="form__status js-form-status" role="status" aria-live="polite"></p>
-        </form>
+        </form>`}
       </div>
     </div>`;
 const feedbackHtml = `
@@ -740,7 +750,7 @@ const feedbackHtml = `
       <h2>How did we do?</h2>
       <p>Tap a star to rate your experience.</p>
     </div>
-${funnel("h3")}
+${funnel("h3", GHL.feedback)}
   </div>
 </section>
 `;
@@ -932,7 +942,7 @@ const reviewPage = `<!DOCTYPE html>
         <h1>How did we do?</h1>
         <p>Tap a star to rate your experience.</p>
       </div>
-${funnel("h2")}
+${funnel("h2", GHL.feedback)}
     </div>
     <p class="review-note">Questions? Call or text <a href="${TEL}">${PHONE}</a>.</p>
   </div>
@@ -1122,6 +1132,70 @@ if (CLIENT) { // the private feedback form posts to lumen-mail as this site (scr
     js = js.replace(k, v);
   }
 }
+// ---------- client build: his GoHighLevel forms, added to the site's own script and styles only when he has one ----------
+const hasGhlForm = !!(GHL.quote || GHL.feedback);
+if (hasGhlForm) js += `
+// his GoHighLevel forms load once the page has shown, so they never hold it up. Each frame gets its address first, because
+// GoHighLevel's script sizes the frames that have one when it starts. They start two animation frames after the load event:
+// on a fast connection that event can come before the first paint. If it is held up, they start after 6 seconds. The
+// private 1 to 3 star form gets its address when a star is picked, with the count for his alert. The build's own browser
+// checks run on this machine's address, and they never open his real form
+(function () {
+  'use strict';
+  var frames = [].slice.call(document.querySelectorAll('.ghl-form iframe[data-form-id]'));
+  if (!frames.length || /^(127\\.0\\.0\\.1|localhost)$/.test(window.location.hostname)) return;
+  var panel = document.querySelector('.rate__panel .ghl-form iframe[data-form-id]');
+  var started = false, stars = 0;
+  function address(frame) { return '${CC.GHL_FORM_URL}' + frame.getAttribute('data-form-id'); }
+  function loadPrivate() {
+    if (!panel || !stars) return;
+    var src = address(panel) + '?stars=' + stars;
+    if (panel.getAttribute('src') !== src) panel.src = src;
+  }
+  function start() {
+    if (started) return;
+    started = true;
+    frames.forEach(function (frame) { if (frame !== panel) frame.src = address(frame); });
+    loadPrivate();
+    var embed = document.createElement('script');
+    embed.src = '${CC.GHL_EMBED_URL}';
+    document.body.appendChild(embed);
+  }
+  if (panel) document.querySelectorAll('.js-rate .rate__star').forEach(function (star) {
+    star.addEventListener('click', function () {
+      var n = Number(star.getAttribute('data-rating'));
+      if (n >= 4) return;
+      stars = n;
+      if (started) loadPrivate();
+    });
+  });
+  function afterPaint() { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(start, 0); }); }); }
+  if (document.readyState === 'complete') afterPaint();
+  else window.addEventListener('load', afterPaint);
+  setTimeout(start, 6000);
+})();
+`;
+// GoHighLevel draws each form as its own white card, and its script hides a form until it has measured it. So the form's
+// place holds the form's height and shows white until the form is in, and the page does not jump. A form's height follows
+// the width of its own box, wherever that box sits, so the room is set by that width. Measured on LG Depot's real forms on
+// 18 Nov 2026 (every new sub-account is made from that snapshot): each height holds up to the next width measured
+const GHL_ROOM = [[804, 831], [672, 851], [604, 871], [544, 891], [480, 931], [440, 971], [362, 1011], [336, 1031], [329, 1051], [318, 1091], [295, 1151], [270, 1191], [250, 1251], [240, 1271]];
+const GHL_ROOM_PRIVATE = [[332, 725], [293, 754]];
+const roomRules = (list, box) => list.map(([w, h]) => `@container (max-width: ${w - 0.02}px) { ${box} { --ghl-h: ${h}px; } }`).join("\n");
+const GHL_STYLES = `
+/* ---------- his GoHighLevel forms (quote, callback, private feedback) ---------- */
+.ghl-form { container-type: inline-size; background: var(--c-surface); border-radius: var(--radius-sm); }
+.ghl-form:has(iframe[style*="visibility: visible"]) { background: none; }
+.ghl-form__room { --ghl-h: 811px; min-height: var(--ghl-h); }
+.ghl-form iframe { display: block; min-height: var(--ghl-h); }
+${roomRules(GHL_ROOM, ".ghl-form__room")}
+.rate__panel .ghl-form__room { --ghl-h: 696px; }
+${roomRules(GHL_ROOM_PRIVATE, ".rate__panel .ghl-form__room")}
+.quote-card .ghl-form, .card-form .ghl-form { margin-top: var(--sp-5); }
+.rate__panel .ghl-form { margin-top: var(--sp-4); }
+.rate__panel:has(.ghl-form) { scroll-margin-top: var(--header-h); }
+.ghl-form ~ .form__note { margin-top: var(--sp-4); }
+`;
 for (const d of ["review", "styles", "scripts", "assets/fonts"]) fs.mkdirSync(path.join(out, d), { recursive: true });
 const keepPhone = (html) => {
   const b = html.indexOf("<body");
@@ -1138,6 +1212,7 @@ for (const [pg, html] of servicePages) {
 if (CLIENT && BASE) fs.writeFileSync(path.join(out, "sitemap.xml"), sitemap);
 fs.writeFileSync(path.join(out, "styles", "tokens.css"), tk);
 fs.copyFileSync(path.join(TPL, "styles.css"), path.join(out, "styles", "styles.css"));
+if (hasGhlForm) fs.appendFileSync(path.join(out, "styles", "styles.css"), GHL_STYLES);
 fs.writeFileSync(path.join(out, "scripts", "app.js"), js);
 // every font goes in (styles.css names them all; a browser fetches only the one the page uses)
 for (const f of ["inter-var.woff2", ...Object.values(TYPES)]) fs.copyFileSync(path.join(TPL, "fonts", f), path.join(out, "assets", "fonts", f));
@@ -1160,8 +1235,8 @@ if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\
 console.log(summary);
 if (CLIENT) {
   // what client-verify checks the folder against, and the note Baraa reads with the draft link
-  fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify({ slug, name: F.name, city: F.city, state: F.state, phoneTel: F.phoneTel, domain: CF.domain, pages }, null, 1));
+  fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify({ slug, name: F.name, city: F.city, state: F.state, phoneTel: F.phoneTel, domain: CF.domain, pages, ...(hasGhlForm ? { forms: GHL } : {}) }, null, 1));
   fs.writeFileSync(path.join(dir, "note.txt"), CC.draftNote({ hoursFrom: CF.hoursFrom, hoursLines: F.hoursLines, areas: CF.areas, emergency: showAfterHours,
-    domain: CF.domain, webAnswer: form.web_address, ownSent: own.sent, ownUsed: order.filter((n) => n <= own.kept).length,
+    domain: CF.domain, webAnswer: form.web_address, ownSent: own.sent, ownUsed: order.filter((n) => n <= own.kept).length, forms: GHL,
     flags: [...C.flags, ...C.dropped, ...todos] }));
 }

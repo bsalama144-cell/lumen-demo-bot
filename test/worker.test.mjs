@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import worker from "../worker/src/index.js";
 import * as client from "../worker/src/client.js";
-import { FORM_FIELDS, PHOTOS_FIELD, DRAFT_RE, TAGS } from "../scripts/client-config.mjs";
+import { FORM_FIELDS, PHOTOS_FIELD, DRAFT_RE, TAGS, QUOTE_FORM_FIELD, FEEDBACK_FORM_FIELD } from "../scripts/client-config.mjs";
 import { slugify } from "../scripts/lib.mjs";
 
 const ID = "abcDEF1234567890wxyz";
@@ -47,11 +47,15 @@ const writes = (w) => w.calls.filter((c) => c.url.includes("leadconnectorhq") &&
 test("the Worker's constants match the scripts' constants", () => {
   assert.deepEqual(client.FIELDS, FORM_FIELDS);
   assert.equal(client.PHOTOS_FIELD, PHOTOS_FIELD);
+  assert.equal(client.QUOTE_FORM_FIELD, QUOTE_FORM_FIELD);
+  assert.equal(client.FEEDBACK_FORM_FIELD, FEEDBACK_FORM_FIELD);
+  assert.equal(QUOTE_FORM_FIELD, "O8k8kj4n3i0oUfLTp2bU");
+  assert.equal(FEEDBACK_FORM_FIELD, "cduRlDiQqFD6GTRLdpAO");
   assert.equal(client.DRAFT_RE.source, DRAFT_RE.source);
   assert.equal(client.slugFor({ demo_link: "", business_name: "Joe's Towing & Recovery LLC" }), slugify("Joe's Towing & Recovery LLC"));
   const src = fs.readFileSync(new URL("../worker/src/client.js", import.meta.url), "utf8");
   const ids = new Set(src.match(/"[A-Za-z0-9]{20}"/g).map((s) => s.slice(1, -1)));
-  assert.deepEqual([...ids].sort(), [...Object.values(FORM_FIELDS), PHOTOS_FIELD, "5JsaUKD1KXK4pjcFwnX2", "6YaVS8wkSAfYlub88CRm"].sort());
+  assert.deepEqual([...ids].sort(), [...Object.values(FORM_FIELDS), PHOTOS_FIELD, QUOTE_FORM_FIELD, FEEDBACK_FORM_FIELD, "5JsaUKD1KXK4pjcFwnX2", "6YaVS8wkSAfYlub88CRm"].sort());
   assert.doesNotMatch(src, /demo-ready|demo-failed/);
   assert.equal(TAGS.failed, "site-failed");
 });
@@ -62,12 +66,28 @@ test("/client starts a build for a paying contact with form-in, sending only the
   assert.equal(res.status, 202);
   const [g] = github(w);
   assert.equal(g.body.event_type, "build-client");
-  assert.deepEqual(Object.keys(g.body.client_payload).sort(), ["business_name", "city", "contact_id", "form", "google_link", "phone", "photos", "slug", "state"]);
+  assert.deepEqual(Object.keys(g.body.client_payload).sort(), ["business_name", "city", "contact_id", "form", "ghl_forms", "google_link", "phone", "photos", "slug", "state"]);
+  assert.deepEqual(g.body.client_payload.ghl_forms, { quote: "", feedback: "" });
   assert.equal(g.body.client_payload.slug, "harborlineplumbingdrain");
   assert.deepEqual(g.body.client_payload.form, { hours_areas: "Mon-Fri 7-6", locations: "", services: "Leak repair", web_address: "harborline-plumbing.example", anything_else: "" });
   assert.deepEqual(g.body.client_payload.photos, ["https://services.leadconnectorhq.com/documents/download/doc1"]);
   assert.doesNotMatch(JSON.stringify(w.calls.filter((c) => c.method !== "GET")) + w.logs.join("\n"), /MARKER/);
   assert.deepEqual(writes(w), []);
+});
+
+test("/client reads his two form ids and sends them under one key, inside GitHub's limit of 10", async () => {
+  const w = world(contact(["paying", "form-in"], [{ id: QUOTE_FORM_FIELD, value: " QuoteFormFixture0001 " }, { id: FEEDBACK_FORM_FIELD, value: "FeedbackFixture00002" }]));
+  const res = await withMocks(w, () => w.send("/client", { contact_id: ID }));
+  assert.equal(res.status, 202);
+  const p = github(w)[0].body.client_payload;
+  assert.deepEqual(p.ghl_forms, { quote: "QuoteFormFixture0001", feedback: "FeedbackFixture00002" });
+  assert.ok(Object.keys(p).length <= 10, "GitHub refuses a dispatch with more than 10 top-level keys");
+});
+
+test("a very long paste in a form id field stays small in the dispatch", async () => {
+  const w = world(contact(["paying", "form-in"], [{ id: QUOTE_FORM_FIELD, value: "x".repeat(70000) }]));
+  await withMocks(w, () => w.send("/client", { contact_id: ID }));
+  assert.equal(github(w)[0].body.client_payload.ghl_forms.quote.length, 200);
 });
 
 test("build-client works in place of form-in, and a contact with no Demo Link gets a slug from its name", async () => {
