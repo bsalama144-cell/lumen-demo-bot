@@ -117,10 +117,11 @@ function formProblems(dir, site, htmlFiles, rel) {
       if (fs.existsSync(path.join(dir, name)) && his(page(name), quote).length < need) out.push(`${name} does not carry his quote form`);
     }
   }
-  if (feedback) {
-    const s = page("review/index.html"), panel = s.indexOf('data-panel="bad"');
-    if (panel < 0 || !his(s, feedback).some((f) => f.at > panel)) out.push("review/index.html does not carry his 1 to 3 star form");
-    if (/\bdata-kind=["']feedback["']/.test(s)) out.push("review/index.html still has the site's own 1 to 3 star form");
+  // the star section is on the home page and the review page, and his form sits in its 1 to 3 star panel on both
+  if (feedback) for (const name of ["index.html", "review/index.html"]) {
+    const s = page(name), panel = s.indexOf('data-panel="bad"'), end = s.indexOf("</section>", panel);
+    if (panel < 0 || !his(s, feedback).some((f) => f.at > panel && f.at < end)) out.push(`${name} does not carry his 1 to 3 star form`);
+    if (/\bdata-kind=["']feedback["']/.test(s)) out.push(`${name} still has the site's own 1 to 3 star form`);
   }
   const loads = (raw("scripts/app.js").match(/form_embed\.js/g) || []).length;
   if (quote || feedback) {

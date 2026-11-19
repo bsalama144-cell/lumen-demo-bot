@@ -30,7 +30,7 @@ These are Baraa's words from the request of 18 Nov 2026.
 
 1. **The fields.** The build reads two fields on his Lumen contact, the way it reads Google Link and Draft Link: Quote Form ID (field id `O8k8kj4n3i0oUfLTp2bU`, key `contact.quote_form_id`) and Feedback Form ID (field id `cduRlDiQqFD6GTRLdpAO`, key `contact.feedback_form_id`).
 2. **Quote Form ID set.** Every quote form on the site becomes his form: an iframe of `https://api.leadconnectorhq.com/widget/form/<ID>` with id `inline-<ID>` and data-form-id `<ID>`, plus `https://link.msgsndr.com/js/form_embed.js` once per page. The heading, the call line and everything else around it stay. His form carries its own consent boxes and privacy and texting terms links, so the site form's own come out with it.
-3. **Feedback Form ID set.** The 1 to 3 star form on the review page becomes his form, the same way. The stars and the 4 and 5 star path to his Google review link stay as they are.
+3. **Feedback Form ID set.** The 1 to 3 star form on the review page and in the home page's star section becomes his form, the same way (the home page added by Baraa on 18 Nov, at his go on the pull request). The stars and the 4 and 5 star path to his Google review link stay as they are.
 4. **A field that is empty.** That form stays the way the build makes it today.
 5. **Load after the page shows** (06_SITE_DESIGN). The iframe gets its address and the script loads only once the page has finished loading, so a form never holds up the first picture. Room is kept for each form at its full height, so nothing jumps when it appears.
 6. **Never submit a GoHighLevel form**, not even in a test: each one texts the client and saves a contact in his account.
@@ -90,7 +90,7 @@ Each of these came from reading the code. Without them the goals cannot hold.
 Baraa did not rule on these. Each can be overruled.
 
 - **C1. A bad id stops the build.** A value that is not 20 letters and digits (a pasted link, say) fails the build with one plain sentence on his contact. Falling back to the site's form would ship a client without his form and nobody would know.
-- **C2. The home page's star section keeps the site's own form.** The request names the review page, so only that page changes. LG's home page carries his form too. The draft note says which form each place has, and his line in lumen-mail stays on the by-hand list while the home page uses it.
+- **C2. Settled by Baraa, 18 Nov.** The home page's star section carries his form too, under the same rules as the review page. With his id set, his line in lumen-mail is no longer needed, and the by-hand list says so.
 - **C3. A 6 second backstop.** If the load event is held up, the forms start anyway after 6 seconds, as on LG's site, so one slow picture cannot leave a customer with no form.
 - **C4. The embed attributes are GoHighLevel's own**, copied from LG's working embed: layout, trigger, activation, name, height and cookie consent.
 - **C5. The room held fits the snapshot's forms.** It was measured on LG's real forms on 18 Nov. A client whose form has different fields gets a small jump or a little white space under it. The draft note reminds Baraa to look.
@@ -119,7 +119,7 @@ Written first. Two clients run through them: one with both fields and one with n
 
 1. The two ids are read from the contact, sent under one key, and the dispatch stays within 10 keys.
 2. A good id is kept, an empty one leaves the form alone, and a bad one stops the build with its sentence.
-3. Both fields: every quote form is his frame with the right id, the call line and heading stay, the consent box goes, and no site quote form is left. The review page carries his private form, and the stars and the Google link stay.
+3. Both fields: every quote form is his frame with the right id, the call line and heading stay, the consent box goes, and no site quote form is left. The review page and the home page's star section carry his private form, and the stars and the Google link stay.
 4. Neither field: the pages, `app.js` and `styles.css` are the same as today's build.
 5. Points 1 to 8 hold for both clients.
 6. Each new failure fires on a broken page, and a clean build passes.

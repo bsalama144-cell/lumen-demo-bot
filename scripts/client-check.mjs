@@ -169,7 +169,7 @@ export function draftNote(info) {
     `Web address used for Google and the sitemap: ${web}`,
     `His own photos: ${info.ownSent} sent, ${info.ownUsed} on the site`,
     `Quote forms: ${forms.quote ? "his GoHighLevel form" : "the site's own form (no Quote Form ID on his contact)"}`,
-    `1 to 3 star form: ${forms.feedback ? "his GoHighLevel form on the review page; the home page keeps the site's own form" : "the site's own form (no Feedback Form ID on his contact)"}`,
+    `1 to 3 star form: ${forms.feedback ? "his GoHighLevel form on the home page and the review page" : "the site's own form (no Feedback Form ID on his contact)"}`,
     ...(forms.quote || forms.feedback ? ["His forms: the room held on the page fits the snapshot's forms. If his have other fields, look for a jump on the draft."] : []),
     BY_HAND,
     `Flags: ${info.flags.join("; ") || "none"}`,

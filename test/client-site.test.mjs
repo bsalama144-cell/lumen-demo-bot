@@ -117,8 +117,8 @@ test("his form ids: they reach form.json from the Worker's dispatch and from a r
   assert.match(bad.stderr, SENTENCE("Quote Form ID"));
 });
 
-test("the by-hand list claims his quote form only when his contact had no id for it", () => {
-  assert.match(BY_HAND, /^Still by hand: his GoHighLevel quote form if his contact had no Quote Form ID, /);
+test("the by-hand list claims his forms only when his contact had no id for them", () => {
+  assert.match(BY_HAND, /^Still by hand: his GoHighLevel quote form if his contact had no Quote Form ID, his line in lumen-mail for the private feedback form if his contact had no Feedback Form ID, /);
 });
 
 test("dry run: a client folder is built with no network and no Claude, and passes every check", async (t) => {

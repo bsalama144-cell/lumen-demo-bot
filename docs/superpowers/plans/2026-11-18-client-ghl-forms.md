@@ -82,7 +82,7 @@ git commit -m "read his two form ids from his contact and carry them into the bu
 Fixture ids: `QUOTE = "QuoteFormFixture0001"`, `FEEDBACK = "FeedbackFixture00002"`. Builds: `both`, `quoteOnly`, `feedbackOnly`, and `plain` (neither).
 
 - `both`: the home page has 2 frames and each service page 1, each with `id="inline-QuoteFormFixture0001"` and `data-form-id="QuoteFormFixture0001"` and no `src`. No page has `data-kind="quote"`, a consent box or a `quote-form` marker. The heading and `Prefer to talk? Call` stay on every quote form.
-- `both`: the review page has one frame with the feedback id inside `data-panel="bad"`, keeps its five stars and its Google link, and has no `data-kind="feedback"`. The home page's star section keeps `data-kind="feedback"`.
+- `both`: the review page has one frame with the feedback id inside `data-panel="bad"`, keeps its five stars and its Google link, and has no `data-kind="feedback"`. The home page's star section is the same (Baraa, 18 Nov).
 - `both`: `scripts/app.js` holds `form_embed.js` once, `styles/styles.css` holds `.ghl-form`, and no HTML file holds `form_embed.js`, `msgsndr.com` or `leadconnectorhq.com/widget`.
 - `quoteOnly` and `feedbackOnly`: only that form swaps.
 - `plain`: `app.js` and `styles.css` hold no `ghl-form` or `form_embed`, `site.json` has no `forms`, and `styles.css` equals `template/styles.css`.

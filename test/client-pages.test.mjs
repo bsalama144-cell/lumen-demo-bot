@@ -325,7 +325,7 @@ const frames = (html) => [...html.matchAll(/<iframe\b[^>]*\bdata-form-id="([^"]*
 test("his form: every quote form on the site is his, with its heading and call line kept", () => {
   const b = both();
   for (const [file, n] of [["index.html", 2], ...SERVICES.map((pg) => [`${pg}/index.html`, 1])]) {
-    const html = fileOf(b, file), quote = frames(html);
+    const html = fileOf(b, file), quote = frames(html).filter((f) => f.id === QUOTE);
     assert.equal(quote.length, n, file);
     for (const f of quote) {
       assert.equal(f.id, QUOTE, file);
@@ -355,10 +355,19 @@ test("his form: the 1 to 3 star form on the review page is his, and the stars an
   assert.match(review, /This goes to the owner privately, not to Google\./);
   assert.equal(review.match(/class="rate__star"/g).length, 5);
   assert.match(review, /js-rate-google" href="https:\/\/search\.google\.com\/local\/writereview\?placeid=ChIJfixture0000000000000000"/);
-  // the request names the review page: the home page's star section keeps the site's own form
-  const home = fileOf(b, "index.html");
-  assert.match(home, /data-kind="feedback"/);
-  assert.equal(frames(home).filter((f) => f.id === FEEDBACK).length, 0);
+});
+
+test("his form: the home page's star section carries his 1 to 3 star form too", () => {
+  const home = fileOf(both(), "index.html"), list = frames(home).filter((f) => f.id === FEEDBACK);
+  assert.equal(list.length, 1);
+  assert.match(list[0].tag, new RegExp(`\\sid="inline-${FEEDBACK}"`));
+  assert.doesNotMatch(list[0].tag, /\ssrc=/);
+  assert.ok(home.indexOf('data-panel="bad"') < home.indexOf(list[0].tag), "the form sits in the 1 to 3 star panel");
+  assert.doesNotMatch(home, /data-kind="feedback"|LUMEN-MARKER feedback-form/);
+  assert.match(home, /<h3>We are sorry\. What happened\?<\/h3>/);
+  assert.match(home, /This goes to the owner privately, not to Google\./);
+  assert.equal(home.match(/class="rate__star"/g).length, 5);
+  assert.match(home, /js-rate-google" href="https:\/\/search\.google\.com\/local\/writereview\?placeid=ChIJfixture0000000000000000"/);
 });
 
 test("his form: the address and the script stay out of every page and wait in app.js", () => {
@@ -377,12 +386,13 @@ test("his form: with only the quote id, the star form stays the site's own", () 
   assert.equal(frames(fileOf(b, "index.html")).length, 2);
   assert.deepEqual(frames(fileOf(b, "review/index.html")), []);
   assert.match(fileOf(b, "review/index.html"), /data-kind="feedback"/);
+  assert.match(fileOf(b, "index.html"), /data-kind="feedback"/);
   assert.deepEqual(b.site.forms, { quote: QUOTE, feedback: "" });
 });
 
 test("his form: with only the feedback id, the quote forms stay the site's own", () => {
   const b = feedbackOnly();
-  assert.deepEqual(frames(fileOf(b, "index.html")), []);
+  assert.deepEqual(frames(fileOf(b, "index.html")).map((f) => f.id), [FEEDBACK]);
   assert.equal(fileOf(b, "index.html").match(/data-kind="quote"/g).length, 2);
   assert.equal(fileOf(b, "drain-cleaning/index.html").match(/data-kind="quote"/g).length, 1);
   assert.equal(frames(fileOf(b, "review/index.html")).length, 1);
@@ -396,12 +406,13 @@ test("his form: a client with neither id gets today's forms, script and styles",
   assert.doesNotMatch(fileOf(b, "scripts/app.js"), /ghl-form|form_embed|leadconnectorhq/);
   for (const file of htmlFiles(b)) assert.deepEqual(frames(fileOf(b, file)), [], file);
   assert.equal(fileOf(b, "index.html").match(/data-kind="quote"/g).length, 2);
+  assert.match(fileOf(b, "index.html"), /data-kind="feedback"/);
   assert.match(fileOf(b, "review/index.html"), /data-kind="feedback"/);
 });
 
 test("his form: the draft note says which form each place has", () => {
   assert.match(both().note, /^Quote forms: his GoHighLevel form$/m);
-  assert.match(both().note, /^1 to 3 star form: his GoHighLevel form on the review page; the home page keeps the site's own form$/m);
+  assert.match(both().note, /^1 to 3 star form: his GoHighLevel form on the home page and the review page$/m);
   assert.match(both().note, /^His forms: the room held on the page fits the snapshot's forms\. If his have other fields, look for a jump on the draft\.$/m);
   assert.match(plain().note, /^Quote forms: the site's own form \(no Quote Form ID on his contact\)$/m);
   assert.match(plain().note, /^1 to 3 star form: the site's own form \(no Feedback Form ID on his contact\)$/m);
@@ -450,13 +461,17 @@ test("his form: a page without his quote form fails, and so does a site form lef
   assert.match(problemsAfter(b, "drain-cleaning/index.html", (h) => h.replace("</main>", '<form class="form js-lead-form" data-kind="quote"></form></main>')), /drain-cleaning\/index\.html still has the site's own quote form/);
 });
 
-test("his form: a review page without his 1 to 3 star form fails", () => {
+test("his form: a home page or review page without his 1 to 3 star form fails", () => {
   const b = both();
-  assert.match(problemsAfter(b, "review/index.html", noFrame), /review\/index\.html does not carry his 1 to 3 star form/);
-  assert.match(problemsAfter(b, "review/index.html", (h) => h.replace("</main>", '<form class="form js-lead-form" data-kind="feedback"></form></main>')), /review\/index\.html still has the site's own 1 to 3 star form/);
-  // his form has to be in the 1 to 3 star panel, not somewhere else on the page
-  const moved = (h) => { const tag = h.match(/<iframe\b[^>]*data-form-id[^>]*><\/iframe>/)[0]; return h.replace(tag, "").replace('<main id="main">', `<main id="main">${tag}`); };
-  assert.match(problemsAfter(b, "review/index.html", moved), /review\/index\.html does not carry his 1 to 3 star form/);
+  const tagOf = (h) => `${frames(h).find((f) => f.id === FEEDBACK).tag}</iframe>`;
+  for (const [file, name] of [["review/index.html", /review\/index\.html/], ["index.html", /(?<![/\w])index\.html/]]) {
+    const says = (what) => new RegExp(`${name.source} ${what}`);
+    assert.match(problemsAfter(b, file, (h) => h.replace(tagOf(h), "")), says("does not carry his 1 to 3 star form"), file);
+    assert.match(problemsAfter(b, file, (h) => h.replace("</main>", '<form class="form js-lead-form" data-kind="feedback"></form></main>')), says("still has the site's own 1 to 3 star form"), file);
+    // his form has to be in the 1 to 3 star panel, not earlier on the page and not in a later section
+    assert.match(problemsAfter(b, file, (h) => h.replace(tagOf(h), "").replace('<main id="main">', `<main id="main">${tagOf(h)}`)), says("does not carry his 1 to 3 star form"), file);
+    assert.match(problemsAfter(b, file, (h) => h.replace(tagOf(h), "").replace("</main>", `<section>${tagOf(h)}</section></main>`)), says("does not carry his 1 to 3 star form"), file);
+  }
 });
 
 test("his form: the script or a form address in a page's HTML fails, with or without his ids", () => {
@@ -521,20 +536,23 @@ async function inChrome(b, run, { width = 390, height = 844, hold = 0 } = {}) {
 }
 const addresses = (page) => page.evaluate(() => [...document.querySelectorAll(".ghl-form iframe")].map((f) => f.getAttribute("src")));
 const started = (page) => page.waitForFunction(() => window.__embed === 1);
+const privateForm = (page) => page.locator(".rate__panel iframe").getAttribute("src");
+const STAR_PAGES = ["/review/", "/"]; // the review page and the home page's star section follow the same rules
 
 test("his form: nothing goes to GoHighLevel before the load event, and each quote form loads after it", async (t) => {
   if (!needChrome(t)) return;
   await inChrome(both(), async (page, ghl) => {
     await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded" });
     assert.notEqual(await page.evaluate(() => document.readyState), "complete", "the slow picture is still holding up the load event");
-    assert.deepEqual(await addresses(page), [null, null]);
+    assert.deepEqual(await addresses(page), [null, null, null]);
     assert.deepEqual(ghl, []);
     await started(page);
     const loadAt = await page.evaluate(() => performance.timing.loadEventStart);
     assert.ok(loadAt > 0);
     assert.ok(ghl.length >= 2);
     for (const r of ghl) assert.ok(r.at >= loadAt, `${r.url} went out before the load event`);
-    assert.deepEqual(await addresses(page), Array(2).fill(`https://api.leadconnectorhq.com/widget/form/${QUOTE}`));
+    const quote = `https://api.leadconnectorhq.com/widget/form/${QUOTE}`;
+    assert.deepEqual(await addresses(page), [quote, null, quote], "the private form waits for a star");
     assert.equal(ghl.filter((r) => r.url === "https://link.msgsndr.com/js/form_embed.js").length, 1, "the script loads once");
   }, { hold: 1200 });
 });
@@ -551,53 +569,57 @@ test("his form: a load event that is held up starts the forms after 6 seconds", 
 test("his form: 1 to 3 stars load the private form with the count, and 4 and 5 stars do not", async (t) => {
   if (!needChrome(t)) return;
   const form = `https://api.leadconnectorhq.com/widget/form/${FEEDBACK}`;
-  await inChrome(both(), async (page, ghl) => {
-    await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
-    await started(page);
-    assert.deepEqual(await addresses(page), [null]);
-    await page.click('.rate__star[data-rating="2"]');
-    assert.deepEqual(await addresses(page), [`${form}?stars=2`]);
-    await page.click('.rate__star[data-rating="3"]');
-    assert.deepEqual(await addresses(page), [`${form}?stars=3`]);
-    await page.waitForTimeout(150);
-    assert.ok(ghl.some((r) => r.url === `${form}?stars=3`));
-    await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
-    await started(page);
-    for (const n of [4, 5]) {
-      await page.click(`.rate__star[data-rating="${n}"]`);
-      assert.deepEqual(await addresses(page), [null], `${n} stars`);
-    }
-    assert.equal(await page.locator(".js-rate-google").getAttribute("href"), "https://search.google.com/local/writereview?placeid=ChIJfixture0000000000000000");
-  });
+  for (const at of STAR_PAGES) {
+    await inChrome(both(), async (page, ghl) => {
+      await page.goto(`${ORIGIN}${at}`, { waitUntil: "load" });
+      await started(page);
+      assert.equal(await privateForm(page), null, at);
+      await page.click('.rate__star[data-rating="2"]');
+      assert.equal(await privateForm(page), `${form}?stars=2`, at);
+      await page.click('.rate__star[data-rating="3"]');
+      assert.equal(await privateForm(page), `${form}?stars=3`, at);
+      await page.waitForTimeout(150);
+      assert.ok(ghl.some((r) => r.url === `${form}?stars=3`), at);
+      await page.goto(`${ORIGIN}${at}`, { waitUntil: "load" });
+      await started(page);
+      for (const n of [4, 5]) {
+        await page.click(`.rate__star[data-rating="${n}"]`);
+        assert.equal(await privateForm(page), null, `${at} ${n} stars`);
+      }
+      assert.equal(await page.locator(".js-rate-google").getAttribute("href"), "https://search.google.com/local/writereview?placeid=ChIJfixture0000000000000000");
+    });
+  }
 });
 
 test("his form: a customer who goes from 2 stars to 3 to 5 gets the new count, then Google", async (t) => {
   if (!needChrome(t)) return;
   const form = `https://api.leadconnectorhq.com/widget/form/${FEEDBACK}`;
-  await inChrome(both(), async (page) => {
-    await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
-    await started(page);
-    await page.click('.rate__star[data-rating="2"]');
-    assert.deepEqual(await addresses(page), [`${form}?stars=2`]);
-    await page.click('.rate__star[data-rating="3"]');
-    assert.deepEqual(await addresses(page), [`${form}?stars=3`]);
-    const [google] = await Promise.all([page.waitForEvent("popup"), page.click('.rate__star[data-rating="5"]')]);
-    await google.waitForLoadState();
-    assert.equal(google.url(), "https://search.google.com/local/writereview?placeid=ChIJfixture0000000000000000");
-    assert.equal(await page.locator('[data-panel="bad"]').isHidden(), true);
-    assert.deepEqual(await addresses(page), [`${form}?stars=3`], "5 stars leaves the private form alone");
-  });
+  for (const at of STAR_PAGES) {
+    await inChrome(both(), async (page) => {
+      await page.goto(`${ORIGIN}${at}`, { waitUntil: "load" });
+      await started(page);
+      await page.click('.rate__star[data-rating="2"]');
+      assert.equal(await privateForm(page), `${form}?stars=2`, at);
+      await page.click('.rate__star[data-rating="3"]');
+      assert.equal(await privateForm(page), `${form}?stars=3`, at);
+      const [google] = await Promise.all([page.waitForEvent("popup"), page.click('.rate__star[data-rating="5"]')]);
+      await google.waitForLoadState();
+      assert.equal(google.url(), "https://search.google.com/local/writereview?placeid=ChIJfixture0000000000000000", at);
+      assert.equal(await page.locator('[data-panel="bad"]').isHidden(), true, at);
+      assert.equal(await privateForm(page), `${form}?stars=3`, `${at}: 5 stars leaves the private form alone`);
+    });
+  }
 });
 
 test("his form: the 1 to 3 star panel opens with its heading clear of the header", async (t) => {
   if (!needChrome(t)) return;
-  for (const [width, height] of [[390, 844], [390, 664], [360, 640], [1280, 800]]) {
+  for (const at of STAR_PAGES) for (const [width, height] of [[390, 844], [390, 664], [360, 640], [1280, 800]]) {
     await inChrome(both(), async (page) => {
-      await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
+      await page.goto(`${ORIGIN}${at}`, { waitUntil: "load" });
       await page.click('.rate__star[data-rating="2"]');
       await page.waitForTimeout(1000); // the page glides to the panel
-      const { top, header } = await page.evaluate(() => ({ top: document.querySelector(".rate__panel h2").getBoundingClientRect().top, header: document.querySelector(".site-header").getBoundingClientRect().bottom }));
-      assert.ok(top >= header, `${width}x${height}: the heading is at ${Math.round(top)}px, under the header that ends at ${Math.round(header)}px`);
+      const { top, header } = await page.evaluate(() => ({ top: document.querySelector(".rate__panel h2, .rate__panel h3").getBoundingClientRect().top, header: document.querySelector(".site-header").getBoundingClientRect().bottom }));
+      assert.ok(top >= header, `${at} at ${width}x${height}: the heading is at ${Math.round(top)}px, under the header that ends at ${Math.round(header)}px`);
     }, { width, height });
   }
 });
@@ -618,7 +640,7 @@ test("his form: the room held for the form does not change when the form arrives
   if (!needChrome(t)) return;
   for (const width of [390, 1280]) {
     await inChrome(both(), async (page) => {
-      const room = () => page.evaluate(() => [...document.querySelectorAll(".ghl-form")].map((e) => Math.round(e.getBoundingClientRect().height))); // a card rising into view measures a hair off
+      const room = () => page.evaluate(() => [...document.querySelectorAll(".quote-card .ghl-form, .card-form .ghl-form")].map((e) => Math.round(e.getBoundingClientRect().height))); // a card rising into view measures a hair off
       await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded" });
       const before = await room();
       assert.equal(before.length, 2);
@@ -632,18 +654,18 @@ test("his form: the room held for the form does not change when the form arrives
 // the height GoHighLevel gave the snapshot's forms at each screen width, measured on LG Depot's real forms on 18 Nov 2026
 test("his form: the room held is the form's real height at every screen width", async (t) => {
   if (!needChrome(t)) return;
-  const rooms = (page) => page.evaluate(() => [...document.querySelectorAll(".ghl-form__room")].map((e) => Math.round(e.getBoundingClientRect().height)));
+  const rooms = (page, where) => page.evaluate((q) => [...document.querySelectorAll(q)].map((e) => Math.round(e.getBoundingClientRect().height)), where);
   for (const [width, hero, callback] of [[320, 1251, 1271], [360, 1151, 1151], [390, 1091, 1091], [430, 1011, 1011], [480, 971, 971], [640, 871, 891], [820, 831, 831], [1024, 1051, 1091], [1280, 971, 971]]) {
     await inChrome(both(), async (page) => {
       await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded" });
-      assert.deepEqual(await rooms(page), [hero, callback], `${width}px wide`);
+      assert.deepEqual(await rooms(page, ".quote-card .ghl-form__room, .card-form .ghl-form__room"), [hero, callback], `${width}px wide`);
     }, { width });
   }
-  for (const [width, panel] of [[320, 754], [390, 725], [430, 696], [1280, 696]]) {
+  for (const at of STAR_PAGES) for (const [width, panel] of [[320, 754], [390, 725], [430, 696], [1280, 696]]) {
     await inChrome(both(), async (page) => {
-      await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
+      await page.goto(`${ORIGIN}${at}`, { waitUntil: "load" });
       await page.click('.rate__star[data-rating="2"]');
-      assert.deepEqual(await rooms(page), [panel], `${width}px wide`);
+      assert.deepEqual(await rooms(page, ".rate__panel .ghl-form__room"), [panel], `${at} at ${width}px wide`);
     }, { width });
   }
 });
@@ -656,7 +678,7 @@ test("his form: the build's own browser checks never open his real form", async 
     await inChrome(b, async (page, ghl) => {
       await page.goto(`http://127.0.0.1:${server.address().port}/${SLUG}/`, { waitUntil: "load" });
       await page.waitForTimeout(800);
-      assert.deepEqual(await addresses(page), [null, null]);
+      assert.deepEqual(await addresses(page), [null, null, null]);
       assert.deepEqual(ghl, []);
     });
   } finally { server.close(); }

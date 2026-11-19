@@ -750,7 +750,7 @@ const feedbackHtml = `
       <h2>How did we do?</h2>
       <p>Tap a star to rate your experience.</p>
     </div>
-${funnel("h3")}
+${funnel("h3", GHL.feedback)}
   </div>
 </section>
 `;

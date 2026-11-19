@@ -20,4 +20,4 @@ export const GHL_FILE_HOST = "services.leadconnectorhq.com";
 export const PHOTO_HOSTS = /(^|\.)leadconnectorhq\.com$|(^|\.)msgsndr\.com$|(^|\.)filesafe\.space$|^storage\.googleapis\.com$/;
 export const RESERVED_PAGES = ["review", "images", "styles", "scripts", "assets", "pics"];
 // the full by-hand list from spec section 9 (controller ruling R-6)
-export const BY_HAND = "Still by hand: his GoHighLevel quote form if his contact had no Quote Form ID, his line in lumen-mail for the private feedback form, chat, privacy and texting terms pages, his web address and the www redirect, Search Console, the phone tests on the launch checklist, the \"Site's live\" texts.";
+export const BY_HAND = "Still by hand: his GoHighLevel quote form if his contact had no Quote Form ID, his line in lumen-mail for the private feedback form if his contact had no Feedback Form ID, chat, privacy and texting terms pages, his web address and the www redirect, Search Console, the phone tests on the launch checklist, the \"Site's live\" texts.";
