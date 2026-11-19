@@ -2186,5 +2186,19 @@
   "file": "auto/6145e899094c.webp",
   "from": "CPR Detailing",
   "date": "2026-11-19"
+ },
+ {
+  "id": "13f78443ac44",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Chimney sweep",
+  "words": [
+   "chimney",
+   "sweep"
+  ],
+  "scene": "a brick fireplace and chimney in a tidy living room",
+  "file": "hvac/13f78443ac44.webp",
+  "from": "AMERICAS FINEST OF ST LOUIS",
+  "date": "2026-11-19"
  }
 ]
