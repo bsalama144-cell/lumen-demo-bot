@@ -1193,6 +1193,7 @@ ${roomRules(GHL_ROOM, ".ghl-form__room")}
 ${roomRules(GHL_ROOM_PRIVATE, ".rate__panel .ghl-form__room")}
 .quote-card .ghl-form, .card-form .ghl-form { margin-top: var(--sp-5); }
 .rate__panel .ghl-form { margin-top: var(--sp-4); }
+.rate__panel:has(.ghl-form) { scroll-margin-top: var(--header-h); }
 .ghl-form ~ .form__note { margin-top: var(--sp-4); }
 `;
 for (const d of ["review", "styles", "scripts", "assets/fonts"]) fs.mkdirSync(path.join(out, d), { recursive: true });

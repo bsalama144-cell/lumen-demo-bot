@@ -489,12 +489,12 @@ test("his form: the loader and the room for the form have to be there, and only 
 // Every request to GoHighLevel is recorded, and one that is not a GET is refused and fails the test: nothing can be submitted
 const ORIGIN = "https://draft.lumen-test.example";
 const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".webp": "image/webp", ".woff2": "font/woff2" };
-async function inChrome(b, run, { width = 390, hold = 0 } = {}) {
+async function inChrome(b, run, { width = 390, height = 844, hold = 0 } = {}) {
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ channel: "chrome" });
   const ghl = [];
   try {
-    const context = await browser.newContext({ viewport: { width, height: 844 } });
+    const context = await browser.newContext({ viewport: { width, height } });
     await context.route("**/*", async (route) => {
       const req = route.request(), url = new URL(req.url());
       if (url.hostname === "127.0.0.1") return route.continue();
@@ -511,7 +511,8 @@ async function inChrome(b, run, { width = 390, hold = 0 } = {}) {
         if (url.hostname === "link.msgsndr.com") return route.fulfill({ status: 200, contentType: "text/javascript", body: "window.__embed = (window.__embed || 0) + 1;" });
         return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><p>Stand-in form</p>" });
       }
-      return route.abort(); // nothing else leaves the test: no map, no Google
+      if (url.hostname === "search.google.com") return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><p>Stand-in review box</p>" });
+      return route.abort(); // nothing else leaves the test: no map
     });
     const page = await context.newPage();
     await run(page, ghl);
@@ -570,6 +571,37 @@ test("his form: 1 to 3 stars load the private form with the count, and 4 and 5 s
   });
 });
 
+test("his form: a customer who goes from 2 stars to 3 to 5 gets the new count, then Google", async (t) => {
+  if (!needChrome(t)) return;
+  const form = `https://api.leadconnectorhq.com/widget/form/${FEEDBACK}`;
+  await inChrome(both(), async (page) => {
+    await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
+    await started(page);
+    await page.click('.rate__star[data-rating="2"]');
+    assert.deepEqual(await addresses(page), [`${form}?stars=2`]);
+    await page.click('.rate__star[data-rating="3"]');
+    assert.deepEqual(await addresses(page), [`${form}?stars=3`]);
+    const [google] = await Promise.all([page.waitForEvent("popup"), page.click('.rate__star[data-rating="5"]')]);
+    await google.waitForLoadState();
+    assert.equal(google.url(), "https://search.google.com/local/writereview?placeid=ChIJfixture0000000000000000");
+    assert.equal(await page.locator('[data-panel="bad"]').isHidden(), true);
+    assert.deepEqual(await addresses(page), [`${form}?stars=3`], "5 stars leaves the private form alone");
+  });
+});
+
+test("his form: the 1 to 3 star panel opens with its heading clear of the header", async (t) => {
+  if (!needChrome(t)) return;
+  for (const [width, height] of [[390, 844], [390, 664], [360, 640], [1280, 800]]) {
+    await inChrome(both(), async (page) => {
+      await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
+      await page.click('.rate__star[data-rating="2"]');
+      await page.waitForTimeout(1000); // the page glides to the panel
+      const { top, header } = await page.evaluate(() => ({ top: document.querySelector(".rate__panel h2").getBoundingClientRect().top, header: document.querySelector(".site-header").getBoundingClientRect().bottom }));
+      assert.ok(top >= header, `${width}x${height}: the heading is at ${Math.round(top)}px, under the header that ends at ${Math.round(header)}px`);
+    }, { width, height });
+  }
+});
+
 test("his form: a star picked before the page has loaded waits for the page", async (t) => {
   if (!needChrome(t)) return;
   await inChrome(both(), async (page) => {
@@ -586,7 +618,7 @@ test("his form: the room held for the form does not change when the form arrives
   if (!needChrome(t)) return;
   for (const width of [390, 1280]) {
     await inChrome(both(), async (page) => {
-      const room = () => page.evaluate(() => [...document.querySelectorAll(".ghl-form")].map((e) => e.getBoundingClientRect().height));
+      const room = () => page.evaluate(() => [...document.querySelectorAll(".ghl-form")].map((e) => Math.round(e.getBoundingClientRect().height))); // a card rising into view measures a hair off
       await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded" });
       const before = await room();
       assert.equal(before.length, 2);
