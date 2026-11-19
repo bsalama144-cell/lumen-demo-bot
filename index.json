@@ -2157,5 +2157,19 @@
   "file": "auto/fa1150cdb76a.webp",
   "from": "Scotty And Son Auto",
   "date": "2026-11-17"
+ },
+ {
+  "id": "947e33abe7f7",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Paint correction",
+  "words": [
+   "correction",
+   "paint"
+  ],
+  "scene": "a glossy dark car hood reflecting the sky in a driveway",
+  "file": "auto/947e33abe7f7.webp",
+  "from": "Refined Society Detailing",
+  "date": "2026-11-19"
  }
 ]
