@@ -430,3 +430,57 @@ test("his form: only a client site may name GoHighLevel's two hosts in its scrip
   assert.match(demo.stderr, /reaches api\.leadconnectorhq\.com/);
   assert.match(demo.stderr, /reaches link\.msgsndr\.com/);
 });
+
+// what stops a build on his forms
+const noFrame = (h) => h.replace(/<iframe\b[^>]*data-form-id[^>]*><\/iframe>/g, "");
+
+test("his form: a clean build passes the folder checks with both ids, one id or neither", () => {
+  for (const b of [both(), quoteOnly(), feedbackOnly(), plain()]) assert.deepEqual(siteProblems(b.out, b.site), []);
+  // a draft saved before his forms existed has no forms in its site.json, like the build with neither id
+  assert.equal("forms" in plain().site, false);
+});
+
+test("his form: a page without his quote form fails, and so does a site form left beside it", () => {
+  const b = both();
+  assert.match(problemsAfter(b, "leak-repair/index.html", noFrame), /leak-repair\/index\.html does not carry his quote form/);
+  assert.match(problemsAfter(b, "index.html", noFrame), /index\.html does not carry his quote form/);
+  // the home page has two quote forms, and both are his
+  assert.match(problemsAfter(b, "index.html", (h) => h.replace(/<iframe\b[^>]*data-form-id[^>]*><\/iframe>/, "")), /index\.html does not carry his quote form/);
+  assert.match(problemsAfter(b, "leak-repair/index.html", (h) => h.replaceAll(` id="inline-${QUOTE}"`, ' id="inline-other"')), /leak-repair\/index\.html does not carry his quote form/);
+  assert.match(problemsAfter(b, "drain-cleaning/index.html", (h) => h.replace("</main>", '<form class="form js-lead-form" data-kind="quote"></form></main>')), /drain-cleaning\/index\.html still has the site's own quote form/);
+});
+
+test("his form: a review page without his 1 to 3 star form fails", () => {
+  const b = both();
+  assert.match(problemsAfter(b, "review/index.html", noFrame), /review\/index\.html does not carry his 1 to 3 star form/);
+  assert.match(problemsAfter(b, "review/index.html", (h) => h.replace("</main>", '<form class="form js-lead-form" data-kind="feedback"></form></main>')), /review\/index\.html still has the site's own 1 to 3 star form/);
+  // his form has to be in the 1 to 3 star panel, not somewhere else on the page
+  const moved = (h) => { const tag = h.match(/<iframe\b[^>]*data-form-id[^>]*><\/iframe>/)[0]; return h.replace(tag, "").replace('<main id="main">', `<main id="main">${tag}`); };
+  assert.match(problemsAfter(b, "review/index.html", moved), /review\/index\.html does not carry his 1 to 3 star form/);
+});
+
+test("his form: the script or a form address in a page's HTML fails, with or without his ids", () => {
+  for (const b of [both(), plain()]) {
+    for (const bad of ['<script src="https://link.msgsndr.com/js/form_embed.js"></script>', `<iframe src="https://api.leadconnectorhq.com/widget/form/${QUOTE}"></iframe>`, `<iframe data-src="https://api.leadconnectorhq.com/widget/form/${QUOTE}"></iframe>`]) {
+      assert.match(problemsAfter(b, "drain-cleaning/index.html", (h) => h.replace("</body>", `${bad}</body>`)), /drain-cleaning\/index\.html has form_embed\.js or a GoHighLevel form address in its HTML/);
+    }
+  }
+});
+
+test("his form: a frame that loads with the page fails", () => {
+  const b = both();
+  assert.match(problemsAfter(b, "index.html", (h) => h.replace("<iframe style", '<iframe src="about:blank" style')), /index\.html has a form frame that loads with the page/);
+});
+
+test("his form: a form that is not one of his fails", () => {
+  assert.match(problemsAfter(both(), "index.html", (h) => h.replaceAll(QUOTE, "SomeoneElsesForm0001")), /index\.html carries a GoHighLevel form that is not one of his \(SomeoneElsesForm0001\)/);
+  const added = (h) => h.replace("</main>", `<div class="ghl-form"><iframe id="inline-${QUOTE}" data-form-id="${QUOTE}"></iframe></div></main>`);
+  assert.match(problemsAfter(plain(), "index.html", added), /index\.html carries a GoHighLevel form that is not one of his/);
+});
+
+test("his form: the loader and the room for the form have to be there, and only when he has a form", () => {
+  const b = both();
+  assert.match(problemsAfter(b, "scripts/app.js", (s) => s.replaceAll("form_embed.js", "gone.js")), /scripts\/app\.js does not load his GoHighLevel forms/);
+  assert.match(problemsAfter(b, "styles/styles.css", (s) => s.replaceAll(".ghl-form", ".gone")), /styles\/styles\.css holds no room for his GoHighLevel forms/);
+  assert.match(problemsAfter(plain(), "scripts/app.js", (s) => `${s}\n// https://link.msgsndr.com/js/form_embed.js`), /scripts\/app\.js loads GoHighLevel forms he does not have/);
+});
