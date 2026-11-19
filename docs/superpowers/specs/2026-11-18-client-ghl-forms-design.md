@@ -57,6 +57,7 @@ Each of these came from reading the code. Without them the goals cannot hold.
 - **F8. `postprocess.mjs` refuses unknown hosts in scripts.** In client mode it now allows `api.leadconnectorhq.com` and `link.msgsndr.com`. Demos keep today's list.
 - **F9. The build's browser checks must not open his real form.** They load every page at up to nine widths, and they are on the demo guard's frozen list, so they cannot be told to skip it. The loader stays off on `127.0.0.1` and `localhost`, and the checks measure the room held for the form.
 - **F10. The template is frozen.** The form styles and the loader are added to the site's own copies of `styles.css` and `app.js`, only when a field is set. A client with neither field gets exactly today's files.
+- **F11. A form's height follows the width of its own box, not the screen's.** LG's site sets the room by screen width. Opened read-only on 18 Nov at 37 screen widths, LG's real forms came out 20 to 60px taller than that room at 320 wide and between 480 and 820 wide, so the page would jump there. The room is set by the width of the form's own box instead (a container query), from those measurements. A box cannot size itself from its own width, so the frame sits in a second box, `ghl-form__room`, that holds the height while GoHighLevel's script hides the frame to measure it.
 
 ## 6. Approaches
 
@@ -79,7 +80,8 @@ Each of these came from reading the code. Without them the goals cannot hold.
 
 | Approach | What it costs | Verdict |
 |---|---|---|
-| The heights measured on LG's forms | Off for a form whose fields were changed (C5) | **Picked**: every new sub-account is made from LG's snapshot, so its forms are LG's |
+| The real heights of LG's forms, by the width of the form's own box | Off for a form whose fields were changed (C5) | **Picked**: every new sub-account is made from LG's snapshot, so its forms are LG's |
+| LG's own room, set by screen width | The page jumps at 320 wide and between 480 and 820 wide (F11) | Rejected |
 | Measuring his real form in Chrome on each build | Opens his real form from CI on every build, and a GoHighLevel outage stops the build | Rejected |
 | A height field on his contact | A third field to fill by hand, for a number nobody has | Rejected |
 
@@ -91,7 +93,7 @@ Baraa did not rule on these. Each can be overruled.
 - **C2. The home page's star section keeps the site's own form.** The request names the review page, so only that page changes. LG's home page carries his form too. The draft note says which form each place has, and his line in lumen-mail stays on the by-hand list while the home page uses it.
 - **C3. A 6 second backstop.** If the load event is held up, the forms start anyway after 6 seconds, as on LG's site, so one slow picture cannot leave a customer with no form.
 - **C4. The embed attributes are GoHighLevel's own**, copied from LG's working embed: layout, trigger, activation, name, height and cookie consent.
-- **C5. The room held is LG's measured height.** A client whose form has different fields gets a small jump or a little white space under it. The draft note reminds Baraa to look.
+- **C5. The room held fits the snapshot's forms.** It was measured on LG's real forms on 18 Nov. A client whose form has different fields gets a small jump or a little white space under it. The draft note reminds Baraa to look.
 - **C6. A form that is not his fails the build.** A frame whose id is neither of the two on his contact is a problem, because his leads would go to someone else's account.
 - **C7. The note says what happened.** The draft note gains one line for each form, and the by-hand list no longer claims the quote form is by hand when his id was set.
 
@@ -121,5 +123,5 @@ Written first. Two clients run through them: one with both fields and one with n
 4. Neither field: the pages, `app.js` and `styles.css` are the same as today's build.
 5. Points 1 to 8 hold for both clients.
 6. Each new failure fires on a broken page, and a clean build passes.
-7. In Chrome, with GoHighLevel answered by stand-ins: nothing is requested from GoHighLevel before the load event, each frame gets its address after it, the script loads once, 1 to 3 stars load the private form with the count, 4 and 5 stars do not, the room held does not change when the form appears, and on `127.0.0.1` no form loads at all.
+7. In Chrome, with GoHighLevel answered by stand-ins: nothing is requested from GoHighLevel before the load event, each frame gets its address after it, the script loads once, 1 to 3 stars load the private form with the count, 4 and 5 stars do not, the room held is the measured height at each screen width and does not change when the form appears, and on `127.0.0.1` no form loads at all.
 8. The full dry run (`client-verify.mjs` in Chrome) passes for both clients, and the demo guard stays green.

@@ -368,7 +368,7 @@ test("his form: the address and the script stay out of every page and wait in ap
   assert.equal(js.match(/form_embed\.js/g).length, 1);
   assert.equal(js.match(/https:\/\/link\.msgsndr\.com\/js\/form_embed\.js/g).length, 1);
   assert.equal(js.match(/https:\/\/api\.leadconnectorhq\.com\/widget\/form\//g).length, 1);
-  assert.match(fileOf(b, "styles/styles.css"), /\.ghl-form \{ --ghl-h: max\(871px, calc\(1871px - 200vw\)\); min-height: var\(--ghl-h\);/);
+  assert.match(fileOf(b, "styles/styles.css"), /\.ghl-form__room \{ --ghl-h: 811px; min-height: var\(--ghl-h\); \}/);
   assert.deepEqual(b.site.forms, { quote: QUOTE, feedback: FEEDBACK });
 });
 
@@ -481,6 +481,159 @@ test("his form: a form that is not one of his fails", () => {
 test("his form: the loader and the room for the form have to be there, and only when he has a form", () => {
   const b = both();
   assert.match(problemsAfter(b, "scripts/app.js", (s) => s.replaceAll("form_embed.js", "gone.js")), /scripts\/app\.js does not load his GoHighLevel forms/);
-  assert.match(problemsAfter(b, "styles/styles.css", (s) => s.replaceAll(".ghl-form", ".gone")), /styles\/styles\.css holds no room for his GoHighLevel forms/);
+  assert.match(problemsAfter(b, "styles/styles.css", (s) => s.replaceAll(".ghl-form__room", ".gone")), /styles\/styles\.css holds no room for his GoHighLevel forms/);
   assert.match(problemsAfter(plain(), "scripts/app.js", (s) => `${s}\n// https://link.msgsndr.com/js/form_embed.js`), /scripts\/app\.js loads GoHighLevel forms he does not have/);
+});
+
+// In Chrome. The site is served from a made-up address and GoHighLevel is answered by stand-ins, so no real form opens.
+// Every request to GoHighLevel is recorded, and one that is not a GET is refused and fails the test: nothing can be submitted
+const ORIGIN = "https://draft.lumen-test.example";
+const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".webp": "image/webp", ".woff2": "font/woff2" };
+async function inChrome(b, run, { width = 390, hold = 0 } = {}) {
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({ channel: "chrome" });
+  const ghl = [];
+  try {
+    const context = await browser.newContext({ viewport: { width, height: 844 } });
+    await context.route("**/*", async (route) => {
+      const req = route.request(), url = new URL(req.url());
+      if (url.hostname === "127.0.0.1") return route.continue();
+      if (url.origin === ORIGIN) {
+        const rel = decodeURIComponent(url.pathname).replace(/^\//, "").replace(/(^|\/)$/, "$1index.html");
+        const file = path.join(b.out, rel);
+        if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "" });
+        if (hold && rel.endsWith(".webp")) await new Promise((r) => setTimeout(r, hold)); // a slow picture holds up the load event
+        return route.fulfill({ status: 200, contentType: MIME[path.extname(rel)] || "application/octet-stream", body: fs.readFileSync(file) });
+      }
+      if (/(^|\.)(leadconnectorhq\.com|msgsndr\.com)$/.test(url.hostname)) {
+        ghl.push({ method: req.method(), url: req.url(), at: Date.now() });
+        if (req.method() !== "GET") return route.abort();
+        if (url.hostname === "link.msgsndr.com") return route.fulfill({ status: 200, contentType: "text/javascript", body: "window.__embed = (window.__embed || 0) + 1;" });
+        return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><p>Stand-in form</p>" });
+      }
+      return route.abort(); // nothing else leaves the test: no map, no Google
+    });
+    const page = await context.newPage();
+    await run(page, ghl);
+    assert.deepEqual(ghl.filter((r) => r.method !== "GET"), [], "nothing but a GET ever goes to GoHighLevel");
+  } finally { await browser.close(); }
+}
+const addresses = (page) => page.evaluate(() => [...document.querySelectorAll(".ghl-form iframe")].map((f) => f.getAttribute("src")));
+const started = (page) => page.waitForFunction(() => window.__embed === 1);
+
+test("his form: nothing goes to GoHighLevel before the load event, and each quote form loads after it", async (t) => {
+  if (!needChrome(t)) return;
+  await inChrome(both(), async (page, ghl) => {
+    await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded" });
+    assert.notEqual(await page.evaluate(() => document.readyState), "complete", "the slow picture is still holding up the load event");
+    assert.deepEqual(await addresses(page), [null, null]);
+    assert.deepEqual(ghl, []);
+    await started(page);
+    const loadAt = await page.evaluate(() => performance.timing.loadEventStart);
+    assert.ok(loadAt > 0);
+    assert.ok(ghl.length >= 2);
+    for (const r of ghl) assert.ok(r.at >= loadAt, `${r.url} went out before the load event`);
+    assert.deepEqual(await addresses(page), Array(2).fill(`https://api.leadconnectorhq.com/widget/form/${QUOTE}`));
+    assert.equal(ghl.filter((r) => r.url === "https://link.msgsndr.com/js/form_embed.js").length, 1, "the script loads once");
+  }, { hold: 1200 });
+});
+
+test("his form: a load event that is held up starts the forms after 6 seconds", async (t) => {
+  if (!needChrome(t)) return;
+  await inChrome(both(), async (page) => {
+    await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => window.__embed === 1, null, { timeout: 7500 });
+    assert.notEqual(await page.evaluate(() => document.readyState), "complete");
+  }, { hold: 9000 });
+});
+
+test("his form: 1 to 3 stars load the private form with the count, and 4 and 5 stars do not", async (t) => {
+  if (!needChrome(t)) return;
+  const form = `https://api.leadconnectorhq.com/widget/form/${FEEDBACK}`;
+  await inChrome(both(), async (page, ghl) => {
+    await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
+    await started(page);
+    assert.deepEqual(await addresses(page), [null]);
+    await page.click('.rate__star[data-rating="2"]');
+    assert.deepEqual(await addresses(page), [`${form}?stars=2`]);
+    await page.click('.rate__star[data-rating="3"]');
+    assert.deepEqual(await addresses(page), [`${form}?stars=3`]);
+    await page.waitForTimeout(150);
+    assert.ok(ghl.some((r) => r.url === `${form}?stars=3`));
+    await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
+    await started(page);
+    for (const n of [4, 5]) {
+      await page.click(`.rate__star[data-rating="${n}"]`);
+      assert.deepEqual(await addresses(page), [null], `${n} stars`);
+    }
+    assert.equal(await page.locator(".js-rate-google").getAttribute("href"), "https://search.google.com/local/writereview?placeid=ChIJfixture0000000000000000");
+  });
+});
+
+test("his form: a star picked before the page has loaded waits for the page", async (t) => {
+  if (!needChrome(t)) return;
+  await inChrome(both(), async (page) => {
+    await page.goto(`${ORIGIN}/review/`, { waitUntil: "domcontentloaded" });
+    await page.click('.rate__star[data-rating="2"]');
+    assert.notEqual(await page.evaluate(() => document.readyState), "complete");
+    assert.deepEqual(await addresses(page), [null]);
+    await started(page);
+    assert.deepEqual(await addresses(page), [`https://api.leadconnectorhq.com/widget/form/${FEEDBACK}?stars=2`]);
+  }, { hold: 1200 });
+});
+
+test("his form: the room held for the form does not change when the form arrives", async (t) => {
+  if (!needChrome(t)) return;
+  for (const width of [390, 1280]) {
+    await inChrome(both(), async (page) => {
+      const room = () => page.evaluate(() => [...document.querySelectorAll(".ghl-form")].map((e) => e.getBoundingClientRect().height));
+      await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded" });
+      const before = await room();
+      assert.equal(before.length, 2);
+      for (const h of before) assert.ok(h >= 811, `${width}px: only ${h}px is held for the form`);
+      await started(page);
+      assert.deepEqual(await room(), before, `${width}px`);
+    }, { width, hold: 800 });
+  }
+});
+
+// the height GoHighLevel gave the snapshot's forms at each screen width, measured on LG Depot's real forms on 18 Nov 2026
+test("his form: the room held is the form's real height at every screen width", async (t) => {
+  if (!needChrome(t)) return;
+  const rooms = (page) => page.evaluate(() => [...document.querySelectorAll(".ghl-form__room")].map((e) => Math.round(e.getBoundingClientRect().height)));
+  for (const [width, hero, callback] of [[320, 1251, 1271], [360, 1151, 1151], [390, 1091, 1091], [430, 1011, 1011], [480, 971, 971], [640, 871, 891], [820, 831, 831], [1024, 1051, 1091], [1280, 971, 971]]) {
+    await inChrome(both(), async (page) => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded" });
+      assert.deepEqual(await rooms(page), [hero, callback], `${width}px wide`);
+    }, { width });
+  }
+  for (const [width, panel] of [[320, 754], [390, 725], [430, 696], [1280, 696]]) {
+    await inChrome(both(), async (page) => {
+      await page.goto(`${ORIGIN}/review/`, { waitUntil: "load" });
+      await page.click('.rate__star[data-rating="2"]');
+      assert.deepEqual(await rooms(page), [panel], `${width}px wide`);
+    }, { width });
+  }
+});
+
+test("his form: the build's own browser checks never open his real form", async (t) => {
+  if (!needChrome(t)) return;
+  const { serve } = await import("../scripts/lib.mjs");
+  const b = both(), server = await serve(path.dirname(b.out));
+  try {
+    await inChrome(b, async (page, ghl) => {
+      await page.goto(`http://127.0.0.1:${server.address().port}/${SLUG}/`, { waitUntil: "load" });
+      await page.waitForTimeout(800);
+      assert.deepEqual(await addresses(page), [null, null]);
+      assert.deepEqual(ghl, []);
+    });
+  } finally { server.close(); }
+});
+
+test("his form: a site with his forms passes every browser check", async (t) => {
+  if (!needChrome(t)) return;
+  const dir = fresh("test-forms-verify");
+  const b = clientBuild(dir, { form: withForms({ quote: QUOTE, feedback: FEEDBACK }) });
+  const v = runNode(path.join(ROOT, "scripts/client-verify.mjs"), [path.dirname(b.out), SLUG, path.join(b.fast, "site.json")], { cwd: dir });
+  assert.equal(v.status, 0, v.stderr);
 });

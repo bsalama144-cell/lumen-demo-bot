@@ -125,7 +125,7 @@ function formProblems(dir, site, htmlFiles, rel) {
   const loads = (raw("scripts/app.js").match(/form_embed\.js/g) || []).length;
   if (quote || feedback) {
     if (loads !== 1) out.push("scripts/app.js does not load his GoHighLevel forms");
-    if (!/\.ghl-form\s*\{[^}]*--ghl-h/.test(raw("styles/styles.css"))) out.push("styles/styles.css holds no room for his GoHighLevel forms");
+    if (!/\.ghl-form__room\s*\{[^}]*--ghl-h/.test(raw("styles/styles.css"))) out.push("styles/styles.css holds no room for his GoHighLevel forms");
   } else if (loads) out.push("scripts/app.js loads GoHighLevel forms he does not have");
   return out;
 }

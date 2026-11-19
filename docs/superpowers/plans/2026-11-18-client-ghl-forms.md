@@ -99,7 +99,7 @@ In `fill.mjs`: `QUOTE_ID` and `FEEDBACK_ID` from `formIds(form.ghl_forms)` (a th
 
 The loader: frames in `.ghl-form iframe[data-form-id]`; do nothing with no frames or on `127.0.0.1` or `localhost`. Start two animation frames after the load event, or after 6 seconds. At start, give every frame outside `.rate__panel` its address, then add the script once. A frame in `.rate__panel` gets `address + "?stars=" + n` when a star under 4 is picked, and waits for the start if the page is still loading.
 
-The styles are LG's block from `lumen-lgdepotappliances/build/client.cjs`, the `.ghl-form` rules with their measured heights.
+The styles hold each form's room by the width of its own box, from the heights measured on LG's real forms (spec F11).
 
 In `postprocess.mjs`, allow the two hosts in client mode. In `draftNote`, add one line per form.
 

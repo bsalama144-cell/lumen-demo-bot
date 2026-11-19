@@ -377,9 +377,9 @@ const QUOTE_MARKER = CLIENT ? `${comment("LUMEN-MARKER quote-form: his GoHighLev
 // his GoHighLevel form as GoHighLevel's embed code gives it, except for the address: the page holds only the form's id, and
 // the loader at the end of scripts/app.js builds the address once the page has shown. Two on one page may share the id:
 // GoHighLevel's script gives the second its own before it sizes it
-const ghlBox = (id, name, height) => `<div class="ghl-form">
+const ghlBox = (id, name, height) => `<div class="ghl-form"><div class="ghl-form__room">
         <iframe style="width:100%;height:100%;border:none;border-radius:8px" id="inline-${id}" data-layout="{'id':'INLINE'}" data-trigger-type="alwaysShow" data-trigger-value="" data-activation-type="alwaysActivated" data-activation-value="" data-deactivation-type="neverDeactivate" data-deactivation-value="" data-form-name="${name}" data-height="${height}" data-layout-iframe-id="inline-${id}" data-form-id="${id}" data-cookie-consent="true" data-cookie-consent-provider="auto" title="${name}"></iframe>
-      </div>`;
+      </div></div>`;
 const quoteForm = (prefix, msgPlaceholder, submit) => GHL.quote ? `${ghlBox(GHL.quote, "Quote request", 1001)}
       <p class="form__note">Prefer to talk? Call <a href="${TEL}">${PHONE}</a></p>` : `${QUOTE_MARKER}<form class="form js-lead-form" novalidate data-kind="quote">
         ${field(`${prefix}-name`, "Full name *", "name", 'autocomplete="name" placeholder="John Smith" required')}
@@ -1176,20 +1176,21 @@ if (hasGhlForm) js += `
 })();
 `;
 // GoHighLevel draws each form as its own white card, and its script hides a form until it has measured it. So the form's
-// place holds the height GoHighLevel gives that form at that width and shows white until the form is in, and the page does
-// not jump. Measured on LG Depot's forms on 17 Nov 2026: every new sub-account is made from that snapshot
+// place holds the form's height and shows white until the form is in, and the page does not jump. A form's height follows
+// the width of its own box, wherever that box sits, so the room is set by that width. Measured on LG Depot's real forms on
+// 18 Nov 2026 (every new sub-account is made from that snapshot): each height holds up to the next width measured
+const GHL_ROOM = [[804, 831], [672, 851], [604, 871], [544, 891], [480, 931], [440, 971], [362, 1011], [336, 1031], [329, 1051], [318, 1091], [295, 1151], [270, 1191], [250, 1251], [240, 1271]];
+const GHL_ROOM_PRIVATE = [[332, 725], [293, 754]];
+const roomRules = (list, box) => list.map(([w, h]) => `@container (max-width: ${w - 0.02}px) { ${box} { --ghl-h: ${h}px; } }`).join("\n");
 const GHL_STYLES = `
 /* ---------- his GoHighLevel forms (quote, callback, private feedback) ---------- */
-.ghl-form { --ghl-h: max(871px, calc(1871px - 200vw)); min-height: var(--ghl-h); background: var(--c-surface); border-radius: var(--radius-sm); }
+.ghl-form { container-type: inline-size; background: var(--c-surface); border-radius: var(--radius-sm); }
 .ghl-form:has(iframe[style*="visibility: visible"]) { background: none; }
+.ghl-form__room { --ghl-h: 811px; min-height: var(--ghl-h); }
 .ghl-form iframe { display: block; min-height: var(--ghl-h); }
-@media (min-width: 40rem) { .ghl-form { --ghl-h: 811px; } }
-@media (min-width: 64rem) { .ghl-form { --ghl-h: 1051px; } }
-@media (min-width: 66rem) { .ghl-form { --ghl-h: 1011px; } }
-@media (min-width: 70rem) { .ghl-form { --ghl-h: 971px; } }
-.rate__panel .ghl-form { --ghl-h: 754px; }
-@media (min-width: 23.5rem) { .rate__panel .ghl-form { --ghl-h: 725px; } }
-@media (min-width: 25.5rem) { .rate__panel .ghl-form { --ghl-h: 696px; } }
+${roomRules(GHL_ROOM, ".ghl-form__room")}
+.rate__panel .ghl-form__room { --ghl-h: 696px; }
+${roomRules(GHL_ROOM_PRIVATE, ".rate__panel .ghl-form__room")}
 .quote-card .ghl-form, .card-form .ghl-form { margin-top: var(--sp-5); }
 .rate__panel .ghl-form { margin-top: var(--sp-4); }
 .ghl-form ~ .form__note { margin-top: var(--sp-4); }
