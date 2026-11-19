@@ -2171,5 +2171,20 @@
   "file": "auto/947e33abe7f7.webp",
   "from": "Refined Society Detailing",
   "date": "2026-11-19"
+ },
+ {
+  "id": "6145e899094c",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Dog fur removal",
+  "words": [
+   "dog",
+   "fur",
+   "removal"
+  ],
+  "scene": "a clean tan fabric back seat of an SUV in a driveway",
+  "file": "auto/6145e899094c.webp",
+  "from": "CPR Detailing",
+  "date": "2026-11-19"
  }
 ]
