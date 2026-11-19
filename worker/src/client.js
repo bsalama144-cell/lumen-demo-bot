@@ -5,6 +5,8 @@
 // Same values as scripts/client-config.mjs (test/worker.test.mjs proves they match).
 export const FIELDS = { hours_areas: "ZwzjBrUvbmKChaMurhW6", locations: "uBKqZzi2xW3mhYDuRAI0", services: "J4nu6DFObjTLdLatq6R1", web_address: "AwCqi9nofGkw1WF94ObK", anything_else: "X14IcfdqxUExM5Mo9hNq" };
 export const PHOTOS_FIELD = "v2rQ9AzNt7lV2mbMUngx";
+export const QUOTE_FORM_FIELD = "O8k8kj4n3i0oUfLTp2bU";
+export const FEEDBACK_FORM_FIELD = "cduRlDiQqFD6GTRLdpAO";
 export const GOOGLE_LINK_FIELD = "5JsaUKD1KXK4pjcFwnX2";
 export const DEMO_LINK_FIELD = "6YaVS8wkSAfYlub88CRm"; // read only, for the slug. Never written.
 export const DRAFT_RE = /^https:\/\/d-([0-9a-f]{20})\.lumen-demos-djs\.pages\.dev\/([a-z0-9]{2,30})\/$/;
@@ -98,6 +100,8 @@ export function siteFields(contact) {
     demo_link: text(valueById(c, DEMO_LINK_FIELD)),
     form,
     photos: [...httpsStrings(valueById(c, PHOTOS_FIELD), new Set())].slice(0, MAX_PHOTOS),
+    // his own GoHighLevel forms. The build checks them; cut short here so a long paste cannot swell the dispatch
+    ghl_forms: { quote: text(valueById(c, QUOTE_FORM_FIELD)).slice(0, 200), feedback: text(valueById(c, FEEDBACK_FORM_FIELD)).slice(0, 200) },
   };
 }
 
@@ -133,9 +137,10 @@ async function startClient(env, id, contact) {
   }
   const slug = slugFor(f);
   if (slug.length < 2) throw new Error("could not make a slug from the company name");
+  // GitHub refuses a dispatch with more than 10 top-level keys, and this is all 10
   await dispatch(env, "build-client", {
     contact_id: id, slug, business_name: f.business_name, google_link: f.google_link,
-    city: f.city, state: f.state, phone: f.phone, form: f.form, photos: f.photos,
+    city: f.city, state: f.state, phone: f.phone, form: f.form, photos: f.photos, ghl_forms: f.ghl_forms,
   });
 }
 

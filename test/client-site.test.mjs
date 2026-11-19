@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { siteProblems } from "../scripts/client-checks.mjs";
-import { cleanForm } from "../scripts/client-form.mjs";
+import { cleanForm, formIds } from "../scripts/client-form.mjs";
+import { BY_HAND } from "../scripts/client-config.mjs";
 import { validate } from "../scripts/fastcheck.mjs";
 import { CLIENT_SCHEMA, CLIENT_PROMPT } from "../scripts/client-schema.mjs";
 import { checkClient } from "../scripts/client-check.mjs";
@@ -73,6 +74,51 @@ test("a service page review follows the review rules", () => {
   const said = r.dropped.join(" | ");
   assert.match(said, /R2 on the Water heater repair page: em or en dash/);
   assert.match(said, /R30 on the Water heater repair page: no such review/);
+});
+
+// point 9: his two form ids, from his contact to the build. Made up, in the shape GoHighLevel gives them
+const QUOTE = "QuoteFormFixture0001", FEEDBACK = "FeedbackFixture00002";
+const SENTENCE = (label) => new RegExp(`the ${label} on his contact is not a GoHighLevel form id \\(20 letters and digits\\)`);
+
+test("his form ids: a good id is kept, and an empty one leaves the site's own form alone", () => {
+  assert.deepEqual(formIds({ quote: ` ${QUOTE} `, feedback: "" }), { quote: QUOTE, feedback: "" });
+  assert.deepEqual(formIds(undefined), { quote: "", feedback: "" });
+  assert.equal("ghl_forms" in cleanForm(FORM), false);
+  assert.equal("ghl_forms" in cleanForm({ ...FORM, ghl_forms: { quote: "", feedback: "" } }), false);
+  const clean = cleanForm({ ...FORM, ghl_forms: { quote: QUOTE, feedback: FEEDBACK } });
+  assert.deepEqual(clean.ghl_forms, { quote: QUOTE, feedback: FEEDBACK });
+  // prep cleans the saved form a second time
+  assert.deepEqual(cleanForm(clean), clean);
+});
+
+test("his form ids: anything but a form id stops the build with one plain sentence", () => {
+  for (const bad of [`https://api.leadconnectorhq.com/widget/form/${QUOTE}`, "Quote request", QUOTE.slice(1), `${QUOTE}1`, `<iframe src="${QUOTE}">`]) {
+    assert.throws(() => formIds({ quote: bad }), SENTENCE("Quote Form ID"), bad);
+    assert.throws(() => formIds({ feedback: bad }), SENTENCE("Feedback Form ID"), bad);
+    assert.throws(() => cleanForm({ ...FORM, ghl_forms: { quote: bad } }), SENTENCE("Quote Form ID"), bad);
+  }
+});
+
+test("his form ids: they reach form.json from the Worker's dispatch and from a run by hand", () => {
+  const dir = fresh("test-forms-event");
+  fs.mkdirSync(dir, { recursive: true });
+  const write = (event) => {
+    fs.writeFileSync(path.join(dir, "event.json"), JSON.stringify(event));
+    fs.rmSync(path.join(dir, "form.json"), { force: true });
+    const r = runNode(path.join(ROOT, "scripts/client-form.mjs"), ["write", path.join(dir, "form.json")], { env: { GITHUB_EVENT_PATH: path.join(dir, "event.json") } });
+    return { ...r, form: r.status === 0 ? JSON.parse(fs.readFileSync(path.join(dir, "form.json"), "utf8")) : null };
+  };
+  const ids = { quote: QUOTE, feedback: FEEDBACK };
+  assert.deepEqual(write({ client_payload: { form: FORM, photos: [], ghl_forms: ids } }).form.ghl_forms, ids);
+  assert.deepEqual(write({ inputs: { form_json: JSON.stringify({ ...FORM, ghl_forms: ids }), photos_json: "[]" } }).form.ghl_forms, ids);
+  assert.equal("ghl_forms" in write({ client_payload: { form: FORM, photos: [], ghl_forms: { quote: "", feedback: "" } } }).form, false);
+  const bad = write({ client_payload: { form: FORM, photos: [], ghl_forms: { quote: "not a form id", feedback: "" } } });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, SENTENCE("Quote Form ID"));
+});
+
+test("the by-hand list claims his quote form only when his contact had no id for it", () => {
+  assert.match(BY_HAND, /^Still by hand: his GoHighLevel quote form if his contact had no Quote Form ID, /);
 });
 
 test("dry run: a client folder is built with no network and no Claude, and passes every check", async (t) => {
