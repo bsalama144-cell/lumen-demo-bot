@@ -2312,5 +2312,33 @@
   "file": "auto/1f203bd74133.webp",
   "from": "GetWet Detail",
   "date": "2026-11-20"
+ },
+ {
+  "id": "0bf149bc16bf",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Car waxing",
+  "words": [
+   "car",
+   "waxing"
+  ],
+  "scene": "a shiny waxed car side panel reflecting the sky",
+  "file": "auto/0bf149bc16bf.webp",
+  "from": "Xcellence Mobile Detailing",
+  "date": "2026-11-20"
+ },
+ {
+  "id": "3ee33ac59d2f",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Paint protection",
+  "words": [
+   "paint",
+   "protection"
+  ],
+  "scene": "a polished black car body with clean reflections outside a house",
+  "file": "auto/3ee33ac59d2f.webp",
+  "from": "Xcellence Mobile Detailing",
+  "date": "2026-11-20"
  }
 ]
