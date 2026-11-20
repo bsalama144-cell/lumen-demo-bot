@@ -2270,5 +2270,19 @@
   "file": "cleaning/134f8dabf4e6.webp",
   "from": "Pro Family House Cleaning and More LLC",
   "date": "2026-11-20"
+ },
+ {
+  "id": "9b1eb85881a5",
+  "family": "moving",
+  "kind": "hero",
+  "title": "moving & storage",
+  "words": [
+   "moving",
+   "storage"
+  ],
+  "scene": "a neat stack of taped moving boxes and a wrapped sofa in a bright empty living room",
+  "file": "moving/9b1eb85881a5.webp",
+  "from": "NWA EZ Movers LLC",
+  "date": "2026-11-20"
  }
 ]
