@@ -2368,5 +2368,34 @@
   "file": "roofing/4bc124651a47.webp",
   "from": "Accurate Repairs, LLC",
   "date": "2026-11-20"
+ },
+ {
+  "id": "f0f8eac2c3b9",
+  "family": "tree",
+  "kind": "svc",
+  "title": "Stump grinding",
+  "words": [
+   "grinding",
+   "stump"
+  ],
+  "scene": "a ground stump with fresh wood chips in a green lawn",
+  "file": "tree/f0f8eac2c3b9.webp",
+  "from": "Mackey Tree Service",
+  "date": "2026-11-20"
+ },
+ {
+  "id": "c5c47e954ef3",
+  "family": "tree",
+  "kind": "svc",
+  "title": "Brush and lot clearing",
+  "words": [
+   "brush",
+   "clearing",
+   "lot"
+  ],
+  "scene": "a cleared wooded backyard with a wood fence and bare ground",
+  "file": "tree/c5c47e954ef3.webp",
+  "from": "Mackey Tree Service",
+  "date": "2026-11-20"
  }
 ]
