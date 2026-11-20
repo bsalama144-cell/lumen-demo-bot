@@ -2354,5 +2354,19 @@
   "file": "roofing/73b71a4e2c17.webp",
   "from": "M&M Elite roofing Co.",
   "date": "2026-11-20"
+ },
+ {
+  "id": "4bc124651a47",
+  "family": "roofing",
+  "kind": "svc",
+  "title": "Soffit repair",
+  "words": [
+   "repair",
+   "soffit"
+  ],
+  "scene": "a white soffit under the eaves of a house",
+  "file": "roofing/4bc124651a47.webp",
+  "from": "Accurate Repairs, LLC",
+  "date": "2026-11-20"
  }
 ]
