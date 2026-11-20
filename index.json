@@ -2397,5 +2397,20 @@
   "file": "tree/c5c47e954ef3.webp",
   "from": "Mackey Tree Service",
   "date": "2026-11-20"
+ },
+ {
+  "id": "391417fd8adc",
+  "family": "moving",
+  "kind": "svc",
+  "title": "Tie-downs and ramps",
+  "words": [
+   "down",
+   "ramp",
+   "tie"
+  ],
+  "scene": "a small storage shed with a wooden ramp at its door in a backyard",
+  "file": "moving/391417fd8adc.webp",
+  "from": "Livengood's Grading & Shed Movers LLC",
+  "date": "2026-11-20"
  }
 ]
