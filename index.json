@@ -2340,5 +2340,19 @@
   "file": "auto/3ee33ac59d2f.webp",
   "from": "Xcellence Mobile Detailing",
   "date": "2026-11-20"
+ },
+ {
+  "id": "73b71a4e2c17",
+  "family": "roofing",
+  "kind": "svc",
+  "title": "Leak repair",
+  "words": [
+   "leak",
+   "repair"
+  ],
+  "scene": "a shingle roof with a chimney and vent pipes under a clear sky",
+  "file": "roofing/73b71a4e2c17.webp",
+  "from": "M&M Elite roofing Co.",
+  "date": "2026-11-20"
  }
 ]
