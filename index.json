@@ -2256,5 +2256,19 @@
   "file": "auto/9c28e5ae6bdb.webp",
   "from": "ApSuds Auto Spa & Mobile Detailing",
   "date": "2026-11-20"
+ },
+ {
+  "id": "134f8dabf4e6",
+  "family": "cleaning",
+  "kind": "svc",
+  "title": "Move-in and move-out",
+  "words": [
+   "move",
+   "out"
+  ],
+  "scene": "an empty bright kitchen with clean counters and a clean floor",
+  "file": "cleaning/134f8dabf4e6.webp",
+  "from": "Pro Family House Cleaning and More LLC",
+  "date": "2026-11-20"
  }
 ]
