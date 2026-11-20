@@ -2241,5 +2241,20 @@
   "file": "home/7299699e4223.webp",
   "from": "Black Bear Home Services LLC",
   "date": "2026-11-20"
+ },
+ {
+  "id": "9c28e5ae6bdb",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Water spot removal",
+  "words": [
+   "removal",
+   "spot",
+   "water"
+  ],
+  "scene": "a glossy black car hood with clean water beads in sunlight",
+  "file": "auto/9c28e5ae6bdb.webp",
+  "from": "ApSuds Auto Spa & Mobile Detailing",
+  "date": "2026-11-20"
  }
 ]
