@@ -2412,5 +2412,47 @@
   "file": "moving/391417fd8adc.webp",
   "from": "Livengood's Grading & Shed Movers LLC",
   "date": "2026-11-20"
+ },
+ {
+  "id": "c53c7f4c6e1a",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Interior painting",
+  "words": [
+   "interior",
+   "painting"
+  ],
+  "scene": "a freshly painted empty living room with white trim and a covered floor",
+  "file": "painting/c53c7f4c6e1a.webp",
+  "from": "Riverbear painting LLC",
+  "date": "2026-11-20"
+ },
+ {
+  "id": "3296e21bf5a4",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Stucco",
+  "words": [
+   "stucco"
+  ],
+  "scene": "a house with a smooth stucco exterior wall and a window",
+  "file": "painting/3296e21bf5a4.webp",
+  "from": "Riverbear painting LLC",
+  "date": "2026-11-20"
+ },
+ {
+  "id": "cd965e4eddd9",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Patio and kool decking",
+  "words": [
+   "decking",
+   "kool",
+   "patio"
+  ],
+  "scene": "a resurfaced concrete patio floor beside a screened lanai",
+  "file": "painting/cd965e4eddd9.webp",
+  "from": "Riverbear painting LLC",
+  "date": "2026-11-20"
  }
 ]
