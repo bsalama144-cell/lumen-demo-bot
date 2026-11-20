@@ -2284,5 +2284,33 @@
   "file": "moving/9b1eb85881a5.webp",
   "from": "NWA EZ Movers LLC",
   "date": "2026-11-20"
+ },
+ {
+  "id": "d66edef78a3b",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Wax and shine",
+  "words": [
+   "shine",
+   "wax"
+  ],
+  "scene": "a glossy dark car hood with a clean reflection",
+  "file": "auto/d66edef78a3b.webp",
+  "from": "GetWet Detail",
+  "date": "2026-11-20"
+ },
+ {
+  "id": "1f203bd74133",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Truck detail",
+  "words": [
+   "detail",
+   "truck"
+  ],
+  "scene": "a clean pickup truck parked on a driveway",
+  "file": "auto/1f203bd74133.webp",
+  "from": "GetWet Detail",
+  "date": "2026-11-20"
  }
 ]
