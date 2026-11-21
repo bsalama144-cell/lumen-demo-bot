@@ -874,7 +874,8 @@ ${company.map(([h, l]) => `        <li><a href="${h}">${l}</a></li>`).join("\n")
     <div>
       <h3 class="footer-h">${F.all24 ? "Open 24/7" : F.hours ? "Hours" : "Call us"}</h3>
       ${F.hours && !F.all24 ? `<table class="hours"><tbody>${groups.map((g) => `<tr><th scope="row">${esc(span(g, false))}</th><td>${esc(hrs(g.hours).replace(/^open 24 hours$/, "24 hours").replace(/^./, (c) => c.toUpperCase()))}</td></tr>`).join("")}</tbody></table>`
-        : `<p>${F.hours ? ["24 hours a day", "7 days a week"].map(esc).join("<br>") : `<a href="${TEL}">${PHONE}</a>`}</p>`}
+        : F.hours ? `<p>${["24 hours a day", "7 days a week"].map(esc).join("<br>")}</p>`
+        : `<ul class="footer-list"><li><a href="${TEL}">${PHONE}</a></li></ul>`}
     </div>
   </div>
   <div class="wrap footer-bottom">
