@@ -2454,5 +2454,18 @@
   "file": "painting/cd965e4eddd9.webp",
   "from": "Riverbear painting LLC",
   "date": "2026-11-20"
+ },
+ {
+  "id": "162e7aaeb250",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Wallpaper",
+  "words": [
+   "wallpaper"
+  ],
+  "scene": "a wall covered in neat patterned wallpaper in a bright nursery with a crib",
+  "file": "painting/162e7aaeb250.webp",
+  "from": "Giuseppe Painting",
+  "date": "2026-11-21"
  }
 ]
