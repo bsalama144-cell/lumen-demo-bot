@@ -2467,5 +2467,19 @@
   "file": "painting/162e7aaeb250.webp",
   "from": "Giuseppe Painting",
   "date": "2026-11-21"
+ },
+ {
+  "id": "e8b64fd25066",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Windows and solar",
+  "words": [
+   "solar",
+   "window"
+  ],
+  "scene": "a bright clean window on a house exterior with a sunlit lawn",
+  "file": "pressure/e8b64fd25066.webp",
+  "from": "Pure Pressure Home Services LLC",
+  "date": "2026-11-21"
  }
 ]
