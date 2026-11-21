@@ -2481,5 +2481,19 @@
   "file": "pressure/e8b64fd25066.webp",
   "from": "Pure Pressure Home Services LLC",
   "date": "2026-11-21"
+ },
+ {
+  "id": "8fda678989ac",
+  "family": "roofing",
+  "kind": "svc",
+  "title": "Roof inspection",
+  "words": [
+   "inspection",
+   "roof"
+  ],
+  "scene": "a house roof with gray shingles under a clear sky seen from the yard",
+  "file": "roofing/8fda678989ac.webp",
+  "from": "American West Roofing Contractors",
+  "date": "2026-11-21"
  }
 ]
