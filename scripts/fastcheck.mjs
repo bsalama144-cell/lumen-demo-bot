@@ -76,6 +76,13 @@ export function check(answer, profile, photoCount, opts = {}) {
   }, a);
   const byList = new Map();
   for (const [at, x, s] of bad) {
+    // the form heading has a safe stand-in, so a claim in it (a free estimate the profile does not show) never ends the fast build
+    if (at === "form.heading") {
+      if (a.form.heading !== "Get a quote") dropped.push(`form.heading replaced with "Get a quote": ${x} ("${s.slice(0, 60)}")`);
+      a.form.heading = "Get a quote";
+      a.form.free = false;
+      continue;
+    }
     let list = null, idx = -1, min = 0;
     // a client build's optional lines for a service page: a bad one goes alone, and the service keeps its page
     const alt = at.match(/^services\.items\[(\d+)\]\.alt$/);
