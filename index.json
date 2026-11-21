@@ -2495,5 +2495,20 @@
   "file": "roofing/8fda678989ac.webp",
   "from": "American West Roofing Contractors",
   "date": "2026-11-21"
+ },
+ {
+  "id": "8621b1553bae",
+  "family": "home",
+  "kind": "svc",
+  "title": "Painting and wall repair",
+  "words": [
+   "painting",
+   "repair",
+   "wall"
+  ],
+  "scene": "a freshly painted living room wall with a paint can and roller tray on a drop cloth",
+  "file": "home/8621b1553bae.webp",
+  "from": "Eugene Handyman",
+  "date": "2026-11-21"
  }
 ]
