@@ -2510,5 +2510,33 @@
   "file": "home/8621b1553bae.webp",
   "from": "Eugene Handyman",
   "date": "2026-11-21"
+ },
+ {
+  "id": "48540ab15237",
+  "family": "home",
+  "kind": "svc",
+  "title": "Door repairs",
+  "words": [
+   "door",
+   "repair"
+  ],
+  "scene": "a clean white interior door with a new handle in a hallway",
+  "file": "home/48540ab15237.webp",
+  "from": "MD Property Solutions LLC",
+  "date": "2026-11-21"
+ },
+ {
+  "id": "4d2a6439ca43",
+  "family": "home",
+  "kind": "svc",
+  "title": "Fence repairs",
+  "words": [
+   "fence",
+   "repair"
+  ],
+  "scene": "a repaired wooden privacy fence in a sunny backyard",
+  "file": "home/4d2a6439ca43.webp",
+  "from": "MD Property Solutions LLC",
+  "date": "2026-11-21"
  }
 ]
