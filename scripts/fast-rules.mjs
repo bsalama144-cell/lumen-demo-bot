@@ -8,13 +8,13 @@
 // reviews say "showed up in less than 10 minutes" and "reasonable price"; customers there also mention years, same-day
 // visits, free estimates and their own insurance company.
 export const CLAIMS = [
-  { id: "years in business", review: false, re: /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty)\+?\s*(plus\s+)?years?\b(?! old)|\bsince\s+(19|20)\d\d\b|\bdecades?\b|\bestablished in\b|\byears of experience\b/i },
-  { id: "jobs completed", review: false, re: /\b\d[\d,]*\+?\s+(jobs|projects|customers|clients|homes|houses|cars|vehicles|installs|installations|tows|repairs|roofs|lawns|properties)\b|\b(hundreds|thousands) of\b/i },
+  { id: "years in business", review: false, shown: /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty)\+?\s+([\p{L}'-]+\s+){1,2}years?\b(?! old)/iu, re: /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty)\+?\s*(plus\s+)?years?\b(?! old)|\bsince\s+(19|20)\d\d\b|\bdecades?\b|\bestablished in\b|\byears of experience\b/i },
+  { id: "jobs completed", review: false, shown: /\b\d[\d,]*\+?\s+([\p{L}'-]+\s+){1,2}(jobs|projects|customers|clients|homes|houses|cars|vehicles|installs|installations|tows|repairs|roofs|lawns|properties)\b/iu, re: /\b\d[\d,]*\+?\s+(jobs|projects|customers|clients|homes|houses|cars|vehicles|installs|installations|tows|repairs|roofs|lawns|properties)\b|\b(hundreds|thousands) of\b/i },
   { id: "response times", review: false, re: /\b(within|in under|in less than|under|less than)\s+(an?|one|\d+)\s*(minutes?|mins?|hours?|hrs?)\b|\b\d+\s*-?\s*(minute|min)s?\b|\bsame[- ]day\b|\b(fast|quick|rapid|prompt|speedy)\s+response\b|\brespond(s|ing)?\s+(fast|quickly|right away|promptly)\b|\bon time,? every time\b/i },
   { id: "certifications", review: false, re: /\bcertifi|\baccredit|\bBBB\b|\bNATE[- ]certified\b|\bEPA[- ]certified\b|\bmaster (plumber|electrician)\b/i },
   { id: "licensed or insured", review: false, re: /\blicen[cs]ed\b|\binsured\b|\bbonded\b|\binsurance\b/i },
   { id: "warranties", review: false, re: /\bwarrant(y|ies|ied)\b|\bguarantee/i },
-  { id: "free estimates", review: false, re: /\bfree\s+(estimates?|quotes?|consultations?|inspections?|assessments?|diagnos\w*|pick-?ups?|deliver\w*|service calls?)\b|\bfor free\b|\bfree of charge\b|\bno[- ](cost|charge|obligation)\b/i },
+  { id: "free estimates", review: false, shown: /\bfree\s+([\p{L}'-]+\s+){1,2}(estimates?|quotes?|consultations?|inspections?|assessments?)\b/iu, re: /\bfree\s+(estimates?|quotes?|consultations?|inspections?|assessments?|diagnos\w*|pick-?ups?|deliver\w*|service calls?)\b|\bfor free\b|\bfree of charge\b|\bno[- ](cost|charge|obligation)\b/i },
   { id: "prices", review: false, re: /\$\s?\d|\b\d+\s*(dollars|bucks)\b|\b\d+\s?%\s*off\b|\bcheapest\b|\blowest price/i },
   { id: "ratings", review: true, never: true, re: /\b[0-5](\.\d)?\s*-?\s*stars?\b|[★☆⭐]|\bfive[- ]stars?\b|\btop[- ]rated\b|\bhighest[- ]rated\b|\b(rated|rating)\b/i },
   { id: "review counts", review: true, never: true, re: /\b\d+\s+(google\s+)?(reviews?|ratings?)\b|\b(dozens|hundreds|thousands) of (reviews|ratings)\b/i },
@@ -43,9 +43,12 @@ export function offNames(list, businessName) {
   return [...new Set((list || []).map((s) => String(s).trim()).filter((s) => s.length >= 2 && !own.has(s.toLowerCase())))];
 }
 
-// the claims the profile itself shows (owner's description and review tags)
+// the claims the profile itself shows (owner's description and review tags). shown also matches the looser way owners
+// write them ("for 30 remarkable years", "500 happy customers", "free in-home estimates"), so a claim the description makes
+// never fails Claude's plain repeat of it
 export function shownClaims(profileWords) {
-  return new Set(CLAIMS.filter((c) => !c.never && c.re.test(String(profileWords || ""))).map((c) => c.id));
+  const w = String(profileWords || "");
+  return new Set(CLAIMS.filter((c) => !c.never && (c.re.test(w) || (c.shown && c.shown.test(w)))).map((c) => c.id));
 }
 
 // problems with one piece of Claude's text

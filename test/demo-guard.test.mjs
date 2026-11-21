@@ -1,4 +1,4 @@
-// Proves the client-build work did not change demo output. It compares with main as it was on 2026-11-13.
+// Proves later work does not change demo output. It compares with BASE_SHA (test/helpers/fixture.mjs).
 // The first later change that means to alter demo output moves BASE_SHA or retires this test.
 import test from "node:test";
 import assert from "node:assert/strict";
