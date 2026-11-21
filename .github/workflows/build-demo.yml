@@ -300,12 +300,15 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      # Playwright installs and wrangler warms npx's own cache while the demos copy comes in. wrangler must not go
-      # into node_modules: a second "npm i --no-save" there would prune Playwright.
+      # Playwright installs and wrangler warms npx's own cache while the demos copy comes in, side by side, so both are
+      # done before the pictures are made. wrangler must not go into node_modules: a second "npm i --no-save" there
+      # would prune Playwright.
       - name: Start installing Playwright and wrangler
         run: |
-          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
-            npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
+          ( S=$(date +%s); npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; R=$?
+            echo "Playwright and sharp installed in $(( $(date +%s)-S ))s" >> "$RUNNER_TEMP/installs.log"; echo $R > "$RUNNER_TEMP/tools.done" ) < /dev/null > /dev/null 2>&1 &
+          ( S=$(date +%s); npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; R=$?
+            echo "wrangler ready in $(( $(date +%s)-S ))s" >> "$RUNNER_TEMP/installs.log"; echo $R > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
       # The demos branch holds every demo (524 MB on 2026-11-21), and a fresh copy took half a minute of every build.
       # Its git folder is kept between runs: saved once a day by this job, after GoHighLevel is told, and started fresh
       # each month so old files do not pile up. Only this job can make or read it: the name comes from the Cloudflare
@@ -454,6 +457,7 @@ jobs:
         run: |
           [ "$DRY_RUN" = "true" ] && CONTACT_ID=DRYRUN0000001
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/wrangler.done" ] && break; sleep 0.5; done
+          cat "$RUNNER_TEMP/installs.log" 2>/dev/null || true
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
           rm -rf "demos-site/$SLUG" && cp -R "stage/$SLUG" "demos-site/$SLUG"
           echo "$CONTACT_ID" > "demos-site/$SLUG/.contact"
