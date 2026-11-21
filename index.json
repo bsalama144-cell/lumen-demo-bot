@@ -2552,5 +2552,34 @@
   "file": "home/817c2b1378c2.webp",
   "from": "MD Property Solutions LLC",
   "date": "2026-11-21"
+ },
+ {
+  "id": "cf1035aaf1fe",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Interior and exterior",
+  "words": [
+   "exterior",
+   "interior"
+  ],
+  "scene": "a clean white car parked in a driveway with a glossy finish",
+  "file": "auto/cf1035aaf1fe.webp",
+  "from": "Benny’s Prime Shine Mobile Detailing",
+  "date": "2026-11-21"
+ },
+ {
+  "id": "36a12692800f",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Pet hair removal",
+  "words": [
+   "hair",
+   "pet",
+   "removal"
+  ],
+  "scene": "a clean car back seat with a folded dog blanket on it",
+  "file": "auto/36a12692800f.webp",
+  "from": "Benny’s Prime Shine Mobile Detailing",
+  "date": "2026-11-21"
  }
 ]
