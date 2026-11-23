@@ -85,6 +85,11 @@ test("a spelled-out number in a claim is held to his words", () => {
   assert.equal(r.ok, false);
   assert.match(r.errors.join(" "), /years in business: the number 20 is not in his form or listing/);
 });
+test("a number with thousands commas is one number, written either way", () => {
+  assert.deepEqual(claimNumberProblems("We have done over 80,000 cars.", "20 plus years have done over 80000 cars"), []);
+  assert.deepEqual(claimNumberProblems("We have done over 80000 cars.", "done over 80,000 cars"), []);
+  assert.deepEqual(claimNumberProblems("80,000 cars done.", "8000 cars"), ["jobs completed: the number 80000 is not in his form or listing"]);
+});
 test("years claims with number words past fifty or in the teens are held to his form or listing", () => {
   assert.deepEqual(claimNumberProblems("Sixty years in business.", "15 years"), ["years in business: the number 60 is not in his form or listing"]);
   assert.deepEqual(claimNumberProblems("Over twelve years of fixing pipes.", "15 years"), ["years in business: the number 12 is not in his form or listing"]);

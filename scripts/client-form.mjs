@@ -56,7 +56,7 @@ export const UNIT_WORD = `(?:${Object.keys(UNITS).join("|")})`;
 export function numbersIn(text) {
   const s = String(text || "");
   const out = new Set();
-  for (const m of s.matchAll(/\d+/g)) out.add(String(Number(m[0])));
+  for (const m of s.matchAll(/\d{1,3}(?:,\d{3})+(?!\d)|\d+/g)) out.add(String(Number(m[0].replace(/,/g, ""))));
   for (const m of s.matchAll(WORD_RE)) {
     out.add(String(m[1] ? TENS[m[1].toLowerCase()] + (m[2] ? UNITS[m[2].toLowerCase()] : 0) : WORDS[m[3].toLowerCase()]));
   }
