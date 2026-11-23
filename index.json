@@ -2722,5 +2722,19 @@
   "file": "auto/1711a6054fa6.webp",
   "from": "JR One Stop",
   "date": "2026-11-23"
+ },
+ {
+  "id": "55e72f66a83f",
+  "family": "general",
+  "kind": "svc",
+  "title": "Asphalt repair",
+  "words": [
+   "asphalt",
+   "repair"
+  ],
+  "scene": "a repaired patch on a black asphalt driveway edge",
+  "file": "general/55e72f66a83f.webp",
+  "from": "Simmons Paving and Trucking, LLC",
+  "date": "2026-11-23"
  }
 ]
