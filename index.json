@@ -2694,5 +2694,33 @@
   "file": "home/3507b95d6860.webp",
   "from": "Grim Cycles",
   "date": "2026-11-23"
+ },
+ {
+  "id": "ba439403d3d9",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Roadside assistance",
+  "words": [
+   "assistance",
+   "roadside"
+  ],
+  "scene": "a spare tire and jack beside a parked car on a road shoulder",
+  "file": "auto/ba439403d3d9.webp",
+  "from": "JR One Stop",
+  "date": "2026-11-23"
+ },
+ {
+  "id": "1711a6054fa6",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Battery help",
+  "words": [
+   "battery",
+   "help"
+  ],
+  "scene": "a car battery sitting on a clean workbench in a garage",
+  "file": "auto/1711a6054fa6.webp",
+  "from": "JR One Stop",
+  "date": "2026-11-23"
  }
 ]
