@@ -2736,5 +2736,62 @@
   "file": "general/55e72f66a83f.webp",
   "from": "Simmons Paving and Trucking, LLC",
   "date": "2026-11-23"
+ },
+ {
+  "id": "837763695f5d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Car detailing",
+  "words": [
+   "car",
+   "detailing"
+  ],
+  "scene": "a clean dark SUV parked on a lot in daylight",
+  "file": "auto/837763695f5d.webp",
+  "from": "The Shine Box",
+  "date": "2026-11-23"
+ },
+ {
+  "id": "7e899220847a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Stain removal",
+  "words": [
+   "removal",
+   "stain"
+  ],
+  "scene": "clean black leather car seats",
+  "file": "auto/7e899220847a.webp",
+  "from": "The Shine Box",
+  "date": "2026-11-23"
+ },
+ {
+  "id": "56faec35503a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Waxing and scuffs",
+  "words": [
+   "scuff",
+   "waxing"
+  ],
+  "scene": "a glossy waxed car hood in sunlight",
+  "file": "auto/56faec35503a.webp",
+  "from": "The Shine Box",
+  "date": "2026-11-23"
+ },
+ {
+  "id": "4713f839367c",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Fleet and van cleanup",
+  "words": [
+   "cleanup",
+   "fleet",
+   "van"
+  ],
+  "scene": "a white work van parked at a lot",
+  "file": "auto/4713f839367c.webp",
+  "from": "The Shine Box",
+  "date": "2026-11-23"
  }
 ]
