@@ -1,6 +1,6 @@
 // The three GoHighLevel signals of a client site build (spec section 11). Usage:
-//   node ghl-client.mjs draft <contactId> <url> <noteFile>  tags off, writes Draft Link, reads it back, note, then tag draft-ready
-//   node ghl-client.mjs live <contactId> <url> [extra]      note with the live address and what is still by hand, then tag site-live
+//   node ghl-client.mjs draft <contactId> <url> <noteFile>  tags off, writes Draft Link, reads it back, closes old tasks, note, then tag draft-ready
+//   node ghl-client.mjs live <contactId> <url> [extra]      closes old tasks, note with the live address and what is still by hand, then tag site-live
 //   node ghl-client.mjs failed <contactId> <reason>         note with the reason, then tag site-failed
 // A tag is taken off before it is added, so GoHighLevel's "tag added" trigger fires on a second run too.
 // Nothing GoHighLevel answers is ever printed: an error carries fixed words and the HTTP status only.
@@ -11,6 +11,27 @@ import { TAGS, GHL_LOCATION, DRAFT_LINK_FIELD_NAME, DRAFT_LINK_FIELD_ID, DRAFT_R
 
 const ID_RE = /^[A-Za-z0-9]{6,40}$/;
 const fieldValue = (f) => (f && typeof f === "object" ? f.value ?? f.field_value ?? f.fieldValue : undefined);
+// His GoHighLevel workflows open these tasks; nothing closed them, so a pass left them on his list (Tint Pros, 23 Nov 2026)
+const OLD_TASK_RE = /^(?:Client site failed:|Draft ready:)/;
+
+// Marks complete his open "Client site failed:" and "Draft ready:" tasks on this contact. Never deletes and never throws:
+// a passing build stays a pass, and what could not be closed is returned as a line for the note.
+async function closeOldTasks(id, call) {
+  let list;
+  try { list = await call("GET", `/contacts/${id}/tasks`); }
+  catch (e) { return { closed: 0, warn: `Old "Client site failed" and "Draft ready" tasks were not closed: GoHighLevel would not list this contact's tasks (${e.status ?? "no answer"}). Close them by hand.` }; }
+  const open = (Array.isArray(list && list.tasks) ? list.tasks : [])
+    .filter((t) => t && !t.completed && OLD_TASK_RE.test(String(t.title ?? "")) && (t.contactId == null || t.contactId === id));
+  const missed = [];
+  for (const t of open) {
+    if (!ID_RE.test(String(t.id ?? ""))) { missed.push("a task id not in the id shape"); continue; }
+    try { await call("PUT", `/contacts/${id}/tasks/${t.id}/completed`, { completed: true }); }
+    catch (e) { missed.push(`GoHighLevel answered ${e.status ?? "no answer"}`); }
+  }
+  const closed = open.length - missed.length;
+  if (!missed.length) return { closed, warn: "" };
+  return { closed, warn: `${missed.length} of ${open.length} old "Client site failed" or "Draft ready" tasks were not closed (${[...new Set(missed)].join(", ")}). Close them by hand.` };
+}
 
 async function draftFieldId(url, call, known) {
   if (known) return known;
@@ -40,16 +61,18 @@ export async function signal(cmd, args, call, opts = {}) {
     const c = await call("GET", `/contacts/${id}`);
     const fields = Array.isArray(c && c.contact && c.contact.customFields) ? c.contact.customFields : [];
     if (!fields.some((f) => fieldValue(f) === url)) throw new Error(`The draft is up at ${url} but the Draft Link field did not read back, so tag draft-ready was not added.`);
-    await note("Client site draft: " + url + "\n" + (noteText || ""));
+    const old = await closeOldTasks(id, call);
+    await note("Client site draft: " + url + "\n" + (noteText || "") + (old.warn ? "\n" + old.warn : ""));
     await tags("POST", [TAGS.draftReady]);
-    return "Draft Link written and read back, note added, tag draft-ready added";
+    return `Draft Link written and read back, ${old.closed} old tasks closed${old.warn ? " (some not, see the note)" : ""}, note added, tag draft-ready added`;
   }
   if (cmd === "live") {
     const [, url, extra] = args;
-    await note("Client site is live: " + url + "\n" + BY_HAND + (extra ? "\n" + extra : ""));
+    const old = await closeOldTasks(id, call);
+    await note("Client site is live: " + url + "\n" + BY_HAND + (extra ? "\n" + extra : "") + (old.warn ? "\n" + old.warn : ""));
     await tags("DELETE", [TAGS.live, TAGS.goLive, TAGS.failed]);
     await tags("POST", [TAGS.live]);
-    return "live note added, tag site-live added";
+    return `${old.closed} old tasks closed${old.warn ? " (some not, see the note)" : ""}, live note added, tag site-live added`;
   }
   if (cmd === "failed") {
     const [, reason] = args;
