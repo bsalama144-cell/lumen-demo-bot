@@ -2638,5 +2638,34 @@
   "file": "auto/2b7359a18d72.webp",
   "from": "Biehl’s Tire and Auto",
   "date": "2026-11-23"
+ },
+ {
+  "id": "821ca12427a9",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Sunroof tint",
+  "words": [
+   "sunroof",
+   "tint"
+  ],
+  "scene": "a car sunroof with dark tint seen from inside a clean car interior",
+  "file": "auto/821ca12427a9.webp",
+  "from": "Tint Pros",
+  "date": "2026-11-23"
+ },
+ {
+  "id": "ca29c4f2d014",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Commercial door tint",
+  "words": [
+   "commercial",
+   "door",
+   "tint"
+  ],
+  "scene": "a glass storefront door with dark tint film in daylight",
+  "file": "auto/ca29c4f2d014.webp",
+  "from": "Tint Pros",
+  "date": "2026-11-23"
  }
 ]
