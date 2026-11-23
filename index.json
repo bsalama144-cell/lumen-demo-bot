@@ -2610,5 +2610,33 @@
   "file": "auto/69aa1f07affc.webp",
   "from": "Done Deal Auto Body & Repair",
   "date": "2026-11-23"
+ },
+ {
+  "id": "89461db45be3",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Tire repair",
+  "words": [
+   "repair",
+   "tire"
+  ],
+  "scene": "a car tire with a repair patch resting on a garage floor",
+  "file": "auto/89461db45be3.webp",
+  "from": "Biehl’s Tire and Auto",
+  "date": "2026-11-23"
+ },
+ {
+  "id": "2b7359a18d72",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Shocks and struts",
+  "words": [
+   "shock",
+   "strut"
+  ],
+  "scene": "a pair of shock absorbers on a shop shelf",
+  "file": "auto/2b7359a18d72.webp",
+  "from": "Biehl’s Tire and Auto",
+  "date": "2026-11-23"
  }
 ]
