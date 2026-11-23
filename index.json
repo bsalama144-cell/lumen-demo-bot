@@ -2581,5 +2581,34 @@
   "file": "auto/36a12692800f.webp",
   "from": "Benny’s Prime Shine Mobile Detailing",
   "date": "2026-11-21"
+ },
+ {
+  "id": "593b2b9e233d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Collision repair",
+  "words": [
+   "collision",
+   "repair"
+  ],
+  "scene": "a repaired silver car parked in front of a body shop",
+  "file": "auto/593b2b9e233d.webp",
+  "from": "Done Deal Auto Body & Repair",
+  "date": "2026-11-23"
+ },
+ {
+  "id": "69aa1f07affc",
+  "family": "auto",
+  "kind": "svc",
+  "title": "RVs, buses and semis",
+  "words": [
+   "buse",
+   "rvs",
+   "semi"
+  ],
+  "scene": "an RV parked beside a repair shop building",
+  "file": "auto/69aa1f07affc.webp",
+  "from": "Done Deal Auto Body & Repair",
+  "date": "2026-11-23"
  }
 ]
