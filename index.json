@@ -2822,5 +2822,19 @@
   "file": "pest/9cd8ec7f8b6c.webp",
   "from": "Catch em' All Wildlife",
   "date": "2026-11-29"
+ },
+ {
+  "id": "06dd5daf80c0",
+  "family": "home",
+  "kind": "svc",
+  "title": "Hitches and bumpers",
+  "words": [
+   "bumper",
+   "hitche"
+  ],
+  "scene": "a steel gooseneck hitch plate bolted in a truck bed",
+  "file": "home/06dd5daf80c0.webp",
+  "from": "A & M Welding",
+  "date": "2026-11-29"
  }
 ]
