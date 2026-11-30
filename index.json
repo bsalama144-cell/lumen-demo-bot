@@ -2895,5 +2895,20 @@
   "file": "plumbing/2db85800d5ff.webp",
   "from": "Tanner’s Septic Tank Pumping",
   "date": "2026-11-30"
+ },
+ {
+  "id": "b85f9a6f15db",
+  "family": "cleaning",
+  "kind": "svc",
+  "title": "Pet stains and odors",
+  "words": [
+   "odor",
+   "pet",
+   "stain"
+  ],
+  "scene": "a clean beige carpet in a bright living room with a dog bed beside it",
+  "file": "cleaning/b85f9a6f15db.webp",
+  "from": "White Glove Carpet Cleaning",
+  "date": "2026-11-30"
  }
 ]
