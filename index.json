@@ -3233,5 +3233,33 @@
   "file": "home/ee6a59cfa715.webp",
   "from": "Trademark Construction",
   "date": "2026-11-30"
+ },
+ {
+  "id": "1f2c190f6733",
+  "family": "cleaning",
+  "kind": "svc",
+  "title": "Commercial cleaning",
+  "words": [
+   "cleaning",
+   "commercial"
+  ],
+  "scene": "a clean empty office with desks and a shiny floor",
+  "file": "cleaning/1f2c190f6733.webp",
+  "from": "Matrix Cleaning LLC",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "dab19ef25105",
+  "family": "cleaning",
+  "kind": "svc",
+  "title": "Deep cleaning",
+  "words": [
+   "cleaning",
+   "deep"
+  ],
+  "scene": "a spotless kitchen counter with clean white cabinets",
+  "file": "cleaning/dab19ef25105.webp",
+  "from": "Matrix Cleaning LLC",
+  "date": "2026-11-30"
  }
 ]
