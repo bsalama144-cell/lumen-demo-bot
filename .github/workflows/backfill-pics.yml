@@ -78,7 +78,9 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: pictures
           path: demos-site/*/pics/*.jpg
           if-no-files-found: ignore
+          retention-days: 1

@@ -163,7 +163,8 @@ jobs:
       # test runs keep the sheets Claude picked from, to check its picks by eye
       - uses: actions/upload-artifact@v4
         if: env.DRY_RUN == 'true' && steps.stockfind.outcome == 'success'
-        with: { name: stock-sheets, path: "work/fast/stock/sheet-*.jpg", retention-days: 7, if-no-files-found: ignore }
+        continue-on-error: true
+        with: { name: stock-sheets, path: "work/fast/stock/sheet-*.jpg", retention-days: 1, if-no-files-found: ignore }
 
       # the agent build sees what it always has, the profile and the photos, now with the photos the collector found
       - name: Make room for the agent build
@@ -282,6 +283,7 @@ jobs:
             reason
           include-hidden-files: true
           if-no-files-found: ignore
+          retention-days: 1
 
   ship:
     needs: build
@@ -499,6 +501,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: evidence
           path: |
@@ -507,6 +510,7 @@ jobs:
             incoming/handoff/REPORT.md
             reason
           if-no-files-found: ignore
+          retention-days: 1
 
       - name: Tell GoHighLevel (link first, tag second)
         env:

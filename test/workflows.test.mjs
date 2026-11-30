@@ -125,3 +125,58 @@ test("the failure jobs are short, read-only and keep the token off disk", () => 
     assert.match(job, /actions\/checkout@v4\n\s+with: \{ persist-credentials: false \}/, n);
   }
 });
+
+// Every actions/upload-artifact step: the artifact name, retention-days and continue-on-error, block or flow style.
+function uploadSteps(y) {
+  const lines = y.split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*(?:- )?uses:\s*actions\/upload-artifact@/.test(lines[i])) continue;
+    let s = i;
+    while (!/^\s*- /.test(lines[s])) s--;
+    const dash = lines[s].match(/^\s*/)[0].length;
+    let e = s + 1;
+    while (e < lines.length && !(lines[e].trim() && lines[e].match(/^\s*/)[0].length <= dash)) e++;
+    const text = lines.slice(s, e).join("\n");
+    const w = text.slice(text.indexOf("with:"));
+    const key = (t, k) => t.match(new RegExp(`(?:^|[\\s{,])${k}:\\s*([^,}\\n]+)`))?.[1].trim();
+    out.push({ name: key(w, "name"), retention: key(w, "retention-days"), coe: text.match(/^\s*(?:- )?continue-on-error:\s*(\S+)/m)?.[1] });
+    i = e - 1;
+  }
+  return out;
+}
+const UPLOAD_WORKFLOWS = fs.readdirSync(new URL("../.github/workflows/", import.meta.url)).filter((n) => /\.ya?ml$/.test(n));
+const EVIDENCE_UPLOADS = ["evidence", "pictures", "stock-sheets"];
+
+test("the upload parser sees block and flow style, so the next tests mean something", () => {
+  const y = "jobs:\n  j:\n    steps:\n      - uses: actions/upload-artifact@v4\n        if: always()\n        continue-on-error: true\n        with:\n          name: evidence\n          retention-days: 1\n      - name: x\n        uses: actions/upload-artifact@v4\n        with: { name: stock-sheets, path: \"a/*.jpg\", retention-days: 7 }\n      - run: echo hi\n";
+  assert.deepEqual(uploadSteps(y), [
+    { name: "evidence", retention: "1", coe: "true" },
+    { name: "stock-sheets", retention: "7", coe: undefined },
+  ]);
+  const found = UPLOAD_WORKFLOWS.flatMap((n) => uploadSteps(wf(n)).map((u) => `${n}:${u.name}`)).sort();
+  assert.deepEqual(found, [
+    "backfill-pics.yml:pictures",
+    "build-client.yml:evidence", "build-client.yml:handoff",
+    "build-demo.yml:evidence", "build-demo.yml:handoff", "build-demo.yml:stock-sheets",
+    "client-go-live.yml:evidence",
+  ]);
+});
+
+test("every saved file is deleted after one day, so the storage quota can never fill again", () => {
+  for (const n of UPLOAD_WORKFLOWS) {
+    for (const u of uploadSteps(wf(n))) assert.equal(u.retention, "1", `${n}: ${u.name} keeps its files ${u.retention ?? "the default"} days`);
+  }
+});
+
+test("a failed evidence or pictures upload never fails the run; a failed handoff still does", () => {
+  for (const n of UPLOAD_WORKFLOWS) {
+    for (const u of uploadSteps(wf(n))) {
+      if (u.name === "handoff") assert.equal(u.coe, undefined, `${n}: the handoff upload must still fail the run`);
+      else {
+        assert.ok(EVIDENCE_UPLOADS.includes(u.name), `${n}: ${u.name} is a new upload; decide whether it is handoff or evidence`);
+        assert.equal(u.coe, "true", `${n}: a failed ${u.name} upload would fail the run`);
+      }
+    }
+  }
+});

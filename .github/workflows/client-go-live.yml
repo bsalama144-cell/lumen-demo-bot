@@ -143,12 +143,14 @@ jobs:
       # last, so a stop in the GoHighLevel step above still reaches the failure note with its own sentence
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: evidence
           path: |
             shot-*.png
             reason
           if-no-files-found: ignore
+          retention-days: 1
 
   notify-failure:
     needs: [golive]
