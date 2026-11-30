@@ -3079,5 +3079,32 @@
   "file": "home/15015da5f975.webp",
   "from": "Grout R Us",
   "date": "2026-11-30"
+ },
+ {
+  "id": "babed5160e92",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Humidifiers",
+  "words": [
+   "humidifier"
+  ],
+  "scene": "a whole home humidifier mounted on a furnace duct in a clean basement",
+  "file": "hvac/babed5160e92.webp",
+  "from": "Chuck's Heating and Cooling LLC",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "bf45ef6795e1",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Air purification",
+  "words": [
+   "air",
+   "purification"
+  ],
+  "scene": "an air purifier unit fitted to a home heating duct in a utility room",
+  "file": "hvac/bf45ef6795e1.webp",
+  "from": "Chuck's Heating and Cooling LLC",
+  "date": "2026-11-30"
  }
 ]
