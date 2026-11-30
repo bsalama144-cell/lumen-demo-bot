@@ -3064,5 +3064,20 @@
   "file": "auto/82c9e9263614.webp",
   "from": "Jay's Auto Glass",
   "date": "2026-11-30"
+ },
+ {
+  "id": "15015da5f975",
+  "family": "home",
+  "kind": "svc",
+  "title": "Grout color and sealing",
+  "words": [
+   "color",
+   "grout",
+   "sealing"
+  ],
+  "scene": "a tiled shower wall with evenly colored grout lines, bright bathroom",
+  "file": "home/15015da5f975.webp",
+  "from": "Grout R Us",
+  "date": "2026-11-30"
  }
 ]
