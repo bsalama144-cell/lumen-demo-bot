@@ -2836,5 +2836,64 @@
   "file": "home/06dd5daf80c0.webp",
   "from": "A & M Welding",
   "date": "2026-11-29"
+ },
+ {
+  "id": "f78b0534d276",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Septic tank pumping",
+  "words": [
+   "pumping",
+   "septic",
+   "tank"
+  ],
+  "scene": "a round concrete septic tank lid in a green lawn beside a house",
+  "file": "plumbing/f78b0534d276.webp",
+  "from": "Tanner’s Septic Tank Pumping",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "9591d47d6d9b",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Grease trap cleaning",
+  "words": [
+   "cleaning",
+   "grease",
+   "trap"
+  ],
+  "scene": "a stainless steel commercial kitchen sink area with floor drain",
+  "file": "plumbing/9591d47d6d9b.webp",
+  "from": "Tanner’s Septic Tank Pumping",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "1f6522cab33f",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Tank location",
+  "words": [
+   "location",
+   "tank"
+  ],
+  "scene": "a lawn with a small marker flag and a shovel resting beside it",
+  "file": "plumbing/1f6522cab33f.webp",
+  "from": "Tanner’s Septic Tank Pumping",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "2db85800d5ff",
+  "family": "plumbing",
+  "kind": "about",
+  "title": "septic tank pumping",
+  "words": [
+   "pumping",
+   "septic",
+   "tank"
+  ],
+  "scene": "",
+  "file": "plumbing/2db85800d5ff.webp",
+  "from": "Tanner’s Septic Tank Pumping",
+  "date": "2026-11-30"
  }
 ]
