@@ -3219,5 +3219,19 @@
   "file": "auto/b1ead22dc1aa.webp",
   "from": "RS Detailing",
   "date": "2026-11-30"
+ },
+ {
+  "id": "ee6a59cfa715",
+  "family": "home",
+  "kind": "svc",
+  "title": "Basement finishing",
+  "words": [
+   "basement",
+   "finishing"
+  ],
+  "scene": "a finished basement living room with warm wood walls and lamps",
+  "file": "home/ee6a59cfa715.webp",
+  "from": "Trademark Construction",
+  "date": "2026-11-30"
  }
 ]
