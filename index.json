@@ -3134,5 +3134,19 @@
   "file": "plumbing/0a8142fa8f76.webp",
   "from": "Allstar Plumbing Norco CA",
   "date": "2026-11-30"
+ },
+ {
+  "id": "df84867be16f",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Construction debris",
+  "words": [
+   "construction",
+   "debri"
+  ],
+  "scene": "a stack of scrap lumber and drywall sheets beside a dumpster trailer",
+  "file": "junk/df84867be16f.webp",
+  "from": "Mid Florida Junk Removal",
+  "date": "2026-11-30"
  }
 ]
