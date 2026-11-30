@@ -3008,5 +3008,61 @@
   "file": "home/94393090a899.webp",
   "from": "SK Mobile Diesel Repair",
   "date": "2026-11-30"
+ },
+ {
+  "id": "299c424c37eb",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Windshield replacement",
+  "words": [
+   "replacement",
+   "windshield"
+  ],
+  "scene": "a car with a new clean windshield parked in a suburban driveway",
+  "file": "auto/299c424c37eb.webp",
+  "from": "Jay's Auto Glass",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "0e4352ef421c",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Mobile service",
+  "words": [
+   "mobile"
+  ],
+  "scene": "a quiet suburban driveway with a parked sedan beside a house",
+  "file": "auto/0e4352ef421c.webp",
+  "from": "Jay's Auto Glass",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "7595a9c43de2",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Fleet glass",
+  "words": [
+   "fleet",
+   "glass"
+  ],
+  "scene": "a row of parked rental cars in a lot on a clear day",
+  "file": "auto/7595a9c43de2.webp",
+  "from": "Jay's Auto Glass",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "82c9e9263614",
+  "family": "auto",
+  "kind": "about",
+  "title": "mobile auto glass",
+  "words": [
+   "auto",
+   "glass",
+   "mobile"
+  ],
+  "scene": "",
+  "file": "auto/82c9e9263614.webp",
+  "from": "Jay's Auto Glass",
+  "date": "2026-11-30"
  }
 ]
