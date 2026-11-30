@@ -3106,5 +3106,33 @@
   "file": "hvac/bf45ef6795e1.webp",
   "from": "Chuck's Heating and Cooling LLC",
   "date": "2026-11-30"
+ },
+ {
+  "id": "987a8ffa2df3",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Clogs and drains",
+  "words": [
+   "clog",
+   "drain"
+  ],
+  "scene": "a clean kitchen sink drain and chrome trap under a cabinet",
+  "file": "plumbing/987a8ffa2df3.webp",
+  "from": "Allstar Plumbing Norco CA",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "0a8142fa8f76",
+  "family": "plumbing",
+  "kind": "svc",
+  "title": "Reverse osmosis",
+  "words": [
+   "osmosi",
+   "reverse"
+  ],
+  "scene": "an under sink reverse osmosis filter system with tubing and a faucet",
+  "file": "plumbing/0a8142fa8f76.webp",
+  "from": "Allstar Plumbing Norco CA",
+  "date": "2026-11-30"
  }
 ]
