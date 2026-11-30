@@ -2994,5 +2994,19 @@
   "file": "pressure/199dfc53a21b.webp",
   "from": "Credential window cleaning",
   "date": "2026-11-30"
+ },
+ {
+  "id": "94393090a899",
+  "family": "home",
+  "kind": "svc",
+  "title": "Preventive maintenance",
+  "words": [
+   "maintenance",
+   "preventive"
+  ],
+  "scene": "a diesel engine bay with clean fluid containers and filters set on a workbench",
+  "file": "home/94393090a899.webp",
+  "from": "SK Mobile Diesel Repair",
+  "date": "2026-11-30"
  }
 ]
