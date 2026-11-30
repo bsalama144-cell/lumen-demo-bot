@@ -2910,5 +2910,47 @@
   "file": "cleaning/b85f9a6f15db.webp",
   "from": "White Glove Carpet Cleaning",
   "date": "2026-11-30"
+ },
+ {
+  "id": "909c9616942b",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Deck washing",
+  "words": [
+   "deck",
+   "washing"
+  ],
+  "scene": "a clean wooden backyard deck with patio chairs on a sunny day",
+  "file": "pressure/909c9616942b.webp",
+  "from": "Twin Pines complete property maintenance",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "254d4f7ecbf4",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Concrete and sidewalks",
+  "words": [
+   "concrete",
+   "sidewalk"
+  ],
+  "scene": "a clean concrete sidewalk beside a lawn in front of a house",
+  "file": "pressure/254d4f7ecbf4.webp",
+  "from": "Twin Pines complete property maintenance",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "63054447328f",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Gutters and roof",
+  "words": [
+   "gutter",
+   "roof"
+  ],
+  "scene": "a clean rain gutter along the edge of a shingle roof",
+  "file": "pressure/63054447328f.webp",
+  "from": "Twin Pines complete property maintenance",
+  "date": "2026-11-30"
  }
 ]
