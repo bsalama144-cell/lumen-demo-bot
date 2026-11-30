@@ -3261,5 +3261,18 @@
   "file": "cleaning/dab19ef25105.webp",
   "from": "Matrix Cleaning LLC",
   "date": "2026-11-30"
+ },
+ {
+  "id": "108ec3e5c519",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Shampoo",
+  "words": [
+   "shampoo"
+  ],
+  "scene": "a clean fabric car seat and carpet after shampooing",
+  "file": "auto/108ec3e5c519.webp",
+  "from": "Bakersfield Finest Mobile Detailing",
+  "date": "2026-11-30"
  }
 ]
