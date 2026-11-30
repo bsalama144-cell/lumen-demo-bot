@@ -2952,5 +2952,20 @@
   "file": "pressure/63054447328f.webp",
   "from": "Twin Pines complete property maintenance",
   "date": "2026-11-30"
+ },
+ {
+  "id": "d5ecca99ecf0",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Tile roof washing",
+  "words": [
+   "roof",
+   "tile",
+   "washing"
+  ],
+  "scene": "a clean terracotta tile roof on a Florida house under a blue sky",
+  "file": "painting/d5ecca99ecf0.webp",
+  "from": "Pressure Wash Blessings LLC",
+  "date": "2026-11-30"
  }
 ]
