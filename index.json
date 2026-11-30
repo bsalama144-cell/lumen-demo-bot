@@ -3162,5 +3162,34 @@
   "file": "auto/26ea38df68e5.webp",
   "from": "J&G car cleaning Mobile service",
   "date": "2026-11-30"
+ },
+ {
+  "id": "c4c8b27a1c9a",
+  "family": "junk",
+  "kind": "svc",
+  "title": "House cleanouts",
+  "words": [
+   "cleanout",
+   "house"
+  ],
+  "scene": "a cleared empty garage with a few boxes by the door",
+  "file": "junk/c4c8b27a1c9a.webp",
+  "from": "Easy Go Junk Removal",
+  "date": "2026-11-30"
+ },
+ {
+  "id": "832baf518f30",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Exercise and play gear",
+  "words": [
+   "exercise",
+   "gear",
+   "play"
+  ],
+  "scene": "a treadmill and a play set in a backyard",
+  "file": "junk/832baf518f30.webp",
+  "from": "Easy Go Junk Removal",
+  "date": "2026-11-30"
  }
 ]
