@@ -9,8 +9,9 @@ name: build-demo
 #           Claude request with no tools returns words and choices as JSON, and scripts check it. If anything in the fast
 #           build fails, today's agent build (Claude with CLAUDE.md) runs instead.
 #           Claude holds no key except its own.
-#   ship    (write): trusted scripts from main validate and deploy what build produced; for a fast build they pick the
-#           slug and fill the template in template/ from the checked JSON first
+#   ship    (write): first skips a contact who said stop while the run waited. Then trusted scripts from main validate and
+#           deploy what build produced; for a fast build they pick the slug and fill the template in template/ from the
+#           checked JSON first
 #   notify  (GoHighLevel token): tag demo-failed with the reason
 # Builds run side by side. Only ship (deploy, Save demo, GoHighLevel) runs one at a time, in the order the builds finish.
 #
@@ -299,10 +300,24 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      # A lead can say stop while the run waits for its turn (20 to 30 minutes on 2026-11-30), and GoHighLevel then adds tag
+      # stop-reply. So a turn starts by asking. With that tag the contact gets a note, every step below is skipped and the
+      # run ends as a success within seconds (a failed run would tag demo-failed). If GoHighLevel cannot be asked, the run
+      # ships as always, and ghl.mjs ready asks again before demo-ready. Every step below needs this "if", new ones too.
+      - name: Skip a contact who said stop
+        id: stop
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then echo "dry run: GoHighLevel not called. Would run: ghl.mjs stopcheck DRYRUN0000001"; exit 0; fi
+          node scripts/ghl.mjs stopcheck "$CONTACT_ID" >> "$GITHUB_OUTPUT"
       # Playwright installs and wrangler warms npx's own cache while the demos copy comes in, side by side, so both are
       # done before the pictures are made. wrangler must not go into node_modules: a second "npm i --no-save" there
       # would prune Playwright.
       - name: Start installing Playwright and wrangler
+        if: steps.stop.outputs.said_stop != 'true'
         run: |
           ( S=$(date +%s); npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; R=$?
             echo "Playwright and sharp installed in $(( $(date +%s)-S ))s" >> "$RUNNER_TEMP/installs.log"; echo $R > "$RUNNER_TEMP/tools.done" ) < /dev/null > /dev/null 2>&1 &
@@ -316,6 +331,7 @@ jobs:
       # deploy the site without the newest demos. Anything odd, and it makes a fresh copy as before.
       - name: Name the kept demos copy
         id: kept
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -326,12 +342,14 @@ jobs:
           echo "day=demos-git-$ID-$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: demoscopy
+        if: steps.stop.outputs.said_stop != 'true'
         continue-on-error: true
         timeout-minutes: 2
         # a stuck download gives up after a minute (the default is 10), and the fresh copy runs instead
         env: { SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1 }
         with: { path: demos-site/.git, key: "${{ steps.kept.outputs.day }}", restore-keys: "${{ steps.kept.outputs.month }}" }
       - name: Bring the demos copy up to date
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -355,8 +373,10 @@ jobs:
           echo "demos copy: $HOW, $(git -C demos-site rev-parse --short HEAD), $(( $(date +%s)-T0 ))s"
       # the AI picture library (scripts/library.mjs): its own branch, so a deploy of the demos can never publish it
       - uses: actions/checkout@v4
+        if: steps.stop.outputs.said_stop != 'true'
         with: { ref: library, path: library-store, persist-credentials: false }
       - uses: actions/cache/restore@v4
+        if: steps.stop.outputs.said_stop != 'true'
         with:
           key: handoff-${{ github.run_id }}-${{ github.run_attempt }}
           fail-on-cache-miss: true
@@ -364,12 +384,14 @@ jobs:
             handoff
             reason
       - name: Put the handoff where ship looks for it
+        if: steps.stop.outputs.said_stop != 'true'
         run: |
           mkdir -p incoming
           for d in handoff reason; do [ -d "$d" ] && mv "$d" "incoming/$d"; done
           true
 
       - name: Gate the build
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           WEB3FORMS_DEMO_KEY: ${{ secrets.WEB3FORMS_DEMO_KEY }}
           # can only run Workers AI models (the free daily allowance), nothing else; no model runs in this job
@@ -423,6 +445,7 @@ jobs:
       # the 3 site pictures, and on fast builds the layout and phone checks, start beside the 390px check; the next two
       # steps wait for them. Each check still runs in full and any failure still stops the ship.
       - name: Check at 390px
+        if: steps.stop.outputs.said_stop != 'true'
         run: |
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
           npm i --no-save playwright@1.49 >/dev/null 2>&1
@@ -437,6 +460,7 @@ jobs:
       # No box in a row may stand half empty (Baraa, 2026-11-09). Fast builds only: the agent fallback layout is not built to pass it.
       # Most people open a demo from a text: the phone view is checked on its own (Baraa, 2026-11-10).
       - name: Check the layout
+        if: steps.stop.outputs.said_stop != 'true'
         run: |
           if [ -d incoming/handoff/fast ]; then
             for c in layout phone; do
@@ -454,6 +478,7 @@ jobs:
 
       # 3 pictures of the site for the picture texts (Alex's way). Extra: if they fail, the demo still ships without them.
       - name: Take site pictures
+        if: steps.stop.outputs.said_stop != 'true'
         continue-on-error: true
         run: |
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/pics.done" ] && break; sleep 0.5; done
@@ -461,6 +486,7 @@ jobs:
           [ "$(cat "$RUNNER_TEMP/pics.done" 2>/dev/null)" = "0" ]
 
       - name: Deploy demos site
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -488,11 +514,13 @@ jobs:
           fi
 
       - name: Prove the live page
+        if: steps.stop.outputs.said_stop != 'true'
         run: |
           ORIGIN=""; [ "$DRY_RUN" = "true" ] && ORIGIN="$PREVIEW_ORIGIN"
           node scripts/live-check.mjs "$SLUG" "$BUSINESS_NAME" $ORIGIN 2> >(tee reason/ship.txt >&2) || exit 1
 
       - name: Save demo
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -507,7 +535,7 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.stop.outputs.said_stop != 'true'
         continue-on-error: true
         with:
           name: evidence
@@ -519,6 +547,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Tell GoHighLevel (link first, tag second)
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
         run: |
@@ -533,13 +562,13 @@ jobs:
       # Keep the demos copy for the next run (see "Bring the demos copy up to date"): the first ship of each day saves
       # it, here, after GoHighLevel is told, so no prospect waits on it. A failed save only means a fresh copy next time.
       - name: Tidy the demos copy for keeping
-        if: steps.demoscopy.outputs.cache-hit != 'true'
+        if: steps.stop.outputs.said_stop != 'true' && steps.demoscopy.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
           cd demos-site && git reset -q --hard HEAD && git clean -qffdx
           git reflog expire --expire=now --all && git prune --expire=now && git repack -q -d
       - uses: actions/cache/save@v4
-        if: steps.demoscopy.outputs.cache-hit != 'true'
+        if: steps.stop.outputs.said_stop != 'true' && steps.demoscopy.outputs.cache-hit != 'true'
         continue-on-error: true
         with: { path: demos-site/.git, key: "${{ steps.kept.outputs.day }}" }
 

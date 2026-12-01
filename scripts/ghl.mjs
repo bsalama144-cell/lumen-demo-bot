@@ -1,5 +1,7 @@
 // GoHighLevel updates. Usage:
-//   node ghl.mjs ready <contactId> <url> [pics]  writes contact.demo_link (and the 3 picture links if "pics"), then adds tag demo-ready
+//   node ghl.mjs stopcheck <contactId>           prints said_stop=true and adds a note if the contact has tag stop-reply, else said_stop=false
+//   node ghl.mjs ready <contactId> <url> [pics]  writes contact.demo_link (and the 3 picture links if "pics"), then adds tag
+//                                                demo-ready, or a note instead if the contact has tag stop-reply
 //   node ghl.mjs pics <contactId> <url>          writes only the 3 picture links (backfill for demos built before pictures)
 //   node ghl.mjs failed <contactId> <reason>     adds a note, then tag demo-failed
 // Picture links are <url>pics/1.jpg to 3.jpg (scripts/pics.mjs). The Send workflow attaches them to the picture texts.
@@ -18,19 +20,35 @@ const picValues = async (url) => {
 };
 if (!T) fail("GHL_TOKEN not set");
 const H = { Authorization: `Bearer ${T}`, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" };
-const call = async (method, path, body) => {
+const call = async (method, path, body, refused = fail) => {
   const r = await fetch("https://services.leadconnectorhq.com" + path, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
   const t = await r.text();
-  if (!r.ok) fail(`GHL ${method} ${path} -> ${r.status} ${t.slice(0, 300)}`);
+  if (!r.ok) return refused(`GHL ${method} ${path} -> ${r.status} ${t.slice(0, 300)}`);
   return t ? JSON.parse(t) : {};
 };
-if (cmd === "ready") {
+// A lead can say stop while the run waits in line; GoHighLevel's Stop SMS Replies workflow then adds tag stop-reply. That
+// contact gets a note and no tags. A note that cannot be added is only reported: a failed run would tag demo-failed.
+const saidStop = (c) => (c.contact.tags || []).includes("stop-reply");
+const stopNote = async (what) => {
+  const body = what + ": he said stop before his site was ready.";
+  try { await call("POST", `/contacts/${id}/notes`, { body }, (m) => { throw new Error(m); }); return "note added: " + body; }
+  catch (e) { return "note NOT added: " + e.message; }
+};
+if (cmd === "stopcheck") {
+  const said = saidStop(await call("GET", `/contacts/${id}`));
+  console.log("said_stop=" + said); // for $GITHUB_OUTPUT; before the note, so a note that hangs cannot undo it
+  console.error(said ? "tag stop-reply: this ship is skipped; " + await stopNote("Demo build skipped") : "no tag stop-reply: shipping");
+} else if (cmd === "ready") {
   // pictures are extra: if they are not live, the picture fields are emptied (so a text never points at an old or
   // missing picture) and the demo still goes out. An empty field_value clears a field (tested 2026-10-24).
   const pics = flag === "pics" ? await picValues(arg) : null;
   const picFields = pics || PIC_FIELDS.map((f) => ({ id: f, field_value: "" }));
   await call("PUT", `/contacts/${id}`, { customFields: [{ id: DEMO_LINK_FIELD, field_value: arg }, ...picFields] });
   const c = await call("GET", `/contacts/${id}`);
+  if (saidStop(c)) { // the stop came during the deploy
+    console.log("tag stop-reply: demo-ready NOT added; " + await stopNote("Demo built but not sent"));
+    process.exit(0);
+  }
   const got = (c.contact.customFields || []).find((f) => f.id === DEMO_LINK_FIELD);
   if (!got || got.value !== arg) fail("demo_link did not read back; tag NOT added");
   console.log(pics ? "picture links written" : "no live pictures; picture fields emptied");
