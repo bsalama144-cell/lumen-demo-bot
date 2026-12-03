@@ -3359,5 +3359,34 @@
   "file": "auto/4aeb6bd7262a.webp",
   "from": "Rev Details Mobile Detailing",
   "date": "2026-12-03"
+ },
+ {
+  "id": "8bf3a52a6bb2",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Other paint work",
+  "words": [
+   "other",
+   "paint"
+  ],
+  "scene": "paint cans and brushes set neatly on a drop cloth beside a wall",
+  "file": "painting/8bf3a52a6bb2.webp",
+  "from": "Napa Solano Painting",
+  "date": "2026-12-03"
+ },
+ {
+  "id": "a059ae6fdad8",
+  "family": "painting",
+  "kind": "about",
+  "title": "interior & exterior painting",
+  "words": [
+   "exterior",
+   "interior",
+   "painting"
+  ],
+  "scene": "",
+  "file": "painting/a059ae6fdad8.webp",
+  "from": "Napa Solano Painting",
+  "date": "2026-12-03"
  }
 ]
