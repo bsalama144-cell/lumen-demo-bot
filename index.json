@@ -3401,5 +3401,34 @@
   "file": "auto/dcf4e3938ad2.webp",
   "from": "Mobile mechanic hollister",
   "date": "2026-12-03"
+ },
+ {
+  "id": "6b42187ddb21",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Stain and spill cleanup",
+  "words": [
+   "cleanup",
+   "spill",
+   "stain"
+  ],
+  "scene": "a clean fabric car seat and carpet in a tidy car interior",
+  "file": "auto/6b42187ddb21.webp",
+  "from": "The Twins Deep Clean Mobile Auto Detail",
+  "date": "2026-12-03"
+ },
+ {
+  "id": "bbf502e9789e",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Odor cleanup",
+  "words": [
+   "cleanup",
+   "odor"
+  ],
+  "scene": "a spotless car interior with open door and clean floor mats",
+  "file": "auto/bbf502e9789e.webp",
+  "from": "The Twins Deep Clean Mobile Auto Detail",
+  "date": "2026-12-03"
  }
 ]
