@@ -3288,5 +3288,61 @@
   "file": "home/c11d26bc6660.webp",
   "from": "Evergreen Handyman Services",
   "date": "2026-12-03"
+ },
+ {
+  "id": "f50d3bcb7a51",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Ceramic coating",
+  "words": [
+   "ceramic",
+   "coating"
+  ],
+  "scene": "a glossy black car hood with water beads in a garage",
+  "file": "auto/f50d3bcb7a51.webp",
+  "from": "Rex Detailing",
+  "date": "2026-12-03"
+ },
+ {
+  "id": "808ef0e477e1",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Car wash",
+  "words": [
+   "car",
+   "wash"
+  ],
+  "scene": "a clean white car with foam on the paint in a driveway",
+  "file": "auto/808ef0e477e1.webp",
+  "from": "Rex Detailing",
+  "date": "2026-12-03"
+ },
+ {
+  "id": "a84206554be5",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Interior cleaning",
+  "words": [
+   "cleaning",
+   "interior"
+  ],
+  "scene": "a clean tidy car interior with leather seats",
+  "file": "auto/a84206554be5.webp",
+  "from": "Rex Detailing",
+  "date": "2026-12-03"
+ },
+ {
+  "id": "c0a14510d040",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Truck detailing",
+  "words": [
+   "detailing",
+   "truck"
+  ],
+  "scene": "a clean pickup truck parked in a driveway",
+  "file": "auto/c0a14510d040.webp",
+  "from": "Rex Detailing",
+  "date": "2026-12-03"
  }
 ]
