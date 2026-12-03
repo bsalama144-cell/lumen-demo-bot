@@ -3274,5 +3274,19 @@
   "file": "auto/108ec3e5c519.webp",
   "from": "Bakersfield Finest Mobile Detailing",
   "date": "2026-11-30"
+ },
+ {
+  "id": "c11d26bc6660",
+  "family": "home",
+  "kind": "svc",
+  "title": "Drywall and painting",
+  "words": [
+   "drywall",
+   "painting"
+  ],
+  "scene": "a freshly painted light grey wall with a clean white baseboard",
+  "file": "home/c11d26bc6660.webp",
+  "from": "Evergreen Handyman Services",
+  "date": "2026-12-03"
  }
 ]
