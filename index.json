@@ -3430,5 +3430,19 @@
   "file": "auto/bbf502e9789e.webp",
   "from": "The Twins Deep Clean Mobile Auto Detail",
   "date": "2026-12-03"
+ },
+ {
+  "id": "02bd79d9c775",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Texture and drywall",
+  "words": [
+   "drywall",
+   "texture"
+  ],
+  "scene": "a smooth freshly painted white ceiling in an empty room",
+  "file": "painting/02bd79d9c775.webp",
+  "from": "PAINT SHARKS INC",
+  "date": "2026-12-03"
  }
 ]
