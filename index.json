@@ -3388,5 +3388,18 @@
   "file": "painting/a059ae6fdad8.webp",
   "from": "Napa Solano Painting",
   "date": "2026-12-03"
+ },
+ {
+  "id": "dcf4e3938ad2",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Road service",
+  "words": [
+   "road"
+  ],
+  "scene": "an empty country highway with a gravel shoulder at daytime",
+  "file": "auto/dcf4e3938ad2.webp",
+  "from": "Mobile mechanic hollister",
+  "date": "2026-12-03"
  }
 ]
