@@ -3444,5 +3444,20 @@
   "file": "painting/02bd79d9c775.webp",
   "from": "PAINT SHARKS INC",
   "date": "2026-12-03"
+ },
+ {
+  "id": "ddf850c4f9a8",
+  "family": "junk",
+  "kind": "about",
+  "title": "junk removal & hauling",
+  "words": [
+   "hauling",
+   "junk",
+   "removal"
+  ],
+  "scene": "",
+  "file": "junk/ddf850c4f9a8.webp",
+  "from": "Spiffy In A Jiffy Junk Removal Services",
+  "date": "2026-12-03"
  }
 ]
