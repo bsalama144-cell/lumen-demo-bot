@@ -3344,5 +3344,20 @@
   "file": "auto/c0a14510d040.webp",
   "from": "Rex Detailing",
   "date": "2026-12-03"
+ },
+ {
+  "id": "4aeb6bd7262a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Full detail packages",
+  "words": [
+   "detail",
+   "full",
+   "package"
+  ],
+  "scene": "a freshly detailed white SUV parked in a driveway",
+  "file": "auto/4aeb6bd7262a.webp",
+  "from": "Rev Details Mobile Detailing",
+  "date": "2026-12-03"
  }
 ]
