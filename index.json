@@ -3515,5 +3515,33 @@
   "file": "home/dc73dbfb62a1.webp",
   "from": "Wyatts handyman services",
   "date": "2026-12-04"
+ },
+ {
+  "id": "cdfa02fcf162",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Alternator replacement",
+  "words": [
+   "alternator",
+   "replacement"
+  ],
+  "scene": "a new alternator and a car battery resting on a clean workbench",
+  "file": "auto/cdfa02fcf162.webp",
+  "from": "Leon's Mobile Auto Repair LLC mechanic",
+  "date": "2026-12-04"
+ },
+ {
+  "id": "45f42cea3d5e",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Starters and belts",
+  "words": [
+   "belt",
+   "starter"
+  ],
+  "scene": "a new serpentine belt and tensioner laid on a fender next to an open engine bay",
+  "file": "auto/45f42cea3d5e.webp",
+  "from": "Leon's Mobile Auto Repair LLC mechanic",
+  "date": "2026-12-04"
  }
 ]
