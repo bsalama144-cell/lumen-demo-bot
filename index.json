@@ -3585,5 +3585,35 @@
   "file": "auto/52ad67e974bb.webp",
   "from": "DreBuilt Performance",
   "date": "2026-12-04"
+ },
+ {
+  "id": "3fcdd0067a61",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Commercial painting",
+  "words": [
+   "commercial",
+   "painting"
+  ],
+  "scene": "a freshly painted tan commercial building wall with a doorway on a clear day",
+  "file": "painting/3fcdd0067a61.webp",
+  "from": "Stockton paints",
+  "date": "2026-12-04"
+ },
+ {
+  "id": "83de7b0236f0",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Pressure washing and garage floors",
+  "words": [
+   "floor",
+   "garage",
+   "pressure",
+   "washing"
+  ],
+  "scene": "a clean garage floor with a smooth grey epoxy coating",
+  "file": "painting/83de7b0236f0.webp",
+  "from": "Stockton paints",
+  "date": "2026-12-04"
  }
 ]
