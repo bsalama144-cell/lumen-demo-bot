@@ -3558,5 +3558,32 @@
   "file": "painting/e906faf641be.webp",
   "from": "Marin's Painting Services",
   "date": "2026-12-04"
+ },
+ {
+  "id": "4d7cbccad83c",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Oil change",
+  "words": [
+   "change",
+   "oil"
+  ],
+  "scene": "a fresh bottle of motor oil and a new oil filter on a clean garage workbench",
+  "file": "auto/4d7cbccad83c.webp",
+  "from": "DreBuilt Performance",
+  "date": "2026-12-04"
+ },
+ {
+  "id": "52ad67e974bb",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Diagnosis",
+  "words": [
+   "diagnosi"
+  ],
+  "scene": "an open car hood with a diagnostic scan tool resting on the engine cover",
+  "file": "auto/52ad67e974bb.webp",
+  "from": "DreBuilt Performance",
+  "date": "2026-12-04"
  }
 ]
