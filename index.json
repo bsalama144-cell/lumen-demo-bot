@@ -3473,5 +3473,47 @@
   "file": "auto/56638319692c.webp",
   "from": "Anytime Mobile Mechanic & lock smith service",
   "date": "2026-12-04"
+ },
+ {
+  "id": "00b9ca494b57",
+  "family": "home",
+  "kind": "svc",
+  "title": "Garbage disposals",
+  "words": [
+   "disposal",
+   "garbage"
+  ],
+  "scene": "a stainless steel kitchen sink with a new garbage disposal unit on the counter",
+  "file": "home/00b9ca494b57.webp",
+  "from": "Wyatts handyman services",
+  "date": "2026-12-04"
+ },
+ {
+  "id": "1db149972c75",
+  "family": "home",
+  "kind": "svc",
+  "title": "Leaks and clogs",
+  "words": [
+   "clog",
+   "leak"
+  ],
+  "scene": "a copper pipe under a kitchen sink with a wrench resting beside it",
+  "file": "home/1db149972c75.webp",
+  "from": "Wyatts handyman services",
+  "date": "2026-12-04"
+ },
+ {
+  "id": "dc73dbfb62a1",
+  "family": "home",
+  "kind": "svc",
+  "title": "Siding and drywall",
+  "words": [
+   "drywall",
+   "siding"
+  ],
+  "scene": "a smooth freshly painted drywall wall in an empty room",
+  "file": "home/dc73dbfb62a1.webp",
+  "from": "Wyatts handyman services",
+  "date": "2026-12-04"
  }
 ]
