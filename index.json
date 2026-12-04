@@ -3543,5 +3543,20 @@
   "file": "auto/45f42cea3d5e.webp",
   "from": "Leon's Mobile Auto Repair LLC mechanic",
   "date": "2026-12-04"
+ },
+ {
+  "id": "e906faf641be",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Touch ups and repairs",
+  "words": [
+   "repair",
+   "touch",
+   "ups"
+  ],
+  "scene": "a freshly painted white wall with a paint can and brush resting on a drop cloth",
+  "file": "painting/e906faf641be.webp",
+  "from": "Marin's Painting Services",
+  "date": "2026-12-04"
  }
 ]
