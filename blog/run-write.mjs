@@ -19,7 +19,7 @@ import { postProblems, postText, topScores } from "./checks.mjs";
 import { POST_SCHEMA, EDIT_SCHEMA, WRITER_SYSTEM, EDITOR_SYSTEM, writerPrompt, editPrompt } from "./schema.mjs";
 import { usable, siteWordsOf, pick, queriesFor, refill, emptyPool, fetchSerp } from "./keywords.mjs";
 import { weekOf, isDomain, fileOf, readJson, writeJson, listWeeks, makeWeek, livePosts } from "./state.mjs";
-import { wordCount } from "./text.mjs";
+import { wordCount, oneLine as plain } from "./text.mjs";
 
 const MODES = ["dry", "preview", "live"];
 const OFFER = 12;       // searches shown to the writer at once
@@ -31,11 +31,6 @@ const APIFY_SAID = /^(?:APIFY_TOKEN is not set|there are no searches to send to 
 const NO_CITY = "the site does not say which city the business is in";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const same = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
-// One plain line: no line breaks, no long dash, not longer than max.
-const plain = (s, max = 400) => {
-  const t = String(s || "").replace(/\s*[\u2012-\u2015]\s*/g, ", ").replace(/\s+/g, " ").trim();
-  return t.length > max ? `${t.slice(0, max - 4).trimEnd()} ...` : t;
-};
 // The writer's answer with the spaces around every string taken off.
 const tidy = (v) => (typeof v === "string" ? v.trim() : Array.isArray(v) ? v.map(tidy) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v);
 

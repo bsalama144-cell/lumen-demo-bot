@@ -52,3 +52,9 @@ export function slugOf(s) {
   const cut = base.slice(0, 61);
   return cut.slice(0, cut.lastIndexOf("-") > 20 ? cut.lastIndexOf("-") : 60).replace(/-+$/g, "");
 }
+
+// One plain line for a note or a reason: no line break, no long dash, at most max characters.
+export function oneLine(s, max = 400) {
+  const t = String(s || "").replace(/\s*[\u2012-\u2015]\s*/g, ", ").replace(/\s+/g, " ").trim();
+  return t.length > max ? `${t.slice(0, max - 4).trimEnd()} ...` : t;
+}
