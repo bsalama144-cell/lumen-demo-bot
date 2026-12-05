@@ -1,6 +1,6 @@
 // The owner's form answers: cleaned, and read for the numbers, web address and page names the client build needs.
-// CLI: node client-form.mjs write <outFile>   reads the form (object), photo links (array) and his two GoHighLevel form
-// ids from the event file at $GITHUB_EVENT_PATH, writes the cleaned form.
+// CLI: node client-form.mjs write <outFile>   reads the form (object), photo links (array), his two GoHighLevel form
+// ids and his Site Phone from the event file at $GITHUB_EVENT_PATH, writes the cleaned form.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { MAX_ANSWER, MAX_PHOTOS, RESERVED_PAGES, GHL_FORM_ID } from "./client-config.mjs";
@@ -20,6 +20,17 @@ export function formIds(raw) {
   return { quote: read("quote", "Quote Form ID"), feedback: read("feedback", "Feedback Form ID") };
 }
 
+// His Site Phone, the number his site shows in place of his Google listing's (his GoHighLevel business number), as +1
+// and ten digits. Empty keeps the listing's number. Anything that is not a US number stops the build, so a bad paste never
+// ships a site with the wrong number on it.
+export function sitePhone(raw) {
+  const v = typeof raw === "string" ? raw.trim() : "";
+  if (!v) return "";
+  const d = v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d) || /[^\d\s().+-]/.test(v)) throw new Error("the Site Phone on his contact is not a 10 digit US phone number");
+  return `+1${d}`;
+}
+
 export function cleanForm(raw) {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const out = {};
@@ -31,6 +42,8 @@ export function cleanForm(raw) {
   out.photos = (Array.isArray(r.photos) ? r.photos : []).filter((p) => typeof p === "string" && p.startsWith("https://")).slice(0, MAX_PHOTOS);
   const ids = formIds(r.ghl_forms);
   if (ids.quote || ids.feedback) out.ghl_forms = ids;
+  const phone = sitePhone(r.site_phone);
+  if (phone) out.site_phone = phone;
   return out;
 }
 
@@ -79,24 +92,26 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [cmd, outFile] = process.argv.slice(2);
   if (cmd !== "write" || !outFile) fail("usage: node client-form.mjs write <outFile>");
   // From the run's event file, never from env, so nothing from a contact is printed in a step's env header (final
-  // review F1). A Worker run carries client_payload.form, .photos and .ghl_forms; a manual run carries inputs.form_json
-  // (with ghl_forms inside it, when he has form ids) and inputs.photos_json as JSON text.
-  let form, photos, forms;
+  // review F1). A Worker run carries client_payload.form, .photos, .ghl_forms and .site_phone; a manual run carries
+  // inputs.form_json (with ghl_forms inside it, when he has form ids), inputs.photos_json as JSON text and inputs.site_phone.
+  let form, photos, forms, phone;
   try {
     const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH || "", "utf8"));
     if (event && event.client_payload) {
       form = event.client_payload.form;
       photos = event.client_payload.photos ?? [];
       forms = event.client_payload.ghl_forms;
+      phone = event.client_payload.site_phone;
     } else {
       const inputs = (event && event.inputs) || {};
       form = JSON.parse(inputs.form_json || "{}");
       photos = JSON.parse(inputs.photos_json || "[]");
       forms = form && form.ghl_forms;
+      phone = inputs.site_phone;
     }
   } catch { fail("the form answers did not arrive as JSON"); }
   if (!form || typeof form !== "object" || Array.isArray(form) || !Array.isArray(photos)) fail("the form answers did not arrive as JSON");
   let clean;
-  try { clean = cleanForm({ ...form, photos, ghl_forms: forms }); } catch (e) { fail(e.message); }
+  try { clean = cleanForm({ ...form, photos, ghl_forms: forms, site_phone: phone }); } catch (e) { fail(e.message); }
   fs.writeFileSync(outFile, JSON.stringify(clean, null, 1));
 }

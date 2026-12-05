@@ -32,7 +32,7 @@ Draft:
 
 1. Tag form-in (added by "Onboarding Form In" when the form arrives) or tag build-client (added by hand) starts the tiny GoHighLevel workflow "Client Site: Build". It waits one minute, then calls the Worker at `/client` with the contact id and nothing else.
 2. The Worker reads the contact from GoHighLevel with the key it already has. It goes ahead only if the contact is tagged paying and has form-in or build-client, and only once per contact every 5 minutes.
-3. The Worker copies out, by a fixed list of field ids, the five site answers and the photo links, plus company name, phone, city, state, Google Link and Demo Link. It starts a GitHub run with event `build-client`.
+3. The Worker copies out, by a fixed list of field ids, the five site answers and the photo links, plus company name, city, state, Google Link, Demo Link and Site Phone (his business number for the site; the contact's own Phone, his cell, is never sent). It starts a GitHub run with event `build-client`.
 4. Build job (read only, the only job with the AI in it): pull the Google listing, download his own photos, strip hidden data, put his photos first, then one Claude request with no tools returns words and choices. Scripts check the answer.
 5. Ship job (no AI): fill the template in client mode, run every check, deploy to a preview branch named `d-` plus the draft id on the Pages project lumen-demos, prove the draft loads and is marked noindex, save the folder to the clients branch.
 6. Write the draft link into the contact field Draft Link, read it back, add a note, add tag draft-ready. The workflow "Client Site: Draft Ready" sends Baraa the app alert.
@@ -192,7 +192,7 @@ Order of work, same for both:
 5. Tag check. `/client`: paying, and form-in or build-client. `/golive`: go-live. Tags are compared in small letters with spaces trimmed. Fails: answer 200 with `ignored`. No write.
 6. Write the two limit keys, answer 202, and do the rest in the background.
 
-`/client` in the background: company name and Google Link must be there, else fail. Slug per D12. Send GitHub `build-client` with exactly 9 values: `contact_id`, `slug`, `business_name`, `google_link`, `city`, `state`, `phone`, `form` (the five answers), `photos` (up to 20 links). GitHub allows at most 10 top-level values and less than 64KB. An answer longer than 6,000 characters fails.
+`/client` in the background: company name and Google Link must be there, else fail. Slug per D12. Send GitHub `build-client` with exactly 10 values: `contact_id`, `slug`, `business_name`, `google_link`, `city`, `state`, `site_phone` (the Site Phone field, empty keeps the Google listing's number), `form` (the five answers), `photos` (up to 20 links), `ghl_forms`. GitHub allows at most 10 top-level values and less than 64KB. An answer longer than 6,000 characters fails.
 
 `/golive` in the background: find a field value in the draft link shape. None: fail with "tag go-live was added but this contact has no Draft Link yet". Send GitHub `client-go-live` with `contact_id`, `draft_link`, `business_name`.
 
