@@ -3615,5 +3615,33 @@
   "file": "painting/83de7b0236f0.webp",
   "from": "Stockton paints",
   "date": "2026-12-04"
+ },
+ {
+  "id": "83ff0debfbcb",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Vehicle recovery",
+  "words": [
+   "recovery",
+   "vehicle"
+  ],
+  "scene": "a flatbed tow truck parked beside a country road with a dark car on the bed",
+  "file": "auto/83ff0debfbcb.webp",
+  "from": "Mzee's Towing",
+  "date": "2026-12-05"
+ },
+ {
+  "id": "4da9f9d642cc",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Lockout assistance",
+  "words": [
+   "assistance",
+   "lockout"
+  ],
+  "scene": "a car door handle and keys on a driver seat seen through a window",
+  "file": "auto/4da9f9d642cc.webp",
+  "from": "Mzee's Towing",
+  "date": "2026-12-05"
  }
 ]
