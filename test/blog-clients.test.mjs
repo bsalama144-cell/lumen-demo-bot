@@ -1,0 +1,87 @@
+// The client list (blog/clients.json), checked the way the jobs read it. A key spelled wrong is no error to the jobs:
+// the page maker falls back to the home page as the shell and to the first footer list, and the Worker drops an alias
+// that is not a host name. So a wrong entry has to stop here, before it reaches a run.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readClients } from "../blog/config.mjs";
+import { isDomain } from "../blog/state.mjs";
+
+const KEYS = ["aliases", "contactId", "domain", "footerList", "otherTowns", "shellPath", "staticDirs"];
+const CONTACT = /^[A-Za-z0-9]{6,40}$/;                                   // the same shape blog/ghl-blog.mjs asks for
+const PAGE = /^\/(?:[a-z0-9][a-z0-9-]*\/)*$/;                            // "/" or "/car-tinting/"
+const FOLDER = /^\/(?:[a-z0-9][a-z0-9._-]*\/)+\*$/;                      // "/styles/*"
+const TOWN = /^\p{L}[\p{L} .'-]*$/u;
+
+// What is wrong with a client list, as plain sentences. None: every job can use it as it stands.
+function problems(list) {
+  const out = [];
+  if (!Array.isArray(list)) return ["the list is not a list"];
+  const hosts = new Map();   // every host name the Worker would answer on, and whose it is
+  const claim = (host, who) => { if (hosts.has(host)) out.push(`${who}: ${host} is already ${hosts.get(host)}'s`); else hosts.set(host, who); };
+  list.forEach((c, i) => {
+    const who = c && typeof c === "object" && typeof c.domain === "string" ? c.domain : `entry ${i + 1}`;
+    const say = (s) => out.push(`${who}: ${s}`);
+    if (!c || typeof c !== "object" || Array.isArray(c)) { say("is not an entry"); return; }
+    const keys = Object.keys(c).sort();
+    for (const k of KEYS) if (!keys.includes(k)) say(`${k} is missing`);
+    for (const k of keys) if (!KEYS.includes(k)) say(`${k} is not a field the jobs read`);
+    if (!isDomain(c.domain)) say("domain is not a lower-case host name"); else claim(c.domain, who);
+    if (!Array.isArray(c.aliases)) say("aliases is not a list");
+    else for (const a of c.aliases) { if (!isDomain(a)) say("an alias is not a lower-case host name"); else claim(a, who); }
+    if (typeof c.contactId !== "string" || !CONTACT.test(c.contactId)) say("contactId is not 6 to 40 letters and digits");
+    if (typeof c.shellPath !== "string" || !PAGE.test(c.shellPath)) say("shellPath is not a page address like /car-tinting/");
+    if (!Number.isInteger(c.footerList) || c.footerList < 0) say("footerList is not a whole number from 0 up");
+    if (!Array.isArray(c.staticDirs)) say("staticDirs is not a list");
+    else for (const d of c.staticDirs) {
+      if (typeof d !== "string" || !FOLDER.test(d)) say("a static folder is not written like /styles/*");
+      else if (/^\/blog\//.test(d) || d === "/*") say("a static folder covers the blog's own addresses");
+    }
+    if (!Array.isArray(c.otherTowns)) say("otherTowns is not a list");
+    else for (const t of c.otherTowns) if (typeof t !== "string" || !TOWN.test(t)) say("a town is not a plain name");
+  });
+  return out;
+}
+
+const GOOD = { domain: "acmetint.example", aliases: ["www.acmetint.example"], contactId: "contactAAAA0000001", shellPath: "/car-tinting/", footerList: 1, staticDirs: ["/styles/*", "/assets/fonts/*"], otherTowns: ["Santa Rosa", "St. Helena"] };
+const without = (k) => { const c = { ...GOOD }; delete c[k]; return c; };
+
+test("the check itself: a whole entry passes, and each kind of wrong entry is named", () => {
+  assert.deepEqual(problems([]), []);
+  assert.deepEqual(problems([GOOD]), []);
+  assert.deepEqual(problems([GOOD, { ...GOOD, domain: "otherco.example", aliases: [], shellPath: "/", footerList: 0, staticDirs: [], otherTowns: [] }]), []);
+  assert.deepEqual(problems({}), ["the list is not a list"]);
+  const bad = (entry, re) => { const said = problems([entry]); assert.ok(said.some((s) => re.test(s)), `${JSON.stringify(entry).slice(0, 120)} gave ${JSON.stringify(said)}`); };
+  for (const k of KEYS) bad(without(k), new RegExp(`${k} is missing`));
+  bad(null, /is not an entry/);
+  bad([GOOD], /is not an entry/);
+  bad({ ...without("footerList"), footerlist: 1 }, /footerlist is not a field the jobs read/);
+  bad({ ...GOOD, domain: "AcmeTint.example" }, /domain is not a lower-case host name/);
+  bad({ ...GOOD, domain: "https://acmetint.example" }, /domain is not a lower-case host name/);
+  bad({ ...GOOD, aliases: "www.acmetint.example" }, /aliases is not a list/);
+  bad({ ...GOOD, aliases: ["www.acmetint.example/"] }, /an alias is not a lower-case host name/);
+  bad({ ...GOOD, aliases: ["acmetint.example"] }, /acmetint\.example is already acmetint\.example's/);
+  bad({ ...GOOD, contactId: "" }, /contactId is not 6 to 40 letters and digits/);
+  bad({ ...GOOD, contactId: "abc/def123" }, /contactId is not 6 to 40 letters and digits/);
+  for (const p of ["car-tinting/", "/car-tinting", "/Car-Tinting/", "//", "/a//b/", "/car-tinting/?x", ""]) bad({ ...GOOD, shellPath: p }, /shellPath is not a page address/);
+  for (const n of [-1, 1.5, "1", null]) bad({ ...GOOD, footerList: n }, /footerList is not a whole number from 0 up/);
+  bad({ ...GOOD, staticDirs: "/styles/*" }, /staticDirs is not a list/);
+  for (const d of ["/styles/", "styles/*", "/styles", "/styles/**", "/sty les/*", 7]) bad({ ...GOOD, staticDirs: [d] }, /a static folder is not written like/);
+  for (const d of ["/blog/*", "/blog/feed/*"]) bad({ ...GOOD, staticDirs: [d] }, /a static folder covers the blog's own addresses/);
+  bad({ ...GOOD, otherTowns: "Santa Rosa" }, /otherTowns is not a list/);
+  for (const t of ["", "Santa Rosa, CA 95401", 5, " Willits"]) bad({ ...GOOD, otherTowns: [t] }, /a town is not a plain name/);
+  // Two clients may not answer on one host name: the Worker could only give it to one of them.
+  assert.ok(problems([GOOD, { ...GOOD, aliases: [] }]).some((s) => /acmetint\.example is already acmetint\.example's/.test(s)));
+  assert.ok(problems([GOOD, { ...GOOD, domain: "otherco.example" }]).some((s) => /otherco\.example: www\.acmetint\.example is already acmetint\.example's/.test(s)));
+});
+
+test("the client list the jobs run on is whole", () => {
+  assert.deepEqual(problems(readClients()), []);
+});
+
+test("Tint Pros is on the list: the first client the blog runs for", () => {
+  const c = readClients().find((x) => x.domain === "tintprosukiah.com");
+  assert.ok(c, "tintprosukiah.com is not on the list");
+  // The shell is one of his service pages and the Guides link goes in the second footer list (Company), not the first (Services).
+  assert.equal(c.shellPath, "/car-tinting/");
+  assert.equal(c.footerList, 1);
+});

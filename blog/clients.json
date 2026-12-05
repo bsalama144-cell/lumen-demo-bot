@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "domain": "tintprosukiah.com",
+    "aliases": [],
+    "contactId": "V8NTLhvzUM8cJlwWUfNt",
+    "shellPath": "/car-tinting/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": []
+  }
+]
