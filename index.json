@@ -3643,5 +3643,20 @@
   "file": "auto/4da9f9d642cc.webp",
   "from": "Mzee's Towing",
   "date": "2026-12-05"
+ },
+ {
+  "id": "f6fafa5695af",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Drywall repair and patching",
+  "words": [
+   "drywall",
+   "patching",
+   "repair"
+  ],
+  "scene": "a smooth freshly patched and painted white wall in an empty room",
+  "file": "painting/f6fafa5695af.webp",
+  "from": "Clark and Sons Painting & Decorating",
+  "date": "2026-12-05"
  }
 ]
