@@ -1,0 +1,1025 @@
+// The ship job (blog/run-ship.mjs, design 7.4 steps 5 to 10): who gets a post in this run, the write job's handoff
+// taken in, the pages built, the deploy proven from outside, the client told once, and a failure raised once.
+// GoHighLevel, the client sites and the deployed Worker are stand-ins. The pages are really built.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { who, take, render, prove, signal, fail, rolled, previewKey, cleanPost } from "../blog/run-ship.mjs";
+import { readSite } from "../blog/site.mjs";
+import { TAGS, CRONS, FOOTER_LINK } from "../blog/config.mjs";
+import { fileOf, makeWeek, writeWeek, readWeek, writeJson, readJson } from "../blog/state.mjs";
+import { mergeSitemap, PASS_HEADER } from "../blog-worker/src/logic.js";
+import { goodPost, fakeFetch, siteRoutes } from "./blog-fixtures.mjs";
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "blog-ship-"));
+const NOW = new Date("2026-12-07T15:30:00Z");   // Monday, 10:30 AM in New York
+const WEEK = "2026-12-07", LAST = "2026-11-30", TODAY = "2026-12-07";
+const A = "acmetint.example", B = "otherco.example";
+const CA = { domain: A, aliases: ["www.acmetint.example"], contactId: "contactAAAA0000001", shellPath: "/car-tinting/", footerList: 1, staticDirs: ["/styles/*"], otherTowns: [] };
+const CB = { domain: B, aliases: [], contactId: "contactBBBB0000002", shellPath: "/car-tinting/", footerList: 1, staticDirs: [], otherTowns: [] };
+const CLIENTS = [CA, CB];
+const BARAA = "contactBaraa000009";
+const IDS = { title: "fldTitle00001", link: "fldLink000001", facebook: "fldFacebook01", instagram: "fldInstagram1" };
+const TOKEN = "cf-token-for-tests-000000000000";
+const KEY = previewKey(TOKEN);
+const PV = "https://lumen-blog.acct.workers.dev";
+const HOME_TITLE = "Window Tinting in Springfield, OR | Acme Tint";
+const POST = goodPost();
+const OLD = goodPost({ slug: "how-to-wash-a-tinted-car", h1: "How to wash a tinted car", title: "How to Wash a Tinted Car", keyword: "can you wash a car after tinting" });
+const DRAFT = goodPost({ slug: "is-ceramic-tint-right-for-you", h1: "Is ceramic tint right for you", title: "Is Ceramic Tint Right for You", keyword: "is ceramic tint right for me" });
+const linkOf = (domain, post) => `https://${domain}/blog/${post.slug}/`;
+const pick = (w, ...keys) => Object.fromEntries(keys.map((k) => [k, w[k]]));
+const slugs = (dir) => (fs.existsSync(path.join(dir, "blog")) ? fs.readdirSync(path.join(dir, "blog"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort() : []);
+
+// ---------- stand-ins ----------
+
+// Each client's own site: the fixture site under his domain.
+const routesFor = (domain) => Object.fromEntries(Object.entries(siteRoutes()).map(([u, body]) => [u.replaceAll(A, domain), body.replaceAll(A, domain)]));
+const siteReader = (down = []) => async (domain) => { if (down.includes(domain)) throw new Error("the site could not be read (503)"); return readSite(domain, fakeFetch(routesFor(domain))); };
+const withLink = (html) => html.replace('<li><a href="#contact">Contact</a></li>', `<li><a href="#contact">Contact</a></li>${FOOTER_LINK}`);
+
+// The deployed Worker, as far as the proof can tell: it serves what the build wrote, for the sites the build marked live,
+// adds the link to a site's own pages, stands aside for the pass header, and shows the preview only with the cookies.
+// over: { address: answer | (headers) => answer or undefined } replaces single answers.
+function edge(w, over = {}) {
+  const asked = [];
+  const fn = async (url, init = {}) => {
+    const u = new URL(String(url)), headers = { ...(init.headers || {}) };
+    asked.push({ url: String(url), headers });
+    const answer = (status, body = "", type = "text/html; charset=utf-8") => ({ status, ok: status < 400, url: String(url), headers: { get: (k) => (k.toLowerCase() === "content-type" ? type : null) }, text: async () => body });
+    let forced = over[String(url)];
+    if (typeof forced === "function") forced = forced(headers);
+    if (forced !== undefined) return typeof forced === "string" ? answer(200, forced) : answer(forced.status, forced.body || "");
+    const hosts = readJson(w.hostsFile, {});
+    let domain = u.hostname, files = null;
+    if (u.origin === PV) {
+      const m = /(?:^|;\s*)lbs=([a-z0-9.-]+)/.exec(headers.cookie || "");
+      if (!m || !(headers.cookie || "").includes(`lbk=${KEY}`) || !hosts[m[1]]) return answer(404, "Not found");
+      domain = m[1]; files = path.join(w.distDir, "_preview", domain);
+    } else if (hosts[domain] && hosts[domain].live === true && headers[PASS_HEADER] !== "pass") files = path.join(w.distDir, domain);
+    const own = routesFor(domain)[`https://${domain}${u.pathname}`];
+    const read = (rel) => { try { return fs.readFileSync(path.join(files, rel), "utf8"); } catch { return null; } };
+    if (files) {
+      const post = /^\/blog\/([a-z0-9-]+)\/$/.exec(u.pathname);
+      const file = u.pathname === "/blog/" ? read("blog/index.html") : post ? read(`blog/${post[1]}/index.html`) : u.pathname === "/feed.xml" ? read("feed.xml") : null;
+      if (file) return answer(200, file, u.pathname === "/feed.xml" ? "application/rss+xml; charset=utf-8" : undefined);
+      if (u.pathname === "/sitemap.xml" && own) { const add = read("sitemap-entries.xml"); return answer(200, (add && mergeSitemap(own, add)) || own, "application/xml"); }
+      if (own && !u.pathname.endsWith(".xml")) return answer(200, withLink(own));
+    }
+    return own === undefined ? answer(404, "<html><body>Not found</body></html>") : answer(200, own, /^\s*<\?xml/.test(own) ? "application/xml" : undefined);
+  };
+  fn.asked = asked;
+  return fn;
+}
+
+// GoHighLevel: contacts by id, each { phone, email, dnd, tags, fields }. refuse: { "POST /contacts/<id>/notes": [500] }.
+function ghl(contacts = {}, refuse = {}) {
+  const calls = [];
+  const state = new Map(Object.entries(contacts).map(([id, c]) => [id, { phone: c.phone ?? "+15415550134", email: c.email ?? "owner@example.com", dnd: c.dnd, tags: new Set(c.tags || []), fields: new Map(Object.entries(c.fields || {})), notes: [] }]));
+  const call = async (method, p, body) => {
+    calls.push([method, p, body ?? null]);
+    const left = refuse[`${method} ${p}`];
+    if (left && left.length) throw Object.assign(new Error(`GoHighLevel answered ${left[0]} (${method} /contacts/ID)`), { status: left.shift() });
+    const m = /^\/contacts\/([A-Za-z0-9]+)(?:\/(tags|notes))?$/.exec(p);
+    const c = m && state.get(m[1]);
+    if (!c) throw Object.assign(new Error(`GoHighLevel answered 404 (${method} /contacts/ID)`), { status: 404 });
+    if (!m[2] && method === "GET") return { contact: { id: m[1], phone: c.phone, email: c.email, dnd: c.dnd, tags: [...c.tags], customFields: [...c.fields].map(([id, value]) => ({ id, value })) } };
+    if (!m[2] && method === "PUT") { for (const f of body.customFields) c.fields.set(f.id, f.field_value); return {}; }
+    if (m[2] === "tags") { for (const t of body.tags) { if (method === "DELETE") c.tags.delete(t); else c.tags.add(t); } return {}; }
+    if (m[2] === "notes") { c.notes.push(body.body); return {}; }
+    return {};
+  };
+  return { call, calls, of: (id) => state.get(id), order: () => calls.map((c) => `${c[0]} ${c[1]}`) };
+}
+
+function world() {
+  const dataDir = tmp(), distDir = path.join(tmp(), "dist"), notesDir = tmp(), incomingDir = tmp(), hostsFile = path.join(tmp(), "hosts.json");
+  const base = { dataDir, notesDir, clients: CLIENTS, now: NOW };
+  const w = {
+    dataDir, distDir, notesDir, incomingDir, hostsFile,
+    // A week at a given state. A failed week takes its reason from over.reason.
+    week(domain, state, post = POST, over = {}, id = WEEK) {
+      const start = state === "failed" ? makeWeek(id, { state: "failed", reason: over.reason || "the writer gave up" }) : { ...makeWeek(id, { state: "written", post }), state, publishedAt: state === "written" ? "" : id };
+      writeWeek(dataDir, domain, { ...start, ...over });
+    },
+    draft: (domain, post = DRAFT) => writeJson(fileOf.draft(dataDir, domain), { writtenAt: "2026-12-05T20:00:00.000Z", post }),
+    hand: (domain, body) => writeJson(path.join(incomingDir, `${domain}.json`), { domain, ...body }),
+    notes: (name) => { try { return fs.readFileSync(path.join(notesDir, `${name}.txt`), "utf8").trim().split("\n"); } catch { return []; } },
+    built: () => readJson(path.join(notesDir, "built.json")),
+    take: (args = {}) => take({ ...base, incomingDir, mode: "live", domains: [A, B], ...args }),
+    render: (args = {}) => render({ ...base, distDir, hostsFile, mode: "live", ...args, deps: { readSiteFn: siteReader(), shapeFn: async () => [], wait: async () => {}, log: () => {}, ...(args.deps || {}) } }),
+    prove: (args = {}) => prove({ ...base, mode: "live", domains: [A, B], previewOrigin: PV, key: KEY, ...args, deps: { fetchFn: edge(w), waitMs: 0, ...(args.deps || {}) } }),
+    signal: (args = {}) => signal({ ...base, mode: "live", to: "client", domains: [A, B], baraa: BARAA, previewOrigin: PV, key: KEY, ids: IDS, wait: async () => {}, ...args }),
+    fail: (args = {}) => fail({ ...base, mode: "live", domains: [A, B], last: false, results: {}, baraa: BARAA, ...args }),
+  };
+  return w;
+}
+
+// ---------- who ----------
+
+test("a scheduled run is for every tagged client, live, with the client told, and only the day's last run is marked last", async () => {
+  const g = ghl({ [CA.contactId]: { tags: ["paying", "Blog-Weekly"] }, [CB.contactId]: { tags: ["paying"] } });
+  const first = await who({ event: "schedule", cron: CRONS[0], inputs: { client: B, mode: "dry", signal: "none" }, clients: CLIENTS, call: g.call });
+  assert.deepEqual(pick(first, "domains", "mode", "rewrite", "adopt", "signal", "last"), { domains: [A], mode: "live", rewrite: false, adopt: false, signal: "client", last: false });
+  assert.deepEqual(g.order(), [`GET /contacts/${CA.contactId}`, `GET /contacts/${CB.contactId}`]);
+  assert.equal((await who({ event: "schedule", cron: CRONS.at(-1), clients: CLIENTS, call: g.call })).last, true);
+  assert.equal((await who({ event: "schedule", cron: CRONS[1], clients: CLIENTS, call: g.call })).last, false);
+  assert.deepEqual(CRONS, ["23 10 * * 1", "23 11 * * 1", "23 13 * * 1"]);
+});
+
+test("for all clients, one whose contact cannot be read is left out, and none readable stops the run", async () => {
+  const g = ghl({ [CB.contactId]: { tags: [TAGS.weekly] } });   // the other client's contact is not there: 404
+  const res = await who({ event: "workflow_dispatch", inputs: { client: "all", mode: "live", signal: "client" }, clients: CLIENTS, call: g.call });
+  assert.deepEqual(res.domains, [B]);
+  assert.match(res.lines.join("\n"), /acmetint\.example: his contact could not be read \(GoHighLevel answered 404\), so he is left out of this run/);
+  await assert.rejects(who({ event: "workflow_dispatch", inputs: { client: "all" }, clients: CLIENTS, call: ghl({}).call }), /no client's contact could be read/);
+  await assert.rejects(who({ event: "workflow_dispatch", inputs: { client: "all" }, clients: CLIENTS }), /the GoHighLevel key is not set/);
+  assert.deepEqual((await who({ event: "workflow_dispatch", inputs: { client: "all" }, clients: [] })).domains, [], "an empty client list is an empty run, not an error");
+});
+
+test("one named client is kept without the tag check, and a name not on the list stops the run", async () => {
+  const g = ghl({});
+  const res = await who({ event: "workflow_dispatch", inputs: { client: ` ${B.toUpperCase()} `, mode: "preview", signal: "baraa", rewrite: "true" }, clients: CLIENTS, call: g.call });
+  assert.deepEqual(pick(res, "domains", "mode", "rewrite", "adopt", "signal", "last"), { domains: [B], mode: "preview", rewrite: true, adopt: false, signal: "baraa", last: true });
+  assert.deepEqual(g.calls, [], "GoHighLevel is not asked");
+  await assert.rejects(who({ event: "workflow_dispatch", inputs: { client: "nobody.example" }, clients: CLIENTS }), /nobody\.example is not on the client list/);
+  await assert.rejects(who({ event: "workflow_dispatch", inputs: { client: "a b\nmode=live" }, clients: CLIENTS }), /the client must be all or a domain on the client list/);
+});
+
+test("with nothing asked, a run by hand is a dry run for everyone that tells nobody", async () => {
+  const g = ghl({ [CA.contactId]: { tags: [TAGS.weekly] }, [CB.contactId]: { tags: [TAGS.weekly] } });
+  const res = await who({ event: "workflow_dispatch", inputs: {}, clients: CLIENTS, call: g.call });
+  assert.deepEqual(pick(res, "domains", "mode", "rewrite", "adopt", "signal", "last"), { domains: [A, B], mode: "dry", rewrite: false, adopt: false, signal: "none", last: true });
+});
+
+test("a run asked for through the trigger file takes its answers from that file", async () => {
+  const res = await who({ event: "push", trigger: { client: A, mode: "live", rewrite: false, adopt: true, signal: "client", run: 3 }, inputs: { mode: "dry" }, clients: CLIENTS });
+  assert.deepEqual(pick(res, "domains", "mode", "adopt", "signal", "last"), { domains: [A], mode: "live", adopt: true, signal: "client", last: true });
+  await assert.rejects(who({ event: "push", trigger: null, clients: CLIENTS }), /the trigger file \(blog\/trigger\.json\) could not be read/);
+  await assert.rejects(who({ event: "push", trigger: [1], clients: CLIENTS }), /the trigger file \(blog\/trigger\.json\) could not be read/);
+});
+
+test("answers that do not fit together stop the run before anything is written", async () => {
+  const bad = (inputs, re) => assert.rejects(who({ event: "workflow_dispatch", inputs: { client: A, ...inputs }, clients: CLIENTS }), re);
+  await bad({ mode: "publish" }, /the mode must be dry, preview or live/);
+  await bad({ mode: "live", signal: "everyone" }, /the signal must be client, baraa or none/);
+  await bad({ mode: "preview", signal: "client" }, /only a live run tells the client/);
+  await bad({ mode: "live", signal: "baraa" }, /only a preview run sends Baraa the sample/);
+  await bad({ mode: "dry", adopt: true }, /only a live run takes the draft as the week's post/);
+  await bad({ mode: "dry", rewrite: "maybe" }, /rewrite must be true or false/);
+  await assert.rejects(who({ event: "release", clients: CLIENTS }), /started in a way the blog job does not know/);
+});
+
+// ---------- the preview key and the command line ----------
+
+test("the preview key is made from the Cloudflare token and never changes for one token", () => {
+  assert.match(KEY, /^[0-9a-f]{32}$/);
+  assert.equal(previewKey(` ${TOKEN}\n`), KEY);
+  assert.notEqual(previewKey(`${TOKEN}1`), KEY);
+  assert.throws(() => previewKey(""), /the Cloudflare token is not set/);
+  assert.throws(() => previewKey("short"), /the Cloudflare token is not set/);
+});
+
+test("the command line: who writes its answers as outputs, key writes the secrets file and prints no key", () => {
+  const script = fileURLToPath(new URL("../blog/run-ship.mjs", import.meta.url));
+  const dir = tmp(), out = path.join(dir, "out.txt"), secrets = path.join(dir, "secrets.json"), list = path.join(dir, "clients.json");
+  writeJson(list, CLIENTS);
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME, BLOG_CLIENTS: list, BLOG_NOTES: path.join(dir, "notes") };
+  const run = (args, more = {}) => spawnSync(process.execPath, [script, ...args], { env: { ...env, ...more }, encoding: "utf8" });
+
+  const asked = run(["who", out], { BLOG_EVENT: "workflow_dispatch", BLOG_CLIENT: A, BLOG_MODE: "preview", BLOG_SIGNAL: "baraa", BLOG_REWRITE: "true" });
+  assert.equal(asked.status, 0, asked.stderr);
+  assert.equal(fs.readFileSync(out, "utf8"), `domains=${A}\nmode=preview\nrewrite=true\nadopt=false\nsignal=baraa\nlast=true\n`);
+
+  const unknown = run(["who", out], { BLOG_EVENT: "workflow_dispatch", BLOG_CLIENT: "nobody.example" });
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /nobody\.example is not on the client list/);
+
+  const key = run(["key", secrets], { CLOUDFLARE_API_TOKEN: TOKEN });
+  assert.equal(key.status, 0, key.stderr);
+  assert.deepEqual(readJson(secrets), { PREVIEW_KEY: KEY });
+  assert.equal(fs.statSync(secrets).mode & 0o777, 0o600);
+  assert.equal((key.stdout + key.stderr).includes(KEY), false);
+  const noToken = run(["key", secrets]);
+  assert.equal(noToken.status, 1);
+  assert.match(noToken.stderr, /the Cloudflare token is not set/);
+
+  const data = path.join(dir, "data"), incoming = path.join(dir, "incoming");
+  fs.mkdirSync(data); fs.mkdirSync(incoming);
+  writeJson(path.join(incoming, `${A}.json`), { kind: "draft", domain: A, post: DRAFT });
+  const took = run(["take", data, incoming], { BLOG_DOMAINS: A, BLOG_MODE: "preview" });
+  assert.equal(took.status, 0, took.stderr);
+  assert.match(took.stdout, /acmetint\.example: the draft is in/);
+  assert.deepEqual(readJson(fileOf.draft(data, A)).post, DRAFT);
+
+  for (const args of [[], ["publish"], ["take", data], ["render"], ["who"]]) assert.equal(run(args).status, 2, args.join(" "));
+  assert.equal(run(["take", data, incoming], { BLOG_DOMAINS: A, BLOG_MODE: "publish" }).status, 2);
+});
+
+// ---------- take ----------
+
+test("live: a handed-over post becomes this week's post, at written, holding only what a post holds", () => {
+  const w = world();
+  w.hand(A, { kind: "week", week: WEEK, state: "written", post: { ...POST, extra: "<script>x</script>" }, scores: [], requests: 2, alerted: true, publishedAt: "1999-01-04" });
+  writeJson(path.join(w.incomingDir, `${A}.pool.json`), { pulledAt: "2026-12-07T15:00:00.000Z", refills: 1, candidates: [{ text: "can you wash a car after tinting", kind: "question", junk: 1 }], junk: 1 });
+  const res = w.take();
+  assert.deepEqual(readWeek(w.dataDir, A, WEEK), { week: WEEK, state: "written", alerted: false, reason: "", publishedAt: "", post: POST });
+  assert.deepEqual(readJson(fileOf.pool(w.dataDir, A)), { pulledAt: "2026-12-07T15:00:00.000Z", refills: 1, candidates: [{ text: "can you wash a car after tinting", kind: "question" }] });
+  assert.match(res.lines.join("\n"), /acmetint\.example: this week's post is in \("Signs your window tint is failing"\)/);
+  assert.equal(readWeek(w.dataDir, B, WEEK), null);
+});
+
+test("live: a week the writer gave up on lands as failed, its reason in one plain line", () => {
+  const w = world();
+  w.hand(A, { kind: "week", week: WEEK, state: "failed", reason: "the post did not pass its checks.\nWhat was wrong last: the title is too long", requests: 8 });
+  w.take();
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "alerted", "reason", "post"), { state: "failed", alerted: false, reason: "the post did not pass its checks. What was wrong last: the title is too long", post: null });
+});
+
+test("the write job's files are not trusted: anything that does not fit is refused, noted, and writes nothing", () => {
+  const week = (over = {}) => ({ kind: "week", week: WEEK, state: "written", post: POST, ...over });
+  const cases = [
+    [week({ domain: B }), "live", /it names another site/],
+    [week({ week: LAST }), "live", /it is for another week/],
+    [week(), "preview", /a week's post can only come from a live run/],
+    [{ kind: "draft", post: DRAFT }, "live", /a draft can only come from a dry or preview run/],
+    [week({ state: "signalled" }), "live", /its state is not written or failed/],
+    [week({ state: "failed", post: null, reason: " " }), "live", /it gives no reason/],
+    [week({ post: { ...POST, slug: "../../etc" } }), "live", /the post is not in the shape a post must have/],
+    [week({ post: { ...POST, service_url: "javascript:alert(1)" } }), "live", /the post is not in the shape a post must have/],
+    [week({ post: { ...POST, sections: "none" } }), "live", /the post is not in the shape a post must have/],
+    [week({ post: { ...POST, lead: "x".repeat(5000) } }), "live", /the post is not in the shape a post must have/],
+    [week({ post: null }), "live", /the post is not in the shape a post must have/],
+    [{ kind: "publish", post: POST }, "live", /it is not a kind the ship job knows/],
+  ];
+  for (const [body, mode, re] of cases) {
+    const w = world();
+    w.hand(A, body);
+    const res = w.take({ mode });
+    assert.match(res.lines.join("\n"), re);
+    assert.match(w.notes(A).join("\n"), re, "the reason is kept for the failure step");
+    assert.equal(readWeek(w.dataDir, A, WEEK), null);
+    assert.equal(fs.existsSync(fileOf.draft(w.dataDir, A)), false);
+  }
+  const broken = world();
+  fs.writeFileSync(path.join(broken.incomingDir, `${A}.json`), "{ not json");
+  fs.writeFileSync(path.join(broken.incomingDir, `${A}.pool.json`), JSON.stringify({ pulledAt: 5, candidates: "x" }));
+  assert.match(broken.take().lines.join("\n"), /it is not readable JSON/);
+  assert.equal(fs.existsSync(fileOf.pool(broken.dataDir, A)), false, "a pool that is not a pool is not saved");
+});
+
+test("only the clients of this run are taken in", () => {
+  const w = world();
+  w.hand(A, { kind: "week", week: WEEK, state: "written", post: POST });
+  w.hand(B, { kind: "week", week: WEEK, state: "written", post: OLD });
+  writeJson(path.join(w.incomingDir, "evil.example.json"), { kind: "week", domain: "evil.example", week: WEEK, state: "written", post: POST });
+  const res = w.take({ domains: [B, "evil.example", "../x"] });
+  assert.equal(readWeek(w.dataDir, A, WEEK), null);
+  assert.equal(readWeek(w.dataDir, B, WEEK).state, "written");
+  assert.equal(fs.existsSync(path.join(w.dataDir, "evil.example")), false);
+  assert.match(res.lines.join("\n"), /evil\.example: not on the client list, left alone/);
+});
+
+test("a week that already has a file is never written over", () => {
+  const w = world();
+  w.week(A, "failed", null, { reason: "the site could not be read (503)" });
+  w.hand(A, { kind: "week", week: WEEK, state: "written", post: POST });
+  const res = w.take();
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "failed");
+  assert.match(res.lines.join("\n"), /this week already has a file/);
+});
+
+test("a new post may not take the address of an earlier one", () => {
+  const w = world();
+  w.week(A, "signalled", POST, {}, LAST);
+  w.hand(A, { kind: "week", week: WEEK, state: "written", post: { ...OLD, slug: POST.slug } });
+  const res = w.take();
+  assert.equal(readWeek(w.dataDir, A, WEEK), null);
+  assert.match(res.lines.join("\n"), /the new post's address is already taken by an earlier post/);
+});
+
+test("dry and preview: the handed-over draft becomes the one draft, and a reason or a put-off is noted with nothing stored", () => {
+  for (const mode of ["dry", "preview"]) {
+    const w = world();
+    w.draft(A, OLD);
+    w.hand(A, { kind: "draft", post: DRAFT, scores: [], requests: 2 });
+    w.hand(B, { kind: "draft", reason: "the post did not pass its checks. What was wrong last: it names a price", requests: 8 });
+    const res = w.take({ mode });
+    assert.deepEqual(readJson(fileOf.draft(w.dataDir, A)), { writtenAt: NOW.toISOString(), post: DRAFT });
+    assert.equal(fs.existsSync(fileOf.draft(w.dataDir, B)), false);
+    assert.deepEqual(w.notes(B), ["the post did not pass its checks. What was wrong last: it names a price"]);
+    assert.match(res.lines.join("\n"), /acmetint\.example: the draft is in \("Is ceramic tint right for you"\)/);
+    assert.match(res.lines.join("\n"), /otherco\.example: no draft\. the post did not pass its checks/);
+  }
+  const later = world();
+  later.hand(A, { kind: "later", reason: "Claude's usage limit was reached", requests: 1 });
+  fs.writeFileSync(path.join(later.incomingDir, "run.txt"), "Claude's usage limit was reached\n");
+  const res = later.take();
+  assert.equal(readWeek(later.dataDir, A, WEEK), null, "nothing is decided about the week");
+  assert.deepEqual(later.notes(A), ["Claude's usage limit was reached"]);
+  assert.deepEqual(later.notes("run"), ["Claude's usage limit was reached"]);
+  assert.match(res.lines.join("\n"), /acmetint\.example: put off to a later run\. Claude's usage limit was reached/);
+});
+
+test("adopt moves the draft into this week only when the week is empty", () => {
+  const w = world();
+  w.draft(A);
+  const res = w.take({ adopt: true });
+  assert.deepEqual(readWeek(w.dataDir, A, WEEK), { week: WEEK, state: "written", alerted: false, reason: "", publishedAt: "", post: DRAFT });
+  assert.equal(fs.existsSync(fileOf.draft(w.dataDir, A)), false, "the draft is moved, not copied");
+  assert.match(res.lines.join("\n"), /acmetint\.example: his draft is now this week's post \("Is ceramic tint right for you"\)/);
+
+  const full = world();
+  full.draft(A);
+  full.week(A, "written", POST);
+  full.take({ adopt: true });
+  assert.deepEqual(readWeek(full.dataDir, A, WEEK).post, POST, "a week that has a post keeps it");
+  assert.ok(fs.existsSync(fileOf.draft(full.dataDir, A)), "and the draft stays where it was");
+
+  const off = world();
+  off.draft(A);
+  off.take({ adopt: false });
+  assert.equal(readWeek(off.dataDir, A, WEEK), null);
+  const dry = world();
+  dry.draft(A);
+  dry.take({ adopt: true, mode: "preview" });
+  assert.equal(readWeek(dry.dataDir, A, WEEK), null, "outside a live run adopt means nothing");
+  const other = world();
+  other.draft(A);
+  other.take({ adopt: true, domains: [B] });
+  assert.equal(readWeek(other.dataDir, A, WEEK), null, "a client outside this run keeps his draft");
+});
+
+test("a post is taken apart and put together again: only its own parts, each of the right kind", () => {
+  assert.deepEqual(cleanPost({ ...POST, more: 1, sections: POST.sections.map((s) => ({ ...s, hidden: "x" })) }), POST);
+  for (const bad of [null, [], "post", { ...POST, slug: "Has-Capitals" }, { ...POST, slug: "a".repeat(81) }, { ...POST, pattern: "made-up" }, { ...POST, service_url: "//evil.example/" }, { ...POST, service_url: "/a b/" },
+    { ...POST, faq: [{ q: "Why?", a: 5 }] }, { ...POST, closing: { h2: "Next" } }, { ...POST, sections: [] }, { ...POST, caption_facebook: "" }]) assert.equal(cleanPost(bad), null);
+});
+
+// ---------- render ----------
+
+test("live: this week's post is built into his public folder, in his site's look, and the look is saved", async () => {
+  const w = world();
+  w.week(A, "written");
+  w.week(A, "signalled", OLD, {}, LAST);
+  const res = await w.render();
+  const pub = path.join(w.distDir, A);
+  assert.deepEqual(slugs(pub), [OLD.slug, POST.slug].sort());
+  const index = fs.readFileSync(path.join(pub, "blog/index.html"), "utf8");
+  assert.ok(index.indexOf(`/blog/${POST.slug}/`) < index.indexOf(`/blog/${OLD.slug}/`), "the new post is listed first");
+  assert.match(index, /<header class="site-header">/);
+  assert.match(fs.readFileSync(path.join(pub, "blog", POST.slug, "index.html"), "utf8"), /<time datetime="2026-12-07">/, "a post not yet published is dated today, by New York's calendar");
+  assert.match(index, /<time datetime="2026-11-30">/);
+  assert.deepEqual(readJson(w.hostsFile), { [A]: { aliases: ["www.acmetint.example"], footerList: 1, live: true } });
+  assert.deepEqual(w.built(), { week: WEEK, mode: "live", today: TODAY, clients: { [A]: { live: true, weeks: [WEEK, LAST], fresh: [WEEK], draft: false, homeTitle: HOME_TITLE, hasSitemap: true } } });
+  const look = readJson(fileOf.shell(w.dataDir, A));
+  assert.equal(look.savedAt, NOW.toISOString());
+  assert.equal(look.site.origin, `https://${A}`);
+  assert.equal(look.site.html, undefined, "the saved look keeps no page sources");
+  assert.equal(res.pages, 3);
+  assert.equal(res.deploy, true);
+  assert.equal(fs.existsSync(path.join(w.distDir, "_preview")), false);
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "written", "building moves no week");
+});
+
+test("a preview or dry run never puts a written week or the draft in a public folder", async () => {
+  for (const mode of ["preview", "dry"]) {
+    const w = world();
+    w.week(A, "written");
+    w.week(A, "deployed", OLD, {}, LAST);
+    w.draft(A);
+    await w.render({ mode });
+    const pub = path.join(w.distDir, A), pv = path.join(w.distDir, "_preview", A);
+    assert.deepEqual(slugs(pub), [OLD.slug]);
+    assert.deepEqual(slugs(pv), [DRAFT.slug, OLD.slug].sort());
+    const index = fs.readFileSync(path.join(pv, "blog/index.html"), "utf8");
+    assert.ok(index.indexOf(`/blog/${DRAFT.slug}/`) < index.indexOf(`/blog/${OLD.slug}/`), "the draft is the newest post on the preview");
+    assert.equal(fs.readFileSync(path.join(pub, "blog/index.html"), "utf8").includes(DRAFT.slug), false);
+    assert.deepEqual(w.built().clients[A], { live: true, weeks: [LAST], fresh: [], draft: true, homeTitle: HOME_TITLE, hasSitemap: true });
+  }
+});
+
+test("a client with a draft and no post yet is listed for the preview only", async () => {
+  const w = world();
+  w.draft(A);
+  const res = await w.render({ mode: "preview" });
+  assert.deepEqual(readJson(w.hostsFile), { [A]: { aliases: ["www.acmetint.example"], footerList: 1, live: false } });
+  assert.equal(fs.existsSync(path.join(w.distDir, A)), false);
+  assert.deepEqual(slugs(path.join(w.distDir, "_preview", A)), [DRAFT.slug]);
+  assert.deepEqual(pick(w.built().clients[A], "live", "weeks", "fresh", "draft"), { live: false, weeks: [], fresh: [], draft: true });
+  assert.equal(res.pages, 2);
+});
+
+test("a client with nothing to show is not listed, and his site is not read", async () => {
+  const w = world();
+  w.week(A, "failed", null, { reason: "the site could not be read (503)" });
+  const read = [];
+  const res = await w.render({ deps: { readSiteFn: async (d) => { read.push(d); return siteReader()(d); } } });
+  assert.deepEqual(readJson(w.hostsFile), {});
+  assert.deepEqual(read, []);
+  assert.equal(res.pages, 0);
+  assert.deepEqual(w.built().clients, {});
+});
+
+test("one client's site cannot be read: the other is built, and the reason lands on his week", async () => {
+  const w = world();
+  w.week(A, "written");
+  w.week(B, "written", OLD);
+  const waits = [];
+  const res = await w.render({ deps: { readSiteFn: siteReader([B]), wait: async (ms) => { waits.push(ms); } } });
+  assert.deepEqual(slugs(path.join(w.distDir, A)), [POST.slug]);
+  assert.equal(fs.existsSync(path.join(w.distDir, B)), false);
+  assert.deepEqual(Object.keys(readJson(w.hostsFile)), [A]);
+  assert.deepEqual(pick(readWeek(w.dataDir, B, WEEK), "state", "reason", "alerted"), { state: "written", reason: "his pages could not be built: the site could not be read (503)", alerted: false });
+  assert.equal(readWeek(w.dataDir, A, WEEK).reason, "");
+  assert.deepEqual(waits, [5000], "one more try after a moment");
+  assert.match(res.lines.join("\n"), /otherco\.example: left out of this build\. his pages could not be built: the site could not be read \(503\)/);
+});
+
+test("a site that cannot be read just now is built from the look an earlier run saved", async () => {
+  const w = world();
+  w.week(A, "deployed", OLD, {}, LAST);
+  await w.render();
+  w.week(A, "written");
+  const res = await w.render({ deps: { readSiteFn: siteReader([A]) } });
+  assert.deepEqual(slugs(path.join(w.distDir, A)), [OLD.slug, POST.slug].sort());
+  assert.equal(readWeek(w.dataDir, A, WEEK).reason, "");
+  assert.match(res.lines.join("\n"), /acmetint\.example: his site could not be read just now \(the site could not be read \(503\)\)\. The look saved on 2026-12-07 is used/);
+  assert.deepEqual(pick(w.built().clients[A], "live", "fresh", "homeTitle", "hasSitemap"), { live: true, fresh: [WEEK], homeTitle: HOME_TITLE, hasSitemap: true });
+});
+
+test("a shell page that lost its footer list fails loudly, and the saved look carries the blog meanwhile", async () => {
+  const noList = async (domain) => {
+    const routes = routesFor(domain);
+    for (const u of Object.keys(routes)) routes[u] = routes[u].replaceAll('class="footer-list"', 'class="links"');
+    return readSite(domain, fakeFetch(routes));
+  };
+  const fresh = world();
+  fresh.week(A, "written");
+  await fresh.render({ deps: { readSiteFn: noList } });
+  assert.equal(fs.existsSync(path.join(fresh.distDir, A)), false);
+  assert.match(readWeek(fresh.dataDir, A, WEEK).reason, /his pages could not be built: the footer list was not found on https:\/\/acmetint\.example\/car-tinting\//);
+
+  const w = world();
+  w.week(A, "deployed", OLD, {}, LAST);
+  await w.render();
+  const res = await w.render({ deps: { readSiteFn: noList } });
+  assert.deepEqual(slugs(path.join(w.distDir, A)), [OLD.slug]);
+  assert.match(res.lines.join("\n"), /the footer list was not found on https:\/\/acmetint\.example\/car-tinting\/\)\. The look saved on 2026-12-07 is used/);
+});
+
+test("new pages that fail a check are left out, the earlier posts stay up, and the week says why", async () => {
+  const w = world();
+  w.week(A, "deployed", OLD, {}, LAST);
+  w.week(A, "written");
+  const seen = [];
+  const shapeFn = async (o) => { seen.push(o); return o.paths.includes(`/blog/${POST.slug}/`) ? [`/blog/${POST.slug}/ at 390px: the page is wider than the screen (500 against 390)`] : []; };
+  const res = await w.render({ deps: { shapeFn } });
+  const pub = path.join(w.distDir, A);
+  assert.deepEqual(pick(seen[0], "origin", "distDir", "paths"), { origin: `https://${A}`, distDir: pub, paths: ["/blog/", `/blog/${POST.slug}/`] });
+  assert.deepEqual(slugs(pub), [OLD.slug]);
+  assert.equal(fs.readFileSync(path.join(pub, "blog/index.html"), "utf8").includes(POST.slug), false);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason"), { state: "written", reason: `his new pages did not pass the checks: /blog/${POST.slug}/ at 390px: the page is wider than the screen (500 against 390)` });
+  assert.deepEqual(pick(w.built().clients[A], "live", "weeks", "fresh"), { live: true, weeks: [LAST], fresh: [] });
+  assert.match(res.lines.join("\n"), /acmetint\.example: his new pages were left out/);
+
+  const first = world();
+  first.week(A, "written", { ...POST, service_url: "/gone/" });
+  await first.render();
+  assert.equal(fs.existsSync(path.join(first.distDir, A)), false);
+  assert.deepEqual(readJson(first.hostsFile), {}, "with no post that can go up he is not listed");
+  assert.match(readWeek(first.dataDir, A, WEEK).reason, /his new pages did not pass the checks: .*the link \/gone\/ is not a page of the site/);
+});
+
+test("an earlier post that no longer passes a check stays up, and the run says so", async () => {
+  const w = world();
+  w.week(A, "signalled", { ...OLD, service_url: "/gone/" }, {}, LAST);
+  w.week(A, "written");
+  const res = await w.render();
+  assert.deepEqual(slugs(path.join(w.distDir, A)), [OLD.slug, POST.slug].sort());
+  assert.equal(readWeek(w.dataDir, A, WEEK).reason, "", "the new post is not blamed for an old one");
+  assert.deepEqual(w.built().clients[A].fresh, [WEEK]);
+  assert.match(res.lines.join("\n"), /acmetint\.example: an earlier post no longer passes a check and stays up: .*the link \/gone\/ is not a page of the site/);
+});
+
+test("a draft whose pages fail a check is left off the preview, and the reason is noted", async () => {
+  const w = world();
+  w.week(A, "deployed", OLD, {}, LAST);
+  w.draft(A, { ...DRAFT, service_url: "/gone/" });
+  const res = await w.render({ mode: "preview" });
+  assert.equal(fs.existsSync(path.join(w.distDir, "_preview", A)), false);
+  assert.deepEqual(slugs(path.join(w.distDir, A)), [OLD.slug]);
+  assert.deepEqual(pick(w.built().clients[A], "live", "draft"), { live: true, draft: false });
+  assert.match(w.notes(A).join("\n"), /his draft's pages did not pass the checks: .*the link \/gone\/ is not a page of the site/);
+  assert.match(res.lines.join("\n"), /acmetint\.example: his draft was left off the preview/);
+
+  const taken = world();
+  taken.week(A, "deployed", OLD, {}, LAST);
+  taken.draft(A, { ...DRAFT, slug: OLD.slug });
+  await taken.render({ mode: "preview" });
+  assert.match(taken.notes(A).join("\n"), /his draft's address is already taken by one of his posts/);
+  assert.equal(taken.built().clients[A].draft, false);
+});
+
+test("a client whose public posts cannot be built holds the whole deploy: his blog is never taken down by a build without it", async () => {
+  const w = world();
+  w.week(A, "signalled", OLD, {}, LAST);     // public, and no look of his site was ever saved
+  w.week(B, "written");
+  const res = await w.render({ deps: { readSiteFn: siteReader([A]) } });
+  assert.deepEqual(res.held, [A]);
+  assert.equal(res.deploy, false);
+  assert.deepEqual(w.notes("urgent"), ["nothing was deployed: acmetint.example has posts up, and his pages could not be built (the site could not be read (503)). A deploy without them would take his blog down"]);
+  assert.match(res.lines.join("\n"), /acmetint\.example: his posts are up but his pages could not be built \(the site could not be read \(503\)\)\. Nothing is deployed in this run/);
+  assert.equal(readWeek(w.dataDir, B, WEEK).state, "written");
+
+  const broken = world();
+  broken.week(B, "written");
+  fs.mkdirSync(path.join(broken.dataDir, A, "weeks"), { recursive: true });
+  fs.writeFileSync(fileOf.week(broken.dataDir, A, LAST), "{ not json");
+  const errors = [];
+  const out = await broken.render({ deps: { log: (m) => errors.push(m) } });
+  assert.deepEqual(out.held, [A], "data that cannot be read might hold public posts, so it holds the deploy as well");
+  assert.equal(out.deploy, false);
+  assert.equal(errors.length, 1, "the detail goes to the job log");
+
+  const fine = world();
+  fine.week(A, "written");
+  const ok = await fine.render();
+  assert.deepEqual(ok.held, []);
+  assert.equal(ok.deploy, true);
+  fine.week(A, "deployed", OLD, {}, LAST);
+  const dry = await fine.render({ mode: "dry" });
+  assert.equal(dry.pages, 2, "a dry run builds what is up");
+  assert.equal(dry.deploy, false, "and never deploys");
+  assert.equal((await fine.render({ mode: "preview" })).deploy, true);
+  const empty = world();
+  assert.equal((await empty.render()).deploy, false, "nothing to serve, nothing to deploy");
+});
+
+test("a waiting draft stays on the preview through a live run, so the private link keeps working", async () => {
+  const w = world();
+  w.week(A, "written");
+  w.draft(A);
+  await w.render();
+  assert.deepEqual(slugs(path.join(w.distDir, A)), [POST.slug]);
+  assert.deepEqual(slugs(path.join(w.distDir, "_preview", A)), [DRAFT.slug, POST.slug].sort());
+  assert.deepEqual(pick(w.built().clients[A], "live", "fresh", "draft"), { live: true, fresh: [WEEK], draft: true });
+
+  const bad = world();
+  bad.week(A, "written");
+  bad.draft(A, { ...DRAFT, service_url: "/gone/" });
+  const res = await bad.render();
+  assert.equal(fs.existsSync(path.join(bad.distDir, "_preview")), false);
+  assert.match(res.lines.join("\n"), /acmetint\.example: his draft was left off the preview/);
+  assert.deepEqual(bad.notes(A), [], "in a live run a draft's trouble is not noted as the week's");
+  assert.equal(readWeek(bad.dataDir, A, WEEK).reason, "");
+});
+
+test("a build starts from an empty folder, so nothing of an earlier build is deployed by accident", async () => {
+  const w = world();
+  fs.mkdirSync(path.join(w.distDir, "stale.example", "blog"), { recursive: true });
+  fs.writeFileSync(path.join(w.distDir, "stale.example", "blog", "index.html"), "old");
+  w.week(A, "written");
+  await w.render();
+  assert.deepEqual(fs.readdirSync(w.distDir), [A]);
+});
+
+// ---------- prove ----------
+
+test("live: a deployed post that proves moves to proven, with its date", async () => {
+  const w = world();
+  w.week(A, "written", POST, { reason: "his pages could not be built: the site could not be read (503)" });
+  await w.render();
+  const res = await w.prove();
+  assert.equal(res.code, 0);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "publishedAt", "reason"), { state: "proven", publishedAt: TODAY, reason: "" });
+  assert.match(res.lines.join("\n"), /acmetint\.example: proven/);
+});
+
+test("live: a post whose own proof fails stays at deployed with the reason, and nothing is taken back", async () => {
+  const w = world();
+  w.week(A, "written");
+  await w.render();
+  const res = await w.prove({ deps: { fetchFn: edge(w, { [`https://${A}/feed.xml`]: { status: 500 } }) } });
+  assert.equal(res.code, 0);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "publishedAt", "reason"), { state: "deployed", publishedAt: TODAY, reason: "the post is up but did not pass its proof: the feed answered 500" });
+  assert.deepEqual(w.notes("urgent"), []);
+});
+
+test("the roll back step adds its own outcome to the urgent note", () => {
+  const w = world();
+  rolled({ notesDir: w.notesDir, ok: true });
+  assert.deepEqual(w.notes("urgent"), ["The blog Worker was taken back to its last version"]);
+  const bad = world();
+  fs.writeFileSync(path.join(bad.notesDir, "urgent.txt"), "a home page failed right after the deploy (acmetint.example: the home page answered 500)\n");
+  rolled({ notesDir: bad.notesDir, ok: false });
+  assert.deepEqual(bad.notes("urgent"), ["a home page failed right after the deploy (acmetint.example: the home page answered 500)", "Taking the blog Worker back did not work. Roll it back by hand in Cloudflare: Workers, lumen-blog, Deployments"]);
+});
+
+test("live: a home page the Worker broke means the deploy is taken back: code 3, an urgent note, no week moved", async () => {
+  const w = world();
+  w.week(A, "written");
+  w.week(B, "written", OLD);
+  await w.render();
+  const broken = { [`https://${A}/`]: (headers) => (headers[PASS_HEADER] === "pass" ? undefined : { status: 500 }) };
+  const res = await w.prove({ deps: { fetchFn: edge(w, broken) } });
+  assert.equal(res.code, 3);
+  assert.deepEqual(w.notes("urgent"), ["a home page failed right after the deploy (acmetint.example: the home page answered 500)"]);
+  assert.match(res.lines.join("\n"), /acmetint\.example: the home page answered 500\. His site answers well without the blog Worker, so the Worker is taken back/);
+  for (const d of [A, B]) assert.deepEqual(pick(readWeek(w.dataDir, d, WEEK), "state", "publishedAt"), { state: "written", publishedAt: "" }, d);
+});
+
+test("live: two Guides links on a home page take the deploy back as well", async () => {
+  const w = world();
+  w.week(A, "written");
+  await w.render();
+  const twice = { [`https://${A}/`]: (headers) => (headers[PASS_HEADER] === "pass" ? undefined : withLink(withLink(routesFor(A)[`https://${A}/`]))) };
+  const res = await w.prove({ deps: { fetchFn: edge(w, twice) } });
+  assert.equal(res.code, 3);
+  assert.match(w.notes("urgent")[0], /acmetint\.example: the home page has 2 Guides links, not one/);
+});
+
+test("live: a home page that fails with or without the Worker is his site's own trouble, and nothing is taken back", async () => {
+  const w = world();
+  w.week(A, "written");
+  w.week(B, "written", OLD);
+  await w.render();
+  const res = await w.prove({ deps: { fetchFn: edge(w, { [`https://${A}/`]: { status: 503 } }) } });
+  assert.equal(res.code, 0);
+  assert.deepEqual(w.notes("urgent"), []);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason"), { state: "deployed", reason: "the post is up but his own home page is failing, with or without the blog: the home page answered 503" });
+  assert.equal(readWeek(w.dataDir, B, WEEK).state, "proven", "the other client is not held back");
+});
+
+test("live: every live client's home page is checked, also one with no new post", async () => {
+  const w = world();
+  w.week(A, "signalled", OLD, {}, LAST);
+  w.week(B, "written");
+  await w.render();
+  const f = edge(w, { [`https://${A}/`]: (headers) => (headers[PASS_HEADER] === "pass" ? undefined : { status: 502 }) });
+  const res = await w.prove({ deps: { fetchFn: f } });
+  assert.equal(res.code, 3);
+  assert.equal(readWeek(w.dataDir, B, WEEK).state, "written");
+  assert.equal(f.asked.some((a) => a.url === `https://${A}/blog/${OLD.slug}/`), false, "a post proven in its own week is not proven again");
+});
+
+test("live: a week left at deployed is proven by a later run, and a week from an earlier Monday is only marked deployed", async () => {
+  const w = world();
+  w.week(A, "deployed", POST, { reason: "the post is up but did not pass its proof: the feed answered 500" });
+  w.week(B, "written", OLD, { reason: "his pages could not be built: the site could not be read (503)" }, LAST);
+  await w.render();
+  const res = await w.prove();
+  assert.equal(res.code, 0);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "publishedAt", "reason"), { state: "proven", publishedAt: WEEK, reason: "" });
+  assert.deepEqual(pick(readWeek(w.dataDir, B, LAST), "state", "publishedAt", "reason"), { state: "deployed", publishedAt: TODAY, reason: "" }, "it is up, but its Monday has passed: nobody is told");
+});
+
+test("live: a home page with no Guides link keeps the post from being proven, without taking anything back", async () => {
+  const w = world();
+  w.week(A, "written");
+  await w.render();
+  const res = await w.prove({ deps: { fetchFn: edge(w, { [`https://${A}/`]: routesFor(A)[`https://${A}/`] }) } });
+  assert.equal(res.code, 0);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason"), { state: "deployed", reason: "the post is up but did not pass its proof: the home page has no Guides link" });
+});
+
+test("preview: the draft is proven on the private address with the key in cookies, and live sites are still checked", async () => {
+  const w = world();
+  w.week(B, "signalled", OLD, {}, LAST);
+  w.draft(A);
+  await w.render({ mode: "preview" });
+  const f = edge(w);
+  const res = await w.prove({ mode: "preview", domains: [A], deps: { fetchFn: f } });
+  assert.equal(res.code, 0);
+  assert.deepEqual(readJson(path.join(w.notesDir, "proven.json")), { [A]: true });
+  const onPreview = f.asked.filter((a) => a.url.startsWith(PV));
+  assert.deepEqual(onPreview.map((a) => a.url), [`${PV}/`, `${PV}/blog/${DRAFT.slug}/`, `${PV}/blog/`, `${PV}/feed.xml`, `${PV}/sitemap.xml`]);
+  assert.ok(onPreview.every((a) => a.headers.cookie === `lbk=${KEY}; lbs=${A}`));
+  assert.ok(f.asked.some((a) => a.url === `https://${B}/`), "a preview deploy is a deploy: the live client's home page is checked too");
+  assert.equal(res.lines.join("\n").includes(KEY), false);
+
+  const bad = edge(w, { [`https://${B}/`]: (headers) => (headers[PASS_HEADER] === "pass" ? undefined : { status: 500 }) });
+  assert.equal((await w.prove({ mode: "preview", domains: [A], deps: { fetchFn: bad } })).code, 3);
+});
+
+test("preview: a draft that does not prove is noted and not marked proven", async () => {
+  const w = world();
+  w.draft(A);
+  await w.render({ mode: "preview" });
+  const res = await w.prove({ mode: "preview", domains: [A], deps: { fetchFn: edge(w, { [`${PV}/blog/${DRAFT.slug}/`]: { status: 404 } }) } });
+  assert.equal(res.code, 0);
+  assert.deepEqual(readJson(path.join(w.notesDir, "proven.json")), {});
+  assert.match(w.notes(A).join("\n"), /his draft did not pass its proof on the preview: the post's address answered 404/);
+});
+
+test("the proof needs the build's own record, made in the same mode", async () => {
+  const w = world();
+  await assert.rejects(w.prove(), /the build's record was not found/);
+  w.week(A, "written");
+  await w.render();
+  await assert.rejects(w.prove({ mode: "preview" }), /the build was made for a live run, not a preview run/);
+  await assert.rejects(w.prove({ mode: "dry" }), /a dry run deploys nothing/);
+});
+
+// ---------- signal ----------
+
+test("client: a proven post is announced once, with its title, address and captions, and the week moves to signalled", async () => {
+  const w = world();
+  w.week(A, "proven", POST, { reason: "an earlier trouble" });
+  const g = ghl({ [CA.contactId]: {}, [CB.contactId]: {} });
+  const res = await w.signal({ call: g.call });
+  const c = g.of(CA.contactId);
+  assert.deepEqual(Object.fromEntries(c.fields), { [IDS.title]: POST.h1, [IDS.facebook]: POST.caption_facebook, [IDS.instagram]: POST.caption_instagram, [IDS.link]: linkOf(A, POST) });
+  assert.ok(c.tags.has(TAGS.posted));
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason"), { state: "signalled", reason: "" });
+  assert.match(res.lines.join("\n"), /acmetint\.example: he was told/);
+  assert.deepEqual(g.of(CB.contactId).notes, [], "a client with no post this week hears nothing");
+
+  const n = g.calls.length;
+  await w.signal({ call: g.call });
+  assert.equal(g.calls.length, n, "a second run finds the week signalled and asks GoHighLevel nothing");
+});
+
+test("client: weeks that are not proven, and weeks that are not this week's, are skipped", async () => {
+  const w = world();
+  w.week(A, "deployed");
+  w.week(B, "proven", OLD, {}, LAST);
+  const g = ghl({ [CA.contactId]: {}, [CB.contactId]: {} });
+  const res = await w.signal({ call: g.call });
+  assert.deepEqual(g.calls, []);
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "deployed");
+  assert.equal(readWeek(w.dataDir, B, LAST).state, "proven");
+  assert.match(res.lines.join("\n"), /acmetint\.example: not told \(his week is at deployed\)/);
+  assert.match(res.lines.join("\n"), /otherco\.example: not told \(no post this week\)/);
+});
+
+test("client: a contact that cannot be told keeps the week at proven with the reason, and nothing is written to him", async () => {
+  const w = world();
+  w.week(A, "proven");
+  const g = ghl({ [CA.contactId]: { phone: "" } });
+  const res = await w.signal({ call: g.call });
+  assert.deepEqual(g.order(), [`GET /contacts/${CA.contactId}`]);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason", "alerted"), { state: "proven", reason: "the post is live, he could not be told: his contact has no cell number", alerted: false });
+  assert.match(res.lines.join("\n"), /acmetint\.example: not told\. the post is live, he could not be told: his contact has no cell number/);
+});
+
+test("client: a link already on his contact means he was told: the week moves on and an earlier reason stays", async () => {
+  const w = world();
+  const stuck = "The post is live and its fields are written, but tag blog-posted could not be added (GoHighLevel answered 500). He has not been told, and a later run will not tell him: add tag blog-posted to his contact by hand.";
+  w.week(A, "proven", POST, { reason: stuck });
+  const g = ghl({ [CA.contactId]: { fields: { [IDS.link]: linkOf(A, POST) } } });
+  await w.signal({ call: g.call });
+  assert.deepEqual(g.order(), [`GET /contacts/${CA.contactId}`], "no field, no tag, no text");
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason"), { state: "signalled", reason: stuck });
+});
+
+test("client: a step GoHighLevel refuses keeps the week at proven with the reason, in the job's own words", async () => {
+  const w = world();
+  w.week(A, "proven");
+  const g = ghl({ [CA.contactId]: {} }, { [`PUT /contacts/${CA.contactId}`]: [500] });
+  await w.signal({ call: g.call });
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason"), { state: "proven", reason: "the post is live, he could not be told: GoHighLevel answered 500 (PUT /contacts/ID)" });
+  assert.equal(g.of(CA.contactId).tags.has(TAGS.posted), false);
+
+  const tag = world();
+  tag.week(A, "proven");
+  const t = ghl({ [CA.contactId]: {} }, { [`POST /contacts/${CA.contactId}/tags`]: [500, 500, 500] });
+  await tag.signal({ call: t.call });
+  assert.match(readWeek(tag.dataDir, A, WEEK).reason, /^The post is live and its fields are written, but tag blog-posted could not be added \(GoHighLevel answered 500\)/);
+  assert.equal(readWeek(tag.dataDir, A, WEEK).state, "proven");
+});
+
+test("client: only the clients of this run are told", async () => {
+  const w = world();
+  w.week(A, "proven");
+  w.week(B, "proven", OLD);
+  const g = ghl({ [CA.contactId]: {}, [CB.contactId]: {} });
+  await w.signal({ call: g.call, domains: [B] });
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "proven");
+  assert.equal(readWeek(w.dataDir, B, WEEK).state, "signalled");
+  assert.equal(g.of(CA.contactId).tags.has(TAGS.posted), false);
+});
+
+test("baraa: the sample goes to Baraa's own contact with the private link, one sample a run, and the key is never printed", async () => {
+  const w = world();
+  w.draft(A);
+  w.draft(B, OLD);
+  writeJson(path.join(w.notesDir, "proven.json"), { [A]: true, [B]: true });
+  const g = ghl({ [BARAA]: {}, [CA.contactId]: {}, [CB.contactId]: {} });
+  const res = await w.signal({ mode: "preview", to: "baraa", call: g.call });
+  const me = g.of(BARAA);
+  assert.equal(me.fields.get(IDS.link), `${PV}/blog/${DRAFT.slug}/?k=${KEY}&site=${A}`);
+  assert.equal(me.fields.get(IDS.title), DRAFT.h1);
+  assert.equal(me.fields.get(IDS.facebook), DRAFT.caption_facebook);
+  assert.ok(me.tags.has(TAGS.posted));
+  assert.deepEqual(g.of(CA.contactId).notes.concat([...g.of(CA.contactId).tags]), [], "the client hears nothing of a sample");
+  assert.equal(res.lines.join("\n").includes(KEY), false);
+  assert.match(res.lines.join("\n"), /acmetint\.example: the sample went to Baraa's own contact/);
+  assert.match(res.lines.join("\n"), /otherco\.example: not sent: one sample a run/);
+  assert.ok(fs.existsSync(fileOf.draft(w.dataDir, A)), "the draft stays a draft");
+
+  const again = await w.signal({ mode: "preview", to: "baraa", call: g.call, domains: [A] });
+  assert.match(again.lines.join("\n"), /acmetint\.example: Baraa already has this sample, nothing was sent again/);
+});
+
+test("baraa: a draft that did not prove on the preview is not sent", async () => {
+  const w = world();
+  w.draft(A);
+  writeJson(path.join(w.notesDir, "proven.json"), {});
+  const g = ghl({ [BARAA]: {} });
+  const res = await w.signal({ mode: "preview", to: "baraa", call: g.call, domains: [A] });
+  assert.deepEqual(g.calls, []);
+  assert.match(res.lines.join("\n"), /acmetint\.example: not sent: his draft did not pass its proof on the preview/);
+});
+
+test("none: nobody is told, and a signal that does not fit the run is refused", async () => {
+  const w = world();
+  w.week(A, "proven");
+  const g = ghl({ [CA.contactId]: {}, [BARAA]: {} });
+  await w.signal({ to: "none", call: g.call });
+  assert.deepEqual(g.calls, []);
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "proven");
+  await assert.rejects(w.signal({ mode: "preview", to: "client", call: g.call }), /only a live run tells the client/);
+  await assert.rejects(w.signal({ mode: "live", to: "baraa", call: g.call }), /only a preview run sends Baraa the sample/);
+  await assert.rejects(w.signal({ mode: "preview", to: "baraa", baraa: "", call: g.call }), /Baraa's own contact is not set/);
+  await assert.rejects(w.signal({ mode: "preview", to: "baraa", key: "", call: g.call }), /the preview key is not set/);
+  await assert.rejects(w.signal({ to: "client" }), /the GoHighLevel key is not set/);
+  await assert.rejects(w.signal({ to: "everyone", call: g.call }), /the signal must be client, baraa or none/);
+});
+
+// ---------- fail ----------
+
+test("a week the writer gave up on is raised at once, and only once", async () => {
+  const w = world();
+  w.week(A, "failed", null, { reason: "the site could not be read (503)" });
+  const g = ghl({ [CA.contactId]: {}, [CB.contactId]: {}, [BARAA]: {} });
+  const res = await w.fail({ call: g.call });
+  assert.deepEqual(g.of(CA.contactId).notes, ["Blog post failed: the site could not be read (503)"]);
+  assert.ok(g.of(CA.contactId).tags.has(TAGS.failed));
+  assert.equal(readWeek(w.dataDir, A, WEEK).alerted, true);
+  assert.match(res.lines.join("\n"), /acmetint\.example: Baraa was alerted\. the site could not be read \(503\)/);
+  assert.deepEqual(g.of(CB.contactId).notes, [], "a week still at nothing is not raised before the day's last run");
+  const n = g.calls.length;
+  await w.fail({ call: g.call, last: true, domains: [A] });
+  assert.equal(g.calls.length, n);
+});
+
+test("a reason on a week that may still heal waits for the day's last run", async () => {
+  const w = world();
+  w.week(A, "proven", POST, { reason: "the post is live, he could not be told: his contact has no cell number" });
+  w.week(B, "written", OLD, { reason: "his pages could not be built: the site could not be read (503)" });
+  const g = ghl({ [CA.contactId]: {}, [CB.contactId]: {} });
+  const early = await w.fail({ call: g.call });
+  assert.deepEqual(g.calls, []);
+  assert.match(early.lines.join("\n"), /acmetint\.example: held until the day's last run, in case a later run fixes it\. the post is live, he could not be told/);
+  await w.fail({ call: g.call, last: true });
+  assert.deepEqual(g.of(CA.contactId).notes, ["Blog post failed: the post is live, he could not be told: his contact has no cell number"]);
+  assert.deepEqual(g.of(CB.contactId).notes, ["Blog post failed: his pages could not be built: the site could not be read (503)"]);
+  assert.equal(readWeek(w.dataDir, A, WEEK).alerted, true);
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "proven", "an alert moves no week");
+});
+
+test("a week with no reason, or one already raised, is left alone", async () => {
+  const w = world();
+  w.week(A, "signalled");
+  w.week(B, "deployed", OLD, { reason: "the post is up but did not pass its proof: the feed answered 500", alerted: true });
+  const g = ghl({ [CA.contactId]: {}, [CB.contactId]: {} });
+  await w.fail({ call: g.call, last: true });
+  assert.deepEqual(g.calls, []);
+});
+
+test("the last run raises a client whose week never started, with the reason the run gave, once", async () => {
+  const w = world();
+  fs.writeFileSync(path.join(w.notesDir, `${A}.txt`), "no search could be pulled (Apify did not answer)\nClaude's usage limit was reached\n");
+  const g = ghl({ [CA.contactId]: {}, [CB.contactId]: {} });
+  await w.fail({ call: g.call });
+  assert.deepEqual(g.calls, [], "not before the last run");
+  await w.fail({ call: g.call, last: true });
+  assert.deepEqual(g.of(CA.contactId).notes, ["Blog post failed: no post was written this week: Claude's usage limit was reached"]);
+  assert.deepEqual(g.of(CB.contactId).notes, ["Blog post failed: no post was written this week: the run gave no reason"]);
+  assert.deepEqual(readJson(fileOf.runAlerts(w.dataDir)), { [`${WEEK} ${A}`]: true, [`${WEEK} ${B}`]: true });
+  const n = g.calls.length;
+  await w.fail({ call: g.call, last: true });
+  assert.equal(g.calls.length, n, "once");
+});
+
+test("a deploy that was taken back is raised on Baraa's own contact at once; other run trouble waits for the last run; once a week", async () => {
+  const w = world();
+  w.week(A, "signalled");
+  w.week(B, "signalled", OLD);
+  fs.writeFileSync(path.join(w.notesDir, "run.txt"), "Claude's usage limit was reached\n");
+  const g = ghl({ [BARAA]: {}, [CA.contactId]: {}, [CB.contactId]: {} });
+  await w.fail({ call: g.call });
+  assert.deepEqual(g.calls, [], "trouble a later run may get past is not raised yet");
+
+  fs.writeFileSync(path.join(w.notesDir, "urgent.txt"), "a home page failed right after the deploy (acmetint.example: the home page answered 500)\nThe blog Worker was taken back to its last version\n");
+  const res = await w.fail({ call: g.call });
+  assert.deepEqual(g.of(BARAA).notes, ["Blog post failed: the weekly blog run: a home page failed right after the deploy (acmetint.example: the home page answered 500). The blog Worker was taken back to its last version"]);
+  assert.ok(g.of(BARAA).tags.has(TAGS.failed));
+  assert.deepEqual(readJson(fileOf.runAlerts(w.dataDir)), { [WEEK]: true });
+  assert.match(res.lines.join("\n"), /the whole run: Baraa was alerted/);
+  const n = g.calls.length;
+  await w.fail({ call: g.call, last: true });
+  assert.equal(g.calls.length, n, "one whole-run alert a week");
+});
+
+test("at the last run, the run's own word or a failed job is raised on Baraa's contact", async () => {
+  const w = world();
+  w.week(A, "signalled");
+  fs.writeFileSync(path.join(w.notesDir, "run.txt"), "Claude's usage limit was reached\n");
+  const g = ghl({ [BARAA]: {}, [CA.contactId]: {} });
+  await w.fail({ call: g.call, last: true, domains: [A] });
+  assert.deepEqual(g.of(BARAA).notes, ["Blog post failed: the weekly blog run: Claude's usage limit was reached"]);
+
+  const jobs = world();
+  jobs.week(A, "signalled");
+  const j = ghl({ [BARAA]: {}, [CA.contactId]: {} });
+  await jobs.fail({ call: j.call, last: true, domains: [A], results: { who: "success", write: "failure", ship: "cancelled" } });
+  assert.deepEqual(j.of(BARAA).notes, ["Blog post failed: the weekly blog run: the write and ship jobs did not finish (the run on GitHub has the detail)"]);
+
+  const both = world();
+  both.week(A, "signalled");
+  fs.writeFileSync(path.join(both.notesDir, "run.txt"), "Claude's usage limit was reached\n");
+  const b = ghl({ [BARAA]: {}, [CA.contactId]: {} });
+  await both.fail({ call: b.call, last: true, domains: [A], results: { who: "success", write: "failure", ship: "skipped" } });
+  assert.deepEqual(b.of(BARAA).notes, ["Blog post failed: the weekly blog run: Claude's usage limit was reached. The write job did not finish (the run on GitHub has the detail)"]);
+
+  const fine = world();
+  fine.week(A, "signalled");
+  const f = ghl({ [BARAA]: {}, [CA.contactId]: {} });
+  await fine.fail({ call: f.call, last: true, domains: [A], results: { who: "success", write: "success", ship: "success" } });
+  assert.deepEqual(f.calls, []);
+});
+
+test("no alert leaves a dry or preview run", async () => {
+  for (const mode of ["dry", "preview"]) {
+    const w = world();
+    fs.writeFileSync(path.join(w.notesDir, `${A}.txt`), "his draft's pages did not pass the checks: x\n");
+    fs.writeFileSync(path.join(w.notesDir, "urgent.txt"), "a home page failed right after the deploy (otherco.example: the home page answered 500)\nThe blog Worker was taken back to its last version\n");
+    const g = ghl({ [BARAA]: {}, [CA.contactId]: {} });
+    const res = await w.fail({ mode, call: g.call, last: true, results: { ship: "failure" } });
+    assert.deepEqual(g.calls, []);
+    assert.match(res.lines.join("\n"), /acmetint\.example: his draft's pages did not pass the checks: x/);
+    assert.match(res.lines.join("\n"), /the whole run: a home page failed right after the deploy \(otherco\.example: the home page answered 500\)\. The blog Worker was taken back to its last version\. The ship job did not finish/);
+    assert.equal(fs.existsSync(fileOf.runAlerts(w.dataDir)), false, "and nothing is marked as raised");
+  }
+});
+
+test("an alert GoHighLevel refuses is tried again by the next run", async () => {
+  const w = world();
+  w.week(A, "failed", null, { reason: "the site could not be read (503)" });
+  const g = ghl({ [CA.contactId]: {} }, { [`POST /contacts/${CA.contactId}/notes`]: [500] });
+  const res = await w.fail({ call: g.call, domains: [A] });
+  assert.equal(readWeek(w.dataDir, A, WEEK).alerted, false);
+  assert.match(res.lines.join("\n"), /acmetint\.example: the alert could not be raised \(GoHighLevel answered 500\)/);
+  await w.fail({ call: g.call, domains: [A] });
+  assert.equal(readWeek(w.dataDir, A, WEEK).alerted, true);
+});
+
+test("without Baraa's own contact the whole-run alert is skipped with a line, and client alerts still go", async () => {
+  const w = world();
+  w.week(A, "failed", null, { reason: "the site could not be read (503)" });
+  fs.writeFileSync(path.join(w.notesDir, "urgent.txt"), "The blog Worker was taken back to its last version\n");
+  const g = ghl({ [CA.contactId]: {} });
+  const res = await w.fail({ call: g.call, baraa: "", domains: [A] });
+  assert.equal(readWeek(w.dataDir, A, WEEK).alerted, true);
+  assert.match(res.lines.join("\n"), /the whole run: not raised, Baraa's own contact is not set/);
+  assert.equal(fs.existsSync(fileOf.runAlerts(w.dataDir)), false);
+});
+
+// ---------- the steps together ----------
+
+test("one Monday, start to finish: the post goes up once and he is told once, however many runs follow", async () => {
+  const w = world();
+  const g = ghl({ [CA.contactId]: { tags: [TAGS.weekly] }, [CB.contactId]: {}, [BARAA]: {} });
+  w.week(A, "signalled", OLD, {}, LAST);
+
+  // 10:23 AM: the write job handed over a post.
+  w.hand(A, { kind: "week", week: WEEK, state: "written", post: POST, scores: [], requests: 2 });
+  w.take({ domains: [A] });
+  await w.render();
+  assert.equal((await w.prove({ domains: [A] })).code, 0);
+  await w.signal({ call: g.call, domains: [A] });
+  await w.fail({ call: g.call, domains: [A] });
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "signalled");
+  const told = g.calls.filter((c) => c[0] === "POST" && c[1].endsWith("/tags") && c[2].tags.includes(TAGS.posted)).length;
+  assert.equal(told, 1);
+
+  // 11:23 AM and 1:23 PM: nothing new is handed over, everything is built and proven again.
+  for (const last of [false, true]) {
+    fs.rmSync(path.join(w.incomingDir, `${A}.json`), { force: true });
+    w.take({ domains: [A] });
+    await w.render();
+    assert.equal((await w.prove({ domains: [A] })).code, 0);
+    await w.signal({ call: g.call, domains: [A] });
+    await w.fail({ call: g.call, domains: [A], last });
+  }
+  assert.equal(g.calls.filter((c) => c[0] === "POST" && c[1].endsWith("/tags") && c[2].tags.includes(TAGS.posted)).length, 1, "never a second text");
+  assert.equal(g.of(CA.contactId).tags.has(TAGS.failed), false);
+  assert.deepEqual(g.of(BARAA).notes, []);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "publishedAt", "reason", "alerted"), { state: "signalled", publishedAt: TODAY, reason: "", alerted: false });
+});

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { weekOf, isWeek, makeWeek, readWeek, writeWeek, listWeeks, advance, livePosts, STATES, fileOf, readJson, writeJson } from "../blog/state.mjs";
+import { weekOf, dayOf, isWeek, makeWeek, readWeek, writeWeek, listWeeks, advance, livePosts, STATES, fileOf, readJson, writeJson } from "../blog/state.mjs";
 
 const made = [];
 const tmp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "blog-state-")); made.push(d); return d; };
@@ -23,6 +23,20 @@ test("a week is named by its Monday in New York, whatever the day is in UTC", ()
   assert.equal(weekOf(new Date("2027-03-15T03:30:00Z")), "2027-03-08", "Sunday night after the clocks went forward");
   assert.equal(weekOf(new Date("2027-11-08T04:30:00Z")), "2027-11-01", "Sunday night after the clocks went back");
   assert.equal(weekOf(new Date("2027-11-08T05:30:00Z")), "2027-11-08");
+});
+
+test("a post is dated by the day in New York, whatever the day is in UTC", () => {
+  assert.equal(dayOf(new Date("2026-12-07T15:23:00Z")), "2026-12-07", "the 10:23 AM Monday run");
+  assert.equal(dayOf(new Date("2026-12-08T03:30:00Z")), "2026-12-07", "Monday night in New York is still Monday");
+  assert.equal(dayOf(new Date("2026-12-08T05:00:00Z")), "2026-12-08", "midnight in New York starts the day");
+  assert.equal(dayOf(new Date("2027-01-01T04:59:59Z")), "2026-12-31", "the last second of the year in New York");
+  assert.equal(dayOf(new Date("2027-07-05T03:59:59Z")), "2027-07-04", "summer time: midnight is four hours behind UTC");
+  assert.equal(dayOf(new Date("2027-07-05T04:00:00Z")), "2027-07-05");
+});
+
+test("the saved look of a client's site has its own file, beside his weeks", () => {
+  assert.equal(fileOf.shell("/data", "acmetint.example"), path.join("/data", "acmetint.example", "shell.json"));
+  assert.throws(() => fileOf.shell("/data", "../x"), /not a domain/);
 });
 
 test("only a real Monday date is a week id", () => {

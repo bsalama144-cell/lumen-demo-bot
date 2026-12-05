@@ -9,10 +9,18 @@ export const STATES = ["failed", "written", "deployed", "proven", "signalled"];
 const NY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" });
 const BACK = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 
+const nyParts = (date) => Object.fromEntries(NY.formatToParts(date).map((x) => [x.type, x.value]));
+
 // The Monday (YYYY-MM-DD) of the week this instant falls in, by the calendar in New York.
 export function weekOf(date) {
-  const p = Object.fromEntries(NY.formatToParts(date).map((x) => [x.type, x.value]));
+  const p = nyParts(date);
   return new Date(Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day) - BACK[p.weekday])).toISOString().slice(0, 10);
+}
+
+// The day (YYYY-MM-DD) this instant falls on, by the calendar in New York. A post is dated with it.
+export function dayOf(date) {
+  const p = nyParts(date);
+  return `${p.year}-${p.month}-${p.day}`;
 }
 
 export function isWeek(s) {
@@ -30,6 +38,7 @@ export const fileOf = {
   week: (dir, domain, week) => path.join(dir, domainOk(domain), "weeks", `${weekOk(week)}.json`),
   draft: (dir, domain) => path.join(dir, domainOk(domain), "preview.json"),   // the one draft of a dry or preview run
   pool: (dir, domain) => path.join(dir, domainOk(domain), "pool.json"),
+  shell: (dir, domain) => path.join(dir, domainOk(domain), "shell.json"),     // the look of his site, as last read
   runAlerts: (dir) => path.join(dir, "run-alerts.json"),
 };
 

@@ -15,6 +15,11 @@ export const DATA_BRANCH = "blog-data";
 export const FOOTER_LINK = '<li><a href="/blog/">Guides</a></li>';
 export const INDEX_HEADING = "Guides & Resources";
 export const ZONE = "America/New_York";
+// The Monday starts, in New York time (design 7.4): the second and third pick up what the first could not finish.
+// The workflow file holds the same three lines (a test pins them). The last one is the day's last run.
+export const CRONS = ["23 10 * * 1", "23 11 * * 1", "23 13 * * 1"];
+// Where the Worker answers outside any client's domain: the private preview lives here, behind the key.
+export const PREVIEW_ORIGIN = "https://lumen-blog.bsalama144.workers.dev";
 
 // Alex's title patterns (design 7.5).
 export const PATTERNS = [
