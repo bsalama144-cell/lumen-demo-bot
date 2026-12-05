@@ -10,7 +10,7 @@
 # name was ever read as right; a misread only costs another drawing. The read copies that test: the lettering cut out of
 # its black ground, scaled into 900x240, then to 480 tall, with a dark margin.
 #
-# Deploy (needs the Modal secret "huggingface" holding HF_TOKEN of an account that accepted the FLUX.1-schnell terms):
+# Deploy (needs the Modal secret "huggingface-secret" holding HF_TOKEN of an account that accepted the FLUX.1-schnell terms):
 #   modal deploy logo-engine/app.py
 # Calls need a Modal proxy token (requires_proxy_auth): Authorization: Bearer <token id>.<token secret>
 import base64
@@ -25,6 +25,7 @@ MODEL = "black-forest-labs/FLUX.1-schnell"
 REVISION = "741f7c3ce8b383c54771c7003378a50191e9efe9"  # the model as published on 2024-08-16
 WEIGHTS = ["model_index.json", "scheduler/*", "text_encoder/*", "text_encoder_2/*", "tokenizer/*", "tokenizer_2/*",
            "transformer/*", "vae/*"]  # the diffusers parts only (33.7 GB), not the single-file copy
+GROUND = (24, 19, 15)  # the dark margin the reader gets around the lettering
 
 
 def download():
@@ -56,14 +57,16 @@ image = (
         "fastapi[standard]==0.115.6",
     )
     .env({"HF_HOME": "/models", "HF_HUB_ENABLE_HF_TRANSFER": "1"})
-    .run_function(download, secrets=[modal.Secret.from_name("huggingface")])
+    .run_function(download, secrets=[modal.Secret.from_name("huggingface-secret")])
     .env({"HF_HUB_OFFLINE": "1"})
 )
 
 app = modal.App("lumen-logo", image=image)
 
 
-@app.cls(gpu=["L40S", "A100-80GB"], scaledown_window=15, timeout=300, max_containers=1)
+# L40S first (the cheapest that holds the model), then the bigger ones when it is taken: on 2026-11-11 at 12:02 the L40S
+# and A100 both were, for 3.5 minutes. Not RTX PRO 6000 or B200: torch 2.5.1 has no kernels for that generation
+@app.cls(gpu=["L40S", "A100-80GB", "H100"], scaledown_window=15, timeout=300, max_containers=1)
 class Engine:
     @modal.enter()
     def load(self):
@@ -92,13 +95,73 @@ class Engine:
         h, w = im.shape[:2]
         if h < 480:
             im = cv2.resize(im, (round(w * 480 / h), 480), interpolation=cv2.INTER_CUBIC)
-        im = cv2.copyMakeBorder(im, 40, 40, 40, 40, cv2.BORDER_CONSTANT, value=(24, 19, 15))
+        im = cv2.copyMakeBorder(im, 40, 40, 40, 40, cv2.BORDER_CONSTANT, value=GROUND)
         res, _ = self.ocr(im)
         items = sorted(res or [], key=lambda r: (round(min(p[1] for p in r[0]) / 40), min(p[0] for p in r[0])))
-        return {"text": " ".join(r[1] for r in items), "boxes": len(items), "scores": [round(float(r[2]), 2) for r in items]}
+        words = [self.words_by_gaps(im, box, text) for box, text, _ in items]
+        return {"text": " ".join(w for w in words if w), "boxes": len(items), "scores": [round(float(r[2]), 2) for r in items]}
+
+    def words_by_gaps(self, im, box, text):
+        """A line read again word by word where the lettering itself shows a word-sized gap. The reader joins what it
+        sees into words, so a logo drawn "DU CT" read as "DUCT" and passed (2026-11-11); read piece by piece it is
+        "DU CT" and fails. A space the reader dropped ("MOBILEDETAILING") comes back the same way."""
+        import cv2
+        import numpy as np
+
+        xs, ys = [p[0] for p in box], [p[1] for p in box]
+        crop = im[max(0, int(min(ys))) : int(max(ys)) + 1, max(0, int(min(xs))) : int(max(xs)) + 1]
+        if crop.size == 0:
+            return text
+        ink = crop.max(axis=2) > 70
+        cols = ink.sum(axis=0) >= 2  # columns holding lettering
+        runs, i, W = [], 0, len(cols)
+        while i < W:
+            if not cols[i]:
+                i += 1
+                continue
+            j = i
+            while j < W and cols[j]:
+                j += 1
+            rows = np.where(ink[:, i:j].any(axis=1))[0]
+            runs.append([i, j, int(rows.max() - rows.min() + 1) if len(rows) else 0])
+            i = j
+        if len(runs) < 3:
+            return text
+        tall = max(r[2] for r in runs)
+        while len(runs) > 1 and runs[0][2] < 0.4 * tall:  # a dash or dot before the first letter
+            runs.pop(0)
+        while len(runs) > 1 and runs[-1][2] < 0.4 * tall:
+            runs.pop()
+        gaps = [runs[k + 1][0] - runs[k][1] for k in range(len(runs) - 1)]
+        # measured 2026-11-11 on 82 correctly read words in 79 logos: inside a word, no gap was more than 2.9 times the
+        # word's other gaps (spaced-out capitals included); the "DU CT" gap was 5.8 times. Its share of the letter height
+        # says nothing (spaced-out words run to 1.6), so that only keeps hairline gaps out
+        cuts = [k for k, g in enumerate(gaps) if len(gaps) >= 2 and g >= 4 * max(float(np.median(gaps[:k] + gaps[k + 1 :])), 1.0)
+                and g >= 0.15 * tall]
+        if not cuts:
+            return text
+        words, start = [], runs[0][0]
+        for k in cuts + [len(runs) - 1]:
+            piece = crop[:, max(0, start - 4) : min(W, runs[k][1] + 4)]
+            piece = cv2.copyMakeBorder(piece, 8, 8, 16, 16, cv2.BORDER_CONSTANT, value=GROUND)
+            r, _ = self.ocr(piece, use_det=False, use_cls=False, use_rec=True)
+            if r and str(r[0][0]).strip():
+                words.append(str(r[0][0]).strip())
+            if k < len(runs) - 1:
+                start = runs[k + 1][0]
+        return " ".join(words)
+
+    # the same drawing for a caller signed in to this Modal workspace (tests from the command line); the web address
+    # below is what the build bot calls, with its proxy token
+    @modal.method()
+    def run(self, req: dict):
+        return self.draw_one(req)
 
     @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def draw(self, req: dict):
+        return self.draw_one(req)
+
+    def draw_one(self, req):
         import torch
 
         prompt = str(req.get("prompt") or "")[:2000]

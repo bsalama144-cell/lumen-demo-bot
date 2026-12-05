@@ -9,11 +9,12 @@
 // gallery), the plain hero and the name set as a logo in type (wordmark.mjs), never a trade icon in a tile.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
 // Usage: node aiart.mjs <fastDir> [libraryDir] [demosDir]
-// env CF_AI_TOKEN (a token that can only run Workers AI), CLOUDFLARE_ACCOUNT_ID, MODAL_LOGO_URL and MODAL_LOGO_TOKEN (a
-// Modal proxy token: it can only call the logo engine). Reads <fastDir>/stock/, writes <fastDir>/ai/. With a
-// library (a checkout of the library branch, scripts/library.mjs), a service or hero picture another demo in the same
-// trade already has is reused instead of drawn, and every new picture is added to it. demosDir (a checkout of the demos
-// branch) is where a business built before keeps its logo from, and what an empty library starts from.
+// env CF_AI_TOKEN (a token that can only run Workers AI), CLOUDFLARE_ACCOUNT_ID, MODAL_LOGO_URL and MODAL_LOGO_TOKEN or
+// MODAL_LOGO_KEY with MODAL_LOGO_SECRET (a Modal proxy token: it can only call the logo engine). Reads
+// <fastDir>/stock/, writes <fastDir>/ai/. With a library (a checkout of the library branch, scripts/library.mjs), a
+// service or hero picture another demo in the same trade already has is reused instead of drawn, and every new picture
+// is added to it. demosDir (a checkout of the demos branch) is where a business built before keeps its logo from, and
+// what an empty library starts from.
 import fs from "node:fs";
 import path from "node:path";
 import { check } from "./fastcheck.mjs";
@@ -54,8 +55,11 @@ const OUT = path.join(dir, "ai");
 // charged). It reads the lettering back in the same call, so it needs nothing from the used-up pool. Once a logo has
 // started a machine, it also draws this demo's pictures for a fraction of a cent; it is never started for pictures alone
 const MODAL_URL = String(process.env.MODAL_LOGO_URL || "").trim();
-const MODAL_TOKEN = String(process.env.MODAL_LOGO_TOKEN || "").trim();
-const MODAL = /^https:\/\/[a-z0-9-]+\.modal\.run$/.test(MODAL_URL) && /^wk-\S+\.ws-\S+$/.test(MODAL_TOKEN);
+// the proxy token as one "wk-….ws-…" value, or as the two halves Modal's dashboard shows (the workflow passes those)
+const MODAL_TOKEN = String(process.env.MODAL_LOGO_TOKEN || "").trim()
+  || [process.env.MODAL_LOGO_KEY, process.env.MODAL_LOGO_SECRET].map((v) => String(v || "").trim()).join(".");
+// Modal's address carries its region (https://bsalama144-cell--lumen-logo-engine-draw.us-east.modal.run, 2026-11-11)
+const MODAL = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)?\.modal\.run$/.test(MODAL_URL) && /^wk-\S+\.ws-\S+$/.test(MODAL_TOKEN);
 let modalWarm = false;
 // set when Cloudflare refuses for a used-up pool (or there is no token): the logo goes to Modal from then on. A dry run
 // whose slug starts with "modaltest" sets it from the start, to test Modal while Cloudflare still has room
@@ -198,11 +202,22 @@ async function draw(job) {
   return save(await hfDraw(job.prompt, job.w, job.h));
 }
 
-// one drawing on Modal; with read, the words its reader finds in it (said) and how many text boxes it saw (boxes)
+// one drawing on Modal; with read, the words its reader finds in it (said) and how many text boxes it saw (boxes).
+// The first call can wait minutes for a free GPU (2026-11-11 12:02, every GPU type it takes was busy for 3.5 minutes),
+// so it gets 300 seconds and the calls after it 120. Past 150 seconds Modal answers 303 with where to wait for the
+// result; that is followed by hand, so the token goes along, and only on Modal's own address
 async function modalDraw(prompt, w = 1024, h = 1024, read = true) {
-  const hide = (s) => String(s).split(MODAL_TOKEN).join("***");
-  const r = await fetch(MODAL_URL, { method: "POST", headers: { Authorization: `Bearer ${MODAL_TOKEN}`, "content-type": "application/json" },
-    body: JSON.stringify({ prompt, width: w, height: h, read }), signal: AbortSignal.timeout(170000) });
+  const hide = (s) => MODAL_TOKEN.split(".").reduce((t, half) => t.split(half).join("***"), String(s));
+  const signal = AbortSignal.timeout(modalWarm ? 120000 : 300000);
+  const auth = { Authorization: `Bearer ${MODAL_TOKEN}` };
+  let r = await fetch(MODAL_URL, { method: "POST", headers: { ...auth, "content-type": "application/json" },
+    body: JSON.stringify({ prompt, width: w, height: h, read }), redirect: "manual", signal });
+  for (let hop = 0; r.status === 303 && hop < 8; hop++) {
+    const next = new URL(r.headers.get("location") || "", MODAL_URL);
+    if (next.origin !== new URL(MODAL_URL).origin) throw new Error(`modal sent its answer to another address (${next.origin})`);
+    await r.arrayBuffer().catch(() => null);
+    r = await fetch(next, { headers: auth, redirect: "manual", signal });
+  }
   const text = await r.text();
   if (!r.ok) throw new Error(`modal ${r.status} ${hide(text).replace(/\s+/g, " ").slice(0, 160)}`);
   const j = JSON.parse(text);
