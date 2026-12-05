@@ -328,6 +328,11 @@ const hasMap = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
 const reviewLink = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(F.placeId)}`;
 if (!F.placeId) fail("the Google profile has no place id, so the review funnel has no Google link");
 const titleTail = F.city ? ` in ${F.city}, ${F.state}` : "";
+// a title names the town once: Claude's words that already end on it ("Window Tinting in Ukiah", Tint Pros 2026-12-05)
+// lose that ending before titleTail goes on
+const reEsc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const townEnd = F.city ? new RegExp(`[\\s,]+(?:(?:in|near|around|serving|across)\\s+)?${reEsc(F.city)}(?:,?\\s+${reEsc(F.state)})?\\s*$`, "i") : null;
+const titled = (s) => { const x = sub(s).replace(/[[\]]/g, ""); return esc(`${(townEnd && x.replace(townEnd, "")) || x}${titleTail}`); };
 const services = A.services.items;
 // client build: one page per service card, same order (scripts/client-form.mjs pageSlugs)
 const pages = CLIENT ? (await import("./client-form.mjs")).pageSlugs(services.map((s) => sub(s.title))) : [];
@@ -400,7 +405,7 @@ const head = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="${lightHeader ? "#FFFFFF" : "#0F1318"}">
-<title>${t(A.title_lead)}${esc(titleTail)} | ${NAME}</title>
+<title>${titled(A.title_lead)} | ${NAME}</title>
 <meta name="description" content="${t(A.meta_description)}">
 ${CLIENT ? "" : `<meta name="keywords" content="${esc(keywords)}">\n`}
 ${CLIENT ? (BASE ? `<link rel="canonical" href="${esc(BASE)}">
@@ -408,7 +413,7 @@ ${CLIENT ? (BASE ? `<link rel="canonical" href="${esc(BASE)}">
 <link rel="canonical" href="${DEMO_ORIGIN}/${slug}/">
 <meta property="og:url" content="${DEMO_ORIGIN}/${slug}/">`}
 <meta property="og:type" content="website">
-${CLIENT ? `<meta property="og:site_name" content="${NAME}">\n` : ""}<meta property="og:title" content="${NAME} | ${t(A.title_lead)}${esc(titleTail)}">
+${CLIENT ? `<meta property="og:site_name" content="${NAME}">\n` : ""}<meta property="og:title" content="${NAME} | ${titled(A.title_lead)}">
 <meta property="og:description" content="${t(A.meta_description)}">
 ${CLIENT && !BASE ? "" : A.hero.photo ? `<meta property="og:image" content="${CLIENT ? esc(BASE) : `${DEMO_ORIGIN}/${slug}/`}images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
 <meta name="twitter:card" content="summary_large_image">
@@ -1003,7 +1008,7 @@ const servicePages = !CLIENT ? [] : services.map((it, i) => {
   const pg = pages[i];
   // the hero shows the card's own real photo only when the home page shows it on that card
   const pic = svcPic[i] && !svcPic[i].ai ? svcPic[i] : null;
-  const pageTitle = `${t(it.title)}${esc(titleTail)}`;
+  const pageTitle = titled(it.title);
   // the schema Google reads for this page, only with the client's web address (no ratings, reviews or FAQ, ever)
   const plainTitle = sub(it.title).replace(/[[\]]/g, "");
   const pageLd = BASE ? `${jsonLd({ "@context": "https://schema.org", "@type": "Service", name: plainTitle, serviceType: plainTitle, provider: { "@id": `${BASE}#business` }, areaServed: ld.areaServed, url: `${BASE}${pg}/` })}

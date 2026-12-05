@@ -133,6 +133,10 @@ function formProblems(dir, site, htmlFiles, rel) {
 
 export function siteProblems(dir, site) {
   const out = [];
+  // the town said twice in a title, as in "Window Tinting in Ukiah in Ukiah, CA" (Tint Pros, 2026-12-05). His name may
+  // hold the town, so it is taken out first
+  const inTown = site.city ? new RegExp(`\\bin\\s+${String(site.city).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi") : null;
+  const townTwice = (s) => !!inTown && ((site.name ? s.split(site.name).join(" ") : s).match(inTown) || []).length > 1;
   const files = walk(dir);
   const rel = (f) => path.relative(dir, f).split(path.sep).join("/");
   const html = files.filter((f) => f.endsWith(".html"));
@@ -175,6 +179,7 @@ export function siteProblems(dir, site) {
   else {
     const title = unescape((fs.readFileSync(index, "utf8").match(/<title>([\s\S]*?)<\/title>/i) || [, ""])[1]);
     if (!title.includes(site.name) || (site.city && !title.includes(site.city))) out.push("index.html title does not name the business and the town");
+    if (townTwice(title)) out.push("index.html title names the town twice");
   }
   for (const page of NOINDEX_PAGES) if (!fs.existsSync(path.join(dir, page))) out.push(`${page} is missing`);
 
@@ -192,6 +197,7 @@ export function siteProblems(dir, site) {
     const s = fs.readFileSync(f, "utf8");
     const tag = (re) => unescape(((s.match(re) || [, ""])[1]).replace(/<[^>]*>/g, ""));
     if (!names(tag(/<title>([\s\S]*?)<\/title>/i))) out.push(`${pg}/index.html title does not name a service and the town`);
+    if (townTwice(tag(/<title>([\s\S]*?)<\/title>/i))) out.push(`${pg}/index.html title names the town twice`);
     if (!names(tag(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i))) out.push(`${pg}/index.html heading does not name a service and the town`);
     const ld = ldBlocks(s);
     if (site.domain && !ld.length) out.push(`${pg}/index.html has no JSON-LD`);
