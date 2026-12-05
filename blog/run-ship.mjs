@@ -3,16 +3,21 @@
 // together again from the parts a post has, each checked for kind and size, before it is stored.
 // Usage: node blog/run-ship.mjs <step> ...
 //   who <outFile>              who gets a post in this run, and the run's answers, written as key=value lines
-//   key <file>                 the preview key, as a secrets file for the deploy (the key itself is never printed)
 //   take <dataDir> <incoming>  the write job's files into the data folder: this week's post, or the one draft
 //   render <dataDir> <dist>    every client's pages, built again from data, checked, and the Worker's host list
-//   prove <dataDir>            after the deploy: every live home page, then each new post, asked from outside
+//   before <outFile>           the version of the Worker that is live now, written as prev=<id>, so a failed proof can go
+//                              back to exactly it. A live version that cannot be read stops the deploy.
+//   key <file>                 the preview key, as a secrets file for the deploy (the key itself is never printed)
+//   prove <dataDir>            after the deploy: every live home page, then each new post, asked from outside. With
+//                              BLOG_DEPLOY not "success" (the deploy command stopped): the home pages only, no week moves.
+//   rolled <yes|no>            notes whether taking the Worker back worked
 //   signal <dataDir>           the client is told (live), or Baraa gets the sample (preview)
 //   fail <dataDir>             what went wrong, raised in GoHighLevel, once
-//   rolled <yes|no>            notes whether taking the Worker back worked
 // Environment: BLOG_MODE dry | preview | live, BLOG_DOMAINS (comma list from the who step), BLOG_ADOPT, BLOG_SIGNAL
-// client | baraa | none, BLOG_LAST_RUN, BLOG_NOTES (a folder the steps of one run share), BLOG_RESULTS (the jobs'
-// results as JSON), BLOG_CLIENTS (another client list, for tests), GHL_TOKEN, CLOUDFLARE_API_TOKEN.
+// client | baraa | none, BLOG_LAST_RUN, BLOG_NOTES (a folder the steps of one run share), BLOG_SHOTS (a folder for the
+// browser check's pictures), BLOG_RESULTS (the jobs' results as JSON), BLOG_EVENT and BLOG_CRON (what started the run),
+// BLOG_DEPLOY (how the deploy step ended, for the proof),
+// BLOG_CLIENTS (another client list, for tests), GHL_TOKEN, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
 // Exit: 0 fine, 1 stopped, 2 wrong usage, 3 the Worker must be taken back to its last version.
 // The notes folder: run.txt and urgent.txt (the whole run), <domain>.txt (one client), built.json (what render built),
 // proven.json (the drafts proven on the preview). Nothing GoHighLevel answers and no key is ever printed.
@@ -119,11 +124,16 @@ function flag(v, name) {
   throw new Error(`${name} must be true or false`);
 }
 
+// A Monday start is the day's last unless it is one of the earlier ones. GitHub hands the job the cron line that fired:
+// should it ever word that line another way, every run counts as the last, so a reason is never held for a run that is
+// not coming. A run started by hand or by the trigger file has no later run.
+export const lastOf = (event, cron) => event !== "schedule" || !CRONS.slice(0, -1).includes(String(cron ?? "").trim());
+
 // event is GitHub's name for what started the run. A scheduled run is live for every tagged client. A run by hand takes
 // its answers from the form (inputs), and a run asked for by a pushed blog/trigger.json takes them from that file.
 export async function who({ event, cron = "", inputs = {}, trigger = null, clients = [], call = null }) {
   let ask, last = true;
-  if (event === "schedule") { ask = { client: "all", mode: "live", signal: "client" }; last = String(cron).trim() === CRONS.at(-1); }
+  if (event === "schedule") { ask = { client: "all", mode: "live", signal: "client" }; last = lastOf(event, cron); }
   else if (event === "push") {
     if (!trigger || typeof trigger !== "object" || Array.isArray(trigger)) throw new Error("the trigger file (blog/trigger.json) could not be read");
     ask = trigger;
@@ -161,6 +171,54 @@ export async function who({ event, cron = "", inputs = {}, trigger = null, clien
     if (!read) throw new Error("no client's contact could be read, so nobody can be picked for this run");
   }
   return { domains, mode, rewrite, adopt, signal, last, lines };
+}
+
+// ---------- the version that is live before a deploy ----------
+
+const VERSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// Read from Cloudflare before every deploy, so a failed proof goes back to exactly what was serving: the first
+// deployment in Cloudflare's list is the one serving now. "The version uploaded before" is not good enough, because
+// after one deploy was taken back that version is the bad one.
+//   No Worker yet, or one never deployed, is a first deploy: { first: true }, nothing to go back to.
+//   Anything else that cannot be read stops the deploy: nothing goes out without a way back.
+export async function liveVersion({ accountId, token, worker = WORKER, fetchFn = fetch, tries = 3, wait = sleep }) {
+  const acct = String(accountId || "").trim(), tok = String(token || "").replace(/\s+/g, "");
+  if (!tok) throw new Error("the Cloudflare token is not set, so the blog Worker's live version cannot be read");
+  if (!/^[A-Za-z0-9]{1,64}$/.test(acct)) throw new Error("the Cloudflare account is not set, so the blog Worker's live version cannot be read");
+  const stop = (why) => new Error(`the blog Worker's live version could not be read (${why}), so nothing is deployed`);
+  const odd = "Cloudflare's answer was not in the shape expected";
+  let why = "Cloudflare could not be reached";
+  for (let i = 0; i < tries; i++) {
+    if (i) await wait(2000 * 2 ** (i - 1));
+    let res;
+    // Cloudflare's own words are never repeated: they could carry the request.
+    try { res = await fetchFn(`https://api.cloudflare.com/client/v4/accounts/${acct}/workers/scripts/${worker}/deployments`, { headers: { authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(20000) }); }
+    catch { why = "Cloudflare could not be reached"; continue; }
+    if (res.status === 404) return { first: true };
+    if (res.status >= 500 || res.status === 429) { why = `Cloudflare answered ${res.status}`; continue; }
+    if (res.status !== 200) throw stop(`Cloudflare answered ${res.status}`);
+    let body = null;
+    try { body = await res.json(); } catch { body = null; }
+    const list = body && body.result && body.result.deployments;
+    if (!Array.isArray(list)) throw stop(odd);
+    if (!list.length) return { first: true };
+    const versions = list[0] && list[0].versions;
+    if (!Array.isArray(versions) || !versions.length) throw stop(odd);
+    if (versions.length > 1) throw stop("the Worker is split between versions");
+    const id = String((versions[0] && versions[0].version_id) || "").toLowerCase();
+    if (!VERSION_ID.test(id) || versions[0].percentage !== 100) throw stop(odd);
+    return { id };
+  }
+  throw stop(why);
+}
+
+// The deploy step asks this first. The answer is added to the step's own answers as prev=<id>, empty on a first deploy.
+export async function before({ outFile, accountId, token, fetchFn, wait }) {
+  const res = await liveVersion({ accountId, token, ...(fetchFn ? { fetchFn } : {}), ...(wait ? { wait } : {}) });
+  const prev = res.id || "";
+  fs.appendFileSync(outFile, `prev=${prev}\n`);
+  return { prev, lines: [prev ? `the version live now is ${prev}: a failed proof goes back to it` : "the blog Worker has never been deployed, so there is nothing to go back to"] };
 }
 
 // ---------- take ----------
@@ -290,6 +348,7 @@ export async function render({ dataDir, distDir, hostsFile, notesDir, mode, clie
   if (!MODES.includes(mode)) throw new Error("the mode must be dry, preview or live");
   const readSiteFn = deps.readSiteFn || ((d) => readSite(d));
   const shapeFn = deps.shapeFn || shapeProblems;
+  const shots = deps.shots || null;   // a folder for the browser check's pictures, one folder per client
   const wait = deps.wait || sleep;
   const log = deps.log || ((m) => console.error(m));
   const live = mode === "live", week = weekOf(now), today = dayOf(now);
@@ -358,7 +417,7 @@ export async function render({ dataDir, distDir, hostsFile, notesDir, mode, clie
       const baseProblems = base.length ? build(out, base.map(entryOf)) : [];
       if (fresh.length) {
         let bad = build(out, [...fresh, ...base].map(entryOf)).filter((p) => !baseProblems.includes(p));
-        if (!bad.length) bad = await shape({ origin: site.origin, distDir: out, paths: ["/blog/", ...fresh.map((w) => `/blog/${w.post.slug}/`)] });
+        if (!bad.length) bad = await shape({ origin: site.origin, distDir: out, paths: ["/blog/", ...fresh.map((w) => `/blog/${w.post.slug}/`)], shots: shots ? path.join(shots, domain) : null });
         if (bad.length) {
           const reason = oneLine(`his new pages did not pass the checks: ${bad.join("; ")}`, 600);
           for (const w of fresh) writeWeek(dataDir, domain, { ...w, reason });
@@ -378,7 +437,7 @@ export async function render({ dataDir, distDir, hostsFile, notesDir, mode, clie
         else {
           const upProblems = up.length ? pageProblems({ dir: out, site, shellPath }) : [];
           let bad = build(pv, [{ post, publishedAt: today }, ...up.map(entryOf)]).filter((p) => !upProblems.includes(p));
-          if (!bad.length) bad = await shape({ origin: site.origin, distDir: pv, paths: ["/blog/", `/blog/${post.slug}/`] });
+          if (!bad.length) bad = await shape({ origin: site.origin, distDir: pv, paths: ["/blog/", `/blog/${post.slug}/`], shots: shots ? path.join(shots, `${domain}-draft`) : null });
           if (bad.length) { drop(pv); problem = oneLine(`his draft's pages did not pass the checks: ${bad.join("; ")}`, 600); }
           else draftUp = true;
         }
@@ -421,7 +480,9 @@ export async function render({ dataDir, distDir, hostsFile, notesDir, mode, clie
 // After a deploy. First every live client's home page, on his own address: a home page the Worker broke means the
 // deploy is taken back (code 3) and no week moves. Then, live: the weeks the deploy made public are marked deployed,
 // and this week's post is proven (deployed to proven). Preview: each draft of this run is proven on the preview address.
-export async function prove({ dataDir, notesDir, mode, domains = [], clients = [], now = new Date(), previewOrigin = PREVIEW_ORIGIN, key = "", deps = {} }) {
+// deployed false: the deploy command stopped. Its version may be live all the same, so the home pages still get their
+// look, and one it broke is taken back; but no week moves and no draft is proven on a deploy that did not finish (code 1).
+export async function prove({ dataDir, notesDir, mode, domains = [], clients = [], now = new Date(), previewOrigin = PREVIEW_ORIGIN, key = "", deployed = true, deps = {} }) {
   if (mode === "dry") throw new Error("a dry run deploys nothing, so there is nothing to prove");
   if (mode !== "preview" && mode !== "live") throw new Error("the mode must be dry, preview or live");
   const built = readJson(path.join(notesDir, "built.json"));
@@ -450,6 +511,7 @@ export async function prove({ dataDir, notesDir, mode, domains = [], clients = [
     for (const [d, h] of broke) lines.push(`${d}: ${h.problems.join(", ")}. His site answers well without the blog Worker, so the Worker is taken back to its last version and no week is moved.`);
     return { code: 3, lines };
   }
+  if (!deployed) return { code: 1, lines: ["the deploy did not finish, so no week is moved. No live home page is broken by the blog Worker"] };
 
   // 2. Live: what the deploy made public, and this week's post.
   if (mode === "live") {
@@ -643,12 +705,15 @@ async function main() {
   const [cmd, a, b] = process.argv.slice(2);
   const env = process.env;
   const usage = () => {
-    console.error("usage: node blog/run-ship.mjs who <outFile> | key <file> | take <dataDir> <incomingDir> | render <dataDir> <distDir> | prove <dataDir> | signal <dataDir> | fail <dataDir> | rolled <yes|no>, with BLOG_MODE one of dry, preview, live");
+    console.error("usage: node blog/run-ship.mjs who <outFile> | take <dataDir> <incomingDir> | render <dataDir> <distDir> | before <outFile> | key <file> | prove <dataDir> | rolled <yes|no> | signal <dataDir> | fail <dataDir>, with BLOG_MODE one of dry, preview, live");
     process.exitCode = 2;
   };
-  const need = { who: 1, key: 1, take: 2, render: 2, prove: 1, signal: 1, fail: 1, rolled: 1 }[cmd];
+  const need = { who: 1, before: 1, key: 1, take: 2, render: 2, prove: 1, signal: 1, fail: 1, rolled: 1 }[cmd];
   if (!need || !a || (need === 2 && !b)) return usage();
-  const mode = norm(env.BLOG_MODE) || "dry";
+  const event = String(env.BLOG_EVENT || "");
+  // The who job says what the run is. Only the alerts step can run when that job stopped before it said anything:
+  // a Monday start is a live run all the same, so its alert is still owed.
+  const mode = norm(env.BLOG_MODE) || (cmd === "fail" && event === "schedule" ? "live" : "dry");
   if (["take", "render", "prove", "signal", "fail"].includes(cmd) && !MODES.includes(mode)) return usage();
   const notesDir = env.BLOG_NOTES || path.join(process.cwd(), "blog-notes");
   const clients = () => readClients(env.BLOG_CLIENTS || undefined);
@@ -658,13 +723,16 @@ async function main() {
   const call = token ? makeCall(token) : null;
 
   if (cmd === "who") {
-    const event = String(env.BLOG_EVENT || "");
     let trigger = null;
     if (event === "push") { try { trigger = JSON.parse(fs.readFileSync(new URL("./trigger.json", import.meta.url), "utf8")); } catch { trigger = null; } }
     const res = await who({ event, cron: env.BLOG_CRON || "", inputs: { client: env.BLOG_CLIENT, mode: env.BLOG_MODE, rewrite: env.BLOG_REWRITE, adopt: env.BLOG_ADOPT, signal: env.BLOG_SIGNAL }, trigger, clients: clients(), call });
     fs.appendFileSync(a, `domains=${res.domains.join(",")}\nmode=${res.mode}\nrewrite=${res.rewrite}\nadopt=${res.adopt}\nsignal=${res.signal}\nlast=${res.last}\n`);
     const how = [`mode ${res.mode}`, `signal ${res.signal}`, ...(res.rewrite ? ["the draft is written again"] : []), ...(res.adopt ? ["the draft becomes this week's post"] : []), ...(res.last ? [] : ["a later run today picks up what this one cannot finish"])];
     show("Blog: who is in this run", [how.join(", "), res.domains.length ? `clients: ${res.domains.join(", ")}` : "no client is in this run", ...res.lines]);
+    return;
+  }
+  if (cmd === "before") {
+    show("Blog: before the deploy", (await before({ outFile: a, accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN })).lines);
     return;
   }
   if (cmd === "key") {
@@ -684,7 +752,7 @@ async function main() {
     return;
   }
   if (cmd === "render") {
-    const res = await render({ dataDir: a, distDir: b, hostsFile: fileURLToPath(new URL("../blog-worker/src/hosts.json", import.meta.url)), notesDir, mode, clients: clients() });
+    const res = await render({ dataDir: a, distDir: b, hostsFile: fileURLToPath(new URL("../blog-worker/src/hosts.json", import.meta.url)), notesDir, mode, clients: clients(), deps: env.BLOG_SHOTS ? { shots: env.BLOG_SHOTS } : {} });
     output([["pages", res.pages], ["deploy", res.deploy]]);
     const tail = res.deploy ? "" : mode === "dry" ? " (a dry run deploys nothing)" : res.held.length ? " (nothing is deployed)" : " (nothing to deploy)";
     show("Blog: pages built", [...res.lines, `${res.pages} page${res.pages === 1 ? "" : "s"} built${tail}`]);
@@ -692,7 +760,9 @@ async function main() {
     return;
   }
   if (cmd === "prove") {
-    const res = await prove({ dataDir: a, notesDir, mode, domains, clients: clients(), key: mode === "preview" ? previewKey(env.CLOUDFLARE_API_TOKEN) : "" });
+    // How the deploy step ended, in GitHub's word. Only "success" is a deploy that finished; nothing said is a run by hand.
+    const ended = norm(env.BLOG_DEPLOY);
+    const res = await prove({ dataDir: a, notesDir, mode, domains, clients: clients(), key: mode === "preview" ? previewKey(env.CLOUDFLARE_API_TOKEN) : "", deployed: !ended || ended === "success" });
     show("Blog: proof from outside", res.lines);
     process.exitCode = res.code;
     return;
@@ -706,7 +776,8 @@ async function main() {
   }
   let results = {};
   try { results = JSON.parse(env.BLOG_RESULTS || "{}"); } catch { results = {}; }
-  show("Blog: alerts", (await fail({ dataDir: a, notesDir, mode, domains, last: on("BLOG_LAST_RUN"), results, clients: clients(), call })).lines);
+  const last = String(env.BLOG_LAST_RUN || "").trim() ? on("BLOG_LAST_RUN") : lastOf(event, env.BLOG_CRON);
+  show("Blog: alerts", (await fail({ dataDir: a, notesDir, mode, domains, last, results, clients: clients(), call })).lines);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

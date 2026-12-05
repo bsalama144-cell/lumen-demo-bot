@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { who, take, render, prove, signal, fail, rolled, previewKey, cleanPost } from "../blog/run-ship.mjs";
+import { who, take, render, prove, signal, fail, rolled, previewKey, cleanPost, lastOf, liveVersion, before } from "../blog/run-ship.mjs";
 import { readSite } from "../blog/site.mjs";
 import { TAGS, CRONS, FOOTER_LINK } from "../blog/config.mjs";
 import { fileOf, makeWeek, writeWeek, readWeek, writeJson, readJson } from "../blog/state.mjs";
@@ -131,6 +131,18 @@ test("a scheduled run is for every tagged client, live, with the client told, an
   assert.deepEqual(CRONS, ["23 10 * * 1", "23 11 * * 1", "23 13 * * 1"]);
 });
 
+test("a Monday start is the day's last unless it is one of the earlier ones, so a cron line the job does not know never holds a reason back", async () => {
+  assert.equal(lastOf("schedule", CRONS[0]), false);
+  assert.equal(lastOf("schedule", ` ${CRONS[1]} `), false);
+  assert.equal(lastOf("schedule", CRONS[2]), true);
+  // GitHub hands the job the cron line that fired. Should it ever word that line another way, every run counts as the last.
+  for (const odd of ["", "23 13 * * 1 America/New_York", "0 9 * * 1", undefined, null]) assert.equal(lastOf("schedule", odd), true, String(odd));
+  assert.equal(lastOf("push", CRONS[0]), true);
+  assert.equal(lastOf("workflow_dispatch", ""), true);
+  assert.equal(lastOf("", CRONS[0]), true);
+  assert.equal((await who({ event: "schedule", cron: "not a line the job knows", clients: [] })).last, true);
+});
+
 test("for all clients, one whose contact cannot be read is left out, and none readable stops the run", async () => {
   const g = ghl({ [CB.contactId]: { tags: [TAGS.weekly] } });   // the other client's contact is not there: 404
   const res = await who({ event: "workflow_dispatch", inputs: { client: "all", mode: "live", signal: "client" }, clients: CLIENTS, call: g.call });
@@ -218,6 +230,111 @@ test("the command line: who writes its answers as outputs, key writes the secret
 
   for (const args of [[], ["publish"], ["take", data], ["render"], ["who"]]) assert.equal(run(args).status, 2, args.join(" "));
   assert.equal(run(["take", data, incoming], { BLOG_DOMAINS: A, BLOG_MODE: "publish" }).status, 2);
+});
+
+// ---------- the version that is live before a deploy ----------
+
+const VERSION = "023e105f-2a42-4f8b-a1c1-73f6a2a30c0f", OLDER = "9d2c6a1e-0b7f-4c55-8a3e-5f1b2c3d4e5f";
+// Cloudflare's deployments list. answers: one [status, body] per request, the last one repeating. Status 0 is no answer at all.
+function cloudflare(...answers) {
+  const asked = [];
+  const fn = async (url, init = {}) => {
+    const [status, body] = answers[Math.min(asked.length, answers.length - 1)];
+    asked.push({ url: String(url), headers: { ...(init.headers || {}) } });
+    if (status === 0) throw new Error(`fetch failed for ${TOKEN}`);
+    return { status, ok: status < 400, json: async () => body, text: async () => JSON.stringify(body) };
+  };
+  fn.asked = asked;
+  return fn;
+}
+const deployments = (...lists) => ({ success: true, result: { deployments: lists.map((versions, i) => ({ id: `deployment-${i}`, strategy: "percentage", versions })) } });
+const full = (id) => [{ percentage: 100, version_id: id }];
+const live = (fetchFn, over = {}) => liveVersion({ accountId: "acct123", token: TOKEN, fetchFn, wait: async () => {}, ...over });
+
+test("the version live now is read from Cloudflare before a deploy: the first deployment in its list", async () => {
+  const cf = cloudflare([200, deployments(full(VERSION), full(OLDER))]);
+  assert.deepEqual(await live(cf), { id: VERSION });
+  assert.equal(cf.asked.length, 1);
+  assert.equal(cf.asked[0].url, "https://api.cloudflare.com/client/v4/accounts/acct123/workers/scripts/lumen-blog/deployments");
+  assert.equal(cf.asked[0].headers.authorization, `Bearer ${TOKEN}`);
+});
+
+test("no Worker yet, or one that was never deployed, is a first deploy with nothing to go back to", async () => {
+  assert.deepEqual(await live(cloudflare([404, { success: false, errors: [{ code: 10007 }] }])), { first: true });
+  assert.deepEqual(await live(cloudflare([200, deployments()])), { first: true });
+});
+
+test("a live version that cannot be read stops the deploy: nothing goes out without a way back", async () => {
+  const cases = [
+    [cloudflare([500, {}]), /^the blog Worker's live version could not be read \(Cloudflare answered 500\), so nothing is deployed$/, 3],
+    [cloudflare([403, { success: false }]), /\(Cloudflare answered 403\), so nothing is deployed$/, 1],
+    [cloudflare([0]), /\(Cloudflare could not be reached\), so nothing is deployed$/, 3],
+    [cloudflare([200, { success: true, result: null }]), /\(Cloudflare's answer was not in the shape expected\), so nothing is deployed$/, 1],
+    [cloudflare([200, deployments([{ percentage: 50, version_id: VERSION }, { percentage: 50, version_id: OLDER }])]), /\(the Worker is split between versions\), so nothing is deployed$/, 1],
+    [cloudflare([200, deployments(full('x"; rm -rf . #'))]), /\(Cloudflare's answer was not in the shape expected\), so nothing is deployed$/, 1],
+  ];
+  for (const [cf, re, asks] of cases) {
+    await assert.rejects(live(cf), (e) => { assert.match(e.message, re); assert.equal(e.message.includes(TOKEN), false, "the token is never in the reason"); return true; });
+    assert.equal(cf.asked.length, asks, String(re));
+  }
+  await assert.rejects(live(cloudflare([200, deployments()]), { token: " " }), { message: "the Cloudflare token is not set, so the blog Worker's live version cannot be read" });
+  await assert.rejects(live(cloudflare([200, deployments()]), { accountId: "" }), { message: "the Cloudflare account is not set, so the blog Worker's live version cannot be read" });
+});
+
+test("a read that fails once is asked again before the deploy is given up", async () => {
+  const waits = [];
+  const cf = cloudflare([502, {}], [0], [200, deployments(full(VERSION))]);
+  assert.deepEqual(await live(cf, { wait: async (ms) => { waits.push(ms); } }), { id: VERSION });
+  assert.equal(cf.asked.length, 3);
+  assert.deepEqual(waits, [2000, 4000]);
+});
+
+test("before a deploy, the live version is written down for the step that may have to go back to it", async () => {
+  const out = path.join(tmp(), "out.txt");
+  fs.writeFileSync(out, "pages=3\n");
+  const res = await before({ outFile: out, accountId: "acct123", token: TOKEN, fetchFn: cloudflare([200, deployments(full(VERSION))]), wait: async () => {} });
+  assert.equal(fs.readFileSync(out, "utf8"), `pages=3\nprev=${VERSION}\n`, "added to the step's answers, not written over them");
+  assert.equal(res.prev, VERSION);
+  assert.match(res.lines.join("\n"), new RegExp(`the version live now is ${VERSION}: a failed proof goes back to it`));
+
+  const first = path.join(tmp(), "out.txt");
+  const none = await before({ outFile: first, accountId: "acct123", token: TOKEN, fetchFn: cloudflare([404, {}]), wait: async () => {} });
+  assert.equal(fs.readFileSync(first, "utf8"), "prev=\n");
+  assert.equal(none.prev, "");
+  assert.match(none.lines.join("\n"), /has never been deployed, so there is nothing to go back to/);
+
+  const stopped = path.join(tmp(), "out.txt");
+  await assert.rejects(before({ outFile: stopped, accountId: "acct123", token: TOKEN, fetchFn: cloudflare([403, {}]), wait: async () => {} }), /so nothing is deployed/);
+  assert.equal(fs.existsSync(stopped), false);
+});
+
+test("the command line: no deploy starts without the live version, and the alerts step knows a Monday start when the who job said nothing", () => {
+  const script = fileURLToPath(new URL("../blog/run-ship.mjs", import.meta.url));
+  const dir = tmp(), out = path.join(dir, "out.txt"), list = path.join(dir, "clients.json"), data = path.join(dir, "data");
+  writeJson(list, CLIENTS);
+  fs.mkdirSync(data);
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME, BLOG_CLIENTS: list, BLOG_NOTES: path.join(dir, "notes") };
+  const run = (args, more = {}) => spawnSync(process.execPath, [script, ...args], { env: { ...env, ...more }, encoding: "utf8" });
+
+  const before = run(["before", out], { CLOUDFLARE_ACCOUNT_ID: "acct123" });
+  assert.equal(before.status, 1);
+  assert.match(before.stderr, /the ship job stopped: the Cloudflare token is not set, so the blog Worker's live version cannot be read/);
+  assert.equal(fs.existsSync(out), false, "and no answer is written for the deploy step");
+  assert.equal(run(["before"]).status, 2);
+
+  // The who job stopped before it could say what the run is. A Monday start is a live run all the same: an alert is owed.
+  const monday = run(["fail", data], { BLOG_EVENT: "schedule", BLOG_CRON: CRONS.at(-1), BLOG_RESULTS: '{"who":"failure","write":"skipped","ship":"skipped"}' });
+  assert.equal(monday.status, 1);
+  assert.match(monday.stderr, /the GoHighLevel key is not set, so no alert can be raised/);
+  // A run somebody started by hand is theirs to watch: its lines, and no alert.
+  for (const event of ["push", "workflow_dispatch"]) {
+    const byHand = run(["fail", data], { BLOG_EVENT: event, BLOG_RESULTS: '{"who":"failure","write":"skipped","ship":"skipped"}' });
+    assert.equal(byHand.status, 0, byHand.stderr);
+    assert.match(byHand.stdout, /the whole run: the who job did not finish \(the run on GitHub has the detail\)/);
+  }
+  // What the who job did say always wins.
+  const said = run(["fail", data], { BLOG_EVENT: "schedule", BLOG_CRON: CRONS.at(-1), BLOG_MODE: "dry", BLOG_RESULTS: '{"ship":"failure"}' });
+  assert.equal(said.status, 0, said.stderr);
 });
 
 // ---------- take ----------
@@ -579,6 +696,23 @@ test("a waiting draft stays on the preview through a live run, so the private li
   assert.equal(readWeek(bad.dataDir, A, WEEK).reason, "");
 });
 
+test("the browser check keeps its pictures per client when a folder is given, the draft's apart from the public pages", async () => {
+  const seen = [];
+  const shapeFn = async (o) => { seen.push({ dist: path.relative(w.distDir, o.distDir), shots: o.shots }); return []; };
+  const w = world();
+  w.week(A, "written");
+  w.draft(A);
+  const shots = path.join(tmp(), "shots");
+  await w.render({ deps: { shapeFn, shots } });
+  assert.deepEqual(seen, [{ dist: A, shots: path.join(shots, A) }, { dist: path.join("_preview", A), shots: path.join(shots, `${A}-draft`) }]);
+
+  seen.length = 0;
+  const plain = world();
+  plain.week(A, "written");
+  await plain.render({ deps: { shapeFn: async (o) => { seen.push(o.shots); return []; } } });
+  assert.deepEqual(seen, [null], "and with no folder given, no picture is kept");
+});
+
 test("a build starts from an empty folder, so nothing of an earlier build is deployed by accident", async () => {
   const w = world();
   fs.mkdirSync(path.join(w.distDir, "stale.example", "blog"), { recursive: true });
@@ -723,6 +857,58 @@ test("the proof needs the build's own record, made in the same mode", async () =
   await w.render();
   await assert.rejects(w.prove({ mode: "preview" }), /the build was made for a live run, not a preview run/);
   await assert.rejects(w.prove({ mode: "dry" }), /a dry run deploys nothing/);
+});
+
+test("a deploy whose command stopped is still looked at from outside: a home page it broke takes the Worker back, and no week moves either way", async () => {
+  // The command stopped. Whether or not its version went live, nothing is marked up, and the next run deploys again.
+  const w = world();
+  w.week(A, "written");
+  await w.render();
+  const f = edge(w);
+  const res = await w.prove({ deployed: false, deps: { fetchFn: f } });
+  assert.equal(res.code, 1);
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "publishedAt", "reason"), { state: "written", publishedAt: "", reason: "" });
+  assert.deepEqual(w.notes("urgent"), []);
+  assert.deepEqual(res.lines, ["the deploy did not finish, so no week is moved. No live home page is broken by the blog Worker"]);
+  assert.ok(f.asked.some((a) => a.url === `https://${A}/`), "his home page is asked all the same");
+  assert.equal(f.asked.some((a) => a.url === linkOf(A, POST)), false, "and no post is proven");
+
+  // The command stopped after its version went live, and that version broke a home page: it is taken back.
+  const broken = { [`https://${A}/`]: (headers) => (headers[PASS_HEADER] === "pass" ? undefined : { status: 500 }) };
+  const bad = await w.prove({ deployed: false, deps: { fetchFn: edge(w, broken) } });
+  assert.equal(bad.code, 3);
+  assert.deepEqual(w.notes("urgent"), ["a home page failed right after the deploy (acmetint.example: the home page answered 500)"]);
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "written");
+
+  // Preview: no draft is marked proven, so no sample goes out.
+  const p = world();
+  p.draft(A);
+  await p.render({ mode: "preview" });
+  const pres = await p.prove({ mode: "preview", domains: [A], deployed: false });
+  assert.equal(pres.code, 1);
+  assert.equal(fs.existsSync(path.join(p.notesDir, "proven.json")), false);
+});
+
+test("the command line: the proof is told how the deploy step ended, and only a deploy that finished moves a week", () => {
+  const script = fileURLToPath(new URL("../blog/run-ship.mjs", import.meta.url));
+  const dir = tmp(), list = path.join(dir, "clients.json"), data = path.join(dir, "data"), notes = path.join(dir, "notes");
+  writeJson(list, CLIENTS);
+  fs.mkdirSync(data); fs.mkdirSync(notes);
+  // A build with no client in it: the proof has no address to ask, so this test never leaves the machine.
+  writeJson(path.join(notes, "built.json"), { mode: "live", today: TODAY, clients: {} });
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME, BLOG_CLIENTS: list, BLOG_NOTES: notes, BLOG_MODE: "live" };
+  const run = (more = {}) => spawnSync(process.execPath, [script, "prove", data], { env: { ...env, ...more }, encoding: "utf8" });
+  for (const how of ["failure", "cancelled", "skipped"]) {
+    const stopped = run({ BLOG_DEPLOY: how });
+    assert.equal(stopped.status, 1, how);
+    assert.match(stopped.stdout, /the deploy did not finish, so no week is moved/, how);
+  }
+  // Said to have finished, or not said at all (a run of this step by hand): the proof goes on as it always did.
+  for (const more of [{ BLOG_DEPLOY: "success" }, {}]) {
+    const fine = run(more);
+    assert.equal(fine.status, 0, fine.stderr);
+    assert.doesNotMatch(fine.stdout, /the deploy did not finish/);
+  }
 });
 
 // ---------- signal ----------
