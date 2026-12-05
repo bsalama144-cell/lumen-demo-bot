@@ -1,0 +1,32 @@
+// lumen-blog: one Worker in front of every client site that gets the weekly blog (design 7.2).
+// It serves /blog/, /feed.xml and the blog's lines in /sitemap.xml from its own files, and adds one footer link to the
+// client's own pages. Everything else passes through to the client's site untouched.
+{
+  "name": "lumen-blog",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-05",
+  "upload_source_maps": true,
+  // Its own workers.dev address is the private preview, behind a key (src/logic.js, gate).
+  "workers_dev": true,
+  "preview_urls": false,
+  // No routes here, on purpose: client routes are kept by a script from blog/clients.json (fail open, read back),
+  // and a deploy must never add or drop one.
+  // No vars here either: the preview key PREVIEW_KEY is a secret, passed to each deploy in a secrets file.
+  "assets": {
+    // Built by the ship job: dist/<domain>/... is public, dist/_preview/<domain>/... is the draft.
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Every request runs the Worker first, so no file is ever reachable except through its rules.
+    "run_worker_first": true,
+    // Files are asked for by their full name (.../index.html): no redirects from the files side.
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "observability": {
+    "enabled": true,
+    // The preview key travels in the address once: keep query strings out of logs and traces.
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  }
+}
