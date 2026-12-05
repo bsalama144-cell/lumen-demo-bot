@@ -1,0 +1,22 @@
+{
+  "pulledAt": "2026-12-05T23:46:56.377Z",
+  "refills": 1,
+  "candidates": [
+    {
+      "text": "How can I polish cloudy headlights?",
+      "kind": "question"
+    },
+    {
+      "text": "Headlight restoration near me",
+      "kind": "related"
+    },
+    {
+      "text": "Headlight restoration service",
+      "kind": "related"
+    },
+    {
+      "text": "Is it a good idea to tint a windshield?",
+      "kind": "question"
+    }
+  ]
+}
