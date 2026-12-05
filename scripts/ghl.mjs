@@ -4,6 +4,8 @@
 //                                                demo-ready, or a note instead if the contact has tag stop-reply
 //   node ghl.mjs pics <contactId> <url>          writes only the 3 picture links (backfill for demos built before pictures)
 //   node ghl.mjs failed <contactId> <reason>     adds a note, then tag demo-failed
+//   node ghl.mjs plainlogo <contactId> <why>     adds a note, then tag logo-plain (GoHighLevel alerts Baraa on it); exits 3
+//                                                with no change if the contact has tag stop-reply
 // Picture links are <url>pics/1.jpg to 3.jpg (scripts/pics.mjs). The Send workflow attaches them to the picture texts.
 import { fail } from "./lib.mjs";
 const [cmd, id, arg, flag] = process.argv.slice(2);
@@ -68,4 +70,13 @@ if (cmd === "stopcheck") {
   await call("POST", `/contacts/${id}/notes`, { body: "Demo build failed: " + arg });
   await call("POST", `/contacts/${id}/tags`, { tags: ["demo-failed"] });
   console.log("note and tag demo-failed added");
+} else if (cmd === "plainlogo") {
+  // his demo went out with the name in plain type because Cloudflare would not draw a logo (aiart.mjs); build-demo.yml
+  // sends this once an outage (alerts.mjs). The tag is taken off first, so adding it is always new and the alert fires
+  const c = await call("GET", `/contacts/${id}`);
+  if (saidStop(c)) { console.log("tag stop-reply: no plain logo alert on his contact"); process.exit(3); }
+  await call("DELETE", `/contacts/${id}/tags`, { tags: ["logo-plain"] });
+  await call("POST", `/contacts/${id}/notes`, { body: `Demo logo is the name in plain type: ${String(arg || "Cloudflare would not draw it").slice(0, 200)}.` });
+  await call("POST", `/contacts/${id}/tags`, { tags: ["logo-plain"] });
+  console.log("note and tag logo-plain added");
 } else fail("unknown command");

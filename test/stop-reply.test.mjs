@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSync, execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { ROOT, SLUG } from "./helpers/fixture.mjs";
 
@@ -33,13 +33,26 @@ function runs(expr, outputs, failed) {
   return /(?:always|success|failure|cancelled)\(\)/.test(expr) ? value : value && !failed;
 }
 
-// Walks the ship job for one contact. at(step name, contact) can change the contact just before a step runs.
-function ship({ tags = ["cold-sms", "texted", "replied"], refuse = {}, dryRun = false, at } = {}) {
+// Walks the ship job for one contact. at(step name, contact) can change the contact just before a step runs. plain is the
+// reason aiart.mjs gives when the logo is the name in plain type; alerted is when the last plain logo alert went out
+function ship({ tags = ["cold-sms", "texted", "replied"], refuse = {}, dryRun = false, at, plain, alerted } = {}) {
   fs.rmSync(WORK, { recursive: true, force: true });
   fs.mkdirSync(path.join(WORK, "reason"), { recursive: true });
   fs.mkdirSync(path.join(WORK, "stage", SLUG, "pics"), { recursive: true });
   fs.writeFileSync(path.join(WORK, "stage", SLUG, "pics/3.jpg"), "JPEG BYTES"); // the site pictures were taken
   fs.symlinkSync(path.join(ROOT, "scripts"), path.join(WORK, "scripts"));
+  const git = (...a) => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...a], { cwd: WORK, encoding: "utf8" });
+  if (plain) {
+    fs.mkdirSync(path.join(WORK, "incoming/handoff/fast/ai"), { recursive: true });
+    fs.writeFileSync(path.join(WORK, "incoming/handoff/fast/ai/logo-plain.txt"), `${plain}\n429 {"errors":[{"message":"AiError: ..."}]}\n`);
+    // the library branch, with a stand-in for GitHub to push it to
+    git("init", "-q", "--bare", "-b", "library", "library.git");
+    git("clone", "-q", "library.git", "library-store");
+    if (alerted) fs.writeFileSync(path.join(WORK, "library-store/alerts.json"), JSON.stringify({ logo_plain: Math.round(alerted) }) + "\n");
+    git("-C", "library-store", "add", "-A");
+    git("-C", "library-store", "commit", "-q", "--allow-empty", "-m", "the library as it was");
+    git("-C", "library-store", "push", "-q", "origin", "HEAD:library");
+  }
   const file = path.join(WORK, "contact.json");
   const read = () => JSON.parse(fs.readFileSync(file, "utf8")), write = (c) => fs.writeFileSync(file, JSON.stringify(c));
   write({ id: ID, tags, customFields: [], notes: [], calls: [], refuse });
@@ -64,7 +77,9 @@ function ship({ tags = ["cold-sms", "texted", "replied"], refuse = {}, dryRun = 
     if (r.status !== 0 && !s.keepGoing) failed = true;
   }
   const c = read();
-  return { ran, failed, stopOutput, log: log.join("\n"), calls: c.calls, tags: c.tags, notes: c.notes,
+  let saved = null; // alerts.json as pushed to the library branch
+  try { saved = JSON.parse(git("--git-dir", "library.git", "show", "library:alerts.json")); } catch { /* none pushed */ }
+  return { ran, failed, stopOutput, log: log.join("\n"), calls: c.calls, tags: c.tags, notes: c.notes, saved,
     link: c.customFields.find((f) => f.id === "6YaVS8wkSAfYlub88CRm")?.value, // the Demo Link field
     tagsDemoFailed: runs(job("notify-failure").match(/^ {4}if: (.*)$/m)[1], {}, failed) };
 }
@@ -168,4 +183,51 @@ test("the GoHighLevel key is only in a step's own env, and nowhere in the build 
   assert.doesNotMatch(YML.slice(0, YML.indexOf("\njobs:")), /GHL_TOKEN/);
   assert.doesNotMatch(job("build"), /GHL_TOKEN/);
   for (const j of ["ship", "notify-failure"]) assert.doesNotMatch(job(j).split(/\n {6}- /)[0], /GHL_TOKEN/, j);
+});
+
+const ALERT = "Alert when the logo is plain type";
+const USED_UP = "Cloudflare's free drawing for the day was used up";
+const HOUR = 3600, now = () => Date.now() / 1000;
+
+test("a plain type logo: after demo-ready, a note and tag logo-plain, and the time goes to the library branch", () => {
+  const r = ship({ plain: USED_UP });
+  assert.deepEqual([r.ran, r.failed], [ALL, false], r.log);
+  assert.ok(ALL.indexOf(ALERT) > ALL.indexOf(SHIPS[2]), "the alert comes after GoHighLevel is told");
+  assert.deepEqual(r.tags, ["cold-sms", "texted", "replied", "demo-ready", "logo-plain"]);
+  assert.deepEqual(r.notes, [`Demo logo is the name in plain type: ${USED_UP}.`]);
+  assert.ok(Math.abs(r.saved?.logo_plain - now()) < 120, r.log);
+});
+
+test("the next plain logo within the day sends nothing; one after a day alerts again", () => {
+  const quiet = ship({ plain: USED_UP, alerted: now() - 2 * HOUR });
+  assert.deepEqual([quiet.failed, quiet.tags.includes("logo-plain"), quiet.notes], [false, false, []], quiet.log);
+  assert.ok(now() - quiet.saved.logo_plain > HOUR, "the time stays that of the first alert");
+  const again = ship({ plain: USED_UP, alerted: now() - 25 * HOUR });
+  assert.deepEqual([again.failed, again.tags.includes("logo-plain")], [false, true], again.log);
+  assert.ok(Math.abs(again.saved.logo_plain - now()) < 120);
+});
+
+test("no plain logo file: no alert, and the step touches nothing", () => {
+  const r = ship();
+  assert.deepEqual([r.failed, r.tags.includes("logo-plain"), r.saved], [false, false, null], r.log);
+  assert.match(r.log, new RegExp(`${ALERT}: exit 0\\nno plain logo alert`));
+});
+
+test("a contact who said stop during the deploy gets no plain logo alert, and the time is not taken", () => {
+  const r = ship({ plain: USED_UP, at: saysStopDuringDeploy });
+  assert.deepEqual([r.tags, r.failed, r.tagsDemoFailed], [SAID_STOP, false, false], r.log);
+  assert.equal(r.saved?.logo_plain, undefined);
+});
+
+test("GoHighLevel refusing the alert never fails the run, and the time is not taken, so the next plain logo tries again", () => {
+  const r = ship({ plain: USED_UP, refuse: { "POST /contacts/ID/notes": 422 } });
+  assert.deepEqual([r.failed, r.tagsDemoFailed, r.tags.includes("demo-ready"), r.tags.includes("logo-plain")], [false, false, true, false], r.log);
+  assert.equal(r.saved?.logo_plain, undefined);
+  assert.match(r.log, /plain logo alert not sent/);
+});
+
+test("a dry run with a plain type logo calls nothing and saves nothing", () => {
+  const r = ship({ plain: USED_UP, dryRun: true });
+  assert.deepEqual([r.calls, r.failed, r.saved?.logo_plain], [[], false, undefined], r.log);
+  assert.match(r.log, /dry run: GoHighLevel not called. Would run: ghl.mjs plainlogo/);
 });
