@@ -552,6 +552,31 @@ jobs:
           fi
           node scripts/ghl.mjs ready "$CONTACT_ID" "https://demo.lumennyc.studio/$SLUG/" "$PICS" 2> >(tee reason/ship.txt >&2) || exit 1
 
+      # Some days Cloudflare's free drawing runs out, and every demo until it comes back carries the name in plain type
+      # instead of a drawn logo (aiart.mjs writes why). Baraa hears of it once an outage, not once a demo (Baraa,
+      # 2026-12-05): the first one tags its contact logo-plain, which GoHighLevel turns into an app alert, and the time
+      # goes to alerts.json on the library branch, so the next demos stay quiet until a logo is drawn again or a day has
+      # passed (alerts.mjs). Extra: it never fails a run, and a time that is not saved only means one more alert.
+      - name: Alert when the logo is plain type
+        if: steps.stop.outputs.said_stop != 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          M=incoming/handoff/fast/ai/logo-plain.txt
+          [ -s "$M" ] || { echo "no plain logo alert: no logo fell back to plain type because Cloudflare refused"; exit 0; }
+          WHY="$(head -n 1 "$M" | head -c 200)"
+          echo "plain type logo: $WHY"
+          node scripts/alerts.mjs due library-store logo_plain || { echo "no plain logo alert: one went out for this outage"; exit 0; }
+          if [ "$DRY_RUN" = "true" ]; then echo "dry run: GoHighLevel not called. Would run: ghl.mjs plainlogo DRYRUN0000001"; exit 0; fi
+          node scripts/ghl.mjs plainlogo "$CONTACT_ID" "$WHY" || { echo "plain logo alert not sent"; exit 0; }
+          node scripts/alerts.mjs mark library-store logo_plain
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          (cd library-store && git add alerts.json && git -c user.name=lumen-demo-bot -c user.email=bot@lumennyc.studio commit -qm "plain logo alert for $SLUG" \
+            && git -c http.https://github.com/.extraheader="$AUTH" push -q origin HEAD:library) || echo "alert time not saved: the next plain logo alerts again"
+
       # Keep the demos copy for the next run (see "Bring the demos copy up to date"): the first ship of each day saves
       # it, here, after GoHighLevel is told, so no prospect waits on it. A failed save only means a fresh copy next time.
       - name: Tidy the demos copy for keeping

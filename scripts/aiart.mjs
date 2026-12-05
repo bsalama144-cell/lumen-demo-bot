@@ -4,7 +4,9 @@
 // of its own and a hero when no real photo fits, from the scenes Claude wrote. The pictures never show people, faces,
 // hands, logos, lettering or signs. The client's real photos and logo replace them at launch (fill.mjs leaves a TODO).
 // Stock photos Claude picked in the build job (stock.mjs) fill a spot before anything is drawn for it, then the library.
-// When Cloudflare's pool is used up, the logo is drawn on Modal (logo-engine/app.py), the same model.
+// When Cloudflare's pool is used up, the logo is drawn on Modal (logo-engine/app.py), the same model, once Modal is set up.
+// When Cloudflare refuses the logo and the page gets the name in plain type, it writes ai/logo-plain.txt (why, in plain
+// words, then Cloudflare's answer), and the ship job alerts Baraa, once an outage (alerts.mjs).
 // Never fatal: on any trouble it writes nothing and the page falls back to icon cards (their real photos go to the
 // gallery), the plain hero and the name set as a logo in type (wordmark.mjs), never a trade icon in a tile.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
@@ -21,6 +23,7 @@ import * as library from "./library.mjs";
 import { serviceOwn, laterPhotos, takenAbove } from "./photo-plan.mjs";
 import { logoText as logoTextOf } from "./logo-text.mjs";
 import * as budget from "./budget.mjs";
+import * as alerts from "./alerts.mjs";
 
 const dir = process.argv[2] || "work/fast";
 const LIB_DIR = process.argv[3] || "";
@@ -60,6 +63,8 @@ let modalWarm = false;
 // set when Cloudflare refuses for a used-up pool (or there is no token): the logo goes to Modal from then on. A dry run
 // whose slug starts with "modaltest" sets it from the start, to test Modal while Cloudflare still has room
 let cfOut = !TOKEN || !ACCOUNT || (MODAL && process.env.AIART_FORCE_MODAL === "true");
+// Cloudflare's answer when it refused a logo drawing (401, 403 or 429), for the plain logo alert
+let cfRefused = "";
 // what the last 24 hours of ship jobs spent, so pictures leave the logos their share (budget.mjs)
 const B = LIB_DIR && fs.existsSync(LIB_DIR) ? budget.load(LIB_DIR) : null;
 const paid = (n) => { if (B) budget.spend(B, n); };
@@ -355,7 +360,7 @@ async function drawLogo() {
     if (spelt(said, logoText)) return keep(buf, "");
   }
   // Cloudflare's pool is used up, and its reader with it: the same model on Modal, which reads the lettering itself
-  if (stop) cfOut = true;
+  if (stop) { cfOut = true; cfRefused ||= String(stop.message); }
   if (stop && MODAL) {
     let down = 0;
     for (const [style, caps] of MODAL_TRIES) {
@@ -438,11 +443,28 @@ const kept = wantLogo ? savedLogo() : null;
 if (kept) console.log(`ai logo: ${kept}`);
 
 // the logo first: when the day's allowance is nearly gone, the logo gets it and the pictures go without
-if (wantLogo && !kept) await drawLogo().then((m) => console.log(`ai logo: ${m}`), async (e) => {
+let logoDrawn = false;
+if (wantLogo && !kept) await drawLogo().then((m) => { logoDrawn = true; console.log(`ai logo: ${m}`); }, async (e) => {
   console.log(`ai logo: no lettered logo, ${String(e.message || e).slice(0, 300)}`);
-  if (/^(401|403|429) /.test(e.message)) return;
-  await drawMark().then((m) => console.log(`ai logo: ${m}`), (e2) => console.log(`ai logo: none, ${String(e2.message || e2).slice(0, 200)}`));
+  if (/^(401|403|429) /.test(e.message)) { cfRefused ||= String(e.message); return; }
+  await drawMark().then((m) => { logoDrawn = true; console.log(`ai logo: ${m}`); }, (e2) => {
+    console.log(`ai logo: none, ${String(e2.message || e2).slice(0, 200)}`);
+    if (used(e2)) cfRefused ||= String(e2.message);
+  });
 });
+// the name in plain type because Cloudflare would not draw: the ship job alerts Baraa, once an outage (alerts.mjs), and
+// a logo drawn again ends the outage. The file goes in ai/, which ship empties before this script and fill.mjs never
+// copies (it takes only the pictures it names). A logo it could not spell, with Cloudflare answering, is no outage
+if (wantLogo && !kept) {
+  if (logoDrawn) {
+    if (LIB_DIR && fs.existsSync(LIB_DIR) && alerts.clear(LIB_DIR, "logo_plain")) console.log("ai logo: drawn again, so the next plain logo alerts Baraa");
+  } else if (cfRefused) {
+    const why = /daily free allocation/i.test(cfRefused) ? "Cloudflare's free drawing for the day was used up"
+      : /no Cloudflare token/.test(cfRefused) ? "the build had no Cloudflare key to draw with" : `Cloudflare refused the drawing (${cfRefused.slice(0, 3)})`;
+    fs.writeFileSync(path.join(OUT, "logo-plain.txt"), `${why}\n${cfRefused.replace(/\s+/g, " ").slice(0, 300)}\n`);
+    console.log(`ai logo: the name in plain type, ${why}`);
+  }
+}
 // the logo has had its turn. Pictures go to Cloudflare only if they leave the reserve whole for the logos of the demos
 // built in the next 24 hours; otherwise Hugging Face draws what it can and the cards fall back to icons
 const picCost = jobs.reduce((n, j) => n + 26 * tiles(j.w, j.h), 0);
