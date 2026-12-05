@@ -16,10 +16,14 @@ import { family } from "./library.mjs";
 import { serviceOwn, serviceTiles, laterPhotos, takenAbove } from "./photo-plan.mjs";
 import { logoText } from "./logo-text.mjs";
 import { drawWordmark } from "./wordmark.mjs";
+import { webpInfo } from "./webp.mjs";
 import { reviewHeights, REVIEW_WIDTHS } from "./measure.mjs";
 import crypto from "node:crypto";
 
 const [dir, out, slug, reportFile] = process.argv.slice(2);
+// client build (a paying client's site): his form facts from checkClient (scripts/client-check.mjs), his own web address,
+// lumen-mail for the private feedback form, and the marker comments Baraa swaps by hand. Every client difference is behind it
+const CLIENT = process.env.CLIENT_MODE === "1";
 if (!dir || !out || !/^[a-z0-9]{2,30}$/.test(slug || "")) fail("usage: fill.mjs <fastDir> <outDir> <slug> [reportFile]");
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TPL = path.join(ROOT, "template");
@@ -30,11 +34,29 @@ const imgDir = path.join(dir, "images");
 const photoCount = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
 
 // the same checks as the build job, again, on what arrived
-const C = check(raw, profile, photoCount);
+const CC = CLIENT ? { ...(await import("./client-check.mjs")), ...(await import("./client-config.mjs")), formIds: (await import("./client-form.mjs")).formIds } : null;
+const readFast = (f) => { const file = path.join(dir, f); if (!fs.existsSync(file)) fail(`no ${f} in the fast folder`); return JSON.parse(read(file)); };
+const form = CLIENT ? readFast("form.json") : null;
+const own = CLIENT ? readFast("own.json") : null;
+// his own GoHighLevel forms, from the Quote Form ID and Feedback Form ID on his contact. Empty leaves the site's own form
+let GHL = { quote: "", feedback: "" };
+if (CLIENT) { try { GHL = CC.formIds(form.ghl_forms); } catch (e) { fail(e.message); } }
+const C = CLIENT ? CC.checkClient(raw, profile, form, photoCount) : check(raw, profile, photoCount);
+if (CLIENT && !C.ok) fail("client checks failed in ship: " + C.errors.join("; "));
 if (!C.ok) fail("fast checks failed in ship: " + C.errors.join("; "));
 const A = C.answer;
-const F = facts(profile);
-const R = reviewList(profile);
+const F = facts(CLIENT ? C.profile : profile);
+const R = reviewList(CLIENT ? C.profile : profile);
+// client facts: areas and the after-hours line checked against his words, and his web address (empty when none yet)
+const CF = CLIENT ? C.facts : { areas: [], emergency: false, domain: "" };
+const BASE = CF.domain ? `https://${CF.domain}/` : "";
+const AFTER_HOURS = "Emergency calls taken after hours.";
+// a client site carries no AI picture and no stock photo, whatever folder a workflow hands over (controller ruling, Task 4 fix 1)
+if (CLIENT && fs.existsSync(path.join(dir, "ai"))) fail("the fast folder holds AI or stock pictures (ai/), and a client site may carry neither");
+// the after-hours line needs hours to stand beside, and means nothing on a listing open 24 hours
+const showAfterHours = CF.emergency && !F.all24 && !!F.hours;
+// "Dayton, Kettering and Beavercreek"
+const areaList = CF.areas.length > 1 ? `${CF.areas.slice(0, -1).join(", ")} and ${CF.areas[CF.areas.length - 1]}` : CF.areas.join("");
 const todos = [];
 
 // ---------- text helpers ----------
@@ -96,22 +118,6 @@ const parseRange = (h) => {
 };
 
 // ---------- images: real WebP, no EXIF or XMP ----------
-function webpInfo(file) {
-  if (!fs.existsSync(file)) return null;
-  const b = fs.readFileSync(file);
-  if (b.length < 30 || b.length > 6e6 || b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP") return null;
-  let w = 0, h = 0, meta = false;
-  for (let o = 12; o + 8 <= b.length;) {
-    const id = b.toString("latin1", o, o + 4), n = b.readUInt32LE(o + 4), d = o + 8;
-    if (d + n > b.length) return null;
-    if (id === "VP8X") { if (b[d] & 0x0c) meta = true; w = 1 + b.readUIntLE(d + 4, 3); h = 1 + b.readUIntLE(d + 7, 3); }
-    else if (id === "VP8 " && !w) { w = b.readUInt16LE(d + 6) & 0x3fff; h = b.readUInt16LE(d + 8) & 0x3fff; }
-    else if (id === "VP8L" && !w) { const v = b.readUInt32LE(d + 1); w = (v & 0x3fff) + 1; h = ((v >> 14) & 0x3fff) + 1; }
-    else if (id === "EXIF" || id === "XMP ") meta = true;
-    o = d + n + (n & 1);
-  }
-  return w && h && !meta ? { w, h } : null;
-}
 fs.mkdirSync(path.join(out, "images"), { recursive: true });
 const order = [];
 const use = (n) => { if (n && !order.includes(n)) order.push(n); };
@@ -322,17 +328,26 @@ const hasMap = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
 const reviewLink = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(F.placeId)}`;
 if (!F.placeId) fail("the Google profile has no place id, so the review funnel has no Google link");
 const titleTail = F.city ? ` in ${F.city}, ${F.state}` : "";
+// a title names the town once: Claude's words that already end on it ("Window Tinting in Ukiah", Tint Pros 2026-12-05)
+// lose that ending before titleTail goes on
+const reEsc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const townEnd = F.city ? new RegExp(`[\\s,]+(?:(?:in|near|around|serving|across)\\s+)?${reEsc(F.city)}(?:,?\\s+${reEsc(F.state)})?\\s*$`, "i") : null;
+const titled = (s) => { const x = sub(s).replace(/[[\]]/g, ""); return esc(`${(townEnd && x.replace(townEnd, "")) || x}${titleTail}`); };
 const services = A.services.items;
+// client build: one page per service card, same order (scripts/client-form.mjs pageSlugs)
+const pages = CLIENT ? (await import("./client-form.mjs")).pageSlugs(services.map((s) => sub(s.title))) : [];
 
 // JSON-LD, built as data
 const ld = { "@context": "https://schema.org", "@type": A.schema_type, name: F.fullName, url: `${DEMO_ORIGIN}/${slug}/`, description: sub(A.hero.sub) };
-if (A.hero.photo) ld.image = `${DEMO_ORIGIN}/${slug}/images/owner-1.webp`;
-if (logo) ld.logo = `${DEMO_ORIGIN}/${slug}/${logo.file}`;
+if (CLIENT) { if (BASE) { ld.url = BASE; ld["@id"] = `${BASE}#business`; } else delete ld.url; } // the client's own web address, or none yet
+if (A.hero.photo && (!CLIENT || BASE)) ld.image = CLIENT ? `${BASE}images/owner-1.webp` : `${DEMO_ORIGIN}/${slug}/images/owner-1.webp`;
+if (logo && (!CLIENT || BASE)) ld.logo = CLIENT ? `${BASE}${logo.file}` : `${DEMO_ORIGIN}/${slug}/${logo.file}`;
 ld.telephone = `+1-${F.phoneDigits.slice(0, 3)}-${F.phoneDigits.slice(3, 6)}-${F.phoneDigits.slice(6)}`;
 if (showStreet) ld.address = { "@type": "PostalAddress", streetAddress: F.street, addressLocality: F.city, addressRegion: F.state, postalCode: F.postalCode, addressCountry: "US" };
 else if (F.city) ld.address = { "@type": "PostalAddress", addressLocality: F.city, addressRegion: F.state, addressCountry: "US" };
 ld.hasMap = hasMap;
 if (F.city) ld.areaServed = [`${F.city} ${F.state}`];
+if (CF.areas.length) ld.areaServed = CF.areas.slice(); // client: the areas from his form
 const spec = [];
 for (const g of groups) {
   if (/^closed$/i.test(g.hours)) continue;
@@ -341,6 +356,9 @@ for (const g of groups) {
 }
 if (spec.length) ld.openingHoursSpecification = spec;
 const ldText = JSON.stringify(ld, null, 2).replace(/</g, "\\u003c");
+const jsonLd = (data) => `<script type="application/ld+json">\n${JSON.stringify(data, null, 2).replace(/</g, "\\u003c")}\n</script>`;
+// the picture a shared link shows: the home page's, on every page that has an address to share
+const shareImage = CLIENT && BASE && A.hero.photo ? `${BASE}images/owner-1.webp` : "";
 const keywords = services.slice(0, 8).map((c) => `${sub(c.title).toLowerCase()}${F.city ? ` ${F.city} ${F.state}` : ""}`).join(", ");
 
 // ---------- pieces ----------
@@ -360,7 +378,15 @@ const navLinks = nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("\n      ")
 const field = (id, label, name, attrs = "", type = "text") =>
   `<div><label class="field-label" for="${id}">${label}</label><input class="field" id="${id}" name="${name}" type="${type}" ${attrs}></div>`;
 const consent = (id) => `<label class="consent" for="${id}"><input type="checkbox" id="${id}" name="consent" value="yes"><span>I agree to receive text messages from ${NAME} about my request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>`;
-const quoteForm = (prefix, msgPlaceholder, submit) => `<form class="form js-lead-form" novalidate data-kind="quote">
+const QUOTE_MARKER = CLIENT ? `${comment("LUMEN-MARKER quote-form: his GoHighLevel form embed replaces this form once his sub-account exists (05_NEW_CLIENT, Build)")}\n      ` : "";
+// his GoHighLevel form as GoHighLevel's embed code gives it, except for the address: the page holds only the form's id, and
+// the loader at the end of scripts/app.js builds the address once the page has shown. Two on one page may share the id:
+// GoHighLevel's script gives the second its own before it sizes it
+const ghlBox = (id, name, height) => `<div class="ghl-form"><div class="ghl-form__room">
+        <iframe style="width:100%;height:100%;border:none;border-radius:8px" id="inline-${id}" data-layout="{'id':'INLINE'}" data-trigger-type="alwaysShow" data-trigger-value="" data-activation-type="alwaysActivated" data-activation-value="" data-deactivation-type="neverDeactivate" data-deactivation-value="" data-form-name="${name}" data-height="${height}" data-layout-iframe-id="inline-${id}" data-form-id="${id}" data-cookie-consent="true" data-cookie-consent-provider="auto" title="${name}"></iframe>
+      </div></div>`;
+const quoteForm = (prefix, msgPlaceholder, submit) => GHL.quote ? `${ghlBox(GHL.quote, "Quote request", 1001)}
+      <p class="form__note">Prefer to talk? Call <a href="${TEL}">${PHONE}</a></p>` : `${QUOTE_MARKER}<form class="form js-lead-form" novalidate data-kind="quote">
         ${field(`${prefix}-name`, "Full name *", "name", 'autocomplete="name" placeholder="John Smith" required')}
         ${field(`${prefix}-phone`, "Phone *", "phone", 'autocomplete="tel" placeholder="(555) 555-1234" required', "tel")}
         ${A.form.where_label ? field(`${prefix}-where`, t(A.form.where_label), "where", 'autocomplete="street-address"') : ""}
@@ -379,17 +405,17 @@ const head = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="${lightHeader ? "#FFFFFF" : "#0F1318"}">
-<title>${t(A.title_lead)}${esc(titleTail)} | ${NAME}</title>
+<title>${titled(A.title_lead)} | ${NAME}</title>
 <meta name="description" content="${t(A.meta_description)}">
-<meta name="keywords" content="${esc(keywords)}">
-
-<!-- TODO at launch: swap the demo URL for the client's domain. -->
+${CLIENT ? "" : `<meta name="keywords" content="${esc(keywords)}">\n`}
+${CLIENT ? (BASE ? `<link rel="canonical" href="${esc(BASE)}">
+<meta property="og:url" content="${esc(BASE)}">` : todo("no web address yet, so the canonical tag, the share address and the sitemap are left out")) : `<!-- TODO at launch: swap the demo URL for the client's domain. -->
 <link rel="canonical" href="${DEMO_ORIGIN}/${slug}/">
-<meta property="og:url" content="${DEMO_ORIGIN}/${slug}/">
+<meta property="og:url" content="${DEMO_ORIGIN}/${slug}/">`}
 <meta property="og:type" content="website">
-<meta property="og:title" content="${NAME} | ${t(A.title_lead)}${esc(titleTail)}">
+${CLIENT ? `<meta property="og:site_name" content="${NAME}">\n` : ""}<meta property="og:title" content="${NAME} | ${titled(A.title_lead)}">
 <meta property="og:description" content="${t(A.meta_description)}">
-${A.hero.photo ? `<meta property="og:image" content="${DEMO_ORIGIN}/${slug}/images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
+${CLIENT && !BASE ? "" : A.hero.photo ? `<meta property="og:image" content="${CLIENT ? esc(BASE) : `${DEMO_ORIGIN}/${slug}/`}images/owner-1.webp">` : todo("og:image left out. The Google profile has no real photo that fits; add a share image the client approves.")}
 <meta name="twitter:card" content="summary_large_image">
 
 ${realLogo ? comment("the logo is the client's own, from the Google profile") : todo(artLogo ? "no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it." : mark ? "no usable logo on the Google profile and no lettered logo got through, so the header carries an AI drawn logo picture beside the name in type. Replace with the client's own logo at launch." : "no usable logo on the Google profile and none could be drawn, so the header carries the name set as a logo in type (no AI in it). Replace with the client's own logo at launch, or keep it if they like it.")}
@@ -400,7 +426,7 @@ ${realLogo ? comment("the logo is the client's own, from the Google profile") : 
 ${ld.address ? "" : todo("no street address, city or service area on the Google profile. Add address and areaServed once the client confirms them.") + "\n"}<script type="application/ld+json">
 ${ldText}
 </script>
-</head>
+${CLIENT && BASE ? `${jsonLd({ "@context": "https://schema.org", "@type": "WebSite", name: F.name, url: BASE })}\n` : ""}</head>
 `;
 
 const header = `
@@ -601,13 +627,16 @@ const reviewText = (s) => esc(s.replace(/\s*\n+\s*/g, " "));
 // split whose cards come out the most nearly equal in height wins. No short review stands in a tall, empty card.
 const reviewLen = (r) => r.text.replace(/\s*\n+\s*/g, " ").length;
 const reviewPicks = picks.slice(0, 12);
+// client: the reviews named on service pages are measured with the home page's, so their rows are packed the same way
+const pageOnly = CLIENT ? [...new Set(services.flatMap((it) => it.page_reviews || []))].map((n) => R.find((r) => r.n === n)).filter((r) => r && !reviewPicks.includes(r)) : [];
+const measured = [...reviewPicks, ...pageOnly];
 // The real height of each review's text at each card width and each desktop width, from Chrome (scripts/measure.mjs).
 // Without it (Chrome would not start) the letter count stands in, as it did before, and the layout check has the last word
 const LINE = 27; // one line of review text, px
 let textH = null;
-try { textH = await reviewHeights({ texts: reviewPicks.map((r) => reviewText(r.text)), tplDir: TPL, type: look.type }); }
+try { textH = await reviewHeights({ texts: measured.map((r) => reviewText(r.text)), tplDir: TPL, type: look.type }); }
 catch (e) { console.error(`review heights were not measured (${String(e.message || e).slice(0, 120)}); rows packed by letter count`); }
-const pickAt = new Map(reviewPicks.map((r, i) => [r, i]));
+const pickAt = new Map(measured.map((r, i) => [r, i]));
 const guessLines = (r, span) => Math.ceil(reviewLen(r) / Math.min(80, 11.2 * span - 10)); // letters to a desktop line at that span
 const ROW_SPANS = { 1: [[12]], 2: [[6, 6], [5, 7], [7, 5], [4, 8], [8, 4]], 3: [[4, 4, 4]] };
 // how far apart the tallest and the shortest text of a row are, px, at the width where they are furthest apart
@@ -665,6 +694,11 @@ const reviewCards = evenReviews(reviewPicks);
 const GOOGLE_G = `<svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : ` &middot; ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const reviewCard = ({ r, span, col }) => `      <blockquote class="review reveal s${span}" style="--i: ${col}">
+        <p class="stars" aria-hidden="true">${STARS}</p>
+        <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span class="review__by"><b>${esc(r.first)}</b><span>Google review${when(r.date)}</span></span>${GOOGLE_G}</footer>
+      </blockquote>`;
 const reviewsHtml = hasReviews ? `
 <section class="section section--dark" id="reviews">
   ${backdropImg}
@@ -675,38 +709,30 @@ const reviewsHtml = hasReviews ? `
     </div>
     ${F.tagCounts.length ? `<ul class="topics" aria-label="What customers mention">${F.tagCounts.slice(0, 6).map((x) => `<li>${esc(x.title.charAt(0).toUpperCase() + x.title.slice(1))}${x.count ? ` <b>${x.count}</b>` : ""}</li>`).join("")}</ul>` : ""}
     <div class="quotes g12">
-${reviewCards.map(({ r, span, col }) => `      <blockquote class="review reveal s${span}" style="--i: ${col}">
-        <p class="stars" aria-hidden="true">${STARS}</p>
-        <p>&ldquo;${reviewText(r.text)}&rdquo;</p>
-        <footer><span class="review__who" aria-hidden="true">${esc(r.first.charAt(0).toUpperCase())}</span><span class="review__by"><b>${esc(r.first)}</b><span>Google review${when(r.date)}</span></span>${GOOGLE_G}</footer>
-      </blockquote>`).join("\n")}
+${reviewCards.map(reviewCard).join("\n")}
     </div>
     <div class="reviews-cta"><a class="btn btn--ghost" href="${esc(hasMap)}" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
   </div>
 </section>
 ` : `\n${todo("reviews section removed. No review on the Google profile could be shown word for word. The rating funnel below stays.")}\n`;
 
-// the review funnel: the same behaviour as Joe's build; private feedback opens the visitor's texting app to the owner
+// the review funnel: 4 or 5 stars open the Google review box straight away (app.js), and the link below only shows
+// when the browser blocks that tab; 1 to 3 stars open the private form to the owner
 const reasons = [...A.feedback.reasons.filter((x) => !/^something else$/i.test(x)), "Something else"];
-const funnel = (h) => `    <div class="rate js-rate">
+const funnel = (h, feedbackId = "") => `    <div class="rate js-rate">
       <div class="rate__stars" role="group" aria-label="Rate ${NAME} from 1 to 5 stars">
 ${[1, 2, 3, 4, 5].map((n) => `        <button type="button" class="rate__star" data-rating="${n}" aria-label="${n} star${n > 1 ? "s" : ""}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>`).join("\n")}
       </div>
       <p class="rate__hint" aria-live="polite">Tap to rate</p>
 
-      <div class="rate__panel" data-panel="good" hidden>
-        <${h}>Thank you! Would you share that on Google?</${h}>
-        <p>${t(A.feedback.ask)}</p>
-        <label class="sr-only" for="rate-text">Your review</label>
-        <textarea class="field" id="rate-text" rows="3" placeholder="Write a few words here and we will copy them for you (optional)"></textarea>
-        <a class="btn btn--accent btn--block js-rate-google" href="${esc(reviewLink)}" target="_blank" rel="noopener">Copy &amp; post on Google<span class="sr-only"> (opens in a new tab)</span></a>
-        <p class="rate__note js-rate-note" role="status" aria-live="polite"></p>
+      <div class="rate__go" data-panel="good" hidden>
+        ${CLIENT ? `${comment("LUMEN-MARKER review-link: built from his Google place id")}\n        ` : ""}<a class="btn btn--accent btn--block js-rate-google" href="${esc(reviewLink)}" target="_blank" rel="noopener">Leave your review on Google<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
 
       <div class="rate__panel" data-panel="bad" hidden>
         <${h}>We are sorry. What happened?</${h}>
         <p>This goes to the owner privately, not to Google.</p>
-        <form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
+        ${feedbackId ? ghlBox(feedbackId, "Private feedback (1 to 3 stars)", 737) : `${CLIENT ? `${comment(`LUMEN-MARKER feedback-form: posts to lumen-mail as site ${slug}. Add his line to lumen-mail, or swap for his GoHighLevel form`)}\n        ` : ""}<form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
           <input type="hidden" name="rating" class="js-rate-value" value="">
           <fieldset class="rate__issues">
             <legend>What went wrong? Tap any that apply.</legend>
@@ -718,7 +744,7 @@ ${reasons.map((x) => `            <label class="rate__chip"><input type="checkbo
           <div><label class="field-label" for="fb-phone">Phone number</label><input class="field" id="fb-phone" name="phone" type="tel" autocomplete="tel" required></div>
           <button class="btn btn--accent btn--block" type="submit">Send to the owner</button>
           <p class="form__status js-form-status" role="status" aria-live="polite"></p>
-        </form>
+        </form>`}
       </div>
     </div>`;
 const feedbackHtml = `
@@ -729,7 +755,7 @@ const feedbackHtml = `
       <h2>How did we do?</h2>
       <p>Tap a star to rate your experience.</p>
     </div>
-${funnel("h3")}
+${funnel("h3", GHL.feedback)}
   </div>
 </section>
 `;
@@ -743,7 +769,14 @@ if (F.all24) {
     : ["Are you open 24 hours?", `Our Google profile lists us as open 24 hours, 7 days a week. Call ${F.phoneDisplay}.`]);
 } else if (F.hours) faqs.push(["What are your hours?", `${longLines.map((l) => l.charAt(0).toUpperCase() + l.slice(1)).join(". ")}. Call ${F.phoneDisplay}.`]);
 if (showStreet) faqs.push(["Where are you located?", `${F.street}, ${F.city}, ${F.state} ${F.postalCode}.`.replace(/ \./, ".")]);
-else if (F.city) faqs.push(["What areas do you cover?", `${F.city}, ${F.state} and nearby communities. Call ${F.phoneDisplay} to check your address.`]);
+else if (F.city && !CF.areas.length) faqs.push(["What areas do you cover?", `${F.city}, ${F.state} and nearby communities. Call ${F.phoneDisplay} to check your address.`]);
+if (CF.areas.length) faqs.push(["What areas do you cover?", `${areaList}. Call ${F.phoneDisplay} to check your address.`]); // ruling R-7
+// client: the after-hours line goes into the hours answer, before its closing "Call PHONE."
+if (showAfterHours) {
+  const tail = ` Call ${F.phoneDisplay}.`;
+  if (!faqs[0][1].endsWith(tail)) fail("the hours answer no longer ends with the phone line");
+  faqs[0][1] = `${faqs[0][1].slice(0, -tail.length)} ${AFTER_HOURS}${tail}`;
+}
 const faqHtml = `
 <section class="section section--dark" id="faq">
   <div class="wrap faq-layout">
@@ -755,7 +788,7 @@ const faqHtml = `
     </div>
     <div class="faq-list reveal" style="--i: 1">
 ${faqs.map(([q, a]) => `      <details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("\n")}
-${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${t(f.a)}</p></details>`).join("\n")}${!showStreet && !F.city ? `\n      ${todo('no service area on the Google profile, so no "what areas do you cover" answer. Add one when the client confirms it.')}` : ""}
+${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${t(f.a)}</p></details>`).join("\n")}${!showStreet && !F.city && !CF.areas.length ? `\n      ${todo('no service area on the Google profile, so no "what areas do you cover" answer. Add one when the client confirms it.')}` : ""}
     </div>
   </div>
 </section>
@@ -765,10 +798,12 @@ ${A.faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${
 const mapQuery = showStreet ? `${F.street}, ${F.city}, ${F.state} ${F.postalCode || ""}`.trim() : F.city ? `${F.city}, ${F.state}` : "";
 const infoRows = [`<div class="info"><dt>Phone</dt><dd><a class="phone" href="${TEL}">${PHONE}</a></dd></div>`];
 if (showStreet) infoRows.push(`<div class="info"><dt>Address</dt><dd>${esc(F.street)}<br>${esc(`${F.city}, ${F.state} ${F.postalCode}`.trim())}</dd></div>`);
-if (F.hours) infoRows.push(`<div class="info"><dt>Hours</dt><dd>${hourLines.map(esc).join("<br>")}</dd></div>`);
-if (!showStreet && F.city) infoRows.push(`<div class="info"><dt>We cover</dt><dd>${esc(`${F.city}, ${F.state} and nearby communities`)}</dd></div>`);
+if (F.hours) infoRows.push(`<div class="info"><dt>Hours</dt><dd>${hourLines.map(esc).join("<br>")}${showAfterHours ? `<br>${AFTER_HOURS}` : ""}</dd></div>`);
+if (CF.emergency && !F.all24 && !F.hours) infoRows.push(todo("his form says he takes after-hours calls, but there are no hours to show, so the after-hours line is left out. Add his hours, then the line."));
+if (CF.areas.length) infoRows.push(`<div class="info"><dt>We cover</dt><dd>${esc(areaList)}</dd></div>`);
+else if (!showStreet && F.city) infoRows.push(`<div class="info"><dt>We cover</dt><dd>${esc(`${F.city}, ${F.state} and nearby communities`)}</dd></div>`);
 infoRows.push(todo(showStreet ? "no email on the Google profile. Add a row if the client supplies one."
-  : F.city ? "no email or street address on the Google profile. Add rows if the client supplies them."
+  : F.city || CF.areas.length ? "no email or street address on the Google profile. Add rows if the client supplies them."
     : "no email, street address or service area on the Google profile. Add rows if the client supplies them."));
 const contactHtml = `
 <section class="section" id="contact">
@@ -805,17 +840,19 @@ const closerLine = (() => {
   }
   return best;
 })();
-const closer = `
+// a service page closes without the quote: the same review on every service page would break the two page limit
+const closerBand = (quote) => `
 <section class="closer" aria-label="Get started">
   <div class="wrap reveal">
     <p class="eyebrow">${t(A.closer.heading)}</p>
     <h2 class="closer__name" style="--chars: ${Math.min(28, [...F.name].length)}; --chars-sm: ${closerLine}">${NAME}</h2>
     <p>${t(A.closer.text)}</p>
     <div class="actions"><a class="btn btn--light" href="#request">${t(A.form.heading)}</a><a class="btn btn--ghost" href="${TEL}">${PHONE_SVG}${PHONE}</a></div>
-    ${closerQuote ? `<blockquote><p>&ldquo;${reviewText(closerQuote.text)}&rdquo;</p><footer>${esc(closerQuote.first)} &middot; Google review</footer></blockquote>` : ""}
+    ${quote ? `<blockquote><p>&ldquo;${reviewText(quote.text)}&rdquo;</p><footer>${esc(quote.first)} &middot; Google review</footer></blockquote>` : ""}
   </div>
 </section>
 `;
+const closer = closerBand(closerQuote);
 
 const company = [...(hasWork ? [["#work", "Our work"]] : []), ["#about", "About"], ...(hasReviews ? [["#reviews", "Reviews"]] : []), ["#faq", "FAQ"], ["#contact", "Contact"]];
 const footer = `
@@ -830,7 +867,7 @@ const footer = `
     <div>
       <h3 class="footer-h">Services</h3>
       <ul class="footer-list">
-${services.map((c) => `        <li><a href="#services">${t(c.title)}</a></li>`).join("\n")}
+${services.map((c, i) => `        <li><a href="${CLIENT ? `${pages[i]}/` : "#services"}">${t(c.title)}</a></li>`).join("\n")}
       </ul>
     </div>
     <div>
@@ -842,7 +879,8 @@ ${company.map(([h, l]) => `        <li><a href="${h}">${l}</a></li>`).join("\n")
     <div>
       <h3 class="footer-h">${F.all24 ? "Open 24/7" : F.hours ? "Hours" : "Call us"}</h3>
       ${F.hours && !F.all24 ? `<table class="hours"><tbody>${groups.map((g) => `<tr><th scope="row">${esc(span(g, false))}</th><td>${esc(hrs(g.hours).replace(/^open 24 hours$/, "24 hours").replace(/^./, (c) => c.toUpperCase()))}</td></tr>`).join("")}</tbody></table>`
-        : `<p>${F.hours ? ["24 hours a day", "7 days a week"].map(esc).join("<br>") : `<a href="${TEL}">${PHONE}</a>`}</p>`}
+        : F.hours ? `<p>${["24 hours a day", "7 days a week"].map(esc).join("<br>")}</p>`
+        : `<ul class="footer-list"><li><a href="${TEL}">${PHONE}</a></li></ul>`}
     </div>
   </div>
   <div class="wrap footer-bottom">
@@ -910,7 +948,7 @@ const reviewPage = `<!DOCTYPE html>
         <h1>How did we do?</h1>
         <p>Tap a star to rate your experience.</p>
       </div>
-${funnel("h2")}
+${funnel("h2", GHL.feedback)}
     </div>
     <p class="review-note">Questions? Call or text <a href="${TEL}">${PHONE}</a>.</p>
   </div>
@@ -920,6 +958,159 @@ ${funnel("h2")}
 <script src="../scripts/app.js"></script>
 </body>
 </html>
+`;
+
+// ---------- client build: the page Cloudflare answers every wrong address with ----------
+// It can open at any depth, on the draft (under /SLUG/) or live, so a small script makes every link on it start from the
+// site's own root before anything loads. Its buttons sit in footer-actions because the template hides hero__actions on
+// phones, and it has no skip link because that would leave the page once the links start from the root
+const notFoundPage = !CLIENT ? "" : `<!DOCTYPE html>
+<html lang="en" data-type="${look.type}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>(function () { var m = location.pathname.match(/^\\/${slug}(?=\\/)/), b = document.createElement("base"); b.setAttribute("href", (m ? m[0] : "") + "/"); document.head.appendChild(b); })();</script>
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="${lightHeader ? "#FFFFFF" : "#0F1318"}">
+<title>Page not found | ${NAME}</title>
+<link rel="preload" href="assets/fonts/${TYPES[look.type]}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/styles.css">
+</head>
+${header.replace('<a class="skip-link" href="#main">Skip to content</a>\n', "")}
+<main id="main">
+<section class="hero hero--plain">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="eyebrow">Page not found</p>
+      <h1>That page is not here</h1>
+      <p class="hero__sub">The link may be old or mistyped. Call or text us, or head back to the home page.</p>
+      <div class="footer-actions">
+        <a class="btn btn--accent" href="./">Go to the home page</a>
+        <a class="btn btn--ghost" href="${TEL}">${PHONE_SVG}Call ${PHONE}</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+${footer}`;
+
+// ---------- client build: a page for each service, and the sitemap when he has a web address ----------
+// a service page sits one folder down, so its links to files, to home page sections and to other service pages go up one
+const rebase = (html) => html
+  .replace(/\b(src|href)="(images|styles|scripts|assets)\//g, '$1="../$2/')
+  .replace(/href="\.\/"/g, 'href="../"')
+  .replace(/href="#(?!request"|main")/g, 'href="../#')
+  .replace(new RegExp(`href="(${pages.join("|")})/"`, "g"), 'href="../$1/"');
+const servicePages = !CLIENT ? [] : services.map((it, i) => {
+  const pg = pages[i];
+  // the hero shows the card's own real photo only when the home page shows it on that card
+  const pic = svcPic[i] && !svcPic[i].ai ? svcPic[i] : null;
+  const pageTitle = titled(it.title);
+  // the schema Google reads for this page, only with the client's web address (no ratings, reviews or FAQ, ever)
+  const plainTitle = sub(it.title).replace(/[[\]]/g, "");
+  const pageLd = BASE ? `${jsonLd({ "@context": "https://schema.org", "@type": "Service", name: plainTitle, serviceType: plainTitle, provider: { "@id": `${BASE}#business` }, areaServed: ld.areaServed, url: `${BASE}${pg}/` })}
+${jsonLd({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: BASE }, { "@type": "ListItem", position: 2, name: plainTitle, item: `${BASE}${pg}/` }] })}
+` : "";
+  // what the job includes: the lines written for this page, else the card's bullets
+  const points = it.page_points && it.page_points.length ? it.page_points : it.bullets;
+  // the service before this one and the one after it, going round the list
+  const near = [(i + services.length - 1) % services.length, (i + 1) % services.length].filter((n, k, all) => n !== i && all.indexOf(n) === k);
+  const nearLinks = near.map((n) => `<a href="../${pages[n]}/">${t(services[n].title)}</a>`).join(" and ");
+  const quoted = evenReviews((it.page_reviews || []).map((n) => R.find((r) => r.n === n)).filter(Boolean));
+  const pageReviews = quoted.length ? rebase(`
+<section class="section section--dark">
+  ${backdropImg}
+  <div class="wrap">
+    <div class="head reveal"><p class="eyebrow">Reviews</p><h2>${th(A.reviews.heading)}</h2><p>${t(A.reviews.intro)}</p></div>
+    <div class="quotes g12">
+${quoted.map(reviewCard).join("\n")}
+    </div>
+  </div>
+</section>
+`) : "";
+  const pageFaq = it.page_faq && it.page_faq.length ? `
+<section class="section section--dark">
+  <div class="wrap faq-layout">
+    <div class="head reveal">
+      <p class="eyebrow">FAQ</p>
+      <h2>${t(it.title)} <em>questions</em></h2>
+      <p>Anything not answered here, call us and ask.${F.all24 ? " Day or night." : ""}</p>
+      <div class="hero__actions"><a class="btn btn--accent" href="${TEL}">${PHONE_SVG}${PHONE}</a></div>
+    </div>
+    <div class="faq-list reveal" style="--i: 1">
+${it.page_faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary><p>${t(f.a)}</p></details>`).join("\n")}
+    </div>
+  </div>
+</section>
+` : "";
+  const page = `<!DOCTYPE html>
+<html lang="en" data-type="${look.type}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="${lightHeader ? "#FFFFFF" : "#0F1318"}">
+<title>${pageTitle} | ${NAME}</title>
+<meta name="description" content="${t(it.text)}">
+${BASE ? `<link rel="canonical" href="${BASE}${pg}/">\n<meta property="og:url" content="${BASE}${pg}/">` : ""}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${NAME}">
+<meta property="og:title" content="${NAME} | ${pageTitle}">
+<meta property="og:description" content="${t(it.text)}">
+${shareImage ? `<meta property="og:image" content="${shareImage}">\n` : ""}<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/${TYPES[look.type]}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/styles.css">
+${pageLd}</head>
+${rebase(header)}
+<main id="main">
+<section class="hero${pic ? "" : " hero--plain"}">
+  ${pic ? `<img class="hero__media" src="../${pic.file}" alt="${t(it.alt || "")}" width="${pic.w}" height="${pic.h}" fetchpriority="high" decoding="async">\n  <span class="hero__scrim" aria-hidden="true"></span>` : ""}
+  <div class="wrap hero__grid">
+    <div class="reveal">
+      <p class="eyebrow">${eyebrow}</p>
+      <h1>${pageTitle}</h1>
+      <p class="hero__sub">${t(it.text)}</p>
+      <div class="hero__actions">
+        <a class="btn btn--accent" href="#request">${t(A.form.heading)}</a>
+        <a class="btn btn--ghost" href="${TEL}">${PHONE_SVG}Call ${PHONE}</a>
+      </div>
+    </div>
+    <div class="quote-card reveal" id="request" style="--i: 2">
+      <h2>${t(A.form.heading)}</h2>
+      ${quoteForm("lead", A.form.message_placeholder, A.form.submit)}
+    </div>
+  </div>
+</section>
+
+<section class="section section--paper">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="eyebrow">${t(A.services.eyebrow)}</p>
+      <h2>${t(it.title)}</h2>
+      <p>${t(it.page_lead)}</p>
+      ${it.page_paragraphs.map((p) => `<p>${t(p)}</p>`).join("\n      ")}
+      ${points.length ? `<ul class="ticks">${points.map((b) => `<li>${t(b)}</li>`).join("")}</ul>` : ""}
+      ${nearLinks ? `<p>Also see ${nearLinks}.</p>` : ""}
+    </div>
+  </div>
+</section>
+${pageReviews}${stepsHtml}${pageFaq}
+</main>
+${closerBand(null)}
+${rebase(footer)}`;
+  return [pg, page];
+});
+// the home page and the service pages, each with the day it was built; never the review page or the 404 page
+const builtOn = new Date().toISOString().slice(0, 10);
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[BASE, ...pages.map((pg) => `${BASE}${pg}/`)].map((u) => `  <url><loc>${u}</loc><lastmod>${builtOn}</lastmod></url>`).join("\n")}
+</urlset>
 `;
 
 // ---------- tokens, styles, script, fonts ----------
@@ -940,6 +1131,77 @@ for (const [k, v] of [["/* __NAME__,", `/* ${cssSafe(F.name)},`], ["'__PHONE_DIS
   if (!js.includes(k)) fail(`app.js template changed: ${k} not found`);
   js = js.replace(k, v);
 }
+if (CLIENT) { // the private feedback form posts to lumen-mail as this site (scripts/client-config.mjs MAIL_URL)
+  for (const [k, v] of [["var FEEDBACK_URL = 'https://lumen-demo-feedback.bsalama144.workers.dev';", `var FEEDBACK_URL = '${CC.MAIL_URL}';`],
+    ["page: window.location.pathname, business: business(),", `site: ${JSON.stringify(slug)}, kind: 'feedback', hp: '', ms: Math.round(performance.now()), page: window.location.pathname, business: business(),`]]) {
+    if (!js.includes(k)) fail(`app.js template changed: ${k} not found`);
+    js = js.replace(k, v);
+  }
+}
+// ---------- client build: his GoHighLevel forms, added to the site's own script and styles only when he has one ----------
+const hasGhlForm = !!(GHL.quote || GHL.feedback);
+if (hasGhlForm) js += `
+// his GoHighLevel forms load once the page has shown, so they never hold it up. Each frame gets its address first, because
+// GoHighLevel's script sizes the frames that have one when it starts. They start two animation frames after the load event:
+// on a fast connection that event can come before the first paint. If it is held up, they start after 6 seconds. The
+// private 1 to 3 star form gets its address when a star is picked, with the count for his alert. The build's own browser
+// checks run on this machine's address, and they never open his real form
+(function () {
+  'use strict';
+  var frames = [].slice.call(document.querySelectorAll('.ghl-form iframe[data-form-id]'));
+  if (!frames.length || /^(127\\.0\\.0\\.1|localhost)$/.test(window.location.hostname)) return;
+  var panel = document.querySelector('.rate__panel .ghl-form iframe[data-form-id]');
+  var started = false, stars = 0;
+  function address(frame) { return '${CC.GHL_FORM_URL}' + frame.getAttribute('data-form-id'); }
+  function loadPrivate() {
+    if (!panel || !stars) return;
+    var src = address(panel) + '?stars=' + stars;
+    if (panel.getAttribute('src') !== src) panel.src = src;
+  }
+  function start() {
+    if (started) return;
+    started = true;
+    frames.forEach(function (frame) { if (frame !== panel) frame.src = address(frame); });
+    loadPrivate();
+    var embed = document.createElement('script');
+    embed.src = '${CC.GHL_EMBED_URL}';
+    document.body.appendChild(embed);
+  }
+  if (panel) document.querySelectorAll('.js-rate .rate__star').forEach(function (star) {
+    star.addEventListener('click', function () {
+      var n = Number(star.getAttribute('data-rating'));
+      if (n >= 4) return;
+      stars = n;
+      if (started) loadPrivate();
+    });
+  });
+  function afterPaint() { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(start, 0); }); }); }
+  if (document.readyState === 'complete') afterPaint();
+  else window.addEventListener('load', afterPaint);
+  setTimeout(start, 6000);
+})();
+`;
+// GoHighLevel draws each form as its own white card, and its script hides a form until it has measured it. So the form's
+// place holds the form's height and shows white until the form is in, and the page does not jump. A form's height follows
+// the width of its own box, wherever that box sits, so the room is set by that width. Measured on LG Depot's real forms on
+// 18 Nov 2026 (every new sub-account is made from that snapshot): each height holds up to the next width measured
+const GHL_ROOM = [[804, 831], [672, 851], [604, 871], [544, 891], [480, 931], [440, 971], [362, 1011], [336, 1031], [329, 1051], [318, 1091], [295, 1151], [270, 1191], [250, 1251], [240, 1271]];
+const GHL_ROOM_PRIVATE = [[332, 725], [293, 754]];
+const roomRules = (list, box) => list.map(([w, h]) => `@container (max-width: ${w - 0.02}px) { ${box} { --ghl-h: ${h}px; } }`).join("\n");
+const GHL_STYLES = `
+/* ---------- his GoHighLevel forms (quote, callback, private feedback) ---------- */
+.ghl-form { container-type: inline-size; background: var(--c-surface); border-radius: var(--radius-sm); }
+.ghl-form:has(iframe[style*="visibility: visible"]) { background: none; }
+.ghl-form__room { --ghl-h: 811px; min-height: var(--ghl-h); }
+.ghl-form iframe { display: block; min-height: var(--ghl-h); }
+${roomRules(GHL_ROOM, ".ghl-form__room")}
+.rate__panel .ghl-form__room { --ghl-h: 696px; }
+${roomRules(GHL_ROOM_PRIVATE, ".rate__panel .ghl-form__room")}
+.quote-card .ghl-form, .card-form .ghl-form { margin-top: var(--sp-5); }
+.rate__panel .ghl-form { margin-top: var(--sp-4); }
+.rate__panel:has(.ghl-form) { scroll-margin-top: var(--header-h); }
+.ghl-form ~ .form__note { margin-top: var(--sp-4); }
+`;
 for (const d of ["review", "styles", "scripts", "assets/fonts"]) fs.mkdirSync(path.join(out, d), { recursive: true });
 const keepPhone = (html) => {
   const b = html.indexOf("<body");
@@ -948,8 +1210,15 @@ const keepPhone = (html) => {
 };
 fs.writeFileSync(path.join(out, "index.html"), keepPhone(index));
 fs.writeFileSync(path.join(out, "review", "index.html"), keepPhone(reviewPage));
+if (CLIENT) fs.writeFileSync(path.join(out, "404.html"), keepPhone(notFoundPage));
+for (const [pg, html] of servicePages) {
+  fs.mkdirSync(path.join(out, pg), { recursive: true });
+  fs.writeFileSync(path.join(out, pg, "index.html"), keepPhone(html));
+}
+if (CLIENT && BASE) fs.writeFileSync(path.join(out, "sitemap.xml"), sitemap);
 fs.writeFileSync(path.join(out, "styles", "tokens.css"), tk);
 fs.copyFileSync(path.join(TPL, "styles.css"), path.join(out, "styles", "styles.css"));
+if (hasGhlForm) fs.appendFileSync(path.join(out, "styles", "styles.css"), GHL_STYLES);
 fs.writeFileSync(path.join(out, "scripts", "app.js"), js);
 // every font goes in (styles.css names them all; a browser fetches only the one the page uses)
 for (const f of ["inter-var.woff2", ...Object.values(TYPES)]) fs.copyFileSync(path.join(TPL, "fonts", f), path.join(out, "assets", "fonts", f));
@@ -959,7 +1228,7 @@ for (const f of ["inter-var.woff2", ...Object.values(TYPES)]) fs.copyFileSync(pa
 // layout after a rebuild (Baraa still saw two logos on Jaii's after the 2026-11-10 deploy). Fonts never change and stay
 // as they are, so their preload still matches the stylesheet
 const stamp = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 10);
-for (const page of ["index.html", path.join("review", "index.html")]) {
+for (const page of ["index.html", path.join("review", "index.html"), ...(CLIENT ? ["404.html"] : []), ...servicePages.map(([pg]) => path.join(pg, "index.html"))]) {
   const f = path.join(out, page);
   fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\b(src|href)="((?:\.\.\/)?(?:styles|scripts|images)\/[^"?#]+)"/g, (m, a, ref) => {
     const file = path.join(path.dirname(f), ref);
@@ -970,3 +1239,10 @@ for (const page of ["index.html", path.join("review", "index.html")]) {
 const summary = `fill ok: ${look.type} type, ${look.divider} dividers, ${order.length} photos${realLogo ? ", own logo" : artLogo ? ", AI logo" : mark ? ", AI logo picture" : ", name set as a logo"}${aiHero ? (isStock("hero.webp") ? ", stock hero" : ", AI hero") : ""}${allPhotos && svcStock ? `, ${svcStock} stock service photos` : ""}${aiAbout ? (isStock("about.webp") ? ", stock about photo" : ", AI about picture") : ""}, ${hasWork ? shownTiles.length + " tiles" : "no photo grid"}, ${reviewCards.length} reviews, ${services.length} services, accent ${ACC}`;
 if (reportFile) fs.appendFileSync(reportFile, `\n## Fill (ship job)\n${summary}\nTODOs left on the page:\n${todos.map((x) => `- ${x}`).join("\n")}\n`);
 console.log(summary);
+if (CLIENT) {
+  // what client-verify checks the folder against, and the note Baraa reads with the draft link
+  fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify({ slug, name: F.name, city: F.city, state: F.state, phoneTel: F.phoneTel, domain: CF.domain, pages, ...(hasGhlForm ? { forms: GHL } : {}) }, null, 1));
+  fs.writeFileSync(path.join(dir, "note.txt"), CC.draftNote({ hoursFrom: CF.hoursFrom, hoursLines: F.hoursLines, areas: CF.areas, emergency: showAfterHours,
+    domain: CF.domain, webAnswer: form.web_address, ownSent: own.sent, ownUsed: order.filter((n) => n <= own.kept).length, forms: GHL,
+    flags: [...C.flags, ...C.dropped, ...todos] }));
+}

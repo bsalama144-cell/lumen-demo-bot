@@ -1186,6 +1186,7 @@ textarea.field { resize: vertical; min-height: 6rem; }
   border-radius: var(--radius); box-shadow: var(--shadow-md);
 }
 .rate__panel[hidden] { display: none; }
+.rate__go { margin-top: var(--sp-6); }
 .rate__panel h2, .rate__panel h3, .rate__panel h4 { font-size: var(--fs-4); line-height: var(--lh-snug); }
 .rate__panel > p { margin-top: var(--sp-2); }
 .rate__panel > .field, .rate__panel > .btn, .rate__panel .form { margin-top: var(--sp-4); }

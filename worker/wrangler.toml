@@ -12,3 +12,9 @@ GHL_LOCATION_ID = "bPeNoF2IkR5JPolb6ofW"
 [[kv_namespaces]]
 binding = "SEEN"
 id = "ae2c96ee15834103a40dfb3146f29f7d"
+
+# at most 20 calls a minute to /client and /golive together (src/client.js). Counted per Cloudflare location, approximate.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1062"
+simple = { limit = 20, period = 60 }

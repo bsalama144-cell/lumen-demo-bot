@@ -39,7 +39,7 @@ const label = new Int32Array(N).fill(-1);
 const comps = []; // { seed, area, x0, y0, x1, y1, inside }
 const b = String(box || "0,0,1,1").split(",").map(Number);
 const useBox = solid && b.length === 4 && b.every((v) => v >= 0 && v <= 1) && b[2] - b[0] > 0.15 && b[3] - b[1] > 0.15 && (b[0] > 0 || b[1] > 0 || b[2] < 1 || b[3] < 1);
-const [BL, BT, BR, BB] = useBox ? [Math.round(b[0] * W), Math.round(b[1] * H), Math.round(b[2] * W), Math.round(b[3] * H)] : [0, 0, W, H];
+let [BL, BT, BR, BB] = useBox ? [Math.round(b[0] * W), Math.round(b[1] * H), Math.round(b[2] * W), Math.round(b[3] * H)] : [0, 0, W, H];
 for (let s = 0; s < N; s++) {
   if (!ink[s] || label[s] >= 0) continue;
   const c = { seed: s, area: 0, x0: W, y0: H, x1: 0, y1: 0, inside: 0 };
@@ -64,6 +64,14 @@ for (let s = 0; s < N; s++) {
 
 // ---------- which shapes the logo is: whole shapes, mostly inside Claude's box ----------
 const keep = comps.map((c) => c.inside * 2 >= c.area && c.inside > 0);
+// a box that cuts through the artwork's main shape (a round badge or seal is one shape) would keep only specks of it,
+// so the box is ignored and the logo stays whole, as designed
+if (useBox) {
+  let inBox = 0;
+  for (let y = BT; y < BB; y++) for (let x = BL; x < BR; x++) if (ink[y * W + x]) inBox++;
+  const keptIn = comps.reduce((s, c, k) => s + (keep[k] ? c.inside : 0), 0);
+  if (keptIn < inBox * 0.5) { keep.fill(true); [BL, BT, BR, BB] = [0, 0, W, H]; }
+}
 // specks: grow every kept shape by 2.5% and group what touches; a group far from the rest with under 1% of the ink is a
 // mark, not the logo (only on a cut logo: on a kept ground there is nothing clean to cut it from)
 if (flat) {

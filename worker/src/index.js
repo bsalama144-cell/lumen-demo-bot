@@ -1,5 +1,6 @@
 // lumen-demo-hook: GoHighLevel outbound Webhook -> GitHub repository_dispatch "build-demo".
 // GoHighLevel cannot send custom headers, so the secret is the last URL segment: POST /hook/<HOOK_SECRET>.
+import { handleClientRoute } from "./client.js";
 
 const GOOGLE_LINK_FIELD_ID = "5JsaUKD1KXK4pjcFwnX2";
 const DEDUPE_SECONDS = 30 * 60;
@@ -121,6 +122,8 @@ async function run(env, payload) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/client") return handleClientRoute(request, env, ctx, "client");
+    if (url.pathname === "/golive") return handleClientRoute(request, env, ctx, "golive");
     const m = url.pathname.match(/^\/hook\/([^/]+)$/);
     if (request.method !== "POST" || !m || !env.HOOK_SECRET || !safeEqual(m[1], env.HOOK_SECRET)) {
       return new Response("Not found", { status: 404 });

@@ -9,8 +9,9 @@ name: build-demo
 #           Claude request with no tools returns words and choices as JSON, and scripts check it. If anything in the fast
 #           build fails, today's agent build (Claude with CLAUDE.md) runs instead.
 #           Claude holds no key except its own.
-#   ship    (write): trusted scripts from main validate and deploy what build produced; for a fast build they pick the
-#           slug and fill the template in template/ from the checked JSON first
+#   ship    (write): first skips a contact who said stop while the run waited. Then trusted scripts from main validate and
+#           deploy what build produced; for a fast build they pick the slug and fill the template in template/ from the
+#           checked JSON first
 #   notify  (GoHighLevel token): tag demo-failed with the reason
 # Builds run side by side. Only ship (deploy, Save demo, GoHighLevel) runs one at a time, in the order the builds finish.
 #
@@ -163,7 +164,8 @@ jobs:
       # test runs keep the sheets Claude picked from, to check its picks by eye
       - uses: actions/upload-artifact@v4
         if: env.DRY_RUN == 'true' && steps.stockfind.outcome == 'success'
-        with: { name: stock-sheets, path: "work/fast/stock/sheet-*.jpg", retention-days: 7, if-no-files-found: ignore }
+        continue-on-error: true
+        with: { name: stock-sheets, path: "work/fast/stock/sheet-*.jpg", retention-days: 1, if-no-files-found: ignore }
 
       # the agent build sees what it always has, the profile and the photos, now with the photos the collector found
       - name: Make room for the agent build
@@ -282,6 +284,7 @@ jobs:
             reason
           include-hidden-files: true
           if-no-files-found: ignore
+          retention-days: 1
 
   ship:
     needs: build
@@ -300,21 +303,87 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      # Playwright installs and wrangler warms npx's own cache while the demos branch checks out. wrangler must not go
-      # into node_modules: a second "npm i --no-save" there would prune Playwright.
-      - name: Start installing Playwright and wrangler
+      # A lead can say stop while the run waits for its turn (20 to 30 minutes on 2026-11-30), and GoHighLevel then adds tag
+      # stop-reply. So a turn starts by asking. With that tag the contact gets a note, every step below is skipped and the
+      # run ends as a success within seconds (a failed run would tag demo-failed). If GoHighLevel cannot be asked, the run
+      # ships as always, and ghl.mjs ready asks again before demo-ready. Every step below needs this "if", new ones too.
+      - name: Skip a contact who said stop
+        id: stop
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
         run: |
-          ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; echo $? > "$RUNNER_TEMP/tools.done"
-            npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; echo $? > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
-      - uses: actions/checkout@v4
-        with: { ref: demos, path: demos-site, persist-credentials: false }
+          if [ "$DRY_RUN" = "true" ]; then echo "dry run: GoHighLevel not called. Would run: ghl.mjs stopcheck DRYRUN0000001"; exit 0; fi
+          node scripts/ghl.mjs stopcheck "$CONTACT_ID" >> "$GITHUB_OUTPUT"
+      # Playwright installs and wrangler warms npx's own cache while the demos copy comes in, side by side, so both are
+      # done before the pictures are made. wrangler must not go into node_modules: a second "npm i --no-save" there
+      # would prune Playwright.
+      - name: Start installing Playwright and wrangler
+        if: steps.stop.outputs.said_stop != 'true'
+        run: |
+          ( S=$(date +%s); npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; R=$?
+            echo "Playwright and sharp installed in $(( $(date +%s)-S ))s" >> "$RUNNER_TEMP/installs.log"; echo $R > "$RUNNER_TEMP/tools.done" ) < /dev/null > /dev/null 2>&1 &
+          ( S=$(date +%s); npx --yes wrangler@4 --version > "$RUNNER_TEMP/wrangler.log" 2>&1; R=$?
+            echo "wrangler ready in $(( $(date +%s)-S ))s" >> "$RUNNER_TEMP/installs.log"; echo $R > "$RUNNER_TEMP/wrangler.done" ) < /dev/null > /dev/null 2>&1 &
+      # The demos branch holds every demo (524 MB on 2026-11-21), and a fresh copy took half a minute of every build.
+      # Its git folder is kept between runs: saved once a day by this job, after GoHighLevel is told, and started fresh
+      # each month so old files do not pile up. Only this job can make or read it: the name comes from the Cloudflare
+      # token, which the build job (where the model runs) never has, so nothing the model writes can stand in for it.
+      # The copy is then brought to the branch's newest commit and proved to be exactly that commit: an older copy would
+      # deploy the site without the newest demos. Anything odd, and it makes a fresh copy as before.
+      - name: Name the kept demos copy
+        id: kept
+        if: steps.stop.outputs.said_stop != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          T="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          # no token, no name anyone could guess: a random one, so nothing is kept or found this run
+          if [ -n "$T" ]; then ID="$(printf '%s' "$T" | sha256sum | cut -c1-16)"; else ID="$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')"; fi
+          echo "month=demos-git-$ID-$(date -u +%Y%m)" >> "$GITHUB_OUTPUT"
+          echo "day=demos-git-$ID-$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: demoscopy
+        if: steps.stop.outputs.said_stop != 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        # a stuck download gives up after a minute (the default is 10), and the fresh copy runs instead
+        env: { SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1 }
+        with: { path: demos-site/.git, key: "${{ steps.kept.outputs.day }}", restore-keys: "${{ steps.kept.outputs.month }}" }
+      - name: Bring the demos copy up to date
+        if: steps.stop.outputs.said_stop != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # the token stays off disk, as with persist-credentials: false; each git call gets it on its own command line
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          g() { git -c http.https://github.com/.extraheader="$AUTH" "$@"; }
+          URL="https://github.com/$GITHUB_REPOSITORY"
+          fresh() { rm -rf demos-site && g clone -q --depth 1 --branch demos --single-branch "$URL" demos-site; }
+          T0=$(date +%s)
+          if [ -d demos-site/.git ] && (cd demos-site && g fetch -q --depth 1 origin demos && git reset -q --hard FETCH_HEAD && git clean -qffdx); then
+            HOW="kept copy"
+          else
+            HOW="fresh copy"; fresh
+          fi
+          newest() { g ls-remote "$URL" refs/heads/demos | cut -f1; }
+          if [ "$(git -C demos-site rev-parse HEAD)" != "$(newest)" ]; then
+            HOW="fresh copy (the kept one did not reach the newest commit)"; fresh
+            [ "$(git -C demos-site rev-parse HEAD)" = "$(newest)" ] || { echo "the demos copy is not the branch's newest commit" >&2; exit 1; }
+          fi
+          git -C demos-site config gc.auto 0
+          echo "demos copy: $HOW, $(git -C demos-site rev-parse --short HEAD), $(( $(date +%s)-T0 ))s"
       # the AI picture library (scripts/library.mjs): its own branch, so a deploy of the demos can never publish it
       - uses: actions/checkout@v4
+        if: steps.stop.outputs.said_stop != 'true'
         with: { ref: library, path: library-store, persist-credentials: false }
       - uses: actions/download-artifact@v4
+        if: steps.stop.outputs.said_stop != 'true'
         with: { name: handoff, path: incoming }
 
       - name: Gate the build
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           WEB3FORMS_DEMO_KEY: ${{ secrets.WEB3FORMS_DEMO_KEY }}
           # can only run Workers AI models (the free daily allowance), nothing else; no model runs in this job
@@ -367,27 +436,43 @@ jobs:
           node scripts/postprocess.mjs "stage/$SLUG" "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
           if grep -rIlE 'sk-ant|ghp_|github_pat_|pit-[0-9a-f]{8}' "stage/$SLUG"; then bad "a secret-looking string is in the site"; fi
 
-      # the 3 site pictures start beside the 390px check; the next step waits for them
+      # the 3 site pictures, and on fast builds the layout and phone checks, start beside the 390px check; the next two
+      # steps wait for them. Each check still runs in full and any failure still stops the ship.
       - name: Check at 390px
+        if: steps.stop.outputs.said_stop != 'true'
         run: |
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
           npm i --no-save playwright@1.49 >/dev/null 2>&1
           ( node scripts/pics.mjs stage "$SLUG" "stage/$SLUG/pics" > "$RUNNER_TEMP/pics.log" 2>&1; echo $? > "$RUNNER_TEMP/pics.done" ) < /dev/null > /dev/null 2>&1 &
+          if [ -d incoming/handoff/fast ]; then
+            for c in layout phone; do
+              ( node scripts/check-$c.mjs stage "$SLUG" > "$RUNNER_TEMP/$c.out" 2> "$RUNNER_TEMP/$c.err"; echo $? > "$RUNNER_TEMP/$c.done" ) < /dev/null > /dev/null 2>&1 &
+            done
+          fi
           node scripts/check-390.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
 
       # No box in a row may stand half empty (Baraa, 2026-11-09). Fast builds only: the agent fallback layout is not built to pass it.
+      # Most people open a demo from a text: the phone view is checked on its own (Baraa, 2026-11-10).
       - name: Check the layout
+        if: steps.stop.outputs.said_stop != 'true'
         run: |
           if [ -d incoming/handoff/fast ]; then
-            node scripts/check-layout.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
-            # most people open a demo from a text: the phone view is checked on its own (Baraa, 2026-11-10)
-            node scripts/check-phone.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
+            for c in layout phone; do
+              for i in $(seq 1 600); do [ -f "$RUNNER_TEMP/$c.done" ] && break; sleep 0.5; done
+              cat "$RUNNER_TEMP/$c.out" 2>/dev/null; cat "$RUNNER_TEMP/$c.err" >&2 2>/dev/null
+              if [ "$(cat "$RUNNER_TEMP/$c.done" 2>/dev/null)" != "0" ]; then
+                cp "$RUNNER_TEMP/$c.err" reason/ship.txt 2>/dev/null || true
+                [ -s reason/ship.txt ] || echo "the $c check did not finish" > reason/ship.txt
+                exit 1
+              fi
+            done
           else
             echo "agent build: layout and phone checks skipped"
           fi
 
       # 3 pictures of the site for the picture texts (Alex's way). Extra: if they fail, the demo still ships without them.
       - name: Take site pictures
+        if: steps.stop.outputs.said_stop != 'true'
         continue-on-error: true
         run: |
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/pics.done" ] && break; sleep 0.5; done
@@ -395,11 +480,13 @@ jobs:
           [ "$(cat "$RUNNER_TEMP/pics.done" 2>/dev/null)" = "0" ]
 
       - name: Deploy demos site
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           [ "$DRY_RUN" = "true" ] && CONTACT_ID=DRYRUN0000001
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/wrangler.done" ] && break; sleep 0.5; done
+          cat "$RUNNER_TEMP/installs.log" 2>/dev/null || true
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
           rm -rf "demos-site/$SLUG" && cp -R "stage/$SLUG" "demos-site/$SLUG"
           echo "$CONTACT_ID" > "demos-site/$SLUG/.contact"
@@ -421,11 +508,13 @@ jobs:
           fi
 
       - name: Prove the live page
+        if: steps.stop.outputs.said_stop != 'true'
         run: |
           ORIGIN=""; [ "$DRY_RUN" = "true" ] && ORIGIN="$PREVIEW_ORIGIN"
           node scripts/live-check.mjs "$SLUG" "$BUSINESS_NAME" $ORIGIN 2> >(tee reason/ship.txt >&2) || exit 1
 
       - name: Save demo
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -440,7 +529,8 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.stop.outputs.said_stop != 'true'
+        continue-on-error: true
         with:
           name: evidence
           path: |
@@ -449,8 +539,10 @@ jobs:
             incoming/handoff/REPORT.md
             reason
           if-no-files-found: ignore
+          retention-days: 1
 
       - name: Tell GoHighLevel (link first, tag second)
+        if: steps.stop.outputs.said_stop != 'true'
         env:
           GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
         run: |
@@ -461,6 +553,19 @@ jobs:
             exit 0
           fi
           node scripts/ghl.mjs ready "$CONTACT_ID" "https://demo.lumennyc.studio/$SLUG/" "$PICS" 2> >(tee reason/ship.txt >&2) || exit 1
+
+      # Keep the demos copy for the next run (see "Bring the demos copy up to date"): the first ship of each day saves
+      # it, here, after GoHighLevel is told, so no prospect waits on it. A failed save only means a fresh copy next time.
+      - name: Tidy the demos copy for keeping
+        if: steps.stop.outputs.said_stop != 'true' && steps.demoscopy.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          cd demos-site && git reset -q --hard HEAD && git clean -qffdx
+          git reflog expire --expire=now --all && git prune --expire=now && git repack -q -d
+      - uses: actions/cache/save@v4
+        if: steps.stop.outputs.said_stop != 'true' && steps.demoscopy.outputs.cache-hit != 'true'
+        continue-on-error: true
+        with: { path: demos-site/.git, key: "${{ steps.kept.outputs.day }}" }
 
   notify-failure:
     needs: [build, ship]

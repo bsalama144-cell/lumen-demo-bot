@@ -166,11 +166,30 @@
   var good = root.querySelector('[data-panel="good"]');
   var bad = root.querySelector('[data-panel="bad"]');
   var value = root.querySelector('.js-rate-value');
+  var go = root.querySelector('.js-rate-google');
   var words = ['Tap to rate', 'Poor', 'Not great', 'Okay', 'Good', 'Excellent'];
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var chosen = 0;
 
   function light(n) { stars.forEach(function (s, i) { s.classList.toggle('is-lit', i < n); }); }
+  function show(panel) { panel.hidden = false; panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); }
+
+  // 4 or 5 stars open the Google review box straight away, in a new tab (Baraa, 2026-11-11: no thank you box, nothing
+  // copied). window.open runs inside the tap, with nothing awaited before it, which is what phone browsers allow. If
+  // the browser blocks it anyway, or this page is still in front 1.5 seconds later, the plain "Leave your review on
+  // Google" link shows: a tap on a link always opens.
+  var left = false;
+  window.addEventListener('blur', function () { left = true; });
+  window.addEventListener('pagehide', function () { left = true; });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) left = true; });
+  function toGoogle() {
+    var tab = null;
+    left = false;
+    try { tab = window.open(go.href, '_blank'); } catch (e) { tab = null; }
+    if (!tab) { show(good); return; }
+    try { tab.opener = null; } catch (e) {}
+    setTimeout(function () { if (!left && !document.hidden) show(good); }, 1500);
+  }
 
   stars.forEach(function (star, i) {
     var n = i + 1;
@@ -181,23 +200,11 @@
       light(n);
       hint.textContent = words[n];
       stars.forEach(function (o, k) { o.setAttribute('aria-pressed', String(k === i)); });
-      var happy = n >= 4;
-      good.hidden = !happy;
-      bad.hidden = happy;
       if (value) value.value = String(n);
-      var panel = happy ? good : bad;
-      panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+      good.hidden = true;
+      bad.hidden = n >= 4;
+      if (n >= 4) toGoogle();
+      else show(bad);
     });
-  });
-
-  var go = root.querySelector('.js-rate-google');
-  var note = root.querySelector('.js-rate-note');
-  var text = root.querySelector('#rate-text');
-  go.addEventListener('click', function () {
-    var words = (text.value || '').trim();
-    if (words && navigator.clipboard) { navigator.clipboard.writeText(words).catch(function () {}); }
-    note.textContent = words
-      ? 'Your review is copied. On Google, pick your stars, tap the box, paste it and tap Post.'
-      : 'Google opened in a new tab. Pick your stars, write a few words and tap Post.';
   });
 })();

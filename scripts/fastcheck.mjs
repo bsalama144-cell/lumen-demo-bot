@@ -37,9 +37,9 @@ export function validate(v, s, at = "answer") {
 }
 
 // every piece of Claude's words that reaches the page, with where it sits
-const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "crooked", "collages", "scene", "stock", "emblem", "logo_photo", "logo_text", "look", "logo_crop", "address_is_home", "picks"]);
+const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "crooked", "collages", "scene", "stock", "emblem", "logo_photo", "logo_text", "look", "logo_crop", "address_is_home", "picks", "client"]);
 // fields that may be left empty
-const MAY_BE_EMPTY = /^(hero\.alt|hero\.h1_em|form\.where_label|about\.alt|about\.alt2|work\.tiles\[\d+\]\.detail)$/;
+const MAY_BE_EMPTY = /^(hero\.alt|hero\.h1_em|form\.where_label|about\.alt|about\.alt2|work\.tiles\[\d+\]\.detail|services\.items\[\d+\]\.alt)$/;
 function words(v, at = "", out = []) {
   if (typeof v === "string") out.push([at, v]);
   else if (Array.isArray(v)) v.forEach((x, i) => words(x, `${at}[${i}]`, out));
@@ -47,8 +47,10 @@ function words(v, at = "", out = []) {
   return out;
 }
 
-export function check(answer, profile, photoCount) {
-  const errors = validate(answer, SCHEMA);
+// opts.schema: the shape to validate against (client builds pass CLIENT_SCHEMA); opts.shownWords: more words that count as
+// shown for the claims rules (client builds pass the owner's form answers). Defaults keep the demo check as it was.
+export function check(answer, profile, photoCount, opts = {}) {
+  const errors = validate(answer, opts.schema || SCHEMA);
   if (errors.length) return { ok: false, errors: errors.slice(0, 12), answer, dropped: [], logo: false };
   const F = facts(profile);
   const R = reviewList(profile);
@@ -57,7 +59,7 @@ export function check(answer, profile, photoCount) {
   if (a.logo_photo > photoCount) a.logo_photo = 0;
 
   const names = offNames(a.keep_off_names, F.name);
-  const shown = shownClaims(`${F.description} ${F.tags.join(". ")}`);
+  const shown = shownClaims(`${F.description} ${F.tags.join(". ")}${opts.shownWords ? " " + opts.shownWords : ""}`);
   const bad = [];
   for (const [at, s] of words(a)) {
     if (s === "" && MAY_BE_EMPTY.test(at)) continue;
@@ -74,8 +76,18 @@ export function check(answer, profile, photoCount) {
   }, a);
   const byList = new Map();
   for (const [at, x, s] of bad) {
+    // the form heading has a safe stand-in, so a claim in it (a free estimate the profile does not show) never ends the fast build
+    if (at === "form.heading") {
+      if (a.form.heading !== "Get a quote") dropped.push(`form.heading replaced with "Get a quote": ${x} ("${s.slice(0, 60)}")`);
+      a.form.heading = "Get a quote";
+      a.form.free = false;
+      continue;
+    }
     let list = null, idx = -1, min = 0;
-    const b = at.match(/^(services\.items\[\d+\]\.bullets)\[(\d+)\]$/);
+    // a client build's optional lines for a service page: a bad one goes alone, and the service keeps its page
+    const alt = at.match(/^services\.items\[(\d+)\]\.alt$/);
+    if (alt) { a.services.items[+alt[1]].alt = ""; dropped.push(`${at} dropped: ${x} ("${s.slice(0, 60)}")`); continue; }
+    const b = at.match(/^(services\.items\[\d+\]\.(?:bullets|page_points|page_faq))\[(\d+)\]/);
     if (b) { list = b[1]; idx = +b[2]; }
     else for (const [name, mn] of LISTS) {
       const m = at.match(new RegExp(`^${name.replace(".", "\\.")}\\[(\\d+)\\]`));
