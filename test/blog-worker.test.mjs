@@ -7,7 +7,7 @@ import { handler } from "../blog-worker/src/index.js";
 import { decide, mergeSitemap, hostFor, gate, etagOut, etagIn, pageLike, FOOTER_LINK as WORKER_LINK, PASS_HEADER } from "../blog-worker/src/logic.js";
 import { FOOTER_LINK } from "../blog/config.mjs";
 
-const HOSTS = { "acmetint.example": { aliases: ["www.acmetint.example"], footerList: 1 } };
+const HOSTS = { "acmetint.example": { aliases: ["www.acmetint.example"], footerList: 1, live: true } };
 const KEY = "0123456789abcdef0123456789abcdef";
 const PAGE = `<!DOCTYPE html><html><head><title>T</title></head><body><main><article class="review"><footer><ul class="footer-list"><li>review</li></ul></footer></article></main>
 <footer class="site-footer"><ul class="footer-list"><li><a href="/a/">A</a></li></ul><ul class="footer-list">
@@ -172,6 +172,31 @@ test("an address the Worker has no settings for passes through and never touches
   assert.equal(origin.calls.length, 1);
   assert.equal(origin.calls[0].input, req, "the very same request goes to the site");
   assert.equal(c.passed, 1, "fail open is switched on first");
+});
+
+test("a site with no public post yet is left exactly as it is: no link, no blog address, no sitemap lines", async () => {
+  // Listed for the private preview only. Its routes may already be on, and its pages must not point at a blog that is not there.
+  for (const cfg of [{ aliases: ["www.acmetint.example"], footerList: 1, live: false }, { aliases: ["www.acmetint.example"], footerList: 1 }]) {
+    const quiet = handler({ "acmetint.example": cfg });
+    for (const url of ["https://acmetint.example/car-tinting/", "https://www.acmetint.example/", "https://acmetint.example/blog/", "https://acmetint.example/blog/x/", "https://acmetint.example/feed.xml", "https://acmetint.example/sitemap.xml"]) {
+      setOrigin(() => html());
+      const env = fakeEnv(FILES), req = new Request(url);
+      const res = await quiet.fetch(req, env, ctx());
+      assert.equal(await res.text(), PAGE, url);
+      assert.deepEqual(env.asked, [], url);
+      assert.equal(origin.calls.length, 1, url);
+      assert.equal(origin.calls[0].input, req, "the very same request goes to the site");
+    }
+  }
+});
+
+test("the preview shows a site that is not live yet", async () => {
+  const quiet = handler({ "acmetint.example": { aliases: [], footerList: 1, live: false } });
+  const headers = { cookie: `lbk=${KEY}; lbs=acmetint.example` };
+  const post = await quiet.fetch(new Request("https://lumen-blog.example.workers.dev/blog/x/", { headers }), fakeEnv(FILES), ctx());
+  assert.equal(await post.text(), "<html>draft x</html>");
+  const page = await quiet.fetch(new Request("https://lumen-blog.example.workers.dev/car-tinting/", { headers }), fakeEnv(FILES), ctx());
+  assert.equal(count(await page.text(), FOOTER_LINK), 1, "the real page shows with the link, as it will once live");
 });
 
 test("a POST passes through untouched", async () => {

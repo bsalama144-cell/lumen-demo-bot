@@ -154,7 +154,8 @@ export function handler(hosts) {
       }
       if (request.headers.get(PASS_HEADER) === "pass") return fetch(request);
       const hit = hostFor(url.hostname, hosts);
-      if (!hit) return fetch(request);
+      // live: this site has at least one public post. A site listed for the preview only is left exactly as it is.
+      if (!hit || hit.cfg.live !== true) return fetch(request);
       try {
         return await serve({ request, url, env, cfg: hit.cfg, files: `/${hit.site}`, toSite: (headers) => fetch(headers ? new Request(request, { headers }) : request) });
       } catch (err) {

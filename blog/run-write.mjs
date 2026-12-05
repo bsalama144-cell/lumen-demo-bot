@@ -5,6 +5,7 @@
 //   BLOG_DOMAINS  comma list of client domains, from the who job
 //   BLOG_MODE     dry | preview (both write the one draft) | live (writes this week's post)
 //   BLOG_REWRITE  1 = write the draft again even when one is there
+//   BLOG_ADOPT    1 = live only: a client's waiting draft becomes this week's post (the ship job moves it), so nothing is written for him
 // What a client ends a run with:
 //   written  a post that passed every check (a week in live mode, the draft otherwise)
 //   failed   no post this week, for good: the site could not be read, or the writer gave up (design 7.6)
@@ -131,14 +132,15 @@ function summaryOf({ mode, week, results, runReason }) {
     if (r.outcome === "written") lines.push(`- ${r.domain}: written. "${r.post.h1}" (${wordCount(postText(r.post))} words, ${r.requests} requests). Closest texts: ${r.scores.map((s) => `${s.against} ${Math.round(s.score * 100)}%`).join(", ") || "none"}.`);
     else if (r.outcome === "failed") lines.push(`- ${r.domain}: failed (${r.requests} requests). ${r.reason}`);
     else if (r.outcome === "later") lines.push(`- ${r.domain}: put off to a later run. ${r.reason}`);
-    else if (r.outcome === "skipped") lines.push(`- ${r.domain}: already done, left alone.`);
+    else if (r.outcome === "skipped") lines.push(r.adopted ? `- ${r.domain}: his draft is taken as this week's post, so nothing new was written.` : `- ${r.domain}: already done, left alone.`);
     else lines.push(`- ${r.domain}: refused, not on the client list.`);
   }
   if (runReason) lines.push("", `Why the run did not finish: ${runReason}.`);
   return `${lines.join("\n")}\n`;
 }
 
-export async function runWrite({ dataDir, outDir, domains = [], mode = "dry", rewrite = false, clients = [], now = new Date(), limit = LIMITS.perRun, minutes = MINUTES, deps = {} }) {
+// adopt (live only): a client's waiting draft becomes this week's post in the ship job, so nothing is written for him here.
+export async function runWrite({ dataDir, outDir, domains = [], mode = "dry", rewrite = false, adopt = false, clients = [], now = new Date(), limit = LIMITS.perRun, minutes = MINUTES, deps = {} }) {
   const { readSiteFn = readSite, fetchSerpFn = fetchSerp, askFn = ask, wait = sleep, log = console.log, apifyToken = process.env.APIFY_TOKEN } = deps;
   if (!MODES.includes(mode)) throw new Error(`the mode must be one of ${MODES.join(", ")}`);
   const live = mode === "live", week = weekOf(now);
@@ -159,6 +161,7 @@ export async function runWrite({ dataDir, outDir, domains = [], mode = "dry", re
   // One client. Gives true when the whole run must stop here.
   const forOne = async (domain, client) => {
     if (live ? fs.existsSync(fileOf.week(dataDir, domain, week)) : !rewrite && fs.existsSync(fileOf.draft(dataDir, domain))) { results.push({ domain, outcome: "skipped" }); return false; }
+    if (live && adopt && (readJson(fileOf.draft(dataDir, domain)) || {}).post) { results.push({ domain, outcome: "skipped", adopted: true }); return false; }
 
     // His live site. One more try after a moment, then he fails for the week (design 7.4 step 2).
     let site = null, siteSaid = "";
@@ -240,7 +243,8 @@ async function main() {
     return;
   }
   const domains = String(process.env.BLOG_DOMAINS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  const res = await runWrite({ dataDir, outDir, domains, mode, rewrite: /^(?:1|true)$/.test(String(process.env.BLOG_REWRITE || "").trim()), clients: readClients() });
+  const on = (name) => /^(?:1|true)$/.test(String(process.env[name] || "").trim());
+  const res = await runWrite({ dataDir, outDir, domains, mode, rewrite: on("BLOG_REWRITE"), adopt: on("BLOG_ADOPT"), clients: readClients() });
   console.log(res.summary);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, res.summary);
   process.exitCode = res.ok ? 0 : 1;

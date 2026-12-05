@@ -486,6 +486,36 @@ test("an existing draft is left alone unless a rewrite is asked for", async () =
   assert.deepEqual(offered(w.deps.askFn.calls[0].prompt), [A, B, C, D], "a rewrite may take the old draft's search again");
 });
 
+test("live with adopt: a waiting draft is this week's post, so nothing new is written for that client", async () => {
+  const w = world();
+  w.seed(c0.domain);
+  writeJson(fileOf.draft(w.dataDir, c0.domain), { writtenAt: "2026-12-05T20:00:00.000Z", post: GOOD });
+  const res = await w.go({ adopt: true });
+  assert.equal(w.deps.askFn.calls.length, 0);
+  assert.deepEqual(w.asked.sites, [], "his site is not even read");
+  assert.deepEqual(fs.readdirSync(w.outDir), []);
+  assert.equal(res.ok, true);
+  assert.match(res.summary, /his draft is taken as this week's post/);
+
+  const none = world();
+  none.seed(c0.domain);
+  await none.go({ adopt: true });
+  assert.equal(none.out(c0.domain).state, "written", "with no draft waiting the post is written as on any Monday");
+
+  const taken = world();
+  taken.seed(c0.domain);
+  writeJson(fileOf.draft(taken.dataDir, c0.domain), { writtenAt: "2026-12-05T20:00:00.000Z", post: GOOD });
+  writeWeek(taken.dataDir, c0.domain, makeWeek(WEEK, { state: "failed", reason: "the site could not be read" }));
+  const again = await taken.go({ adopt: true });
+  assert.doesNotMatch(again.summary, /his draft is taken/, "a week that already has a file keeps it");
+
+  const preview = world();
+  preview.seed(c0.domain);
+  writeJson(fileOf.draft(preview.dataDir, c0.domain), { writtenAt: "2026-12-05T20:00:00.000Z", post: GOOD });
+  await preview.go({ mode: "preview", adopt: true, rewrite: true });
+  assert.equal(preview.out(c0.domain).kind, "draft", "outside a live run adopt means nothing");
+});
+
 test("live: the search of a waiting draft is not offered", async () => {
   const w = world({ askFn: fakeAsk([goodPost({ keyword: B }), PASS]) });
   w.seed(c0.domain, pool(A, B, C, D, E));
