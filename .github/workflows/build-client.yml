@@ -2,8 +2,9 @@ name: build-client
 
 # The draft run for a paying client's site (docs/superpowers/specs/2026-11-13-client-build-design.md, sections 3 and 8).
 # Fired by the lumen-demo-hook Worker (worker/src/client.js): repository_dispatch, event "build-client".
-# client_payload: contact_id, slug, business_name, google_link, city, state, phone, form (the five answers), photos,
-# ghl_forms (his Quote Form ID and Feedback Form ID)
+# client_payload: contact_id, slug, business_name, google_link, city, state, site_phone (his Site Phone: the number the
+# site shows in place of his Google listing's), form (the five answers), photos, ghl_forms (his Quote Form ID and
+# Feedback Form ID)
 #
 # The same scripts the demo build uses, in client mode (CLIENT_MODE=1). No agent fallback, no AI pictures, no stock
 # photos, no chat, no Web3Forms. Three jobs, so the model never sits next to a deploy token:
@@ -17,7 +18,7 @@ name: build-client
 #   notify  (GoHighLevel token): a note with the reason and tag site-failed.
 # Nothing here writes the Demo Link field or the demo tags, and nothing here texts the client.
 #
-# Nothing from the contact record (company name, phone, city, state, form answers, photo links) goes under env: here,
+# Nothing from the contact record (company name, Site Phone, city, state, form answers, photo links) goes under env: here,
 # because GitHub prints every env value in each step's log. A script that needs one reads the event file at
 # $GITHUB_EVENT_PATH (client_payload for a Worker run, inputs for a run by hand). Never set -x.
 #
@@ -35,7 +36,7 @@ on:
       business_name: { required: true }
       city: { required: false, default: "" }
       state: { required: false, default: "" }
-      phone: { required: false, default: "" }
+      site_phone: { description: "His business number for the site, in place of his Google listing's. Empty keeps the listing's", required: false, default: "" }
       slug: { required: true }
       form_json: { description: "The five answers as one JSON object, with ghl_forms {quote, feedback} when he has form ids", required: false, default: "{}" }
       photos_json: { description: "Photo links as a JSON list", required: false, default: "[]" }
