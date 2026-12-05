@@ -1,0 +1,8 @@
+{
+  "client": "all",
+  "mode": "dry",
+  "rewrite": false,
+  "adopt": false,
+  "signal": "none",
+  "run": 0
+}

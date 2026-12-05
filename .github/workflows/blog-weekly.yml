@@ -1,0 +1,287 @@
+name: blog-weekly
+
+# One blog post a week for each client whose contact has the tag blog-weekly, live on his own website Monday morning.
+#   who             which clients are in this run, and what kind of run it is
+#   write           picks the search and writes the post. The only job with the model in it: it holds the model's key and
+#                   the search key and nothing more, so it cannot deploy, cannot reach GoHighLevel and cannot write here.
+#   ship            takes the post in, builds the pages, deploys, proves the deploy from outside, then tells the client.
+#                   It holds the deploy key and the GoHighLevel key, has no model in it, and checks again all it is handed.
+#   notify-failure  raises what went wrong on Baraa's own contact, once
+# Every step is safe to run again: a later run does only what is still missing. Nothing from outside is written into a
+# command: values reach the scripts through the environment only. The rules of this file are held by
+# test/blog-workflow.test.mjs.
+
+on:
+  schedule:
+    # Monday morning in New York, three starts. Each later one does only what the one before it could not finish.
+    - cron: "23 10 * * 1"
+      timezone: "America/New_York"
+    - cron: "23 11 * * 1"
+      timezone: "America/New_York"
+    - cron: "23 13 * * 1"
+      timezone: "America/New_York"
+  workflow_dispatch:
+    inputs:
+      client: { description: "One client's domain, or all", type: string, default: all }
+      mode: { description: "dry builds and checks only, preview puts a draft on the private link, live publishes", type: choice, options: [dry, preview, live], default: dry }
+      rewrite: { description: "Write the waiting draft again", type: boolean, default: false }
+      adopt: { description: "Make the waiting draft this week's post (live only)", type: boolean, default: false }
+      signal: { description: "Who is told: nobody, Baraa with the sample (preview only), or the client (live only)", type: choice, options: [none, baraa, client], default: none }
+  # Until this file is on the main branch, a run is asked for by pushing blog/trigger.json on the blog's own branch.
+  push:
+    branches: [weekly-blog]
+    paths: [blog/trigger.json]
+
+# One run at a time, in the order they were started. A later start waits for the one before it: two runs never work on
+# the same week side by side, and no start is thrown away.
+concurrency:
+  group: blog-weekly
+  queue: max
+
+env:
+  BLOG_EVENT: ${{ github.event_name }}
+  BLOG_CRON: ${{ github.event.schedule }}
+  CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
+
+jobs:
+  who:
+    name: Who is in this run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      domains: ${{ steps.who.outputs.domains }}
+      mode: ${{ steps.who.outputs.mode }}
+      rewrite: ${{ steps.who.outputs.rewrite }}
+      adopt: ${{ steps.who.outputs.adopt }}
+      signal: ${{ steps.who.outputs.signal }}
+      last: ${{ steps.who.outputs.last }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # The form's answers are read here and nowhere else. Every later job takes what this step worked out.
+      - name: Read each client's blog tag and settle the run
+        id: who
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+          BLOG_CLIENT: ${{ inputs.client }}
+          BLOG_MODE: ${{ inputs.mode }}
+          BLOG_REWRITE: ${{ inputs.rewrite }}
+          BLOG_ADOPT: ${{ inputs.adopt }}
+          BLOG_SIGNAL: ${{ inputs.signal }}
+        run: node blog/run-ship.mjs who "$GITHUB_OUTPUT"
+
+  write:
+    needs: who
+    name: Write the posts
+    runs-on: ubuntu-24.04
+    # Under an hour, so Monday's first start is out of the way of the second.
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    env:
+      BLOG_DOMAINS: ${{ needs.who.outputs.domains }}
+      BLOG_MODE: ${{ needs.who.outputs.mode }}
+      BLOG_REWRITE: ${{ needs.who.outputs.rewrite }}
+      BLOG_ADOPT: ${{ needs.who.outputs.adopt }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install the writing tool, one fixed version
+        run: |
+          npm i -g --prefix "$RUNNER_TEMP/cc" --cache "$RUNNER_TEMP/cc-cache" --no-audit --no-fund @anthropic-ai/claude-code@2.1.337 > "$RUNNER_TEMP/cc.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/cc.log"; exit 1; }
+      - name: Fetch the saved blog data
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node blog/data.mjs get blog-data
+      # This step ends before the job does, so what was written by then is still handed over. A client it did not reach
+      # is written by a later run.
+      - name: Pick the search and write the post
+        timeout-minutes: 45
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node blog/run-write.mjs blog-data handoff
+      # Plain files at the top of the artifact: with a star in the path, GitHub keeps only what comes after it.
+      # The files a run keeps carry this repository's own names (handoff, evidence, pictures), so its own rules hold for
+      # them: one day, and only a failed handoff upload fails its job, because the next job needs it.
+      - name: Hand over what was written
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: handoff
+          path: handoff/*
+          if-no-files-found: ignore
+          retention-days: 1
+          overwrite: true
+
+  ship:
+    needs: [who, write]
+    if: ${{ !cancelled() && needs.who.result == 'success' }}
+    name: Publish, prove, tell the client
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      BLOG_DOMAINS: ${{ needs.who.outputs.domains }}
+      BLOG_MODE: ${{ needs.who.outputs.mode }}
+      BLOG_ADOPT: ${{ needs.who.outputs.adopt }}
+      BLOG_SIGNAL: ${{ needs.who.outputs.signal }}
+      BLOG_NOTES: ${{ github.workspace }}/blog-notes
+      BLOG_SHOTS: ${{ github.workspace }}/blog-shots
+    steps:
+      # This job runs when the job before it stopped too: a post that was written and handed over is still taken in.
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install the browser driver for the page check
+        run: npm i --no-save --no-audit --no-fund playwright@1.49
+      - name: Fetch the saved blog data
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node blog/data.mjs get blog-data
+      # Nothing handed over is not a stop: the pages of earlier weeks are still built and proven.
+      - name: Fetch what the job before handed over
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: handoff
+          path: incoming
+      - name: Take the posts in, each one checked again
+        run: |
+          mkdir -p incoming
+          node blog/run-ship.mjs take blog-data incoming
+      - name: Build every client's pages and look at each new one in a real browser
+        id: render
+        run: node blog/run-ship.mjs render blog-data blog-worker/dist
+      # Saved before anything goes out: a post is never public without its record. If this save stops, nothing is deployed.
+      - name: Save what was taken in and built
+        if: always()
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node blog/data.mjs save blog-data "taken in and built"
+      # The version that is live now is read first and written down, so a failed proof can go back to exactly it. If it
+      # cannot be read, the step stops there and nothing is deployed. The preview key goes to the deploy in a file that is
+      # removed right after: it is never on a command line and never printed.
+      - name: Deploy the blog Worker
+        id: deploy
+        if: steps.render.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -e
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          node blog/run-ship.mjs before "$GITHUB_OUTPUT"
+          node blog/run-ship.mjs key "$RUNNER_TEMP/blog-key.json"
+          rc=0
+          npx --yes wrangler@4 deploy --config blog-worker/wrangler.jsonc --secrets-file "$RUNNER_TEMP/blog-key.json" || rc=$?
+          rm -f "$RUNNER_TEMP/blog-key.json"
+          exit "$rc"
+      # Runs after every deploy that was tried, also one whose command stopped: its version may be live all the same.
+      # Every live client's home page is asked from outside. One the Worker broke takes the Worker back to the version
+      # that was live before, by its own id, and the job fails. Only a deploy that finished moves a week on.
+      - name: Prove the deploy from outside
+        if: ${{ !cancelled() && (steps.deploy.outcome == 'success' || steps.deploy.outcome == 'failure') }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BLOG_PREV: ${{ steps.deploy.outputs.prev }}
+          BLOG_DEPLOY: ${{ steps.deploy.outcome }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          rc=0; node blog/run-ship.mjs prove blog-data || rc=$?
+          if [ "$rc" = 3 ]; then
+            if [ -n "$BLOG_PREV" ] && npx --yes wrangler@4 rollback "$BLOG_PREV" --config blog-worker/wrangler.jsonc --message "a home page failed its proof right after a deploy"; then
+              node blog/run-ship.mjs rolled yes
+            else
+              node blog/run-ship.mjs rolled no
+            fi
+            exit 1
+          fi
+          exit "$rc"
+      # Last, and only when every step before it went well: a client is told about a post that is proven, once.
+      - name: Tell the client, or send Baraa the sample
+        if: steps.render.outputs.deploy == 'true'
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node blog/run-ship.mjs signal blog-data
+      - name: Save what was deployed, proven and told
+        if: always()
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node blog/data.mjs save blog-data "after the deploy"
+      # A post that is up and proven is not marked failed because a file could not be kept: neither upload fails the job.
+      - name: Keep the run's notes for the alerts job
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: blog-notes/*
+          if-no-files-found: ignore
+          retention-days: 1
+          overwrite: true
+      - name: Keep the pictures the browser check took
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: blog-shots/*
+          if-no-files-found: ignore
+          retention-days: 1
+          overwrite: true
+
+  notify-failure:
+    needs: [who, write, ship]
+    if: always()
+    name: Raise what went wrong
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      BLOG_DOMAINS: ${{ needs.who.outputs.domains }}
+      BLOG_MODE: ${{ needs.who.outputs.mode }}
+      BLOG_LAST_RUN: ${{ needs.who.outputs.last }}
+      BLOG_RESULTS: '{"who":"${{ needs.who.result }}","write":"${{ needs.write.result }}","ship":"${{ needs.ship.result }}"}'
+      BLOG_NOTES: ${{ github.workspace }}/blog-notes
+    steps:
+      # After every run, green ones too: a reason that waited for the day's last run, and a client who got no post this
+      # week, are raised here.
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Fetch the saved blog data
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node blog/data.mjs get blog-data
+      - name: Fetch the notes the publish job kept
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: evidence
+          path: blog-notes
+      - name: Raise each reason once
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: node blog/run-ship.mjs fail blog-data
+      - name: Save what was raised
+        if: always()
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node blog/data.mjs save blog-data "alerts"
