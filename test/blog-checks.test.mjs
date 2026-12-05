@@ -50,9 +50,12 @@ test("a price is stopped twice over: the currency sign and the digits", () => {
   has(list, /number 200/);
 });
 
-test("a digit is allowed only when the site shows it", () => {
+test("a number is allowed only in the website's own words", () => {
   has(postProblems(withSection("Wait 3 days before you roll the windows down."), goodCtx()), /number 3/);
   assert.deepEqual(postProblems(withSection("We answer 24 hours a day."), goodCtx()), []);
+  has(postProblems(withSection("The job takes 24 minutes."), goodCtx()), /number 24/);
+  has(postProblems(withSection("We are open 24/7."), goodCtx()), /number 24\/7/);
+  has(problems({ slug: "signs-your-tint-is-failing-2026" }), /slug holds the number 2026/);
 });
 
 test("a mistakes title must carry a count equal to the number of sections", () => {

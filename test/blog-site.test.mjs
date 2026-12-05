@@ -1,0 +1,60 @@
+// Reading a client's live site into the facts the writer and the page maker work from.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseSitemap, pageFacts, readSite } from "../blog/site.mjs";
+import { SITE, fakeFetch, siteRoutes } from "./blog-fixtures.mjs";
+
+test("parseSitemap lists the addresses of a sitemap and nothing for an index or junk", () => {
+  assert.equal(parseSitemap(SITE.sitemap).length, 7);
+  assert.deepEqual(parseSitemap('<?xml version="1.0"?><sitemapindex><sitemap><loc>https://a.example/s1.xml</loc></sitemap></sitemapindex>'), []);
+  assert.deepEqual(parseSitemap("<html>not a sitemap</html>"), []);
+});
+
+test("pageFacts reads a page's title, heading, own words, page data and anchors", () => {
+  const f = pageFacts(SITE.service, "https://acmetint.example/car-tinting/");
+  assert.equal(f.path, "/car-tinting/");
+  assert.equal(f.title, "Car tinting in Springfield, OR | Acme Tint");
+  assert.equal(f.h1, "Car tinting in Springfield, OR");
+  assert.ok(f.text.includes("20 plus years") && f.text.includes("cars & trucks"));
+  assert.ok(!f.text.includes("Your name"), "a form label is not the business speaking");
+  assert.ok(!f.text.includes("Great pricing"), "a customer's review is not the business speaking");
+  assert.deepEqual(f.types, ["Service", "BreadcrumbList"]);
+  assert.equal(f.noindex, false);
+  assert.equal(f.siteName, "Acme Tint");
+  assert.ok(f.ids.includes("request") && f.ids.includes("main"));
+  assert.equal(pageFacts(SITE.review, "https://acmetint.example/review/").noindex, true);
+});
+
+test("readSite keeps the site's own indexable pages and reads the business off the home page", async () => {
+  const fetchFn = fakeFetch(siteRoutes());
+  const site = await readSite("acmetint.example", fetchFn);
+  assert.deepEqual(site.pages.map((p) => p.path), ["/", "/car-tinting/", "/privacy/"]);
+  assert.equal(site.siteName, "Acme Tint");
+  assert.equal(site.city, "Springfield");
+  assert.equal(site.state, "OR");
+  assert.equal(site.hasSitemap, true);
+  assert.equal(site.homeTitle, "Window Tinting in Springfield, OR | Acme Tint");
+  assert.ok(site.homeIds.includes("request") && site.homeIds.includes("services"));
+  assert.deepEqual(site.phone, { tel: "+15415550134", display: "(541) 555-0134" });
+  assert.ok(site.siteText.includes("Open 24 hours") && !site.siteText.includes("Best in town"));
+  assert.equal(site.html["/car-tinting/"], SITE.service);
+  assert.ok(!fetchFn.asked.some((u) => u.includes("elsewhere.example") || u.includes("/blog/")), "never leaves the site, never reads the blog");
+});
+
+test("readSite fails in one plain sentence when the home page cannot be read", async () => {
+  await assert.rejects(readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": { status: 403, body: "blocked" } })), /the site could not be read \(403\)/);
+  await assert.rejects(readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": { status: 200, type: "application/json", body: "{}" } })), /the site could not be read/);
+});
+
+test("a business with no street address gets its city from the area it serves", async () => {
+  const home = SITE.home.replace(/"address": \{[\s\S]*?\}/, '"areaServed": ["Eugene OR"]');
+  const site = await readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": home }));
+  assert.equal(site.city, "Eugene");
+  assert.equal(site.state, "OR");
+});
+
+test("readSite works from the home page alone when there is no sitemap", async () => {
+  const site = await readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": SITE.home }));
+  assert.deepEqual(site.pages.map((p) => p.path), ["/"]);
+  assert.equal(site.hasSitemap, false);
+});

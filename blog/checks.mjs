@@ -55,6 +55,21 @@ function countIn(h1) {
   return null;
 }
 
+// Number tokens in the text that do not repeat the website's own words: the number with the word after it
+// (or, at the end of a sentence, the word before it) must appear on the site just like that.
+function looseNumbers(text, siteNorm, allowed) {
+  const out = new Set();
+  for (const m of text.matchAll(/\d[\d,.:\/-]*\d|\d/g)) {
+    const tok = m[0];
+    if (allowed && tok === allowed) continue;
+    const after = text.slice(m.index + tok.length).match(/^[ \t]+([\p{L}\p{N}]+)/u);
+    const before = text.slice(0, m.index).match(/([\p{L}\p{N}]+)[ \t]+$/u);
+    const ok = after ? siteNorm.includes(low(`${tok} ${after[1]}`)) : !!before && siteNorm.includes(low(`${before[1]} ${tok}`));
+    if (!ok) out.add(tok);
+  }
+  return [...out];
+}
+
 export function postProblems(post, ctx) {
   const shape = shapeProblems(post);
   if (shape.length) return shape;
@@ -86,9 +101,8 @@ export function postProblems(post, ctx) {
   if (post.pattern === "near-me" && !(low(post.h1).includes(low(ctx.city)) && low(post.h1).includes("near me"))) out.push(`A "near me" title must say "near me" and name the client's own city (${ctx.city}).`);
 
   if (PHONE.test(all)) out.push("The post holds a phone number. The page already shows the call button.");
-  const allowed = new Set([...(ctx.siteNumbers || []), ...digitRuns(ctx.domain)]);
-  if (post.pattern === "mistakes") allowed.add(String(post.sections.length));
-  for (const run of new Set(digitRuns(all + "\n" + post.slug))) if (!allowed.has(run)) out.push(`The post holds the number ${run}, which the website does not show. A post states no numbers.`);
+  else for (const tok of looseNumbers(all, low(ctx.siteText), post.pattern === "mistakes" ? String(post.sections.length) : null)) out.push(`The post holds the number ${tok}. A post states no numbers, unless it repeats one in the website's own words.`);
+  for (const run of new Set(digitRuns(post.slug))) if (!(post.pattern === "mistakes" && run === String(post.sections.length))) out.push(`The slug holds the number ${run}.`);
 
   for (const c of CLAIM_WORDS) if (c.re.test(all) && !c.re.test(ctx.siteText || "")) out.push(`The post uses "${c.word}", which the website does not say about this business.`);
   const lawWord = all.match(LAW);

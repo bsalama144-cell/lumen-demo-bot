@@ -9,14 +9,17 @@ export const unesc = (s) => String(s || "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);
 });
 
 // What a reader reads in the page's main part: no forms, menus, footers, scripts, styles, comments or tags.
-export function mainText(html) {
+// alsoDrop names more elements to leave out, such as "blockquote" (a customer's review is not the business speaking).
+export function mainText(html, alsoDrop = []) {
   const h = String(html || "");
-  const inner = (h.match(/<main\b[^>]*>([\s\S]*)<\/main>/i) || h.match(/<body\b[^>]*>([\s\S]*)<\/body>/i) || [, h])[1];
+  let inner = (h.match(/<main\b[^>]*>([\s\S]*)<\/main>/i) || h.match(/<body\b[^>]*>([\s\S]*)<\/body>/i) || [, h])[1];
+  inner = inner.replace(/<!--[\s\S]*?-->/g, " ");
+  for (const tag of alsoDrop) inner = inner.replace(new RegExp(`<${tag}\\b[\\s\\S]*?<\\/${tag}>`, "gi"), " ");
   return unesc(inner
-    .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(form|header|nav|footer|script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 }
+export const stripTags = (html) => unesc(String(html || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 
 // Same word rule as mainWords in scripts/client-checks.mjs.
 export const words = (text) => String(text || "").toLowerCase().match(/[\p{L}\p{N}]+(?:['\u2019]\p{L}+)?/gu) || [];
