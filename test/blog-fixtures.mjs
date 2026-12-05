@@ -151,16 +151,19 @@ export const SITE = {
 `,
 };
 
-// A stand-in for fetch: routes is { "https://host/path": body | { status, type, body } }. Records every address asked for.
+// A stand-in for fetch: routes is { "https://host/path": body | { status, type, body } }. Records every address asked for
+// (fn.asked) and the headers each request was sent with (fn.sent).
 export function fakeFetch(routes) {
-  const asked = [];
+  const asked = [], sent = [];
   const fn = async (url, init = {}) => {
     asked.push(String(url));
+    sent.push({ url: String(url), headers: { ...(init.headers || {}) } });
     const hit = routes[String(url)];
     const r = hit === undefined ? { status: 404, type: "text/html", body: "<html><body>Not found</body></html>" } : typeof hit === "string" ? { status: 200, type: /^\s*<\?xml/.test(hit) ? "application/xml" : "text/html; charset=utf-8", body: hit } : hit;
     return { status: r.status ?? 200, ok: (r.status ?? 200) < 400, url: String(url), headers: { get: (k) => (k.toLowerCase() === "content-type" ? r.type || "text/html" : (r.headers || {})[k.toLowerCase()] ?? null) }, text: async () => r.body ?? "" };
   };
   fn.asked = asked;
+  fn.sent = sent;
   return fn;
 }
 export const siteRoutes = () => ({

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseSitemap, pageFacts, readSite } from "../blog/site.mjs";
 import { SITE, fakeFetch, siteRoutes } from "./blog-fixtures.mjs";
+import { PASS_HEADER } from "../blog-worker/src/logic.js";
 
 test("parseSitemap lists the addresses of a sitemap and nothing for an index or junk", () => {
   assert.equal(parseSitemap(SITE.sitemap).length, 7);
@@ -57,4 +58,11 @@ test("readSite works from the home page alone when there is no sitemap", async (
   const site = await readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": SITE.home }));
   assert.deepEqual(site.pages.map((p) => p.path), ["/"]);
   assert.equal(site.hasSitemap, false);
+});
+
+test("every read of the site asks the blog Worker to stand aside, so the site's own pages come back", async () => {
+  const fetchFn = fakeFetch(siteRoutes());
+  await readSite(SITE.domain, fetchFn);
+  assert.ok(fetchFn.sent.length >= 4, "the home page, the sitemap and the pages");
+  for (const s of fetchFn.sent) assert.equal(s.headers[PASS_HEADER], "pass", s.url);
 });

@@ -1,5 +1,6 @@
 // Reads a client's live site into facts: its pages, what the business says about itself, its name, city and phone.
 import { UA } from "../scripts/lib.mjs";
+import { PASS_HEADER } from "../blog-worker/src/logic.js";
 import { mainText, stripTags, unesc } from "./text.mjs";
 
 const MAX_PAGES = 40;
@@ -51,7 +52,8 @@ export function pageFacts(html, url) {
 export async function readSite(domain, fetchFn = fetch) {
   const origin = `https://${domain}`;
   const get = async (path) => {
-    const r = await fetchFn(origin + path, { headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" }, redirect: "follow" });
+    // The pass header tells the blog Worker in front of the site to hand the site's own page back untouched (no Guides link, no blog entries in the sitemap).
+    const r = await fetchFn(origin + path, { headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", [PASS_HEADER]: "pass" }, redirect: "follow" });
     return { status: r.status, type: r.headers.get("content-type") || "", body: await r.text() };
   };
   let home;

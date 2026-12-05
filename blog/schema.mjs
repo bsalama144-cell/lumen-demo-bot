@@ -32,7 +32,7 @@ export const RULES = `WHAT THE POST MAY SAY
 2. About this business: only what its website says. Add no service, town, claim, promise, person or fact about it.
 3. No law. Never state a law or a government rule, and never use the words law, legal, illegal, statute or ordinance. If a point cannot be made without one, leave the point out.
 4. No price. Never state what anything costs, and never call this business cheap, affordable or lower priced.
-5. No statistic. Never state how many, what share, how likely or how common in numbers. No digits anywhere, except the count in a "mistakes" title and numbers the website itself shows.
+5. No statistic. Never state how many, what share, how likely or how common in numbers. No digits anywhere, with two exceptions: the count in a "mistakes" title, and a number the website itself shows, repeated in the website's exact words (the number together with the word that follows it there).
 6. No brand. Never name or compare product brands.
 7. No lifespan and no measurable promise. Never say how long something lasts or how long a job takes, and never promise a result that could be measured (same day, within the hour, lasts for years).
 8. Never use these words unless the website uses them about this business: licensed, insured, certified, warranty, guarantee, free estimate, years, award, rated, stars, reviews, best, number one. The phrase "best time" is allowed.

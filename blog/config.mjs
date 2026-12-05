@@ -1,4 +1,6 @@
 // Constants of the weekly blog job. Values come from docs/superpowers/specs/2026-12-05-weekly-blog-design.md.
+import fs from "node:fs";
+
 export const TAGS = { weekly: "blog-weekly", posted: "blog-posted", failed: "blog-failed" };
 export const FIELD_NAMES = { title: "Blog Post Title", link: "Blog Post Link", facebook: "Blog Caption Facebook", instagram: "Blog Caption Instagram" };
 // GoHighLevel custom field ids for FIELD_NAMES, filled in when the fields are made.
@@ -53,3 +55,11 @@ export const DROP_WORDS = [
   "how much", "how long", "how many", "how fast", "how far", "how old", "percent", "percentage", "lifespan", "last", "lasts",
   "best", "top", "vs", "versus", "brand", "brands", "review", "reviews", "rated", "warranty", "guarantee",
 ];
+
+// The client list (blog/clients.json): one entry per client site the blog runs for.
+// { domain, aliases, contactId, shellPath, footerList, staticDirs, otherTowns }
+export function readClients(file = new URL("./clients.json", import.meta.url)) {
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!Array.isArray(list)) throw new Error("blog/clients.json must hold a list");
+  return list;
+}
