@@ -25,6 +25,7 @@ These are decided. Do not reopen them.
    - Email subject: `New blog post on your site: [post title]`
    - Email body: `Your new post is live on your website:` then the post title as a link, then `Captions, ready to share:`, `Facebook: [caption]`, `Instagram: [caption]`, signed `Baraa`.
 6. First live test: Tint Pros.
+7. Recurring client work runs with no OK from him (2:25 PM ET: "pls ensure these stuff dont need my go in teh future they just run"). Once this is switched on, no weekly post and no Monday message ever waits for Baraa. He hears only when something fails.
 
 ## 3. Goals
 
@@ -32,7 +33,7 @@ These are decided. Do not reopen them.
 2. Each post is built around one search Google shows people use, is tied to one service his site lists, and says nothing about the business that his site does not say.
 3. Blog pages look like his site: his header, footer, colours and fonts. Every page of his site links to the blog from its footer.
 4. Once the post is proven live, he gets the approved text and the approved email with two captions, no earlier than 9 AM in his own time zone.
-5. A week that fails publishes nothing, sends him nothing, and tells Baraa why in one sentence.
+5. A post that fails its checks is never deployed. A week that fails for a client sends him nothing and tells Baraa why in one sentence, once.
 6. His site's files and his Cloudflare Pages project are never touched.
 7. The way the Monday message is sent is plain enough that the thread "Set up Google profile optimization" can copy it for its Thursday message.
 
@@ -160,6 +161,8 @@ Styling uses the classes the site's inner pages already use wherever they exist.
 
 A week is named by its Monday's date in New York. One post per client per week. Every step is safe to run again: a later run does only what is still missing.
 
+A client's week is in exactly one state, kept on `blog-data`: nothing yet, `failed` (writing gave up), `written` (the post passed every check), `deployed`, `proven`, `signalled`. Runs only move a week forward. A `failed` week is never written again that week. Baraa is alerted once per client per week, and the state records that the alert went out.
+
 Write job, for each client that has tag `blog-weekly` in GoHighLevel and an entry in the client list:
 
 1. Skip him if this week's post is already written.
@@ -173,8 +176,10 @@ Ship job:
 6. Deploy the Worker with all pages. One deploy for everyone. If it fails nothing changed.
 7. Push the new posts to `blog-data`.
 8. Prove each new post from outside: the post address answers 200 with its H1 and canonical, the index lists it first, the home page still answers 200 with its own title and exactly one Guides link, the sitemap and feed carry the address.
-9. Signal GoHighLevel for each client whose proof passed: take the tags off, write the four fields, read them back, add a note with the address, add tag `blog-posted`. If the link field already holds this week's address, the signal was sent and is not sent again.
-10. Anything that failed for one client: a note on his contact with one sentence, tag `blog-failed`. A failure of the whole run: the same on Baraa's own contact. The 1:23 PM run also raises the failure for any blog client still without this week's post.
+   - If any client's home page fails this check right after a deploy, the Worker is rolled back to its last version at once and the run fails. A client's site matters more than a post.
+   - If only the post's own proof fails, the post stays where it is (it passed every page check before the deploy), its week stays `deployed`, nothing is sent, and the next run proves it again.
+9. Signal GoHighLevel for each client whose proof passed. First read his contact: no cell, no email, or GoHighLevel's own block on his texts or email (DND) means no tag; the post stays live and Baraa gets the failure alert "the post is live, he could not be told" with the reason. Otherwise: take the tags off, write the four fields, read them back, add a note with the address, add tag `blog-posted`. If the link field already holds this week's address, the signal was sent and is not sent again: when in doubt, no second text.
+10. Anything that failed for one client: a note on his contact with one sentence, tag `blog-failed`. A failure of the whole run: the same on Baraa's own contact. The 1:23 PM run also raises the failure for any blog client whose week is still at nothing (the earlier runs never started).
 
 A failed week is skipped. The next Monday writes one post, not two.
 
@@ -199,9 +204,10 @@ Script checks, all must pass:
 - No digits except ones his site shows (phone, address) and the count in a "mistakes" style title, which must equal the number of sections.
 - None of the claim words unless the same words are on his site: licensed, insured, certified, warranty, guarantee, free estimate, years, award, rated, stars, reviews, best, number one, a currency sign.
 - No long dash, no review count, no rating.
-- Sameness at most 0.50 against every page of his site and every earlier post, measured as the site standard measures it (5-word runs, shared runs over all runs, text inside `<main>`).
+- Sameness: at most 0.20 of the draft's own 5-word runs may also appear in any one other text. The other texts are every page of his site, every earlier post on his site, and every post on every other client's site. This is not the site standard's measure (`pageScore` divides by the runs of both texts together, so a long post that swallows a short page whole still scores low); it is the share of the draft that is not new. The run summary prints the three highest scores for each post, so the bar can be tightened from real numbers in stage 2.
+- A candidate already used on another client's site is skipped while unused ones remain.
 
-Then an edit pass: a second request with no tools that sees his site's text and the draft and answers pass or fail with reasons against the rules above. It cannot rewrite.
+Then an edit pass: a second request with no tools that sees his site's text, the titles and leads of his earlier posts, and the draft, and answers pass or fail with reasons against the rules above. It cannot rewrite.
 
 A miss at either gate sends the reasons back for one rewrite. A second miss moves to the next candidate, once. After that the client fails for the week. At most 8 requests a client and 40 a run, so a fault cannot run up Baraa's Claude plan.
 
@@ -234,12 +240,15 @@ Baraa did not rule on these. Each is Claude's call with its reason, shown to him
 - **C7. Addresses are `/blog/` and `/blog/<slug>/`, with the trailing slash his sites already use.** The slug is short, lower case, from the keyword.
 - **C8. The index heading is "Guides & Resources" (Alex's) and the footer link says "Guides".**
 - **C9. The writer and the edit pass use Fable 5.2 (`claude-fable-5-2`).** If the pinned CLI refuses that model, the builder updates the CLI pin for the blog job only, or falls back to the model the bot uses today and says so.
-- **C10. Sameness over 0.50 stops a post.** The site standard only notes it. An unattended weekly writer needs the stop.
+- **C10. Sameness stops a post, and it is measured as the share of the draft that is not new (7.6), with the bar at 0.20.** The site standard only notes sameness, and its measure cannot catch a long post that copies a short page. An unattended weekly writer needs a stop that works.
 - **C11. Three scheduled runs** (10:23 AM, 11:23 AM, 1:23 PM New York), because GitHub can drop one.
 - **C12. Every post is rebuilt each Monday from data**, so the blog follows the site.
 - **C13. `/feed.xml` is kept** because Alex has it and it costs nothing.
 - **C14. Captions:** the Facebook one is two or three sentences and ends with the post's address. The Instagram one is shorter, names the site's address in words, and ends with three to five hashtags from the trade and the city.
 - **C15. The job lives in this repo**, the only Lumen code a cloud session can change, test and deploy.
+- **C16. The tag `stop-reply` does not hold back the Monday message. GoHighLevel's own block (DND) does.** On a paying client the tag cannot come from a stop word: the workflow that adds it for one skips anyone tagged `paying` (09B). Tint Pros carries it, last in his tag list, so it was added after he paid; why is not on his contact. His contact shows no block, and texts reached him on 5 Dec 2026, one of them sent by a workflow.
+- **C17. A client's home page failing right after a deploy rolls the Worker back at once** (7.4, step 8).
+- **C18. A client who cannot be told (no cell, no email, a block on his texts or email) still gets his post.** Baraa gets the alert instead of the client getting half a message.
 
 ## 9. Left to the builder
 
@@ -254,7 +263,7 @@ Each is checked, not assumed, before the step that leans on it.
 - **U3. Can a GitHub runner read each client's site,** or does Cloudflare challenge it? If challenged: read the site through the Worker's preview side instead.
 - **U4. Does an email from a workflow in the Lumen location reach an inbox?** Test to Baraa's own contact. If it lands in spam or will not send: set up a sending domain for the location (Baraa's step in GoHighLevel plus DNS records Claude can add), or S3.
 - **U5. Does the workflow's time window hold a text until 9 AM in the contact's zone?** Test with Baraa's contact set to Pacific.
-- **U6. Does each client's phone take texts today?** Tint Pros and Smc Towing carry old `failed` and `dead-number` tags. Read each conversation for a delivered text before his first Monday.
+- **U6. Does each client's phone take texts today?** Tint Pros: yes, texts were delivered to him on 5 Dec 2026 (conversation read that day). Smc Towing carries old `failed` and `dead-number` tags and LG Depot and Joe Towing are unread: read each conversation for a delivered text before his first Monday.
 - **U7. The Apify plan on the bot's account** and what one refill of a pool costs there.
 - **U8. GitHub Actions minutes** on Baraa's plan against three short runs a week.
 - **U9. For each client: which hostname is the real one (with or without www), whether it has a sitemap, and its static folders.**
@@ -267,9 +276,9 @@ Each stage ends with something seen, not assumed.
 
 - **Stage 0, in the repo.** Tests first, then code: the checks, the renderer, the sitemap merge, the Worker's pass-through and footer link, the signal's no-double-send rule. The existing suite and the demo guard stay green.
 - **Stage 1, on Lumen's own ground.** Deploy the Worker. Prove the route pattern on a Lumen-owned Pages hostname (the demo host is one): pass-through, footer link, fail open read back, a route removed and the page byte for byte as before.
-- **Stage 2, private.** A `preview` run for Tint Pros. Baraa sees a real post for Tint Pros, in Tint Pros's look, on the private address, with the text and email sent to Baraa's own contact. He says what to change. Repeat until he says it is to his liking.
-- **Stage 3, Tint Pros live. Two separate go-aheads from Baraa.** First: routes on, blog live on Scott's site, nothing sent. Checked on the real domain at phone and desktop width. Second: the first Monday text and email to Scott.
-- **Stage 4, the rest.** Smc Towing, LG Depot, then Joe Towing once he has a GoHighLevel contact with his cell and email (look in Stripe and his Notion client page before asking anyone). On Baraa's word.
+- **Stage 2, private.** A `preview` run for Tint Pros: a real post for Tint Pros, in Tint Pros's look, on the private address, with the text and email sent to Baraa's own contact. Whether Baraa looks at it before anything is public is his one choice on the plan's approval card (ruling 7 means he is asked once, not at each stage).
+- **Stage 3, Tint Pros live.** Routes on, blog live on Scott's site, checked on the real domain at phone and desktop width. Then the first Monday text and email to Scott from the scheduled run.
+- **Stage 4, the rest.** Smc Towing, LG Depot, then Joe Towing once he has a GoHighLevel contact with his cell and email (look in Stripe and his Notion client page before asking anyone). Each is added by a Claude session after its own preview passes, with no further OK, and Baraa is told after.
 
 ## 12. Records to change when it lands
 
