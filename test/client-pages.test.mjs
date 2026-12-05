@@ -74,6 +74,40 @@ test("a missing or mistitled service page is caught", async () => {
   assert.match(siteProblems(b.out, b.site).join(" | "), /leak-repair/);
 });
 
+// Tint Pros, 2026-12-05: Claude's title_lead "Window Tinting in Ukiah" went live as "Window Tinting in Ukiah in Ukiah, CA"
+const townAnswer = () => {
+  const a = clientAnswer();
+  a.title_lead = "Plumbing & Drain Repair in Dayton";
+  a.services.items[2].title = "Leak repair in {CITY}";
+  return a;
+};
+
+test("a title Claude already ended on the town names the town once, with the state", () => {
+  const b = clientBuild(fresh("test-pages-town"), { answer: townAnswer() });
+  const home = fs.readFileSync(path.join(b.out, "index.html"), "utf8");
+  assert.match(home, /<title>Plumbing &amp; Drain Repair in Dayton, OH \| Harborline Plumbing &amp; Drain<\/title>/);
+  assert.match(home, /<meta property="og:title" content="Harborline Plumbing &amp; Drain \| Plumbing &amp; Drain Repair in Dayton, OH">/);
+  const page = pageOf(b, b.site.pages[2]);
+  assert.match(page, /<title>Leak repair in Dayton, OH \| Harborline Plumbing &amp; Drain<\/title>/);
+  assert.match(page, /<h1>Leak repair in Dayton, OH<\/h1>/);
+  assert.deepEqual(siteProblems(b.out, b.site), []);
+});
+
+test("a title that names the town twice is caught", () => {
+  const b = plain();
+  const dir = fresh("test-pages-town-twice");
+  fs.cpSync(b.out, dir, { recursive: true });
+  const swap = (pg, title) => {
+    const f = path.join(dir, pg, "index.html");
+    fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`));
+  };
+  swap(".", "Plumbing in Dayton in Dayton, OH | Harborline Plumbing &amp; Drain");
+  swap("drain-cleaning", "Drain cleaning in Dayton in Dayton, OH | Harborline Plumbing &amp; Drain");
+  const said = siteProblems(dir, b.site).join(" | ");
+  assert.match(said, /(?:^| \| )index\.html title names the town twice/);
+  assert.match(said, /drain-cleaning\/index\.html title names the town twice/);
+});
+
 test("the canonical tags and the sitemap must match his web address, or be absent without one", async () => {
   const b = clientBuild(fresh("test-pages-canon"));
   const map = path.join(b.out, "sitemap.xml");
