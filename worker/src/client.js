@@ -7,6 +7,7 @@ export const FIELDS = { hours_areas: "ZwzjBrUvbmKChaMurhW6", locations: "uBKqZzi
 export const PHOTOS_FIELD = "v2rQ9AzNt7lV2mbMUngx";
 export const QUOTE_FORM_FIELD = "O8k8kj4n3i0oUfLTp2bU";
 export const FEEDBACK_FORM_FIELD = "cduRlDiQqFD6GTRLdpAO";
+export const SITE_PHONE_FIELD = "eUKk4YKBjKxexAzpSEZN"; // his business number for the site. The contact's own Phone (his cell) is never sent.
 export const GOOGLE_LINK_FIELD = "5JsaUKD1KXK4pjcFwnX2";
 export const DEMO_LINK_FIELD = "6YaVS8wkSAfYlub88CRm"; // read only, for the slug. Never written.
 export const DRAFT_RE = /^https:\/\/d-([0-9a-f]{20})\.lumen-demos-djs\.pages\.dev\/([a-z0-9]{2,30})\/$/;
@@ -95,13 +96,14 @@ export function siteFields(contact) {
     business_name: text(c.companyName),
     city: text(c.city),
     state: text(c.state),
-    phone: text(c.phone),
     google_link: text(valueById(c, GOOGLE_LINK_FIELD)),
     demo_link: text(valueById(c, DEMO_LINK_FIELD)),
     form,
     photos: [...httpsStrings(valueById(c, PHOTOS_FIELD), new Set())].slice(0, MAX_PHOTOS),
     // his own GoHighLevel forms. The build checks them; cut short here so a long paste cannot swell the dispatch
     ghl_forms: { quote: text(valueById(c, QUOTE_FORM_FIELD)).slice(0, 200), feedback: text(valueById(c, FEEDBACK_FORM_FIELD)).slice(0, 200) },
+    // the number his site shows in place of his Google listing's; the build checks it, cut short here like the form ids
+    site_phone: text(valueById(c, SITE_PHONE_FIELD)).slice(0, 40),
   };
 }
 
@@ -140,7 +142,7 @@ async function startClient(env, id, contact) {
   // GitHub refuses a dispatch with more than 10 top-level keys, and this is all 10
   await dispatch(env, "build-client", {
     contact_id: id, slug, business_name: f.business_name, google_link: f.google_link,
-    city: f.city, state: f.state, phone: f.phone, form: f.form, photos: f.photos, ghl_forms: f.ghl_forms,
+    city: f.city, state: f.state, site_phone: f.site_phone, form: f.form, photos: f.photos, ghl_forms: f.ghl_forms,
   });
 }
 

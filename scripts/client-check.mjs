@@ -9,7 +9,7 @@ import { check, validate } from "./fastcheck.mjs";
 import { CLIENT_SCHEMA } from "./client-schema.mjs";
 import { CLAIMS, reviewProblems } from "./fast-rules.mjs";
 import { facts, reviewList } from "./facts.mjs";
-import { domainOf, formWords, numbersIn, TENS_WORD, UNIT_WORD } from "./client-form.mjs";
+import { domainOf, formWords, numbersIn, sitePhone, TENS_WORD, UNIT_WORD } from "./client-form.mjs";
 import { BY_HAND } from "./client-config.mjs";
 import { fail } from "./lib.mjs";
 
@@ -116,7 +116,21 @@ function strings(v, out = [], top = true) {
   return out;
 }
 
-export function checkClient(answer, profile, form, photoCount) {
+// His Site Phone (his GoHighLevel business number) in a copy of the listing, so every phone the site shows, its call
+// links and the page data Google reads are that number. Empty gives an unchanged copy. The listing itself is untouched.
+export function withSitePhone(listing, phone) {
+  const p = structuredClone(listing);
+  const tel = sitePhone(phone);
+  if (tel) {
+    const d = tel.slice(2);
+    p.phone = `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+    p.phoneUnformatted = tel;
+  }
+  return p;
+}
+
+export function checkClient(answer, listing, form, photoCount) {
+  const profile = withSitePhone(listing, form.site_phone);
   const domain = domainOf(form.web_address);
   const schemaErrors = validate(answer, CLIENT_SCHEMA);
   if (schemaErrors.length) {
@@ -167,6 +181,8 @@ export function draftNote(info) {
     `Areas on the site: ${info.areas.length ? info.areas.join(", ") : "his Google town only"}`,
     `After-hours line: ${info.emergency ? "shown" : "not shown"}`,
     `Web address used for Google and the sitemap: ${web}`,
+    info.phoneFrom === "site" ? `Phone on the site: ${info.phoneDisplay}, his Site Phone`
+      : `Phone on the site: ${info.phoneDisplay || "none"}, from his Google listing. No Site Phone on his contact: if that is his cell, put his business number in Site Phone and tag build-client.`,
     `His own photos: ${info.ownSent} sent, ${info.ownUsed} on the site`,
     `Quote forms: ${forms.quote ? "his GoHighLevel form" : "the site's own form (no Quote Form ID on his contact)"}`,
     `1 to 3 star form: ${forms.feedback ? "his GoHighLevel form on the home page and the review page" : "the site's own form (no Feedback Form ID on his contact)"}`,
@@ -192,6 +208,7 @@ Hours on the site: ${r.facts.hoursFrom === "form" ? "from his form" : "from Goog
 Areas on the site: ${r.facts.areas.join(", ") || "his Google town only"}.
 After-hours line: ${r.facts.emergency ? "shown" : "not shown"}.
 Web address: ${r.facts.domain || "none yet"}.
+Phone on the site: ${form.site_phone ? "his Site Phone" : "from his Google listing (no Site Phone on his contact)"}.
 Photos: ${count} in the build.
 Reviews shown: ${(r.answer.reviews?.picks || []).map((n) => "R" + n).join(", ") || "none"}.
 Dropped by the checks (reviews and photo choices): ${r.dropped.join("; ") || "none"}.

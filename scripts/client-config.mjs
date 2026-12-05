@@ -4,6 +4,9 @@ export const PHOTOS_FIELD = "v2rQ9AzNt7lV2mbMUngx";
 // his own GoHighLevel forms, on his Lumen contact: contact.quote_form_id and contact.feedback_form_id
 export const QUOTE_FORM_FIELD = "O8k8kj4n3i0oUfLTp2bU";
 export const FEEDBACK_FORM_FIELD = "cduRlDiQqFD6GTRLdpAO";
+// the number his site shows in place of his Google listing's (his GoHighLevel business number), on his Lumen contact:
+// contact.site_phone, made 5 Dec 2026. Empty keeps the listing's number.
+export const SITE_PHONE_FIELD = "eUKk4YKBjKxexAzpSEZN";
 export const GHL_FORM_ID = /^[A-Za-z0-9]{20}$/;
 export const GHL_FORM_URL = "https://api.leadconnectorhq.com/widget/form/";
 export const GHL_EMBED_URL = "https://link.msgsndr.com/js/form_embed.js";

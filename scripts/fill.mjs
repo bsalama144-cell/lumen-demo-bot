@@ -1244,5 +1244,6 @@ if (CLIENT) {
   fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify({ slug, name: F.name, city: F.city, state: F.state, phoneTel: F.phoneTel, domain: CF.domain, pages, ...(hasGhlForm ? { forms: GHL } : {}) }, null, 1));
   fs.writeFileSync(path.join(dir, "note.txt"), CC.draftNote({ hoursFrom: CF.hoursFrom, hoursLines: F.hoursLines, areas: CF.areas, emergency: showAfterHours,
     domain: CF.domain, webAnswer: form.web_address, ownSent: own.sent, ownUsed: order.filter((n) => n <= own.kept).length, forms: GHL,
+    phoneDisplay: F.phoneDisplay, phoneFrom: form.site_phone ? "site" : "google",
     flags: [...C.flags, ...C.dropped, ...todos] }));
 }
