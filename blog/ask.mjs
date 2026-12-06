@@ -16,6 +16,13 @@ const OWN = /^(?:CLAUDE_|ANTHROPIC_)/;
 const problem = (kind, message) => Object.assign(new Error(message), { kind });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const word = (v) => String(v ?? "none").replace(/[^a-z0-9_]/gi, "").slice(0, 40) || "none";
+// The models that answered, as the tool's result line names them (modelUsage: one entry per model), cut down to plain
+// characters. The tool may use a small helper model beside the one asked for.
+const modelsOf = (res) => {
+  const usage = res && res.modelUsage;
+  if (!usage || typeof usage !== "object" || Array.isArray(usage)) return [];
+  return Object.keys(usage).map((k) => k.replace(/[^a-z0-9_.[\]-]/gi, "").slice(0, 60)).filter(Boolean);
+};
 
 // What the tool is started with: everything but the keys of other services. The write job holds the Apify key too.
 function childEnv(env) {
@@ -80,7 +87,9 @@ export async function ask({ system, prompt, schema, model = MODEL, timeoutMs = 3
   if (r.timedOut) throw problem("service", "Claude took too long to answer");
   const res = r.result;
   if (r.usable) {
-    log(`claude ok: ${r.secs}s, ${word(res.num_turns)} turns`);
+    const models = modelsOf(res);
+    log(`claude ok: ${r.secs}s, ${word(res.num_turns)} turns, model ${models.join(" and ") || "not named"}`);
+    if (models.length && !models.some((m) => m.startsWith(model))) log(`claude answered with a model other than the one asked for (${model})`);
     return res.structured_output;
   }
   // What went wrong goes to the job log only: the tool's own labels, and its error text when the tool itself reports an error.

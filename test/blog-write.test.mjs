@@ -86,6 +86,28 @@ const fails = (p, kind, message) => assert.rejects(p, (e) => { assert.equal(e.me
 
 // ---------- ask ----------
 
+test("ask says in the job log which model answered, and says so when it is not the one asked for", async () => {
+  const withUsage = (usage) => okLines({ ok: true }).map((l) => (l.type === "result" ? { ...l, modelUsage: usage } : l));
+  const said = async (usage) => {
+    const lines = [];
+    const { p } = askWith([{ lines: usage === undefined ? okLines({ ok: true }) : withUsage(usage) }], { log: (m) => lines.push(m) });
+    assert.deepEqual(await p, { ok: true });
+    return lines;
+  };
+  // The model asked for answered. A helper model beside it changes nothing, and neither does a longer name of the same model.
+  assert.deepEqual(await said({ [MODEL]: { inputTokens: 10, outputTokens: 5, costUSD: 0.01 } }), [`claude ok: 0s, 1 turns, model ${MODEL}`]);
+  assert.deepEqual(await said({ "claude-haiku-5-5": {}, [MODEL]: {} }), [`claude ok: 0s, 1 turns, model claude-haiku-5-5 and ${MODEL}`]);
+  assert.deepEqual(await said({ [`${MODEL}-20261101[1m]`]: {} }), [`claude ok: 0s, 1 turns, model ${MODEL}-20261101[1m]`]);
+  // Another model answered: the answer is still an answer, and the log says it plainly.
+  assert.deepEqual(await said({ "claude-opus-5-5": {} }), ["claude ok: 0s, 1 turns, model claude-opus-5-5", `claude answered with a model other than the one asked for (${MODEL})`]);
+  // A name is cut down to plain characters: nothing the tool prints can put a new line or a command in the job log.
+  assert.deepEqual((await said({ "claude-x\n::error::boo<script>": {} }))[0], "claude ok: 0s, 1 turns, model claude-xerrorbooscript");
+  // No model named (an older tool, or a shape that changed): the line says so and claims nothing.
+  assert.deepEqual(await said(undefined), ["claude ok: 0s, 1 turns, model not named"]);
+  assert.deepEqual(await said("claude-fable-5-2"), ["claude ok: 0s, 1 turns, model not named"]);
+  assert.deepEqual(await said({}), ["claude ok: 0s, 1 turns, model not named"]);
+});
+
 test("ask sends one request to the Claude tool: no tools, the schema, the prompt on stdin, and gives back the structured answer", async () => {
   const { spawnFn, p } = askWith([{ lines: okLines({ ok: true }) }], { env: { PATH: "/bin", CLAUDE_BIN: "/x/claude" } });
   assert.deepEqual(await p, { ok: true });
