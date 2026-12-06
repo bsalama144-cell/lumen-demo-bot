@@ -27,10 +27,6 @@ on:
       rewrite: { description: "Write the waiting draft again", type: boolean, default: false }
       adopt: { description: "Make the waiting draft this week's post (live only)", type: boolean, default: false }
       signal: { description: "Who is told: nobody, Baraa with the sample (preview only), or the client (live only)", type: choice, options: [none, baraa, client], default: none }
-  # Until this file is on the main branch, a run is asked for by pushing blog/trigger.json on the blog's own branch.
-  push:
-    branches: [weekly-blog]
-    paths: [blog/trigger.json]
 
 # One run at a time, in the order they were started. A later start waits for the one before it: two runs never work on
 # the same week side by side, and no start is thrown away.

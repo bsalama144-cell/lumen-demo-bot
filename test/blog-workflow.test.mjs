@@ -1,5 +1,5 @@
-// The Monday job file (.github/workflows/blog-weekly.yml) and the file that starts a run before the merge
-// (blog/trigger.json). The file is read as text, the way test/workflows.test.mjs reads the others.
+// The Monday job file (.github/workflows/blog-weekly.yml). The file is read as text, the way test/workflows.test.mjs
+// reads the others.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -77,19 +77,17 @@ test("the readers of this file see what they should: keys at every level, every 
   for (const name of JOBS) assert.ok(job(name).length > 200, name);
 });
 
-test("it starts three times on Monday in New York time, by hand, or when the trigger file is pushed on the blog branch", () => {
+test("it starts three times on Monday in New York time, or by hand, and never on a push", () => {
   const on = y.slice(y.indexOf("\non:\n"), y.indexOf("\nconcurrency:\n"));
   const starts = [...on.matchAll(/\n    - cron: "([^"]+)"\n      timezone: "([^"]+)"/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(starts, CRONS.map((c) => [c, ZONE]), "the same three lines the job's own list holds, each in New York time");
   assert.equal((on.match(/cron:/g) || []).length, 3);
   assert.equal((on.match(/timezone:/g) || []).length, 3);
-  // before the merge, a push of the one file on the one branch
-  assert.match(on, /\n  push:\n    branches: \[weekly-blog\]\n    paths: \[blog\/trigger\.json\]\n/);
-  assert.equal((on.match(/branches:/g) || []).length, 1);
-  assert.equal((on.match(/paths:/g) || []).length, 1);
+  // on the main branch nothing starts it but the clock and the form: no push, no file that asks for a run
+  assert.doesNotMatch(on, /\n  push:|branches:|paths:|trigger\.json/);
   assert.doesNotMatch(on, /pull_request|repository_dispatch|workflow_run|branches-ignore|tags:/);
   // the form: five answers, and with nothing filled in it is a dry run for everyone that tells nobody
-  const form = on.slice(on.indexOf("\n  workflow_dispatch:\n"), on.indexOf("\n  push:\n"));
+  const form = on.slice(on.indexOf("\n  workflow_dispatch:\n"));
   assert.deepEqual([...form.matchAll(/\n      ([a-z]+):/g)].map((m) => m[1]), ["client", "mode", "rewrite", "adopt", "signal"]);
   assert.match(form, /\n      client: \{[^}]*default: all\b/);
   assert.match(form, /\n      mode: \{[^}]*type: choice, options: \[dry, preview, live\], default: dry \}/);
@@ -316,12 +314,6 @@ test("every job has an end: a time limit, a fixed machine, and actions at a fixe
   assert.ok(limit <= 60, String(limit));
 });
 
-test("the trigger file holds the form's five answers and a counter, and the who job accepts it", async () => {
-  const t = JSON.parse(fs.readFileSync(new URL("../blog/trigger.json", import.meta.url), "utf8"));
-  assert.deepEqual(Object.keys(t).sort(), ["adopt", "client", "mode", "rewrite", "run", "signal"]);
-  assert.ok(Number.isInteger(t.run) && t.run >= 0);
-  // every client's contact answers with the blog tag, so "all" means all of the list
-  const res = await who({ event: "push", trigger: t, clients: readClients(), call: async () => ({ contact: { id: "x", tags: [TAGS.weekly] } }) });
-  assert.ok(["dry", "preview", "live"].includes(res.mode));
-  assert.equal(res.last, true);
+test("no file is left that could ask for a run by being pushed", () => {
+  assert.equal(fs.existsSync(new URL("../blog/trigger.json", import.meta.url)), false);
 });
