@@ -1,106 +1,100 @@
 {
-  "writtenAt": "2026-12-05T23:49:26.758Z",
+  "writtenAt": "2026-12-06T00:05:16.018Z",
   "post": {
     "keyword": "How can I polish cloudy headlights?",
     "pattern": "a-or-b",
-    "title": "Polish Cloudy Headlights: Do It Yourself or Use a Shop?",
-    "h1": "How Can I Polish Cloudy Headlights: Do It Yourself or Bring Them to a Shop?",
+    "title": "Polish Cloudy Headlights Yourself or Use a Shop?",
+    "h1": "How Can I Polish Cloudy Headlights: Do It Yourself or Take It to a Shop?",
     "slug": "polish-cloudy-headlights",
-    "description": "How to polish cloudy headlights at home, where the job goes wrong, and when it makes more sense to hand it to a shop in Ukiah.",
-    "lead": "You polish cloudy headlights by sanding the dead, yellowed layer off the outside of the lens, buffing the plastic back to clear, and then sealing it against the sun. You can do that in your driveway with patience and the right supplies, or you can bring the car to a shop and have it done for you.",
+    "description": "How cloudy headlights get polished clear, what you can do at home, and when a shop in Ukiah is the better call.",
+    "lead": "You polish cloudy headlights by sanding the dead outer layer off the plastic lens, buffing it clear with polishing compound, and then sealing it against the sun. You can do that at home with a kit and some patience, or bring the car to a shop if the lenses are badly yellowed or you would rather not sand next to your paint.",
     "service_url": "/headlight-restoration/",
     "service_line": "See how we handle headlight restoration at our Ukiah shop",
     "sections": [
       {
-        "h2": "What the cloudiness is",
+        "h2": "Why the lens went cloudy",
         "paragraphs": [
-          "The haze is sun damage on the outside of the lens. Modern headlight lenses are plastic, not glass, and they leave the factory with a thin clear protective coat. Sun breaks that coat down. It turns yellow, then chalky, and road grit pits whatever is left.",
-          "Polishing does not clean the lens. It removes that ruined layer so you are looking through fresh plastic again. That is why glass cleaner and elbow grease do nothing: the problem is not dirt sitting on top, it is the surface itself.",
-          "Cars that sit outside through a Ukiah summer show it first, usually along the top edge of the lens where the sun hits hardest."
+          "Your headlight lens is plastic, not glass. It leaves the factory with a thin clear coating that blocks the sun. Sun, heat, road grit and car wash chemicals wear that coating down, and once it goes, the plastic underneath starts to yellow and turn chalky.",
+          "That means the haze sits on the outside of the lens. Run a fingertip across it. A healthy lens feels slick like glass. A worn one feels dry and slightly rough, and on a bad one you can see the old coating peeling in patches, usually along the top edge where the sun hits hardest."
         ],
         "list": []
       },
       {
-        "h2": "Check that the haze is on the outside first",
+        "h2": "The quick test before you start",
         "paragraphs": [
-          "Polishing only fixes the outer face of the lens. Before you buy anything or book anything, spend a minute at the front of the car and check these."
+          "Wet the lens with a spray bottle or a soaked rag and look at it while it is still dripping. If it looks clear while wet and goes cloudy again as it dries, the damage is on the surface and polishing will fix it.",
+          "If it stays foggy while wet, look closer. Water droplets or a milky film on the inside of the lens mean a seal has failed and moisture is getting in. No amount of work on the outside changes that."
+        ],
+        "list": []
+      },
+      {
+        "h2": "How the polishing is done",
+        "paragraphs": [
+          "Polishing is controlled scratching. You take off the damaged layer with a coarse abrasive, then replace those scratches with finer and finer ones until they are too small to see. The steps run in this order, and skipping one shows in the finish."
         ],
         "list": [
-          "Run a fingertip across the lens. Damaged plastic feels rough or chalky, not slick.",
-          "Look for a yellow or brown cast, heaviest near the top.",
-          "Wipe a wet thumb across it. If the spot clears while wet and fogs again as it dries, the damage is on the surface.",
-          "Look for water drops or fog on the inside of the lens. That is a leaking seal, and polishing will not touch it.",
-          "Look for cracks or deep chips. Those go through the plastic and do not sand out."
+          "Wash the lens and the paint around it so you are not grinding dirt in.",
+          "Mask the paint, trim and bumper edge around the light with painter's tape, two layers thick.",
+          "Wet sand with the coarsest paper in the kit until the yellow is gone and the whole lens is an even, dull frost.",
+          "Repeat with each finer paper, sanding across the direction of the last pass, keeping the lens wet.",
+          "Buff with polishing compound on a foam pad or a clean microfiber cloth until the frost turns clear.",
+          "Wipe the lens clean and dry.",
+          "Apply a sun blocking sealant or clear coat made for headlights and let it cure before the car gets wet."
         ]
       },
       {
-        "h2": "Doing it yourself: the steps",
+        "h2": "Doing it yourself: where it works and where it goes wrong",
         "paragraphs": [
-          "Home polishing works when you follow the whole sequence and do not skip the end. You need masking tape, wet sanding paper in a few grades from coarse to very fine, a plastic polish, clean microfiber cloths, a spray bottle of water and a sun protective sealant made for headlight lenses.",
-          "Work in the shade on a cool lens. Keep the paper and the lens wet the whole time you sand. The lens will look worse before it looks better: after the coarse paper it turns evenly frosted and white, and that is what you want to see. Each finer paper makes the frost smoother, and the polish brings the clarity back."
-        ],
-        "list": [
-          "Wash the lens and the area around it, then dry it.",
-          "Tape off the paint, trim and bumper around the lens, two layers wide.",
-          "Wet sand with the coarse paper until the yellow is gone and the lens is evenly frosted.",
-          "Repeat with each finer paper, sanding across the direction of the last pass.",
-          "Buff with plastic polish on a clean cloth until the lens is clear.",
-          "Wipe off every trace of polish and let the lens dry.",
-          "Apply the sealant in thin, even coats and let it cure before driving."
-        ]
-      },
-      {
-        "h2": "Where home polishing goes wrong",
-        "paragraphs": [
-          "Skipping the sealant is the big one. Once you sand off what is left of the factory coat, the bare plastic has no protection at all, and the sun goes straight back to work on it. A lens polished and left bare will yellow again.",
-          "Uneven sanding is the next. If you stop the coarse paper too early, patches of old coating stay behind and show up as cloudy islands after you polish. If you jump from coarse straight to polish, the lens stays hazy with fine scratches you can see when the lights are on at night.",
-          "Then there is the paint. Sanding paper catches the edge of a fender or bumper fast, and tape that lifts halfway through leaves a dull stripe in the clear coat. A drill attachment speeds things up but builds heat, and hot plastic smears and distorts instead of polishing."
+          "A home kit works well on light haze, the kind where the lens looks dull but has not turned yellow or started to flake. If you have sanded anything before and you can keep your hand moving evenly, you will get a good result.",
+          "The trouble spots are the same every time. People stop the coarse sanding too early, so patches of old coating are left behind and show up as blotches once the lens is polished. They rush through the finer papers and end up with a lens that looks clear in the shade but shows swirl marks when the light is on. Or the tape lifts and the sandpaper catches the paint at the corner of the fender.",
+          "The biggest one is skipping the sealant. Sanding removes whatever sun protection the lens had left. A lens that is polished and left bare looks great that afternoon and then yellows again quickly, often worse than before."
         ],
         "list": []
       },
       {
-        "h2": "What you get from a shop",
+        "h2": "When a shop makes more sense",
         "paragraphs": [
-          "A shop gives you the result without the learning curve. Someone who restores lenses regularly knows by sight and feel when the old coating is fully gone, how far each lens can be taken, and when a lens has damage that polishing cannot fix. You find that out before the work starts, not after an afternoon on your knees in the driveway.",
-          "At Tint Pros, headlight restoration is one of the jobs customers come to us for. We work on the lens until it is clear again, on cars and trucks. You can bring it in with a tint job or on its own, and the work is done at our shop in Ukiah."
+          "Take it in when the lens is deep yellow, when the old coating is peeling in sheets, or when the surface is pitted from sand and gravel. Those lenses need heavier cutting, and that is hard to do evenly by hand. A shop uses a machine polisher, which keeps the pressure and the speed even across the whole lens, including the curved corners.",
+          "It is also the easier choice if the headlights sit tight against the paint, if you do not have a shaded place to work, or if you tried a kit and the result came out patchy. A patchy lens can still be corrected. It just has to be sanded back to an even surface and done again.",
+          "At Tint Pros, headlight restoration is one of the jobs customers come to us for. We work on the lens until it is clear again, and you can bring the car in for headlights alone or have them done along with a tint job."
         ],
         "list": []
       },
       {
-        "h2": "Which way to go",
+        "h2": "What polishing cannot fix",
         "paragraphs": [
-          "Do it yourself if the haze is light, the lenses are easy to reach, and you are comfortable sanding next to your own paint. Lightly dulled lenses are forgiving, and the job teaches you a lot about how the plastic behaves.",
-          "Bring it to a shop if the lenses are deep yellow or crusty, if you tried a kit and the haze came back or came out patchy, or if the lens wraps tight against painted panels where there is no room for a slip. The same goes if you drive dark roads outside town at night and want the light output back without a second attempt."
+          "Polishing only treats the outer face of the lens. It does nothing for a cracked lens, moisture trapped inside, a hazy inner surface, or a reflector that has gone dull or burned behind the bulb. Those problems need the housing repaired or replaced.",
+          "A dim beam is not always the lens either. If the lens is clear and the light on the road still looks weak or yellow, the bulb is tired or the headlight is aimed too low. Check those before you sand a lens that does not need it."
         ],
         "list": []
       }
     ],
     "closing": {
-      "h2": "Not sure which your headlights need?",
+      "h2": "Not sure which way to go? Bring the car by",
       "paragraphs": [
-        "Bring the car by Tint Pros in Ukiah and let us look at the lenses. We are open Tuesday to Saturday, and you can call or send a request through the site to set a time.",
-        "Tell us what you drive and what the headlights look like. If you are already thinking about tint, ask about doing both together."
+        "Do the wet test in your driveway first. If the lens clears up while wet and the haze is light, a kit and a careful hand will do the job.",
+        "If the lenses are yellow, flaking or rough, or you would rather not have sandpaper near your paint, Tint Pros restores headlights at our shop in Ukiah. We are open Tuesday to Saturday. Call or send a request, tell us what you drive, and we will talk through what your headlights need."
       ]
     },
     "faq": [
       {
-        "q": "Does toothpaste clear up cloudy headlights?",
-        "a": "Toothpaste is a very mild abrasive, so it can brighten a lens that is only slightly dull. It does not cut through a yellowed coating, and it leaves nothing behind to protect the plastic. On a lens that is properly cloudy you will rub for a long while and see little change."
+        "q": "Does toothpaste really clear cloudy headlights?",
+        "a": "A little. Toothpaste is a very mild abrasive, so it can brighten a lens that is only slightly dull. It will not cut through yellowing or a peeling coating, and it leaves no sun protection behind, so the haze returns."
       },
       {
-        "q": "Should I do both headlights even if only one is cloudy?",
-        "a": "Yes, do them as a pair. A freshly cleared lens next to an untouched one makes the old one look worse than it did before, and the beam on the road ends up uneven from side to side. The second lens is usually on its way to hazing anyway."
+        "q": "How do I keep my headlights clear after they are polished?",
+        "a": "Keep the sun off them when you can. Park in a garage or in the shade, or with the nose of the car facing away from the afternoon sun. Wash the lenses with car soap, not household cleaners, and reapply a headlight sealant when water stops beading on them."
       },
       {
-        "q": "How do I keep the lenses clear once they are polished?",
-        "a": "Keep the sun off them when you can: park in a garage, under cover or nose into the shade. Wash the lenses with car soap and a soft cloth, not household cleaners or scouring pads, which strip the protective coat. If water stops beading on the lens, it is time to reapply a sealant."
+        "q": "Can I get my headlights restored at the same visit as a tint job?",
+        "a": "Yes. At Tint Pros you can bring the car in for headlight restoration with a tint job or on its own. Tell us you want both when you call or send your request."
       },
       {
-        "q": "Can I have my headlights restored when I bring the car in for tint?",
-        "a": "Yes. At Tint Pros you can bring the car in for headlight restoration along with a tint job or on its own. Mention both when you call or send your request so we can talk it through."
+        "q": "Will polishing scratch or damage my headlights?",
+        "a": "Done in the right order, no. The sanding marks from each step are removed by the next finer one, and the compound takes out what is left. Damage happens when a step is skipped, the lens is sanded dry, or a machine is held in one spot until the plastic gets hot."
       }
     ],
-    "caption_facebook": "Cloudy, yellow headlights are sun damage on the outside of the lens, and they can be polished clear again. Our new post walks through how to do it yourself, where the home job tends to go wrong, and when it makes more sense to bring the car to us in Ukiah.",
-    "caption_instagram": "Cloudy headlights? Polish them yourself or bring them in. Read the full post at tintprosukiah.com #headlightrestoration #cloudyheadlights #cardetailing #ukiah"
+    "caption_facebook": "Cloudy, yellow headlights can be polished clear, and some of you can do it at home. Our new post walks through the steps, the mistakes we see from home kits, and how to tell when the lens needs a shop instead.",
+    "caption_instagram": "Cloudy headlights? Read how to polish them, and when to bring them in, at tintprosukiah.com. #headlightrestoration #cloudyheadlights #cardetailing #ukiah #ukiahca"
   }
 }
