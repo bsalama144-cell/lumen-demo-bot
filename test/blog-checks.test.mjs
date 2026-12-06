@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { POST_SCHEMA, EDIT_SCHEMA, RULES, writerPrompt, editPrompt } from "../blog/schema.mjs";
-import { postProblems, postText, allText, topScores } from "../blog/checks.mjs";
+import { postProblems, postText, allText, topScores, ownVoice, unbacked } from "../blog/checks.mjs";
 import { wordCount } from "../blog/text.mjs";
 import { fill, goodPost, goodCtx } from "./blog-fixtures.mjs";
 
@@ -135,6 +135,9 @@ test("the schema asks for every field and nothing else", () => {
   assert.equal(POST_SCHEMA.properties.faq.maxItems, 4);
   assert.deepEqual(POST_SCHEMA.properties.pattern.enum, ["signs", "choose", "near-me", "mistakes", "a-or-b", "how-often", "risks", "best-time", "prepare"]);
   assert.deepEqual(EDIT_SCHEMA.properties.verdict.enum, ["pass", "fail"]);
+  assert.deepEqual([...EDIT_SCHEMA.required].sort(), ["backing", "problems", "verdict"]);
+  assert.deepEqual([...EDIT_SCHEMA.properties.backing.items.required].sort(), ["sentence", "website"]);
+  assert.equal(EDIT_SCHEMA.properties.backing.items.additionalProperties, false);
 });
 
 test("the writer's request carries the site, the searches, the service pages, earlier titles, the rules and any problems", () => {
@@ -150,4 +153,95 @@ test("the editor's request carries the draft, the site, earlier titles and leads
   const ctx = goodCtx({ earlierPosts: [{ slug: "old", title: "An older guide", lead: "Old lead.", text: "x" }] });
   const out = editPrompt({ ctx, siteName: "Tint Pros", post: goodPost() });
   for (const s of ["Signs your window tint is failing", "An older guide", "Old lead.", RULES, "pass", "fail"]) assert.ok(out.includes(s), s.slice(0, 40));
+});
+
+// ---------- the business's own voice ----------
+
+const VOICE = () => goodPost({
+  title: "Signs Your Window Tint Is Failing",
+  service_line: "See how Tint Pros handles car window tinting",
+  sections: [
+    { h2: "What we look at first", paragraphs: ["The film is done. We check each window before the car leaves. Your call."], list: ["Bring it to us.", "Just use your eyes for the first hours."] },
+    { h2: "Sign two", paragraphs: ["A purple cast means the dye has gone. That is all."], list: [] },
+  ],
+  closing: { h2: "What to do next", paragraphs: ["Come by TINT PROS in Ukiah! We check each window before the car leaves."] },
+  faq: [{ q: "Is our car safe to wash?", a: "Yes. Wash it." }, { q: "Can I focus on one window?", a: "Yes, ours is a small shop, and we're happy to." }],
+  caption_facebook: "Not sure if your tint is on its way out? We wrote up the signs to look for.",
+  caption_instagram: "Is your tint done? Read the signs at tintprosukiah.com #WindowTint #Ukiah #CarTint",
+});
+
+test("ownVoice lists each sentence where the business says we, us or our, or names itself: once each, in page order", () => {
+  assert.deepEqual(ownVoice(VOICE(), "Tint Pros"), [
+    "See how Tint Pros handles car window tinting",
+    "What we look at first",
+    "We check each window before the car leaves.",
+    "Bring it to us.",
+    "Come by TINT PROS in Ukiah!",
+    "Is our car safe to wash?",
+    "Yes, ours is a small shop, and we're happy to.",
+    "We wrote up the signs to look for.",
+  ]);
+});
+
+test("ownVoice does not mistake your, use, just, hours or focus for the business speaking, and needs no name", () => {
+  const quiet = goodPost({ service_line: "Read about car window tinting", caption_facebook: "Not sure if your tint is on its way out? Use the signs in this post." });
+  assert.deepEqual(ownVoice(quiet, "Tint Pros"), []);
+  assert.deepEqual(ownVoice(quiet, ""), []);
+  assert.deepEqual(ownVoice(quiet, undefined), []);
+  assert.deepEqual(ownVoice(goodPost(), "A+ Tint (Ukiah)"), ["We wrote up the signs to look for."], "a name with signs in it is matched as plain text");
+});
+
+const SAID = "Tint Pros window tinting in Ukiah. Open 24 hours. We check each window before the car leaves, and we clean up after.";
+const S1 = "We check each window before the car leaves.", S2 = "Our new post walks through the signs.", S3 = "We have seen every kind of failed film.";
+const loose = (backing, own = [S1, S2]) => unbacked(own, backing, SAID);
+
+test("unbacked: words that stand on the website back a sentence, and so does a plain no claim", () => {
+  assert.deepEqual(loose([{ sentence: S1, website: "We check each window before the car leaves" }, { sentence: S2, website: "no claim" }]), []);
+  assert.deepEqual(loose([{ sentence: S1, website: "  we CHECK each   window before the car leaves, " }, { sentence: S2, website: "No claim." }]), [], "case, spacing and end marks do not count");
+  assert.deepEqual(loose([{ sentence: S1, website: "We check each window ... we clean up after." }, { sentence: S2, website: "no claim" }]), [], "two runs joined by dots each stand on the website");
+  assert.deepEqual(loose([{ sentence: S1, website: "We check each window \u2026 we clean up after." }, { sentence: S2, website: "no claim" }]), []);
+  assert.deepEqual(loose([{ sentence: S2, website: "no claim" }, { sentence: S1, website: "Open 24 hours. We check each window" }]), [], "the order of the entries does not count");
+});
+
+test("unbacked: a sentence with no words from the website is named, in a line the writer can act on", () => {
+  const out = loose([{ sentence: S1, website: "We check each window before the car leaves" }, { sentence: S3, website: "" }], [S1, S3]);
+  assert.equal(out.length, 1);
+  assert.ok(out[0].includes(`"${S3}"`), out[0]);
+  assert.match(out[0], /website does not say/);
+  assert.equal(/[\u2013\u2014]/.test(out[0]), false);
+});
+
+test("unbacked fails closed: a missing entry, words that are not on the website, and words too few to mean anything", () => {
+  assert.equal(loose([{ sentence: S1, website: "We check each window before the car leaves" }]).length, 1, "no entry for the second sentence");
+  assert.equal(loose([{ sentence: S1, website: "We hand polish every window twice" }, { sentence: S2, website: "no claim" }]).length, 1, "made-up backing");
+  assert.equal(loose([{ sentence: S1, website: "We check each window ... and wax the car" }, { sentence: S2, website: "no claim" }]).length, 1, "one run of the two is made up");
+  assert.equal(loose([{ sentence: S1, website: "We check" }, { sentence: S2, website: "no claim" }]).length, 1, "two words back nothing");
+  assert.equal(loose([{ sentence: S1, website: "Tint Pros" }, { sentence: S2, website: "no claim" }]).length, 1);
+  assert.equal(loose([{ sentence: S1, website: "... ..." }, { sentence: S2, website: "no claim" }]).length, 1);
+  for (const junk of [undefined, null, "pass", {}, [null, 7, "x", { sentence: 3, website: 4 }, { website: "no claim" }]]) assert.equal(loose(junk).length, 2, JSON.stringify(junk));
+});
+
+test("unbacked pairs an entry with its sentence by its words, and by its place when the editor reworded it", () => {
+  assert.deepEqual(loose([{ sentence: "we check each window before the car leaves", website: "We check each window before the car leaves" }, { sentence: S2 + " ", website: "no claim" }]), [], "end marks, case and spacing");
+  assert.deepEqual(loose([{ sentence: "Sentence one", website: "We check each window before the car leaves" }, { sentence: "Sentence two", website: "no claim" }]), [], "same count: taken in order");
+  assert.equal(loose([{ sentence: "Sentence two", website: "no claim" }]).length, 2, "a different count and no match: nothing is paired");
+  assert.deepEqual(unbacked([], [{ sentence: "x", website: "" }], SAID), [], "no sentence, nothing to back");
+});
+
+test("the editor's request lists the business's own sentences by number and asks for the website's words for each", () => {
+  const post = VOICE();
+  const out = editPrompt({ ctx: goodCtx(), siteName: "Tint Pros", post, own: ownVoice(post, "Tint Pros") });
+  assert.match(out, /WHERE THE BUSINESS SPEAKS FOR ITSELF/);
+  assert.match(out, /\n1\. See how Tint Pros handles car window tinting\n2\. What we look at first\n3\. We check each window before the car leaves\.\n/);
+  assert.match(out, /\n8\. We wrote up the signs to look for\.\n/);
+  for (const s of ["backing", "letter for letter", "no claim", "one entry for each"]) assert.ok(out.includes(s), s);
+  assert.equal(/[\u2013\u2014]/.test(out), false);
+  const none = editPrompt({ ctx: goodCtx(), siteName: "Tint Pros", post, own: [] });
+  assert.match(none, /WHERE THE BUSINESS SPEAKS FOR ITSELF[^\n]*\n- nowhere\n/);
+  assert.match(editPrompt({ ctx: goodCtx(), siteName: "Tint Pros", post }), /- nowhere\n/, "left out: the same as none");
+});
+
+test("rule 2 says that we, us, our and the business's name carry only what the website says, or an invitation", () => {
+  const two = RULES.split("\n").find((l) => l.startsWith("2. "));
+  for (const s of ["only what its website says", "\"we\", \"us\" or \"our\"", "names the business", "invites the reader"]) assert.ok(two.includes(s), s);
 });

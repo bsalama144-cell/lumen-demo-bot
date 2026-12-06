@@ -23,6 +23,44 @@ export function postText(post) {
 // Every string a person will read: the page, its title and description, and the two captions.
 export const allText = (post) => [post.title, post.description, postText(post), post.caption_facebook, post.caption_instagram].filter(Boolean).join("\n");
 
+// The sentences in which the business speaks for itself: it says "we", "us" or "our", or it uses its own name. Each one
+// is said in the client's name, so the edit pass ties each one to words of his website (design 7.6, rule 2).
+const OWN = /\b(?:we|us|our|ours|ourselves)\b/i;
+const plainRe = (s) => String(s).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+export function ownVoice(post, siteName) {
+  const name = String(siteName || "").trim();
+  const named = name ? new RegExp(`(?<![\\p{L}\\p{N}])${plainRe(name)}(?![\\p{L}\\p{N}])`, "iu") : null;
+  const out = [];
+  for (const block of allText(post).split("\n")) {
+    for (const raw of block.split(/(?<=[.!?])\s+/)) {
+      const s = raw.trim();
+      if (s && (OWN.test(s) || (named && named.test(s))) && !out.includes(s)) out.push(s);
+    }
+  }
+  return out;
+}
+
+const bare = (s) => low(String(s || "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+const NO_CLAIM = /^no claim\.?$/i;
+// The editor's backing, checked: every one of the business's own sentences must come with words that stand on the
+// website (one run, or runs joined by dots, three words or more in all), or with a plain "no claim" for a sentence that
+// only speaks to the reader. Anything else is a problem the writer gets back. An answer that cannot be read backs nothing.
+export function unbacked(own, backing, siteText) {
+  const list = Array.isArray(backing) ? backing : [];
+  const site = bare(siteText);
+  const entryFor = (s, i) => list.find((b) => b && typeof b.sentence === "string" && bare(b.sentence) === bare(s)) || (list.length === own.length ? list[i] : null);
+  const out = [];
+  own.forEach((s, i) => {
+    const e = entryFor(s, i);
+    const said = e && typeof e.website === "string" ? e.website.trim() : "";
+    if (NO_CLAIM.test(said)) return;
+    const runs = said.split(/\s*(?:\.{3,}|\u2026)\s*/).map(bare).filter(Boolean);
+    const ok = runs.length > 0 && runs.every((r) => site.includes(r)) && wordCount(runs.join(" ")) >= 3;
+    if (!ok) out.push(`In the business's own voice the post says: "${s}" The website does not say that. Say only what the website says about the business, or take the sentence out.`);
+  });
+  return out;
+}
+
 function shapeProblems(post) {
   const bad = [];
   if (!post || typeof post !== "object") return ["The answer is not a post."];

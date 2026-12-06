@@ -212,8 +212,10 @@ const pool = (...texts) => ({ pulledAt: "2026-12-01T00:00:00.000Z", refills: 1, 
 const GOOD = goodPost();                                           // its search is A
 const PRICE = goodPost({ lead: "Failing tint shows itself long before it falls off. A new job runs $200 or so." });
 const LONG = goodPost({ title: "Signs Your Window Tint Is Failing And What You Should Do About It Now" });
-const PASS = { verdict: "pass", problems: [] };
-const turnDown = (...problems) => ({ verdict: "fail", problems });
+// The two sentences in which goodPost() speaks for the business, each tied to the website the way the edit pass must.
+const BACKED = [{ sentence: "See how Tint Pros handles car window tinting", website: "Tint Pros window tinting in Ukiah" }, { sentence: "We wrote up the signs to look for.", website: "no claim" }];
+const PASS = { verdict: "pass", problems: [], backing: BACKED };
+const turnDown = (...problems) => ({ verdict: "fail", problems, backing: BACKED });
 const unusable = () => Object.assign(new Error("Claude gave no usable answer"), { kind: "answer" });
 const down = () => Object.assign(new Error("Claude's usage limit was reached"), { kind: "service" });
 // The searches a writer prompt offers, in order.
@@ -295,6 +297,52 @@ test("an edit pass that turns a draft down without a reason still sends it back"
   assert.equal(r.weekObj.state, "written");
   assert.deepEqual(r.kinds, ["write", "edit", "write", "edit"]);
   assert.match(r.askFn.calls[2].prompt, /PROBLEMS WITH YOUR LAST TRY\b[^\n]*\n- \S/);
+});
+
+// ---------- the business's own voice (rule 2) ----------
+
+const OWN_1 = "See how Tint Pros handles car window tinting", OWN_2 = "We wrote up the signs to look for.";
+const ownProblem = (s) => `In the business's own voice the post says: "${s}"`;
+
+test("the edit pass is shown the sentences where the business speaks for itself, by number", async () => {
+  const r = await one([GOOD, PASS]);
+  assert.match(r.askFn.calls[1].prompt, /WHERE THE BUSINESS SPEAKS FOR ITSELF[^\n]*\n1\. See how Tint Pros handles car window tinting\n2\. We wrote up the signs to look for\.\n/);
+});
+
+test("a pass that leaves one of the business's own sentences without the website's words is a miss, and the writer is told which", async () => {
+  const r = await one([GOOD, { verdict: "pass", problems: [], backing: [BACKED[0], { sentence: OWN_2, website: "" }] }, GOOD, PASS]);
+  assert.equal(r.weekObj.state, "written");
+  assert.equal(r.requests, 4);
+  assert.deepEqual(r.kinds, ["write", "edit", "write", "edit"]);
+  assert.ok(r.askFn.calls[2].prompt.includes(`- ${ownProblem(OWN_2)}`), "the sentence is quoted to the writer");
+  assert.ok(!r.askFn.calls[2].prompt.includes(ownProblem(OWN_1)), "the backed sentence is not named");
+});
+
+test("words given as backing that are not on the website are a miss", async () => {
+  const r = await one([GOOD, { verdict: "pass", problems: [], backing: [{ sentence: OWN_1, website: "Tint Pros has tinted every car in Ukiah" }, BACKED[1]] }, GOOD, PASS]);
+  assert.equal(r.requests, 4);
+  assert.ok(r.askFn.calls[2].prompt.includes(`- ${ownProblem(OWN_1)}`));
+});
+
+test("an edit pass that sends no backing at all is a miss for every sentence the business says", async () => {
+  const r = await one([GOOD, { verdict: "pass", problems: [] }, GOOD, PASS]);
+  assert.equal(r.requests, 4);
+  for (const s of [OWN_1, OWN_2]) assert.ok(r.askFn.calls[2].prompt.includes(`- ${ownProblem(s)}`), s);
+});
+
+test("the editor's own reasons come first, then the sentences it could not back", async () => {
+  const r = await one([GOOD, { verdict: "fail", problems: ["The draft says tint lasts ten seasons."], backing: [BACKED[0]] }, GOOD, PASS]);
+  assert.match(r.askFn.calls[2].prompt, /PROBLEMS WITH YOUR LAST TRY\b[^\n]*\n- The draft says tint lasts ten seasons\.\n- In the business's own voice the post says: "We wrote up the signs to look for\."/);
+});
+
+test("a draft in which the business never speaks for itself needs no backing", async () => {
+  const quiet = goodPost({ service_line: "Read about car window tinting", caption_facebook: "Not sure if your tint is on its way out? Use the signs in this post." });
+  for (const verdict of [{ verdict: "pass", problems: [], backing: [] }, { verdict: "pass", problems: [] }]) {
+    const r = await one([quiet, verdict]);
+    assert.equal(r.weekObj.state, "written");
+    assert.equal(r.requests, 2);
+    assert.match(r.askFn.calls[1].prompt, /WHERE THE BUSINESS SPEAKS FOR ITSELF[^\n]*\n- nowhere\n/);
+  }
 });
 
 test("two misses on one search move to the next search, once", async () => {

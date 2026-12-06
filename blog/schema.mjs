@@ -22,14 +22,14 @@ export const POST_SCHEMA = obj({
   caption_instagram: str,
 });
 
-export const EDIT_SCHEMA = obj({ verdict: { type: "string", enum: ["pass", "fail"] }, problems: arr(str, 0, 12) });
+export const EDIT_SCHEMA = obj({ verdict: { type: "string", enum: ["pass", "fail"] }, problems: arr(str, 0, 12), backing: arr(obj({ sentence: str, website: str }), 0, 60) });
 
 export const WRITER_SYSTEM = "You write one blog post for the website of a local service business. You know the trade well and you write plainly, for customers. You answer only with the JSON asked for.";
 export const EDITOR_SYSTEM = "You are the last check before a blog post goes live on a local service business's website. You judge the draft against the rules you are given. You do not rewrite it. You answer only with the JSON asked for.";
 
 export const RULES = `WHAT THE POST MAY SAY
 1. General knowledge of the trade, written plainly for a customer, that needs no number to be true.
-2. About this business: only what its website says. Add no service, town, claim, promise, person or fact about it.
+2. About this business: only what its website says. Add no service, town, claim, promise, person or fact about it. That holds for what it sees, uses, knows or has done too: a sentence that says "we", "us" or "our", or names the business, either repeats what the website says or only invites the reader (to call, come by, send a request or read the post).
 3. No law. Never state a law or a government rule, and never use the words law, legal, illegal, statute or ordinance. If a point cannot be made without one, leave the point out.
 4. No price. Never state what anything costs, and never call this business cheap, affordable or lower priced.
 5. No statistic. Never state how many, what share, how likely or how common in numbers. No digits anywhere, with two exceptions: the count in a "mistakes" title, and a number the website itself shows, repeated in the website's exact words (the number together with the word that follows it there).
@@ -111,13 +111,15 @@ export function writerPrompt({ ctx, siteName, candidates, problems, previous }) 
   return parts.join("\n\n");
 }
 
-export function editPrompt({ ctx, siteName, post }) {
+// own: the draft's sentences in the business's own voice (ownVoice in checks.mjs). The editor ties each to the website.
+export function editPrompt({ ctx, siteName, post, own = [] }) {
   const earlier = (ctx.earlierPosts || []).map((e) => `- ${e.title}: ${e.lead || ""}`).join("\n") || "- none yet";
   return [
     head(ctx, siteName),
     `EARLIER POSTS ON THIS SITE (title, then lead)\n${earlier}`,
     RULES,
     `THE DRAFT\n${JSON.stringify(post, null, 1)}`,
+    `WHERE THE BUSINESS SPEAKS FOR ITSELF (every sentence of the draft that says "we", "us" or "our", or names the business)\n${own.length ? own.map((s, i) => `${i + 1}. ${s}`).join("\n") : "- nowhere"}`,
     `YOUR JOB
 Read the draft the way the business owner's most careful customer would, then the way the owner would.
 Answer "fail" if any of these is true, with one plain sentence for each problem that quotes the words at fault:
@@ -127,6 +129,12 @@ Answer "fail" if any of these is true, with one plain sentence for each problem 
 - It states something about the trade that is wrong or that could lead a customer to damage, injury or loss.
 - It clearly breaks rules 13 to 18 in a way a reader would notice (filler, repetition, a summary sentence after each section).
 - The captions say something the post does not, or break a rule above.
-Otherwise answer "pass" with an empty list. Do not fail a draft for taste, and do not rewrite it.`,
+Otherwise answer "pass" with an empty list. Do not fail a draft for taste, and do not rewrite it.
+
+Then fill "backing". Take the numbered sentences above one at a time and give one entry for each, in the same order: "sentence" is the sentence as it stands, and "website" is one of these.
+- If any part of the sentence says something about the business (what it does, offers, uses, sees, knows or has done, where it is, when it is open), copy the words of the website above that say the same thing, in one unbroken run, letter for letter.
+- If the website does not say it, leave "website" empty. That draft fails.
+- If the sentence says nothing about the business and only speaks to the reader (it asks them to call, come by, send a request or read the post), write: no claim
+With no numbered sentence, "backing" is an empty list.`,
   ].join("\n\n");
 }

@@ -16,7 +16,7 @@ import { pathToFileURL } from "node:url";
 import { LIMITS, readClients } from "./config.mjs";
 import { ask } from "./ask.mjs";
 import { readSite } from "./site.mjs";
-import { postProblems, postText, topScores } from "./checks.mjs";
+import { postProblems, postText, topScores, ownVoice, unbacked } from "./checks.mjs";
 import { POST_SCHEMA, EDIT_SCHEMA, WRITER_SYSTEM, EDITOR_SYSTEM, writerPrompt, editPrompt } from "./schema.mjs";
 import { usable, siteWordsOf, pick, queriesFor, refill, emptyPool, fetchSerp } from "./keywords.mjs";
 import { weekOf, isDomain, fileOf, readJson, writeJson, listWeeks, makeWeek, livePosts } from "./state.mjs";
@@ -84,8 +84,14 @@ export async function writeForClient({ client, week, site, pool, weeks = [], oth
     const bad = postProblems(post, ctx);
     try { scores = topScores(post, ctx); } catch { scores = []; }
     if (bad.length) return { post, problems: bad };
-    const verdict = await request({ system: EDITOR_SYSTEM, prompt: editPrompt({ ctx, siteName: site.siteName, post }), schema: EDIT_SCHEMA });
-    const said = (Array.isArray(verdict && verdict.problems) ? verdict.problems : []).map((p) => plain(p, 300)).filter(Boolean);
+    // What the post says in the business's own voice is tied to the website sentence by sentence: the editor names the
+    // website's words for each, and the script looks those words up. A sentence left without them goes back to the writer.
+    const own = ownVoice(post, site.siteName);
+    const verdict = await request({ system: EDITOR_SYSTEM, prompt: editPrompt({ ctx, siteName: site.siteName, post, own }), schema: EDIT_SCHEMA });
+    const said = [
+      ...(Array.isArray(verdict && verdict.problems) ? verdict.problems : []).map((p) => plain(p, 300)).filter(Boolean),
+      ...unbacked(own, verdict && verdict.backing, site.siteText).map((p) => plain(p, 500)),
+    ];
     if (verdict && verdict.verdict === "pass" && !said.length) return { post, problems: [] };
     return { post, problems: said.length ? said : ["The edit pass turned the draft down without saying why. Check it against every rule again."] };
   };
