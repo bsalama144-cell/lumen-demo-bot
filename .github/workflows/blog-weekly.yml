@@ -170,6 +170,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node blog/data.mjs save blog-data "taken in and built"
+      # Each client's addresses on his own Cloudflare zone (design 7.2, 7.8): a dry run only looks, a preview or live run
+      # adds what is missing, fail open, and reads it back. It never stops the job: a client whose routes are not right
+      # cannot be reached on his own address, so his post fails its proof and is raised, and the others go on.
+      - name: Point each client's blog addresses at the blog
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node blog/routes.mjs
       # The version that is live now is read first and written down, so a failed proof can go back to exactly it. If it
       # cannot be read, the step stops there and nothing is deployed. The preview key goes to the deploy in a file that is
       # removed right after: it is never on a command line and never printed.

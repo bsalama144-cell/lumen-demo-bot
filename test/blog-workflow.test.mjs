@@ -206,6 +206,18 @@ test("ship: nothing is deployed or announced unless the build said deploy, and t
   assert.equal(steps(s).filter((one) => one.includes("wrangler@4")).length, 2, "the deploy step and the proof step, and no other step touches the Worker");
 });
 
+test("ship: each client's routes are looked at (dry) or set (preview, live) after the build is saved and before the deploy, with the Cloudflare key only, and never stop the job", () => {
+  const s = job("ship");
+  inOrder(s, ['data.mjs save blog-data "taken in and built"', "run: node blog/routes.mjs", "wrangler@4 deploy"]);
+  const r = step(s, "node blog/routes.mjs");
+  assert.deepEqual(envKeys(r), ["CLOUDFLARE_API_TOKEN"]);
+  assert.match(r, /\n        continue-on-error: true\n/);
+  assert.match(r, /\n        timeout-minutes: \d+\n/);
+  // like the deploy after it, it runs only when every step before it went well
+  assert.doesNotMatch(r, /\n        if: /);
+  assert.match(r, /\n        run: node blog\/routes\.mjs\n/);
+});
+
 test("ship: the deploy reads the live version first, hands the preview key over in a file, and removes that file", () => {
   const d = step(job("ship"), "wrangler@4 deploy");
   assert.match(d, /\n        id: deploy\n/);
