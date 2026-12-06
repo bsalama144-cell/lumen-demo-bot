@@ -622,9 +622,11 @@ export async function signal({ dataDir, notesDir, mode, to, domains = [], client
     if (proven[d] !== true) { say("not sent: his draft did not pass its proof on the preview"); continue; }
     if (sent) { say("not sent: one sample a run"); continue; }
     let res;
-    try { res = await signalPosted(baraa, { title: post.h1, link: `${previewOrigin}/blog/${post.slug}/?k=${key}&site=${d}`, facebook: post.caption_facebook, instagram: post.caption_instagram }, call, ids, wait); }
+    // The sample does not wait for an email address on Baraa's own contact: with none, the text still goes.
+    try { res = await signalPosted(baraa, { title: post.h1, link: `${previewOrigin}/blog/${post.slug}/?k=${key}&site=${d}`, facebook: post.caption_facebook, instagram: post.caption_instagram }, call, ids, wait, { needEmail: false }); }
     catch (e) { say(`the sample could not be sent: ${msgOf(e)}`); continue; }
     if (res === "sent") { sent = true; sample = true; say("the sample went to Baraa's own contact"); }
+    else if (res === "sent-text-only") { sent = true; sample = true; say("the sample went to Baraa's own contact as a text only: his contact has no email address, so no email was sent"); }
     else if (res === "already") { sample = true; say("Baraa already has this sample, nothing was sent again"); }
     else say(`the sample could not be sent: ${res}`);
   }

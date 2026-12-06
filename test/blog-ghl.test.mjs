@@ -125,6 +125,32 @@ test("a contact carrying stop-reply and no block is sent", async () => {
   assert.ok(f.tags.has("blog-posted"));
 });
 
+test("a missing email address blocks a contact unless the caller says no email is needed", () => {
+  const noEmail = { phone: OK.phone };
+  assert.match(blocked(noEmail), /email/);
+  assert.match(blocked(noEmail, {}), /email/);
+  assert.match(blocked(noEmail, { needEmail: true }), /email/);
+  assert.equal(blocked(noEmail, { needEmail: false }), null);
+  assert.equal(blocked({ ...OK, email: "  " }, { needEmail: false }), null);
+  assert.match(blocked({ email: OK.email }, { needEmail: false }), /cell/, "a cell number is always needed");
+  assert.match(blocked({ ...noEmail, dnd: true }, { needEmail: false }), /DND/);
+  assert.match(blocked({ ...OK, dndSettings: { Email: { status: "active" } } }, { needEmail: false }), /email/, "an email address that is blocked still stops it");
+});
+
+test("with no email needed, a contact with no email address is sent the text only, and the answer says so", async () => {
+  const f = fake({ contact: { phone: OK.phone } });
+  assert.equal(await signalPosted(ID, POST, f.call, IDS, noWait, { needEmail: false }), "sent-text-only");
+  assert.ok(f.tags.has("blog-posted"));
+  assert.equal(f.fields.get(IDS.link), LINK);
+
+  const g = fake({ contact: { phone: OK.phone } });
+  assert.match(await send(g), /email/, "a client is never sent a text that promises an email he cannot get");
+  assert.deepEqual(g.order(), [`GET /contacts/${ID}`]);
+
+  const h = fake();
+  assert.equal(await signalPosted(ID, POST, h.call, IDS, noWait, { needEmail: false }), "sent", "a contact that has an email address gets both");
+});
+
 test("a field that does not read back stops the signal: no link is written, no tag is added, and the next run starts over", async () => {
   const f = fake({ alter: (id, v) => (id === IDS.instagram ? v.slice(0, 20) : v) });
   await assert.rejects(send(f), /Blog Caption Instagram.*did not read back/);

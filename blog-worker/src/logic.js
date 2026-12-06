@@ -55,7 +55,10 @@ const listed = (site, hosts) => typeof site === "string" && Object.prototype.has
 export async function gate(url, cookieHeader, key, hosts) {
   if (!key || typeof key !== "string") return { kind: "deny" };
   if (url.searchParams.has("k")) {
-    const site = url.searchParams.get("site");
+    // The Monday text puts a full stop right after the link. A phone that takes the stop as part of the link asks for
+    // "site.com.": a host name with one dot at its end names the same host, so that one dot is dropped.
+    const asked = url.searchParams.get("site");
+    const site = typeof asked === "string" && asked.endsWith(".") ? asked.slice(0, -1) : asked;
     if (!listed(site, hosts) || !(await sameSecret(url.searchParams.get("k"), key))) return { kind: "deny" };
     const rest = new URLSearchParams(url.searchParams);
     rest.delete("k"); rest.delete("site");

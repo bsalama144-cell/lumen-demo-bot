@@ -39,10 +39,11 @@ function channelBlocked(settings, name) {
 
 // Why this contact cannot be told, as one sentence, or null when he can. The tag stop-reply is not a block:
 // it marks a reply he sent, and GoHighLevel's own block is what stops a message.
-export function blocked(contact) {
+// needEmail false (the sample to Baraa's own contact only): a contact with no email address still gets the text.
+export function blocked(contact, { needEmail = true } = {}) {
   if (!contact || typeof contact !== "object") return "his contact could not be read";
   if (!squash(contact.phone)) return "his contact has no cell number";
-  if (!squash(contact.email)) return "his contact has no email address";
+  if (needEmail && !squash(contact.email)) return "his contact has no email address";
   if (contact.dnd === true) return "GoHighLevel has every message to him switched off (DND)";
   if (channelBlocked(contact.dndSettings, "sms")) return "GoHighLevel has texts to him switched off (DND)";
   if (channelBlocked(contact.dndSettings, "email")) return "GoHighLevel has email to him switched off (DND)";
@@ -51,7 +52,8 @@ export function blocked(contact) {
 
 // Gives "sent", "already" (his link field holds this link: he was told, or a run stopped half way; either way no text
 // now), or the sentence why he cannot be told (nothing was written). Throws when GoHighLevel would not take a step.
-export async function signalPosted(id, post, call, ids = FIELD_IDS, wait = sleep) {
+// With needEmail false, a contact with no email address is still sent, and the answer is "sent-text-only".
+export async function signalPosted(id, post, call, ids = FIELD_IDS, wait = sleep, { needEmail = true } = {}) {
   const who = contactId(id);
   if (!KEYS.every((k) => ID_RE.test(String((ids || {})[k] || "")))) throw new Error("the blog field ids are not set (FIELD_IDS in blog/config.mjs)");
   const link = String((post && post.link) || "");
@@ -63,8 +65,9 @@ export async function signalPosted(id, post, call, ids = FIELD_IDS, wait = sleep
 
   const contact = await readContact(who, call);
   if (squash(valueOf(contact, ids.link)) === link) return "already";
-  const why = blocked(contact);
+  const why = blocked(contact, { needEmail });
   if (why) return why;
+  const textOnly = !squash(contact.email);
 
   await call("DELETE", `/contacts/${who}/tags`, { tags: [TAGS.posted, TAGS.failed] });
   const three = [["title", title], ["facebook", facebook], ["instagram", instagram]];
@@ -93,7 +96,7 @@ export async function signalPosted(id, post, call, ids = FIELD_IDS, wait = sleep
   if (refused) throw new Error(`The post is live and its fields are written, but tag ${TAGS.posted} could not be added (${said(refused)}). He has not been told, and a later run will not tell him: add tag ${TAGS.posted} to his contact by hand.`);
 
   try { await call("POST", `/contacts/${who}/notes`, { body: `Blog post live: ${link}` }); } catch { /* the signal went out: a missing note changes nothing */ }
-  return "sent";
+  return textOnly ? "sent-text-only" : "sent";
 }
 
 export async function signalFailed(id, reason, call) {

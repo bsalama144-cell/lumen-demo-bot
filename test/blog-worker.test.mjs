@@ -140,6 +140,17 @@ test("gate lets the preview through only with the key and a listed site", async 
   assert.deepEqual(await gate(u("/"), "lbk=undefined; lbs=acmetint.example", undefined, HOSTS), { kind: "deny" });
 });
 
+test("a full stop taken into the end of the private link still opens the preview", async () => {
+  // The Monday text ends the link with a full stop ("...is up: LINK. captions..."). A phone that takes the stop as part
+  // of the link asks for site=acmetint.example. (a host name with one dot at its end names the same host).
+  const u = (s) => new URL(`https://lumen-blog.x.workers.dev${s}`);
+  assert.deepEqual(await gate(u(`/blog/x/?k=${KEY}&site=acmetint.example.`), "", KEY, HOSTS), { kind: "set", site: "acmetint.example", to: "/blog/x/" });
+  assert.deepEqual(await gate(u(`/?k=${KEY}&site=other.example.`), "", KEY, HOSTS), { kind: "deny" });
+  assert.deepEqual(await gate(u(`/?k=${KEY}&site=acmetint.example..`), "", KEY, HOSTS), { kind: "deny" }, "one dot, not two");
+  assert.deepEqual(await gate(u(`/?k=${KEY}.&site=acmetint.example`), "", KEY, HOSTS), { kind: "deny" }, "the key is never trimmed");
+  assert.deepEqual(await gate(u(`/?k=${KEY}&site=.`), "", KEY, HOSTS), { kind: "deny" });
+});
+
 test("the Worker's own tag marks a page it changed, and only its own tag is turned back into the site's", () => {
   assert.equal(etagOut('"abc"'), 'W/"abc-lb1"');
   assert.equal(etagOut('W/"abc"'), 'W/"abc-lb1"');

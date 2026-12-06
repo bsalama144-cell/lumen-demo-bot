@@ -1030,6 +1030,30 @@ test("baraa: the sample goes to Baraa's own contact with the private link, one s
   assert.match(again.lines.join("\n"), /acmetint\.example: Baraa already has this sample, nothing was sent again/);
 });
 
+test("baraa: a test contact with no email address still gets the sample, as a text only, and the line says so", async () => {
+  const w = world();
+  w.draft(A);
+  writeJson(path.join(w.notesDir, "proven.json"), { [A]: true });
+  const g = ghl({ [BARAA]: { email: "" }, [CA.contactId]: {} });
+  const res = await w.signal({ mode: "preview", to: "baraa", call: g.call, domains: [A] });
+  const me = g.of(BARAA);
+  assert.equal(me.fields.get(IDS.link), `${PV}/blog/${DRAFT.slug}/?k=${KEY}&site=${A}`);
+  assert.ok(me.tags.has(TAGS.posted));
+  assert.equal(res.sample, true);
+  assert.match(res.lines.join("\n"), /acmetint\.example: the sample went to Baraa's own contact as a text only: his contact has no email address, so no email was sent/);
+  assert.equal(res.lines.join("\n").includes(KEY), false);
+});
+
+test("client: a client with no email address is not told, and his week keeps the reason", async () => {
+  const w = world();
+  w.week(A, "proven");
+  const g = ghl({ [CA.contactId]: { email: "" } });
+  const res = await w.signal({ call: g.call, domains: [A] });
+  assert.match(res.lines.join("\n"), /acmetint\.example: not told\. the post is live, he could not be told: his contact has no email address/);
+  assert.equal(g.of(CA.contactId).tags.has(TAGS.posted), false);
+  assert.equal(g.of(CA.contactId).fields.size, 0);
+});
+
 test("baraa: a draft that did not prove on the preview is not sent", async () => {
   const w = world();
   w.draft(A);
