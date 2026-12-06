@@ -572,6 +572,11 @@ export function rolled({ notesDir, ok }) {
 
 // ---------- signal ----------
 
+// The Facebook caption ends with the post's address (design C14). The writer leaves the address out, so it is added
+// here, where it is known. It is always the address on the client's own site: the sample shows Baraa the caption his
+// client will get, and the private link, which holds the key, never goes into a caption.
+const facebookOf = (post, domain) => `${String(post.caption_facebook).trim()} https://${domain}/blog/${post.slug}/`;
+
 // to "client" (live): each client of this run whose week is proven is told once. The contact fields and the tag start
 // his GoHighLevel workflow. A client who cannot be told keeps his post: the week stays at proven with the reason.
 // to "baraa" (preview): the first proven draft of the run goes to Baraa's own contact, with the private link.
@@ -601,7 +606,7 @@ export async function signal({ dataDir, notesDir, mode, to, domains = [], client
         say(`not told. ${reason}`);
       };
       let res;
-      try { res = await signalPosted(client.contactId, { title: w.post.h1, link: `https://${d}/blog/${w.post.slug}/`, facebook: w.post.caption_facebook, instagram: w.post.caption_instagram }, call, ids, wait); }
+      try { res = await signalPosted(client.contactId, { title: w.post.h1, link: `https://${d}/blog/${w.post.slug}/`, facebook: facebookOf(w.post, d), instagram: w.post.caption_instagram }, call, ids, wait); }
       catch (e) { stay(msgOf(e)); continue; }
       if (res === "sent") { writeWeek(dataDir, d, { ...advance(w, "signalled"), reason: "" }); say("he was told: the text and the email are with GoHighLevel now"); }
       else if (res === "already") { writeWeek(dataDir, d, advance(w, "signalled")); say("his contact already holds this post's link, so nothing was sent again"); }
@@ -623,7 +628,7 @@ export async function signal({ dataDir, notesDir, mode, to, domains = [], client
     if (sent) { say("not sent: one sample a run"); continue; }
     let res;
     // The sample does not wait for an email address on Baraa's own contact: with none, the text still goes.
-    try { res = await signalPosted(baraa, { title: post.h1, link: `${previewOrigin}/blog/${post.slug}/?k=${key}&site=${d}`, facebook: post.caption_facebook, instagram: post.caption_instagram }, call, ids, wait, { needEmail: false }); }
+    try { res = await signalPosted(baraa, { title: post.h1, link: `${previewOrigin}/blog/${post.slug}/?k=${key}&site=${d}`, facebook: facebookOf(post, d), instagram: post.caption_instagram }, call, ids, wait, { needEmail: false }); }
     catch (e) { say(`the sample could not be sent: ${msgOf(e)}`); continue; }
     if (res === "sent") { sent = true; sample = true; say("the sample went to Baraa's own contact"); }
     else if (res === "sent-text-only") { sent = true; sample = true; say("the sample went to Baraa's own contact as a text only: his contact has no email address, so no email was sent"); }

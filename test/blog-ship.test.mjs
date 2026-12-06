@@ -922,7 +922,7 @@ test("client: a proven post is announced once, with its title, address and capti
   const g = ghl({ [CA.contactId]: {}, [CB.contactId]: {} });
   const res = await w.signal({ call: g.call });
   const c = g.of(CA.contactId);
-  assert.deepEqual(Object.fromEntries(c.fields), { [IDS.title]: POST.h1, [IDS.facebook]: POST.caption_facebook, [IDS.instagram]: POST.caption_instagram, [IDS.link]: linkOf(A, POST) });
+  assert.deepEqual(Object.fromEntries(c.fields), { [IDS.title]: POST.h1, [IDS.facebook]: `${POST.caption_facebook} ${linkOf(A, POST)}`, [IDS.instagram]: POST.caption_instagram, [IDS.link]: linkOf(A, POST) });
   assert.ok(c.tags.has(TAGS.posted));
   assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason"), { state: "signalled", reason: "" });
   assert.match(res.lines.join("\n"), /acmetint\.example: he was told/);
@@ -982,6 +982,25 @@ test("client: a step GoHighLevel refuses keeps the week at proven with the reaso
   assert.equal(readWeek(tag.dataDir, A, WEEK).state, "proven");
 });
 
+test("the Facebook caption ends with the post's address on the client's own site, in the Monday message and in the sample alike", async () => {
+  const w = world();
+  w.week(A, "proven", POST);
+  const g = ghl({ [CA.contactId]: {} });
+  await w.signal({ call: g.call, domains: [A] });
+  assert.equal(g.of(CA.contactId).fields.get(IDS.facebook), `${POST.caption_facebook} https://${A}/blog/${POST.slug}/`);
+
+  // The sample shows Baraa the caption his client will get: the address the post will have, never the private link.
+  const s = world();
+  s.draft(A);
+  writeJson(path.join(s.notesDir, "proven.json"), { [A]: true });
+  const h = ghl({ [BARAA]: {} });
+  await s.signal({ mode: "preview", to: "baraa", call: h.call, domains: [A] });
+  const fb = h.of(BARAA).fields.get(IDS.facebook);
+  assert.equal(fb, `${DRAFT.caption_facebook} https://${A}/blog/${DRAFT.slug}/`);
+  assert.equal(fb.includes(KEY), false, "the key stays out of a caption");
+  assert.equal(fb.includes(PV), false, "the preview address stays out of a caption");
+});
+
 test("client: only the clients of this run are told", async () => {
   const w = world();
   w.week(A, "proven");
@@ -1002,7 +1021,7 @@ test("baraa: with nothing passed in, the sample goes to the contact and the fiel
   const me = g.of(BARAA_CONTACT);
   assert.equal(me.fields.get(FIELD_IDS.link), `${PV}/blog/${DRAFT.slug}/?k=${KEY}&site=${A}`);
   assert.equal(me.fields.get(FIELD_IDS.title), DRAFT.h1);
-  assert.equal(me.fields.get(FIELD_IDS.facebook), DRAFT.caption_facebook);
+  assert.equal(me.fields.get(FIELD_IDS.facebook), `${DRAFT.caption_facebook} ${linkOf(A, DRAFT)}`);
   assert.equal(me.fields.get(FIELD_IDS.instagram), DRAFT.caption_instagram);
   assert.ok(me.tags.has(TAGS.posted));
   assert.equal(res.sample, true);
@@ -1018,7 +1037,7 @@ test("baraa: the sample goes to Baraa's own contact with the private link, one s
   const me = g.of(BARAA);
   assert.equal(me.fields.get(IDS.link), `${PV}/blog/${DRAFT.slug}/?k=${KEY}&site=${A}`);
   assert.equal(me.fields.get(IDS.title), DRAFT.h1);
-  assert.equal(me.fields.get(IDS.facebook), DRAFT.caption_facebook);
+  assert.equal(me.fields.get(IDS.facebook), `${DRAFT.caption_facebook} ${linkOf(A, DRAFT)}`);
   assert.ok(me.tags.has(TAGS.posted));
   assert.deepEqual(g.of(CA.contactId).notes.concat([...g.of(CA.contactId).tags]), [], "the client hears nothing of a sample");
   assert.equal(res.lines.join("\n").includes(KEY), false);
