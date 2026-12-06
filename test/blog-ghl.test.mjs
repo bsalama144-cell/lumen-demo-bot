@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { hasBlogTag, blocked, signalPosted, signalFailed } from "../blog/ghl-blog.mjs";
-import { TAGS } from "../blog/config.mjs";
+import { TAGS, FIELD_IDS } from "../blog/config.mjs";
 
 const ID = "abcDEF1234567890wxyz";
 const IDS = { title: "fldTitle00001", link: "fldLink000001", facebook: "fldFacebook01", instagram: "fldInstagram1" };
@@ -84,6 +84,16 @@ test("sent: the fields first, the link last, then the tag, then the note", async
   assert.deepEqual(f.calls[6][2], { tags: [TAGS.posted] });
   assert.deepEqual(f.calls[7][2], { body: `Blog post live: ${LINK}` });
   assert.deepEqual([...f.tags].sort(), ["blog-posted", "blog-weekly", "site-live"]);
+});
+
+test("with no ids passed, the signal writes the four fields the config names", async () => {
+  const f = fake();
+  assert.equal(await signalPosted(ID, POST, f.call, undefined, noWait), "sent");
+  assert.deepEqual([...f.fields.keys()].sort(), Object.values(FIELD_IDS).sort());
+  assert.equal(f.fields.get(FIELD_IDS.title), POST.title);
+  assert.equal(f.fields.get(FIELD_IDS.link), LINK);
+  assert.equal(f.fields.get(FIELD_IDS.facebook), POST.facebook);
+  assert.equal(f.fields.get(FIELD_IDS.instagram), POST.instagram);
 });
 
 test("a contact whose link field already holds this link gets one read and nothing else", async () => {

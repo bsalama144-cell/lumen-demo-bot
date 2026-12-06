@@ -3,11 +3,11 @@ import fs from "node:fs";
 
 export const TAGS = { weekly: "blog-weekly", posted: "blog-posted", failed: "blog-failed" };
 export const FIELD_NAMES = { title: "Blog Post Title", link: "Blog Post Link", facebook: "Blog Caption Facebook", instagram: "Blog Caption Instagram" };
-// GoHighLevel custom field ids for FIELD_NAMES, filled in when the fields are made.
-export const FIELD_IDS = { title: "", link: "", facebook: "", instagram: "" };
+// GoHighLevel custom field ids for FIELD_NAMES (contact fields in the Lumen location, made 2026-12-05).
+export const FIELD_IDS = { title: "JIiUhcXnXaBsyg3exNLX", link: "mPtBDLyuuFEDC0MTcj9K", facebook: "sUoe2yMy07SU2MVj9fOB", instagram: "4FSO6wfOy2qYcNRXSa2I" };
 export const GHL_LOCATION = "bPeNoF2IkR5JPolb6ofW";
 // Baraa's own contact: preview samples and whole-run failures land here.
-export const BARAA_CONTACT = "";
+export const BARAA_CONTACT = "nmAeRfXMRgwmJa7UY2By";
 export const LIMITS = { minWords: 900, maxWords: 1400, minSections: 5, maxSections: 7, faq: 4, sameness: 0.2, perClient: 8, perRun: 40 };
 export const MODEL = "claude-fable-5-2";
 export const WORKER = "lumen-blog";

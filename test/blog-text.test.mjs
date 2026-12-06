@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { words, mainText, runs5, shareOfDraft, hasLongDash, esc, slugOf, wordCount, digitRuns } from "../blog/text.mjs";
-import { TAGS, FIELD_NAMES, LIMITS, MODEL, PATTERNS, CLAIM_WORDS, DROP_WORDS, WORKER, DATA_BRANCH, FOOTER_LINK, INDEX_HEADING } from "../blog/config.mjs";
+import { TAGS, FIELD_NAMES, FIELD_IDS, BARAA_CONTACT, LIMITS, MODEL, PATTERNS, CLAIM_WORDS, DROP_WORDS, WORKER, DATA_BRANCH, FOOTER_LINK, INDEX_HEADING } from "../blog/config.mjs";
 
 const seq = (from, n, p = "w") => Array.from({ length: n }, (_, i) => p + (from + i)).join(" ");
 
@@ -54,6 +54,15 @@ test("slugOf gives a short lower-case address part", () => {
 test("wordCount counts words and digitRuns lists every run of digits", () => {
   assert.equal(wordCount("One two, three. Four-five"), 5);
   assert.deepEqual(digitRuns("Call (707) 555-0134 or see 24/7"), ["707", "555", "0134", "24", "7"]);
+});
+
+test("the GoHighLevel field ids and Baraa's own contact are filled in: four different fields and a contact that is none of them", () => {
+  const ID = /^[A-Za-z0-9]{6,40}$/;
+  assert.deepEqual(Object.keys(FIELD_IDS).sort(), ["facebook", "instagram", "link", "title"]);
+  for (const [k, v] of Object.entries(FIELD_IDS)) assert.match(v, ID, `FIELD_IDS.${k}`);
+  assert.equal(new Set(Object.values(FIELD_IDS)).size, 4, "each field has its own id");
+  assert.match(BARAA_CONTACT, ID);
+  assert.ok(!Object.values(FIELD_IDS).includes(BARAA_CONTACT), "the contact id is not a field id");
 });
 
 test("the constants hold the design's exact values", () => {

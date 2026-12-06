@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { who, take, render, prove, signal, fail, rolled, previewKey, cleanPost, lastOf, liveVersion, before } from "../blog/run-ship.mjs";
 import { readSite } from "../blog/site.mjs";
-import { TAGS, CRONS, FOOTER_LINK } from "../blog/config.mjs";
+import { TAGS, CRONS, FOOTER_LINK, FIELD_IDS, BARAA_CONTACT } from "../blog/config.mjs";
 import { fileOf, makeWeek, writeWeek, readWeek, writeJson, readJson } from "../blog/state.mjs";
 import { mergeSitemap, PASS_HEADER } from "../blog-worker/src/logic.js";
 import { goodPost, fakeFetch, siteRoutes } from "./blog-fixtures.mjs";
@@ -991,6 +991,21 @@ test("client: only the clients of this run are told", async () => {
   assert.equal(readWeek(w.dataDir, A, WEEK).state, "proven");
   assert.equal(readWeek(w.dataDir, B, WEEK).state, "signalled");
   assert.equal(g.of(CA.contactId).tags.has(TAGS.posted), false);
+});
+
+test("baraa: with nothing passed in, the sample goes to the contact and the fields the config names", async () => {
+  const w = world();
+  w.draft(A);
+  writeJson(path.join(w.notesDir, "proven.json"), { [A]: true });
+  const g = ghl({ [BARAA_CONTACT]: {}, [CA.contactId]: {} });
+  const res = await w.signal({ mode: "preview", to: "baraa", call: g.call, baraa: undefined, ids: undefined, domains: [A] });
+  const me = g.of(BARAA_CONTACT);
+  assert.equal(me.fields.get(FIELD_IDS.link), `${PV}/blog/${DRAFT.slug}/?k=${KEY}&site=${A}`);
+  assert.equal(me.fields.get(FIELD_IDS.title), DRAFT.h1);
+  assert.equal(me.fields.get(FIELD_IDS.facebook), DRAFT.caption_facebook);
+  assert.equal(me.fields.get(FIELD_IDS.instagram), DRAFT.caption_instagram);
+  assert.ok(me.tags.has(TAGS.posted));
+  assert.equal(res.sample, true);
 });
 
 test("baraa: the sample goes to Baraa's own contact with the private link, one sample a run, and the key is never printed", async () => {
