@@ -17,6 +17,7 @@ export function goodPost(over = {}) {
     h2: `Sign ${["one", "two", "three", "four", "five"][i]} ${fill(100 + i, 3)}`,
     paragraphs: [fill(200 + i, 80), fill(300 + i, 70)],
     list: [fill(400 + i, 5), fill(500 + i, 5)],
+    list_style: "ticks",
   }));
   return {
     keyword: "how to tell if window tint is failing",

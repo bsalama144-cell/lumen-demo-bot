@@ -245,3 +245,22 @@ test("rule 2 says that we, us, our and the business's name carry only what the w
   const two = RULES.split("\n").find((l) => l.startsWith("2. "));
   for (const s of ["only what its website says", "\"we\", \"us\" or \"our\"", "names the business", "invites the reader"]) assert.ok(two.includes(s), s);
 });
+
+// ---------- steps ----------
+
+test("the schema asks each section how its list is drawn: ticks, or numbered steps", () => {
+  const sec = POST_SCHEMA.properties.sections.items;
+  assert.deepEqual(sec.properties.list_style.enum, ["ticks", "steps"]);
+  assert.deepEqual([...sec.required].sort(), ["h2", "list", "list_style", "paragraphs"]);
+  const out = writerPrompt({ ctx: goodCtx(), siteName: "Tint Pros", candidates: goodCtx().pool });
+  assert.match(out, /list_style \("steps" when the list is steps done in that order, which the page numbers; otherwise "ticks"\)/);
+});
+
+test("a list style the page cannot draw is a shape problem, and a post saved before the field existed still passes", () => {
+  const odd = goodPost(); odd.sections[2].list_style = "numbers";
+  has(postProblems(odd, goodCtx()), /does not match the shape asked for: sections/);
+  const steps = goodPost(); steps.sections[2].list_style = "steps";
+  assert.deepEqual(postProblems(steps, goodCtx()), []);
+  const older = goodPost(); older.sections.forEach((s) => { delete s.list_style; });
+  assert.deepEqual(postProblems(older, goodCtx()), []);
+});

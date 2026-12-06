@@ -95,7 +95,7 @@ export function cleanPost(post) {
     lead: str(p.lead, 1500),
     service_url: pathOk(p.service_url) ? p.service_url : null,
     service_line: str(p.service_line, 300),
-    sections: each(p.sections, 1, 12, (s) => part(s, (x) => ({ h2: str(x.h2, 200), paragraphs: each(x.paragraphs, 1, 8, (t) => str(t, 4000)), list: each(x.list, 0, 12, (t) => str(t, 600)) }))),
+    sections: each(p.sections, 1, 12, (s) => part(s, (x) => ({ h2: str(x.h2, 200), paragraphs: each(x.paragraphs, 1, 8, (t) => str(t, 4000)), list: each(x.list, 0, 12, (t) => str(t, 600)), list_style: x.list_style === "steps" ? "steps" : "ticks" }))),
     closing: part(p.closing, (x) => ({ h2: str(x.h2, 200), paragraphs: each(x.paragraphs, 1, 6, (t) => str(t, 4000)) })),
     faq: each(p.faq, 1, 8, (f) => part(f, (x) => ({ q: str(x.q, 300), a: str(x.a, 2000) }))),
     caption_facebook: str(p.caption_facebook, 2500),

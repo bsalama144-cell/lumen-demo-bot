@@ -15,7 +15,7 @@ export const POST_SCHEMA = obj({
   lead: str,
   service_url: str,
   service_line: str,
-  sections: arr(obj({ h2: str, paragraphs: arr(str, 1, 4), list: arr(str, 0, 8) }), LIMITS.minSections, LIMITS.maxSections),
+  sections: arr(obj({ h2: str, paragraphs: arr(str, 1, 4), list: arr(str, 0, 8), list_style: { type: "string", enum: ["ticks", "steps"] } }), LIMITS.minSections, LIMITS.maxSections),
   closing: obj({ h2: str, paragraphs: arr(str, 1, 3) }),
   faq: arr(obj({ q: str, a: str }), LIMITS.faq, LIMITS.faq),
   caption_facebook: str,
@@ -59,7 +59,7 @@ const SHAPE = (ctx) => `WHAT TO RETURN
 - lead: exactly two sentences that answer the search straight away.
 - service_url: the address of the one service page this post belongs to, copied from the list.
 - service_line: one plain line that points the reader to that service. The page makes the whole line the link.
-- sections: ${LIMITS.minSections} to ${LIMITS.maxSections}. Each has h2 (its heading), paragraphs (one to four) and list (zero to eight short points; leave it empty unless the reader has to check things off).
+- sections: ${LIMITS.minSections} to ${LIMITS.maxSections}. Each has h2 (its heading), paragraphs (one to four), list (zero to eight short points; leave it empty unless the reader has to check things off) and list_style ("steps" when the list is steps done in that order, which the page numbers; otherwise "ticks").
 - closing: h2 and one to three paragraphs on what to do next, pointing to this business. No phone number.
 - faq: exactly ${LIMITS.faq} questions a customer would ask next, each ending in a question mark, each answered in two to four sentences. They do not repeat the sections.
 - caption_facebook: two or three sentences for the owner to post on Facebook about this post. No link and no web address: the link is added after your text.

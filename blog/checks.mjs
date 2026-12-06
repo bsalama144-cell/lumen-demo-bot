@@ -66,7 +66,7 @@ function shapeProblems(post) {
   if (!post || typeof post !== "object") return ["The answer is not a post."];
   for (const k of ["keyword", "pattern", "title", "h1", "slug", "description", "lead", "service_url", "service_line", "caption_facebook", "caption_instagram"]) if (!isStr(post[k])) bad.push(k);
   if (!PATTERNS.some((p) => p.id === post.pattern)) bad.push("pattern");
-  if (!Array.isArray(post.sections) || !post.sections.length || !post.sections.every((s) => s && isStr(s.h2) && strs(s.paragraphs, 1, 4) && strs(s.list, 0, 8))) bad.push("sections");
+  if (!Array.isArray(post.sections) || !post.sections.length || !post.sections.every((s) => s && isStr(s.h2) && strs(s.paragraphs, 1, 4) && strs(s.list, 0, 8) && [undefined, "ticks", "steps"].includes(s.list_style))) bad.push("sections");
   if (!post.closing || !isStr(post.closing.h2) || !strs(post.closing.paragraphs, 1, 3)) bad.push("closing");
   if (!Array.isArray(post.faq) || !post.faq.length || !post.faq.every((f) => f && isStr(f.q) && isStr(f.a))) bad.push("faq");
   return bad.length ? [`The answer does not match the shape asked for: ${[...new Set(bad)].join(", ")}.`] : [];

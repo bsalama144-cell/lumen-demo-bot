@@ -132,6 +132,8 @@ function headFor({ shell, title, description, url, type }) {
 }
 
 const crumbsLd = (items) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
+// A section's list: numbered when the writer marked it as steps done in order, the site's own ticks otherwise.
+const listOf = (s) => { const items = s.list.map((x) => `<li>${esc(x)}</li>`).join(""); return s.list_style === "steps" ? `<ol class="blog-steps">${items}</ol>` : `<ul class="ticks">${items}</ul>`; };
 const crumbs = (items) => `<nav class="blog-crumbs" aria-label="Breadcrumb"><ol>${items.map(([name, href]) => (href ? `<li><a href="${esc(href)}">${esc(name)}</a></li>` : `<li aria-current="page">${esc(name)}</li>`)).join("")}</ol></nav>`;
 
 // entry is { post, publishedAt: "YYYY-MM-DD" }; earlier is the entries published before it, newest first.
@@ -143,7 +145,7 @@ export function renderPost(entry, shell, site, earlier = []) {
   if (shell.ogImage) article.image = shell.ogImage;
   const service = (site.pages || []).find((p) => p.path === post.service_url);
   const head = [...headFor({ shell, title: post.title, description: post.description, url, type: "article" }), ld(article), ld(crumbsLd([["Home", `${site.origin}/`], ["Guides", `${site.origin}/blog/`], [post.h1, url]]))];
-  const section = (s, i) => `<h2 id="s${i + 1}">${esc(s.h2)}</h2>\n${s.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("\n")}${s.list.length ? `\n<ul class="ticks">${s.list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`;
+  const section = (s, i) => `<h2 id="s${i + 1}">${esc(s.h2)}</h2>\n${s.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("\n")}${s.list.length ? `\n${listOf(s)}` : ""}`;
   const cta = [shell.phone ? `<a class="btn btn--accent" href="tel:${esc(shell.phone.tel)}">Call ${esc(shell.phone.display)}</a>` : "", service ? `<a class="btn btn--ghost" href="${esc(post.service_url)}">${esc(service.h1 || post.service_line)}</a>` : ""].filter(Boolean).join("");
   const main = `<section class="hero hero--plain blog-hero">
   <div class="wrap">

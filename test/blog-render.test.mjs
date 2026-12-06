@@ -86,6 +86,31 @@ test("strings from the writer show as text, never as markup", () => {
   for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);
 });
 
+test("a list of steps is numbered, and every other list keeps the site's ticks", () => {
+  const e = entry();
+  e.post.sections[0].list = ["Wash the lens.", "Mask the paint & trim.", "Sand it wet."];
+  e.post.sections[0].list_style = "steps";
+  e.post.sections[1].list = ["A purple cast."];
+  e.post.sections[1].list_style = "ticks";
+  delete e.post.sections[2].list_style;
+  e.post.sections[3].list = [];
+  e.post.sections[3].list_style = "steps";
+  e.post.sections[4].list_style = "made-up";
+  const html = renderPost(e, shell, site, []);
+  assert.ok(html.includes('<ol class="blog-steps"><li>Wash the lens.</li><li>Mask the paint &amp; trim.</li><li>Sand it wet.</li></ol>'));
+  assert.equal(count(html, '<ol class="blog-steps">'), 1, "an empty list of steps draws nothing");
+  assert.ok(html.includes('<ul class="ticks"><li>A purple cast.</li></ul>'));
+  assert.equal(count(html, '<ul class="ticks">'), 3, "ticks, no style and an unknown style all draw ticks");
+});
+
+test("the blog's own stylesheet numbers the steps in the site's accent colour", () => {
+  const dir = tmp();
+  buildSite({ outDir: dir, shell, site, entries: [entry()] });
+  const css = fs.readFileSync(path.join(dir, "blog/blog.css"), "utf8");
+  assert.match(css, /\.blog-steps \{[^}]*list-style: decimal/);
+  assert.match(css, /\.blog-steps li::marker \{[^}]*color: var\(--c-accent-ink/);
+});
+
 test("a post page carries its own head, the page data the standard allows, and the parts in order", () => {
   const earlier = ["a", "b", "c", "d"].map((x, i) => entry({ slug: `earlier-post-${x}`, h1: `Earlier post ${x}`, title: `Earlier ${x}` }, `2026-11-${10 + i}`));
   const html = renderPost(entry(), shell, site, earlier);

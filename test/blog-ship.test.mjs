@@ -473,6 +473,9 @@ test("adopt moves the draft into this week only when the week is empty", () => {
 
 test("a post is taken apart and put together again: only its own parts, each of the right kind", () => {
   assert.deepEqual(cleanPost({ ...POST, more: 1, sections: POST.sections.map((s) => ({ ...s, hidden: "x" })) }), POST);
+  const styled = (style) => cleanPost({ ...POST, sections: POST.sections.map((s, i) => { const { list_style, ...rest } = s; return i === 0 && style !== undefined ? { ...rest, list_style: style } : i === 0 ? rest : s; }) }).sections[0].list_style;
+  assert.equal(styled("steps"), "steps", "numbered steps come through");
+  for (const other of [undefined, "ticks", "numbers", 7, null, ["steps"]]) assert.equal(styled(other), "ticks", JSON.stringify(other));
   for (const bad of [null, [], "post", { ...POST, slug: "Has-Capitals" }, { ...POST, slug: "a".repeat(81) }, { ...POST, pattern: "made-up" }, { ...POST, service_url: "//evil.example/" }, { ...POST, service_url: "/a b/" },
     { ...POST, faq: [{ q: "Why?", a: 5 }] }, { ...POST, closing: { h2: "Next" } }, { ...POST, sections: [] }, { ...POST, caption_facebook: "" }]) assert.equal(cleanPost(bad), null);
 });
