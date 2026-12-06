@@ -157,6 +157,7 @@ test("the upload parser sees block and flow style, so the next tests mean someth
   const found = UPLOAD_WORKFLOWS.flatMap((n) => uploadSteps(wf(n)).map((u) => `${n}:${u.name}`)).sort();
   assert.deepEqual(found, [
     "backfill-pics.yml:pictures",
+    "blog-weekly.yml:evidence", "blog-weekly.yml:handoff", "blog-weekly.yml:pictures",
     "build-client.yml:evidence", "build-client.yml:handoff",
     "build-demo.yml:evidence", "build-demo.yml:handoff", "build-demo.yml:stock-sheets",
     "client-go-live.yml:evidence",

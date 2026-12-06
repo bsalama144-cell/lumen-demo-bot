@@ -10,3 +10,4 @@ reason.txt
 chat-answers.md
 shot-*.png
 .env*
+blog-worker/dist/
