@@ -1,8 +1,8 @@
 {
   "client": "tintprosukiah.com",
   "mode": "preview",
-  "rewrite": false,
+  "rewrite": true,
   "adopt": false,
   "signal": "none",
-  "run": 2
+  "run": 3
 }
