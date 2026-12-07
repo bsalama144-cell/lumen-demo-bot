@@ -1,0 +1,64 @@
+// The call transcriber (scripts/transcribe-call.mjs): where it cuts a long call, how it writes the lines, and that its
+// workflow takes outside values through env only and keeps the transcript one day.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { parseSilences, pickCuts, clock, linesFrom } from "../scripts/transcribe-call.mjs";
+
+test("pauses pair up, and one still open at the end closes there", () => {
+  const log = [
+    "[silencedetect @ 0x1] silence_start: 12.5",
+    "[silencedetect @ 0x1] silence_end: 13.5 | silence_duration: 1",
+    "[silencedetect @ 0x1] silence_start: -0.02",
+    "[silencedetect @ 0x1] silence_end: 0.8 | silence_duration: 0.82",
+    "[silencedetect @ 0x1] silence_start: 3800",
+  ].join("\n");
+  assert.deepEqual(parseSilences(log, 3823), [{ start: 12.5, end: 13.5 }, { start: 0, end: 0.8 }, { start: 3800, end: 3823 }]);
+});
+
+test("a short call is one piece", () => {
+  assert.deepEqual(pickCuts(300, []), [0, 300]);
+  assert.deepEqual(pickCuts(720, []), [0, 720]);
+});
+
+test("a long call with no pauses is cut every 10 minutes, and no piece is too short or too long", () => {
+  const cuts = pickCuts(3823, []);
+  assert.deepEqual(cuts, [0, 600, 1200, 1800, 2400, 3000, 3600, 3823]);
+  for (let i = 1; i < cuts.length; i++) {
+    assert.ok(cuts[i] - cuts[i - 1] >= 120, `piece ${i} is ${cuts[i] - cuts[i - 1]}s`);
+    assert.ok(cuts[i] - cuts[i - 1] <= 600 + 120 + 90, `piece ${i} is ${cuts[i] - cuts[i - 1]}s`);
+  }
+});
+
+test("a cut moves to the nearest pause within 90 seconds, never to one further away", () => {
+  const near = pickCuts(1500, [{ start: 640, end: 642 }, { start: 560, end: 561 }]);
+  assert.equal(near[1], 560.5); // 39.5s from 600, nearer than 641
+  const far = pickCuts(1500, [{ start: 700, end: 702 }]);
+  assert.equal(far[1], 600);
+});
+
+test("a pause near the very end never leaves a sliver of a piece", () => {
+  // 1290 is within 90s of the aim (1200.5) but only 110s before the end, so the cut stays at the aim
+  const cuts = pickCuts(1400, [{ start: 1289.5, end: 1290.5 }, { start: 600, end: 601 }]);
+  assert.deepEqual(cuts, [0, 600.5, 1200.5, 1400]);
+});
+
+test("times read as minutes and seconds from the start of the recording", () => {
+  assert.equal(clock(0), "00:00");
+  assert.equal(clock(65.9), "01:05");
+  assert.equal(clock(3823), "63:43");
+  assert.deepEqual(linesFrom({ segments: [{ start: 1.2, text: "  Hi, this is  Baraa. " }, { start: 5, text: " " }] }, 600), ["[10:01] Hi, this is Baraa."]);
+  assert.deepEqual(linesFrom({ text: "No segments came back." }, 0), ["[00:00] No segments came back."]);
+});
+
+test("the workflow takes its inputs through env only and keeps the transcript one day", () => {
+  const y = fs.readFileSync(new URL("../.github/workflows/transcribe-call.yml", import.meta.url), "utf8");
+  assert.match(y, /^on:\n  workflow_dispatch:/m);
+  assert.doesNotMatch(y, /schedule:|pull_request|push:/);
+  const runs = y.split("\n").filter((l) => /^\s*(?:- )?run:/.test(l)).join("\n");
+  assert.doesNotMatch(runs, /\$\{\{/);
+  assert.match(y, /MESSAGE_ID: \$\{\{ inputs\.message_id \}\}/);
+  assert.match(y, /permissions:\n      contents: read/);
+  assert.doesNotMatch(y, /CLOUDFLARE_API_TOKEN|contents: write|claude-code-action|ANTHROPIC/);
+  assert.match(y, /name: handoff\n          path: out\/\n          retention-days: 1/);
+});

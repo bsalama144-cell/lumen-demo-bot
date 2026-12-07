@@ -1,0 +1,47 @@
+name: transcribe-call
+run-name: transcribe call ${{ inputs.message_id }}
+
+# Started by a Claude thread, by hand (workflow dispatch), never on a schedule. Downloads one recorded call from the
+# Lumen GoHighLevel sub-account and turns it into text with Workers AI Whisper inside the free daily allowance
+# (scripts/transcribe-call.mjs), so every client call reaches the thread as a transcript with nothing for Baraa to
+# download or pay for (Baraa, 2026-12-07). The audio goes nowhere but Workers AI; the transcript is the run's handoff
+# file, which the thread downloads and deletes, and which is gone after one day either way.
+
+on:
+  workflow_dispatch:
+    inputs:
+      message_id: { description: "GoHighLevel message id of the call (Lumen sub-account)", required: true }
+      language: { description: "Language code such as en or es; empty lets Whisper tell", required: false, default: "" }
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
+  GHL_LOCATION_ID: bPeNoF2IkR5JPolb6ofW
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Install ffmpeg
+        run: command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+
+      - name: Transcribe
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          MESSAGE_ID: ${{ inputs.message_id }}
+          LANGUAGE: ${{ inputs.language }}
+        run: node scripts/transcribe-call.mjs "$MESSAGE_ID" out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handoff
+          path: out/
+          retention-days: 1

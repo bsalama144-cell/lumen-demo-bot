@@ -161,6 +161,7 @@ test("the upload parser sees block and flow style, so the next tests mean someth
     "build-client.yml:evidence", "build-client.yml:handoff",
     "build-demo.yml:evidence", "build-demo.yml:handoff", "build-demo.yml:stock-sheets",
     "client-go-live.yml:evidence",
+    "transcribe-call.yml:handoff",
   ]);
 });
 
