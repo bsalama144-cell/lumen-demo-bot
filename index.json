@@ -3732,5 +3732,19 @@
   "file": "auto/8fe812310b7f.webp",
   "from": "simmys mobile auto service",
   "date": "2026-12-09"
+ },
+ {
+  "id": "8da1e2abdfd6",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Temporary storage",
+  "words": [
+   "storage",
+   "temporary"
+  ],
+  "scene": "several cars parked in a fenced gravel lot",
+  "file": "auto/8da1e2abdfd6.webp",
+  "from": "AV A Towing LLC",
+  "date": "2026-12-09"
  }
 ]
