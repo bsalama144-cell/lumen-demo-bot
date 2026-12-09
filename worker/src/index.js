@@ -1,6 +1,7 @@
 // lumen-demo-hook: GoHighLevel outbound Webhook -> GitHub repository_dispatch "build-demo".
 // GoHighLevel cannot send custom headers, so the secret is the last URL segment: POST /hook/<HOOK_SECRET>.
 import { handleClientRoute } from "./client.js";
+import { BLOG_CLOCK, startBlog } from "./blog-clock.js";
 
 const GOOGLE_LINK_FIELD_ID = "5JsaUKD1KXK4pjcFwnX2";
 const DEDUPE_SECONDS = 30 * 60;
@@ -141,5 +142,10 @@ export default {
 
     ctx.waitUntil(run(env, payload));
     return new Response(JSON.stringify({ ok: true, accepted: contactId }), { status: 202, headers: { "content-type": "application/json" } });
+  },
+
+  // Cloudflare's clock (wrangler.toml [triggers]): Monday's blog start (src/blog-clock.js). Any other line does nothing.
+  async scheduled(controller, env) {
+    if (controller.cron === BLOG_CLOCK) await startBlog(env, controller.scheduledTime);
   },
 };

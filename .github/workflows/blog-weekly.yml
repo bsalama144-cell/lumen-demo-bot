@@ -20,6 +20,11 @@ on:
       timezone: "America/New_York"
     - cron: "23 13 * * 1"
       timezone: "America/New_York"
+  # The same three starts on time, from Cloudflare's clock: the lumen-demo-hook Worker (worker/src/blog-clock.js) sends
+  # this event with the start's line, because GitHub's own schedule can start hours late. Both may start the same Monday:
+  # a later start does only what is still missing.
+  repository_dispatch:
+    types: [blog-weekly]
   workflow_dispatch:
     inputs:
       client: { description: "One client's domain, or all", type: string, default: all }
@@ -36,7 +41,7 @@ concurrency:
 
 env:
   BLOG_EVENT: ${{ github.event_name }}
-  BLOG_CRON: ${{ github.event.schedule }}
+  BLOG_CRON: ${{ github.event.schedule || github.event.client_payload.cron }}
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
 
 jobs:

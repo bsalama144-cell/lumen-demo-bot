@@ -124,16 +124,23 @@ function flag(v, name) {
   throw new Error(`${name} must be true or false`);
 }
 
+// A Monday start comes from GitHub's own schedule, or on time from Cloudflare's clock: the hook Worker
+// (worker/src/blog-clock.js) sends the event blog-weekly with the start's line, because GitHub's schedule can start hours
+// late. Both may start the same Monday: a later start does only what is still missing.
+const MONDAY = ["schedule", "repository_dispatch"];
+
 // A Monday start is the day's last unless it is one of the earlier ones. GitHub hands the job the cron line that fired:
 // should it ever word that line another way, every run counts as the last, so a reason is never held for a run that is
 // not coming. A run started by hand or by the trigger file has no later run.
-export const lastOf = (event, cron) => event !== "schedule" || !CRONS.slice(0, -1).includes(String(cron ?? "").trim());
+export const lastOf = (event, cron) => !MONDAY.includes(event) || !CRONS.slice(0, -1).includes(String(cron ?? "").trim());
 
 // event is GitHub's name for what started the run. A scheduled run is live for every tagged client. A run by hand takes
 // its answers from the form (inputs), and a run asked for by a pushed blog/trigger.json takes them from that file.
 export async function who({ event, cron = "", inputs = {}, trigger = null, clients = [], call = null }) {
   let ask, last = true;
-  if (event === "schedule") { ask = { client: "all", mode: "live", signal: "client" }; last = lastOf(event, cron); }
+  // Only the hook Worker sends this event. A line that is not one of the three is a fault, never a live run for everyone.
+  if (event === "repository_dispatch" && !CRONS.includes(String(cron ?? "").trim())) throw new Error("a start from Cloudflare's clock must name one of the three Monday starts");
+  if (MONDAY.includes(event)) { ask = { client: "all", mode: "live", signal: "client" }; last = lastOf(event, cron); }
   else if (event === "push") {
     if (!trigger || typeof trigger !== "object" || Array.isArray(trigger)) throw new Error("the trigger file (blog/trigger.json) could not be read");
     ask = trigger;
@@ -720,7 +727,7 @@ async function main() {
   const event = String(env.BLOG_EVENT || "");
   // The who job says what the run is. Only the alerts step can run when that job stopped before it said anything:
   // a Monday start is a live run all the same, so its alert is still owed.
-  const mode = norm(env.BLOG_MODE) || (cmd === "fail" && event === "schedule" ? "live" : "dry");
+  const mode = norm(env.BLOG_MODE) || (cmd === "fail" && MONDAY.includes(event) ? "live" : "dry");
   if (["take", "render", "prove", "signal", "fail"].includes(cmd) && !MODES.includes(mode)) return usage();
   const notesDir = env.BLOG_NOTES || path.join(process.cwd(), "blog-notes");
   const clients = () => readClients(env.BLOG_CLIENTS || undefined);
