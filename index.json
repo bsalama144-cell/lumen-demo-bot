@@ -3687,5 +3687,36 @@
   "file": "painting/8e08e6be4f37.webp",
   "from": "Timothy's Painting . LLC",
   "date": "2026-12-09"
+ },
+ {
+  "id": "96b51d0a019e",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Cooling system repair",
+  "words": [
+   "cooling",
+   "repair",
+   "system"
+  ],
+  "scene": "a car radiator and coolant hoses under an open hood",
+  "file": "auto/96b51d0a019e.webp",
+  "from": "Toledo Mobile Mechanic",
+  "date": "2026-12-09"
+ },
+ {
+  "id": "0f5c58cf19be",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Diesel truck and van repair",
+  "words": [
+   "diesel",
+   "repair",
+   "truck",
+   "van"
+  ],
+  "scene": "a pickup truck parked in a driveway with its hood open",
+  "file": "auto/0f5c58cf19be.webp",
+  "from": "Toledo Mobile Mechanic",
+  "date": "2026-12-09"
  }
 ]
