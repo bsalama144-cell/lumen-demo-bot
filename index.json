@@ -3746,5 +3746,19 @@
   "file": "auto/8da1e2abdfd6.webp",
   "from": "AV A Towing LLC",
   "date": "2026-12-09"
+ },
+ {
+  "id": "939290435b70",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Suspension repair",
+  "words": [
+   "repair",
+   "suspension"
+  ],
+  "scene": "a car suspension control arm on a garage floor",
+  "file": "auto/939290435b70.webp",
+  "from": "Home-Call Automotive Services",
+  "date": "2026-12-09"
  }
 ]
