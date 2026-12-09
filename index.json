@@ -3760,5 +3760,48 @@
   "file": "auto/939290435b70.webp",
   "from": "Home-Call Automotive Services",
   "date": "2026-12-09"
+ },
+ {
+  "id": "3ab5b5f4f716",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Auto repair",
+  "words": [
+   "auto",
+   "repair"
+  ],
+  "scene": "a car with its hood open parked in a driveway",
+  "file": "auto/3ab5b5f4f716.webp",
+  "from": "Rantech mobile truck and auto repair",
+  "date": "2026-12-09"
+ },
+ {
+  "id": "5795a6c3ef97",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Spark plug replacement",
+  "words": [
+   "plug",
+   "replacement",
+   "spark"
+  ],
+  "scene": "a set of new spark plugs laid on a clean workbench",
+  "file": "auto/5795a6c3ef97.webp",
+  "from": "Rantech mobile truck and auto repair",
+  "date": "2026-12-09"
+ },
+ {
+  "id": "2e399a504dec",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Roadside repair",
+  "words": [
+   "repair",
+   "roadside"
+  ],
+  "scene": "a car parked on a quiet road shoulder with a spare tire beside it",
+  "file": "auto/2e399a504dec.webp",
+  "from": "Rantech mobile truck and auto repair",
+  "date": "2026-12-09"
  }
 ]
