@@ -143,6 +143,21 @@ test("a Monday start is the day's last unless it is one of the earlier ones, so 
   assert.equal((await who({ event: "schedule", cron: "not a line the job knows", clients: [] })).last, true);
 });
 
+test("a Monday start from Cloudflare's clock is a Monday start in every way, and a start line it does not know is refused", async () => {
+  const g = ghl({ [CA.contactId]: { tags: ["paying", "Blog-Weekly"] }, [CB.contactId]: { tags: ["paying"] } });
+  // The hook Worker sends GitHub the event blog-weekly with the start's own line, at the three New York starts.
+  const first = await who({ event: "repository_dispatch", cron: CRONS[0], inputs: { client: B, mode: "dry", signal: "none" }, clients: CLIENTS, call: g.call });
+  assert.deepEqual(pick(first, "domains", "mode", "rewrite", "adopt", "signal", "last"), { domains: [A], mode: "live", rewrite: false, adopt: false, signal: "client", last: false });
+  assert.equal((await who({ event: "repository_dispatch", cron: CRONS[1], clients: CLIENTS, call: g.call })).last, false);
+  assert.equal((await who({ event: "repository_dispatch", cron: ` ${CRONS.at(-1)} `, clients: CLIENTS, call: g.call })).last, true);
+  assert.equal(lastOf("repository_dispatch", CRONS[0]), false);
+  assert.equal(lastOf("repository_dispatch", CRONS.at(-1)), true);
+  // Only the Worker sends this event. A line that is not one of the three is a fault, never a live run for everyone.
+  for (const odd of ["", "0 9 * * 1", "23 13 * * 1 America/New_York", undefined]) {
+    await assert.rejects(who({ event: "repository_dispatch", cron: odd, clients: CLIENTS, call: g.call }), /a start from Cloudflare's clock must name one of the three Monday starts/, String(odd));
+  }
+});
+
 test("for all clients, one whose contact cannot be read is left out, and none readable stops the run", async () => {
   const g = ghl({ [CB.contactId]: { tags: [TAGS.weekly] } });   // the other client's contact is not there: 404
   const res = await who({ event: "workflow_dispatch", inputs: { client: "all", mode: "live", signal: "client" }, clients: CLIENTS, call: g.call });
@@ -323,9 +338,11 @@ test("the command line: no deploy starts without the live version, and the alert
   assert.equal(run(["before"]).status, 2);
 
   // The who job stopped before it could say what the run is. A Monday start is a live run all the same: an alert is owed.
-  const monday = run(["fail", data], { BLOG_EVENT: "schedule", BLOG_CRON: CRONS.at(-1), BLOG_RESULTS: '{"who":"failure","write":"skipped","ship":"skipped"}' });
-  assert.equal(monday.status, 1);
-  assert.match(monday.stderr, /the GoHighLevel key is not set, so no alert can be raised/);
+  for (const event of ["schedule", "repository_dispatch"]) {
+    const monday = run(["fail", data], { BLOG_EVENT: event, BLOG_CRON: CRONS.at(-1), BLOG_RESULTS: '{"who":"failure","write":"skipped","ship":"skipped"}' });
+    assert.equal(monday.status, 1, event);
+    assert.match(monday.stderr, /the GoHighLevel key is not set, so no alert can be raised/, event);
+  }
   // A run somebody started by hand is theirs to watch: its lines, and no alert.
   for (const event of ["push", "workflow_dispatch"]) {
     const byHand = run(["fail", data], { BLOG_EVENT: event, BLOG_RESULTS: '{"who":"failure","write":"skipped","ship":"skipped"}' });

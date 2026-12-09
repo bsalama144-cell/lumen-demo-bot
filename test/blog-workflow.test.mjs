@@ -77,7 +77,7 @@ test("the readers of this file see what they should: keys at every level, every 
   for (const name of JOBS) assert.ok(job(name).length > 200, name);
 });
 
-test("it starts three times on Monday in New York time, or by hand, and never on a push", () => {
+test("it starts three times on Monday in New York time, from GitHub's clock and again from Cloudflare's, or by hand, and never on a push", () => {
   const on = y.slice(y.indexOf("\non:\n"), y.indexOf("\nconcurrency:\n"));
   const starts = [...on.matchAll(/\n    - cron: "([^"]+)"\n      timezone: "([^"]+)"/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(starts, CRONS.map((c) => [c, ZONE]), "the same three lines the job's own list holds, each in New York time");
@@ -85,7 +85,11 @@ test("it starts three times on Monday in New York time, or by hand, and never on
   assert.equal((on.match(/timezone:/g) || []).length, 3);
   // on the main branch nothing starts it but the clock and the form: no push, no file that asks for a run
   assert.doesNotMatch(on, /\n  push:|branches:|paths:|trigger\.json/);
-  assert.doesNotMatch(on, /pull_request|repository_dispatch|workflow_run|branches-ignore|tags:/);
+  assert.doesNotMatch(on, /pull_request|workflow_run|branches-ignore|tags:/);
+  // Cloudflare's clock: the hook Worker (worker/src/blog-clock.js) sends the event blog-weekly at the same three starts,
+  // because GitHub's own schedule can start hours late. No other event of that kind starts this job.
+  assert.match(on, /\n  repository_dispatch:\n    types: \[blog-weekly\]\n/);
+  assert.equal((on.match(/repository_dispatch/g) || []).length, 1);
   // the form: five answers, and with nothing filled in it is a dry run for everyone that tells nobody
   const form = on.slice(on.indexOf("\n  workflow_dispatch:\n"));
   assert.deepEqual([...form.matchAll(/\n      ([a-z]+):/g)].map((m) => m[1]), ["client", "mode", "rewrite", "adopt", "signal"]);
@@ -165,7 +169,8 @@ test("nothing from outside is written into a command: values reach scripts throu
   // what started the run, for every job
   const top = y.slice(0, y.indexOf("\njobs:\n"));
   assert.match(top, /\n  BLOG_EVENT: \$\{\{ github\.event_name \}\}\n/);
-  assert.match(top, /\n  BLOG_CRON: \$\{\{ github\.event\.schedule \}\}\n/);
+  assert.match(top, /\n  BLOG_CRON: \$\{\{ github\.event\.schedule \|\| github\.event\.client_payload\.cron \}\}\n/);
+  assert.equal((y.match(/client_payload/g) || []).length, 1, "a start from Cloudflare's clock hands the job its start line and nothing else");
   // and the who job hands on all six answers
   for (const name of ["domains", "mode", "rewrite", "adopt", "signal", "last"]) assert.match(job("who"), new RegExp(`\\n      ${name}: \\$\\{\\{ steps\\.who\\.outputs\\.${name} \\}\\}\\n`));
 });
