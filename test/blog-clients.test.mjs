@@ -85,3 +85,20 @@ test("Tint Pros is on the list: the first client the blog runs for", () => {
   assert.equal(c.shellPath, "/car-tinting/");
   assert.equal(c.footerList, 1);
 });
+
+test("Smc Towing is on the list, with every other town his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "smctowing.com");
+  assert.ok(c, "smctowing.com is not on the list");
+  assert.equal(c.contactId, "6Zc7ZjKx3jgRCy76m5Zc");
+  // www.smctowing.com answers 301 to smctowing.com, so the bare name is the only one the blog answers on.
+  assert.deepEqual(c.aliases, []);
+  // Junk car buying is his first service. The Guides link goes in the second footer list (Company), as on Tint Pros.
+  assert.equal(c.shellPath, "/junk-car-buying/");
+  assert.equal(c.footerList, 1);
+  // His site names these towns and counties (its areaServed and FAQ, from his 6 Dec 2026 call). A post is only ever
+  // about his own city, Dayton, so a search naming any of them never reaches the writer.
+  for (const t of ["Trotwood", "Brookville", "Lewisburg", "Centerville", "Springboro", "Kettering", "Xenia", "Riverside", "Troy", "Tipp City", "Vandalia", "Englewood", "Montgomery", "Preble", "Miami"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Dayton"), "his own city is in his other towns");
+});
