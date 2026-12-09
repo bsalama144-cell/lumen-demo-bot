@@ -3658,5 +3658,20 @@
   "file": "painting/f6fafa5695af.webp",
   "from": "Clark and Sons Painting & Decorating",
   "date": "2026-12-05"
+ },
+ {
+  "id": "726d9f746c0d",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Wall and stucco repair",
+  "words": [
+   "repair",
+   "stucco",
+   "wall"
+  ],
+  "scene": "a smooth freshly patched and painted interior wall with white baseboard",
+  "file": "painting/726d9f746c0d.webp",
+  "from": "Paint Color in St George UT",
+  "date": "2026-12-09"
  }
 ]
