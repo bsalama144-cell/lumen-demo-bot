@@ -7,5 +7,14 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": []
+  },
+  {
+    "domain": "smctowing.com",
+    "aliases": [],
+    "contactId": "6Zc7ZjKx3jgRCy76m5Zc",
+    "shellPath": "/junk-car-buying/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Trotwood", "Brookville", "Lewisburg", "Centerville", "Springboro", "Kettering", "Xenia", "Riverside", "Troy", "Tipp City", "Vandalia", "Englewood", "Montgomery", "Preble", "Miami"]
   }
 ]
