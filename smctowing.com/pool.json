@@ -1,0 +1,42 @@
+{
+  "pulledAt": "2026-12-09T16:57:02.404Z",
+  "refills": 1,
+  "candidates": [
+    {
+      "text": "Can I get in shape just by running?",
+      "kind": "question"
+    },
+    {
+      "text": "Does running in place still count as running?",
+      "kind": "question"
+    },
+    {
+      "text": "Do junkyards take cars with no titles?",
+      "kind": "question"
+    },
+    {
+      "text": "What car color is most popular?",
+      "kind": "question"
+    },
+    {
+      "text": "How do you beat a car salesman at his own game?",
+      "kind": "question"
+    },
+    {
+      "text": "Who pays the highest for scrap cars?",
+      "kind": "question"
+    },
+    {
+      "text": "Is it good to run as soon as I wake up?",
+      "kind": "question"
+    },
+    {
+      "text": "Is Dayton, Ohio a good place to live?",
+      "kind": "question"
+    },
+    {
+      "text": "Where to run when it's dark?",
+      "kind": "question"
+    }
+  ]
+}
