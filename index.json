@@ -3718,5 +3718,19 @@
   "file": "auto/0f5c58cf19be.webp",
   "from": "Toledo Mobile Mechanic",
   "date": "2026-12-09"
+ },
+ {
+  "id": "8fe812310b7f",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Lockouts & fuel",
+  "words": [
+   "fuel",
+   "lockout"
+  ],
+  "scene": "a parked sedan next to a red gas can on an empty roadside",
+  "file": "auto/8fe812310b7f.webp",
+  "from": "simmys mobile auto service",
+  "date": "2026-12-09"
  }
 ]
