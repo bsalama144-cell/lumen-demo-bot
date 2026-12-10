@@ -6,7 +6,7 @@
     "shellPath": "/car-tinting/",
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
-    "otherTowns": []
+    "otherTowns": ["Talmage", "Calpella", "Redwood Valley", "Hopland", "Potter Valley", "Willits", "Boonville", "Upper Lake", "Cloverdale", "Nice", "Philo", "Lakeport", "Mendocino", "Lake County", "Sonoma County", "Clear Lake"]
   },
   {
     "domain": "smctowing.com",
@@ -15,6 +15,15 @@
     "shellPath": "/junk-car-buying/",
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
-    "otherTowns": ["Trotwood", "Brookville", "Lewisburg", "Centerville", "Springboro", "Kettering", "Xenia", "Riverside", "Troy", "Tipp City", "Vandalia", "Englewood", "Montgomery", "Preble", "Miami"]
+    "otherTowns": ["Trotwood", "Brookville", "Lewisburg", "Centerville", "Springboro", "Kettering", "Xenia", "Riverside", "Troy", "Tipp City", "Vandalia", "Englewood", "Montgomery", "Preble", "Miami", "Greene"]
+  },
+  {
+    "domain": "turciosexoticauto.com",
+    "aliases": [],
+    "contactId": "sv7bTKGdHossVrAE6CfN",
+    "shellPath": "/collision-repair/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Park City", "North Chicago", "Gurnee", "Beach Park", "Lake Bluff", "Lake Forest", "Libertyville", "Zion", "Grayslake", "Lindenhurst", "Winthrop Harbor", "Round Lake", "Chicago", "Lake County"]
   }
 ]
