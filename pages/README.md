@@ -1,0 +1,90 @@
+# The page builder: every client site as a multi-page site
+
+Baraa, 2026-12-09: every finalized live client site gets what Alvera Digital's client sites have: a page for every
+service, a page for every service area, About, Our work, Reviews, What to expect and Contact pages, many more words,
+the right picture on every page, and nothing invented. New client sites are built this way too. The demo stays one page.
+
+This folder is that step. It does not touch `template/` or the demo build (both are held still by
+`test/demo-guard.test.mjs`).
+
+## When it runs
+
+At the finish stage of a paid client's site, in his folder in the lumen-clients repo, after his one-page-per-service
+site is done (the bot's client build, or his own client layer script). It never runs in the unattended draft build:
+the new pages need words from his own facts and from public sources opened and named, and an unattended build can
+open neither.
+
+## What it takes and what it writes
+
+    node pages/multipage.mjs <finished site> <pages.json> <output folder>
+    node pages/check-pages.mjs <output folder>        # phone and layout checks on every page (Chrome, Playwright, sharp)
+
+- `<finished site>`: his v2 site as it stands: home, a page for each service, `review/`, `404.html`, legal pages.
+- `pages.json`: his words and pictures for the new pages (below).
+- Output: the whole site again. Every page gets the same menus (Services and Service areas open a list) and the same
+  footer. Each service page keeps what it had and gains sections, questions, area chips and cards to the other
+  services. New pages: Services, Service areas, a page for each area, About, Our work, Reviews, What to expect,
+  Contact. Search data (Service, BreadcrumbList, FAQPage, the areas on the business entry) and a sitemap of every
+  page meant for search.
+
+It writes no copy of its own: every sentence comes from the site it was given or from `pages.json`.
+
+It stops with the reason when: a link is dead, a page has no h1 or two, a picture shows twice on a page, a picture is
+missing, two service pages or two area pages are more than half alike (runs of 5 words), a long dash got in, words in
+quotation marks are in no review, two reviews side by side are lopsided, the menus differ between pages, or a call
+link carries a number that is not his.
+
+## The three kinds of site it reads
+
+1. Folders (`/services/`, `/area/<town>/`): the bot's client build. Addresses relative or from the top of the domain.
+2. A pale site (white page tops): it keeps them pale.
+3. Flat pages (`/name` served from `name.html`), with the styles and `app.js` inside each page and the search data in
+   one `@graph` block (LG Depot): new pages are written the same way, as `services.html`, `area-<slug>.html` and so on.
+
+## In the client's folder (lumen-clients)
+
+    build/base/         his finished site, the input (kept in git)
+    build/pages.json    his words and pictures for the new pages
+    build/areas.json    his areas, one entry each (when "areasFile" names it)
+    build/reviews.json  his Google reviews for the Reviews page (when "reviews.itemsFile" names it)
+    build/pics/         extra pictures, WebP, no metadata (when "picsDir" names it)
+    build/build.sh      runs the builder, his own check script if he has one, and with CHECK=1 the phone checks
+    site/               what deploys (a "copy" folder gets the files at its top instead)
+
+Run: `LUMEN_BOT=<this repo> CHECK=1 <his folder>/build/build.sh`. Worked examples: lumen-tintpros (folders),
+lumen-suncoastfloors (pale, a "copy" folder), lumen-theweldingguys (own check script, no areas), lumen-lgdepotappliances
+(flat pages, counties).
+
+## pages.json in short
+
+Top: `updated`, `trade`, `areaWord` ("near" for a shop customers drive to, "in" for a business that comes to the
+customer), `blog` (true once his weekly blog has a post), `areasFile`, `areasLine`, `areaServices`, `homeAreas`,
+`quote` (the quote band on new pages), optional `name`, `city`, `state`, `picsDir`, `homeCards: "keep"` (leave the home
+page's own service cards alone).
+
+`services`: one entry per service page, keyed by its address. `sections` (each `h2`, `p[]`, optional `points`, `facts`,
+`pic`, `link`), `faq` (each `q`, `a`), optional `description`, `pic`, `intro_pic`, `card` (a picture for its card),
+`card_text` (other words for its card on the new pages), `areas_h2`, `areas_line`.
+
+Pages: `servicesIndex`, `areasIndex`, `about`, `work` (`shots[]` with `src`, `alt`, `cap`), `reviews` (`items[]` with
+`by`, `text`, `when`, or `itemsFile`), `process` (`steps[]`), `contact`. Each takes `description`, `sub`, `sections`,
+`faq` and optional `title`, `h1`, `pic`.
+
+Areas (`areas.json`): each `slug`, `name`, `blurb`, `description`, `sub`, `pills[]`, `lead_h2`, `lead[]`, `facts[]`
+(`b`, `s`), `sections[]`, `faq[]`, optional `st`, `ld_type` ("Place" for a neighbourhood, "AdministrativeArea" for a
+county, a City when left out), `review` (a reviewer's first name), `review_h2`, `pic`, `title`, `h1`.
+
+Marks inside any text: `*word*` for the accent colour, `{call}` and `{phone}` for his number, `[words](address)` for a
+link (the address as seen from the top of the site).
+
+The fixture in `test/pages-layer.test.mjs` (`pages()`) is a complete small example.
+
+## Rules for the words and pictures
+
+- Only his own facts (his form, his calls, his folder's notes.md) and public sources named in the sentence that uses
+  them. Never a brand, a price, a time or a promise he did not give. List the sources in his notes.md.
+- Reviews word for word, first names only. A review with a long dash is left out.
+- A business that comes to the customer: road miles only, never drive minutes. A shop: "about N minutes", rounded up
+  to 5. `pages/area-facts.mjs` measures each town (Nominatim, OSRM, Wikipedia).
+- His own photos first. No photo on a service it does not show. Alt text says only what the picture shows.
+- Service pages and area pages must stay under half alike: give each its own sections and questions.
