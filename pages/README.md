@@ -24,8 +24,11 @@ open neither.
 - Output: the whole site again. Every page gets the same menus (Services and Service areas open a list) and the same
   footer. Each service page keeps what it had and gains sections, questions, area chips and cards to the other
   services. New pages: Services, Service areas, a page for each area, About, Our work, Reviews, What to expect,
-  Contact. Search data (Service, BreadcrumbList, FAQPage, the areas on the business entry) and a sitemap of every
-  page meant for search.
+  Contact. Search data (Service, BreadcrumbList, the areas on the business entry) and a sitemap of every page meant
+  for search. Questions, reviews and star ratings never go in the search data: the site standard rules them out
+  (06_SITE_DESIGN, Found on Google), and Google stopped showing the FAQ result in Search on 7 May 2026
+  (https://developers.google.com/search/updates, entries of 8 May and June 2026, read 2026-12-10). The questions
+  stay on the page for the reader; the build stops if any page's search data holds one.
 
 It writes no copy of its own: every sentence comes from the site it was given or from `pages.json`.
 

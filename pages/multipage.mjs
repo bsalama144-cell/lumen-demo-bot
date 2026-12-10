@@ -8,7 +8,8 @@
 //   - the home page's service cards become photo cards that open the service's page, and it gains a towns section
 //   - each service page gains a picture at the top, more sections, more questions, the towns and other services
 //   - new pages: services/, service-areas/, area/<town>/, about/, our-work/, reviews/, what-to-expect/, contact/
-//   - search markup (Service, BreadcrumbList, FAQPage, areaServed, OfferCatalog) and a sitemap of every page
+//   - search markup (Service, BreadcrumbList, areaServed, OfferCatalog; never questions, reviews or ratings: the
+//     site standard rules them out, and Google stopped showing the FAQ result on 7 May 2026) and a sitemap of every page
 // Then it checks its own work and stops with a reason when a link is dead, a page has no or two h1, a photo shows
 // twice on a page, two town or service pages are more than half the same, a long dash got in, or a number that is not
 // the client's is on a call link.
@@ -301,7 +302,6 @@ function withMenus(h, file) {
 // ---------- blocks the pages are made of ----------
 const ld = (o) => `<script type="application/ld+json">\n${JSON.stringify({ "@context": "https://schema.org", ...o }, null, 2)}\n</script>`;
 const crumbLd = (trail) => ld({ "@type": "BreadcrumbList", itemListElement: trail.map(([name, href], i) => ({ "@type": "ListItem", position: i + 1, name, item: site.base + (href === "./" ? "" : href) })) });
-const faqLd = (items) => ld({ "@type": "FAQPage", mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: text(rich(f.a)) } })) });
 const provider = site.id ? { "@id": site.id } : { "@type": "LocalBusiness", name: site.name, telephone: biz.telephone };
 // a served place in the search data: a city, unless its entry in areas says what it is (ld_type "Place" for a neighborhood or an unincorporated community)
 const cityLd = (name, type) => ({ "@type": type || "City", name: `${name}, ${site.st}` });
@@ -530,14 +530,12 @@ for (const s of services) {
     if (m) h = swap(h, ft, swap(ft.html, hd, cols("head", m[1].trim(), m[2].trim())));
   }
   // the questions
-  const had = [...h.matchAll(/<details class="faq"><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => ({ q: text(m[1]), a: text(m[2]) }));
   let newFaq = "";
   if (c.faq && c.faq.length) {
     const list = /(<div class="faq-list[^"]*"[^>]*>)([\s\S]*?)(\n?<\/div>)/;
     if (list.test(h)) h = h.replace(list, (m, a, b, z) => `${a}${b.replace(/\s+$/, "")}\n${faqItems(c.faq)}${z}`);
     else newFaq = faqSection(`${s.name} *questions*`, c.faq);
   }
-  const allFaq = [...had, ...(c.faq || [])];
   // the questions when the page had none, the towns and the other services. The questions are a dark section: on a page
   // that ends dark (its reviews) they go after the towns, or after the other services when there are no towns
   const lastSec = [...h.slice(0, pageMainEnd()).matchAll(/<section class="([^"]*)"/g)].pop();
@@ -546,13 +544,13 @@ for (const s of services) {
   const othersSec = `<section class="section">\n<div class="wrap">\n<div class="head reveal"><p class="eyebrow">More from ${esc(site.name)}</p><h2>Other <em>services</em></h2></div>\n${svcCards(others(s), false)}\n<p class="center"><a class="more" href="${url(P.services.slug)}">All services${ARROW}</a></p>\n</div>\n</section>`;
   const tail = (!newFaq ? [areasSec, othersSec] : !endsDark ? [newFaq, areasSec, othersSec] : areasSec ? [areasSec, newFaq, othersSec] : [othersSec, newFaq]).filter(Boolean).join("\n");
   h = h.slice(0, pageMainEnd()) + tail + "\n" + h.slice(pageMainEnd());
-  // search markup: the page's own Service block stays, the trail and the questions are written fresh
+  // search markup: the page's own Service block stays and the trail is written fresh (questions stay out of it)
   const own = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>\s*/g)];
   const svcLd = own.flatMap((m) => graph(JSON.parse(m[1]))).find((o) => o["@type"] === "Service") || { "@type": "Service", name: s.name, provider, url: site.base + s.href };
   delete svcLd["@context"];
   svcLd.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type))];
   for (const m of own) h = h.replace(m[0], "");
-  h = h.replace("</head>", `${ld(svcLd)}\n${crumbLd(trail)}\n${allFaq.length ? faqLd(allFaq) + "\n" : ""}</head>`);
+  h = h.replace("</head>", `${ld(svcLd)}\n${crumbLd(trail)}\n</head>`);
   existing.set(f, h);
 }
 
@@ -643,14 +641,14 @@ const pickReviews = (names) => (names || []).map((n) => (R.items || []).find((r)
   const title = c.title || `${trade} services in ${site.city}, ${site.st} | ${site.name}`;
   const trail = [HOME_TRAIL, [P.services.label, url(P.services.slug)]];
   const body = `<section class="section">\n<div class="wrap">\n<div class="head reveal"><p class="eyebrow">${esc(c.eyebrow || "What we do")}</p><h2>${rich(c.h2 || "Every service, one shop")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${svcCards(services, true)}\n</div>\n</section>\n${sections(c.sections, 1)}\n${stepsSection}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Questions about our *services*", c.faq) : ""}`;
-  put(fileOf(P.services.slug), page({ slug: P.services.slug, title, desc: need(c.description, "servicesIndex.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `Our services in ${site.city}, ${site.st}`, sub: need(c.sub, "servicesIndex.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "ItemList", itemListElement: services.map((s, i) => ({ "@type": "ListItem", position: i + 1, name: s.name, url: site.base + s.href })) }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
+  put(fileOf(P.services.slug), page({ slug: P.services.slug, title, desc: need(c.description, "servicesIndex.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `Our services in ${site.city}, ${site.st}`, sub: need(c.sub, "servicesIndex.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "ItemList", itemListElement: services.map((s, i) => ({ "@type": "ListItem", position: i + 1, name: s.name, url: site.base + s.href })) })] }));
 }
 if (has.areas) { // service-areas/ and one page per town
   const c = cfg.areasIndex || {};
   const trail = [HOME_TRAIL, [P.areas.label, url(P.areas.slug)]];
   const rows = areas.map((a) => `<article class="area-row"><h2><a href="${url(a.path)}">${esc(a.name)}, ${esc(a.st || site.st)}</a></h2><p>${rich(need(a.blurb, `blurb for ${a.name}`))}</p><a class="more" href="${url(a.path)}">${esc(trade)} ${areaWord} ${esc(a.name)}${ARROW}</a></article>`).join("\n");
   const body = `<section class="section">\n<div class="wrap">\n<div class="prose reveal"><p class="eyebrow">${esc(c.eyebrow || "Where we work")}</p><h2>${rich(c.h2 || "Where we *work*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n<div class="area-list">\n${rows}\n</div>\n</div>\n</section>\n${sections(c.sections, 1)}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Questions about where we *work*", c.faq) : ""}`;
-  put(fileOf(P.areas.slug), page({ slug: P.areas.slug, title: c.title || `Service areas | ${trade} ${areaWord} ${site.city}, ${site.st} | ${site.name}`, desc: need(c.description, "areasIndex.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city} and nearby`, h1: c.h1 || `Areas we serve around ${site.city}, ${site.st}`, sub: need(c.sub, "areasIndex.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "ItemList", itemListElement: areas.map((a, i) => ({ "@type": "ListItem", position: i + 1, name: `${a.name}, ${a.st || site.st}`, url: site.base + url(a.path) })) }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
+  put(fileOf(P.areas.slug), page({ slug: P.areas.slug, title: c.title || `Service areas | ${trade} ${areaWord} ${site.city}, ${site.st} | ${site.name}`, desc: need(c.description, "areasIndex.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city} and nearby`, h1: c.h1 || `Areas we serve around ${site.city}, ${site.st}`, sub: need(c.sub, "areasIndex.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "ItemList", itemListElement: areas.map((a, i) => ({ "@type": "ListItem", position: i + 1, name: `${a.name}, ${a.st || site.st}`, url: site.base + url(a.path) })) })] }));
   for (const a of areas) {
     const st = a.st || site.st, name = `${trade} ${areaWord} ${a.name}, ${st}`;
     const t2 = [...trail, [a.name, url(a.path)]];
@@ -663,7 +661,7 @@ if (has.areas) { // service-areas/ and one page per town
       a.faq && a.faq.length ? faqSection(a.faq_h2 || `Questions from *${a.name}*`, a.faq) : "",
       areasSection(`Other areas we *serve*`, "", { tone: "", skip: a.slug }),
     ].filter(Boolean).join("\n");
-    put(fileOf(a.path), page({ slug: a.path, title: a.title || `${name} | ${site.name}`, desc: need(a.description, `description for ${a.name}`), trail: t2, eyebrow: `${trade} · ${a.name}`, h1: a.h1 || name, sub: need(a.sub, `sub for ${a.name}`), heroPic: a.pic, pills: a.pills, lead: true, body, lds: [ld({ "@type": "Service", name, serviceType: trade, provider, areaServed: cityLd(a.name, a.ld_type), url: site.base + url(a.path) }), ...(a.faq && a.faq.length ? [faqLd(a.faq)] : [])] }));
+    put(fileOf(a.path), page({ slug: a.path, title: a.title || `${name} | ${site.name}`, desc: need(a.description, `description for ${a.name}`), trail: t2, eyebrow: `${trade} · ${a.name}`, h1: a.h1 || name, sub: need(a.sub, `sub for ${a.name}`), heroPic: a.pic, pills: a.pills, lead: true, body, lds: [ld({ "@type": "Service", name, serviceType: trade, provider, areaServed: cityLd(a.name, a.ld_type), url: site.base + url(a.path) })] }));
   }
 }
 { // about/
@@ -675,7 +673,7 @@ if (has.areas) { // service-areas/ and one page per town
     areasSection(c.areas_h2 || `Where ${site.name} *works*`, c.areas_line || cfg.areasLine || "", { tone: "" }),
     c.faq && c.faq.length ? faqSection(c.faq_h2 || `Questions about *us*`, c.faq) : "",
   ].filter(Boolean).join("\n");
-  put(fileOf(P.about.slug), page({ slug: P.about.slug, title: c.title || `About ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "about.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `About ${site.name}`, sub: need(c.sub, "about.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "AboutPage", name: `About ${site.name}`, url: site.base + url(P.about.slug), about: provider }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
+  put(fileOf(P.about.slug), page({ slug: P.about.slug, title: c.title || `About ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "about.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `About ${site.name}`, sub: need(c.sub, "about.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "AboutPage", name: `About ${site.name}`, url: site.base + url(P.about.slug), about: provider })] }));
 }
 if (has.work) { // our-work/
   const c = cfg.work, trail = [HOME_TRAIL, [P.work.label, url(P.work.slug)]];
@@ -687,7 +685,7 @@ if (has.work) { // our-work/
   // "more" on work: further rows of photos, each under its own heading (one job from start to finish, a second kind of work)
   const more = (c.more || []).map((g) => `<section class="section section--paper">\n<div class="wrap">\n<div class="head reveal">${g.eyebrow ? `<p class="eyebrow">${esc(g.eyebrow)}</p>` : ""}<h2>${rich(need(g.h2, "a heading on each \"more\" row of work"))}</h2>${(g.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${galOf(need(g.shots, "photos on each \"more\" row of work"))}\n</div>\n</section>`).join("\n");
   const body = `<section class="section section--dark">\n${backdrop}\n<div class="wrap">\n<div class="head reveal"><p class="eyebrow">${esc(c.eyebrow || "Our work")}</p><h2>${rich(c.h2 || "Jobs we have *done*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${galOf(shots)}\n</div>\n</section>\n${more}${more ? "\n" : ""}${sections(c.sections, 0)}${c.faq && c.faq.length ? `\n${faqSection(c.faq_h2 || "Questions about our *work*", c.faq)}` : ""}`;
-  put(fileOf(P.work.slug), page({ slug: P.work.slug, title: c.title || `Our work | ${trade} in ${site.city}, ${site.st} | ${site.name}`, desc: need(c.description, "work.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || P.work.label, sub: need(c.sub, "work.sub"), body, lds: c.faq && c.faq.length ? [faqLd(c.faq)] : [] }));
+  put(fileOf(P.work.slug), page({ slug: P.work.slug, title: c.title || `Our work | ${trade} in ${site.city}, ${site.st} | ${site.name}`, desc: need(c.description, "work.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || P.work.label, sub: need(c.sub, "work.sub"), body }));
 }
 if (has.reviews) { // reviews/
   const c = R, trail = [HOME_TRAIL, [P.reviews.label, url(P.reviews.slug)]];
@@ -698,7 +696,7 @@ if (has.reviews) { // reviews/
 if (has.process) { // what-to-expect/
   const c = cfg.process, trail = [HOME_TRAIL, [P.process.label, url(P.process.slug)]];
   const body = `${sections(need(c.steps, "process.steps").map((s, i) => ({ ...s, eyebrow: `Step ${i + 1}` })), 0)}\n${sections(c.sections, c.steps.length)}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Before you *come in*", c.faq) : ""}`;
-  put(fileOf(P.process.slug), page({ slug: P.process.slug, title: c.title || `What to expect | ${site.name}, ${site.city}, ${site.st}`, desc: need(c.description, "process.description"), trail, eyebrow: c.kicker || "How it works", h1: c.h1 || P.process.label, sub: need(c.sub, "process.sub"), heroPic: c.pic, body, lds: c.faq && c.faq.length ? [faqLd(c.faq)] : [] }));
+  put(fileOf(P.process.slug), page({ slug: P.process.slug, title: c.title || `What to expect | ${site.name}, ${site.city}, ${site.st}`, desc: need(c.description, "process.description"), trail, eyebrow: c.kicker || "How it works", h1: c.h1 || P.process.label, sub: need(c.sub, "process.sub"), heroPic: c.pic, body }));
 }
 { // contact/
   const c = cfg.contact, trail = [HOME_TRAIL, [P.contact.label, url(P.contact.slug)]];
@@ -710,7 +708,7 @@ if (has.process) { // what-to-expect/
   // and where the home page shows neither (the areas are a row of the list), a picture from pages.json (contact.side_pic) fills that side
   const side = [map, mapLink].filter(Boolean).join("\n") || (block(hc.html, /<div class="area">/, "div") || { html: "" }).html || (c.side_pic ? `<figure class="split__pic">${img(c.side_pic, { what: "beside the contact details" })}</figure>` : "");
   const body = `<section class="section">\n<div class="wrap contact">\n<div class="reveal">\n<div class="head"><p class="eyebrow">${esc(c.eyebrow || "Find us")}</p><h2>${rich(c.h2 || "Where to *find us*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${info}\n</div>\n${side ? `<div class="reveal" style="--i: 1">\n${side}\n</div>\n` : ""}</div>\n</section>\n${sections(c.sections, 1)}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Before you *call*", c.faq) : ""}\n${areasSection(c.areas_h2 || `Areas we *serve*`, c.areas_line || cfg.areasLine || "", { tone: "" })}`;
-  put(fileOf(P.contact.slug), page({ slug: P.contact.slug, title: c.title || `Contact ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "contact.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `Contact ${site.name}`, sub: need(c.sub, "contact.sub"), heroPic: c.pic, lead: true, body, lds: [ld({ "@type": "ContactPage", name: `Contact ${site.name}`, url: site.base + url(P.contact.slug), about: provider }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
+  put(fileOf(P.contact.slug), page({ slug: P.contact.slug, title: c.title || `Contact ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "contact.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `Contact ${site.name}`, sub: need(c.sub, "contact.sub"), heroPic: c.pic, lead: true, body, lds: [ld({ "@type": "ContactPage", name: `Contact ${site.name}`, url: site.base + url(P.contact.slug), about: provider })] }));
 }
 
 // pictures that came with pages.json go into the site
@@ -740,6 +738,8 @@ const mainText = (h) => { const a = h.search(/<main\b/), b = h.lastIndexOf("</ma
 for (const [f, h] of outHtml) {
   const d = depthOf(f), dir = path.dirname(f);
   if (/[–—]/.test(h)) errs.push(`${f}: a long dash`);
+  // the site standard (Found on Google): the search data never holds questions, reviews or star ratings
+  for (const m of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) if (/FAQPage|AggregateRating|aggregateRating|"review"|"Review"|ratingValue|reviewCount/.test(m[1])) errs.push(`${f}: questions, reviews or ratings in the search data`);
   if (f !== "404.html" && !/review\//.test(f)) { const n = count(h, "<h1"); if (n !== 1) errs.push(`${f}: ${n} h1`); }
   for (const m of h.matchAll(/(?:href|src)="([^"]*)"/g)) {
     const v = m[1];

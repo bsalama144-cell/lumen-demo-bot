@@ -96,7 +96,7 @@ test("the layer writes every page with the one menu, the towns in the footer, an
   assert.match(oak, /<nav class="crumbs" aria-label="Breadcrumb">/);
   assert.match(oak, /The kitchen drain kept backing up for weeks\. Harborline cleared it/);
   const types = [...oak.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])["@type"]);
-  assert.deepEqual(types.sort(), ["BreadcrumbList", "FAQPage", "Service"]);
+  assert.deepEqual(types.sort(), ["BreadcrumbList", "Service"]);   // never questions, reviews or ratings (the site standard)
   // a service page keeps its own words and gains the picture, the new section, the question and its own search line
   const drain = b.page("drain-cleaning/index.html");
   assert.match(drain, /<img class="hero__media" src="\.\.\/images\/extra-1\.webp/);
@@ -388,7 +388,7 @@ test("a site with its pages as name.html at the top, its styles inside each page
   assert.ok(Array.isArray(home[0]["@graph"]), "the home page's block is no longer one list");
   const biz = home.flatMap((o) => o["@graph"] || [o]).find((n) => n.telephone);
   assert.ok((biz.areaServed || []).some((a) => /Kettering/.test(a.name)), "the towns are not in the business entry");
-  assert.ok(blocks("drain-cleaning.html").flatMap((o) => o["@graph"] || [o]).some((n) => n["@type"] === "FAQPage"), "the questions are not in the service page's search data");
+  assert.ok(!blocks("drain-cleaning.html").flatMap((o) => o["@graph"] || [o]).some((n) => n["@type"] === "FAQPage"), "the questions are in the service page's search data");
   // the service page: the trail above its chips, the new words after its details section, its questions, its preload
   const svc = b.page("drain-cleaning.html");
   assert.match(svc, /<nav class="crumbs"[\s\S]*?<\/nav>\s*<ul class="pills">/, "the trail is not above the chips");
@@ -472,7 +472,7 @@ test("a client's older pages are replaced at their own addresses, with his own s
   assert.deepEqual(rows, ["s3 s3 s3 s3 s4 s4 s4", "s4 s4 s4"]);
   assert.match(photos, /<p class="eyebrow">One job<\/p><h2>A heater, <em>start to finish<\/em><\/h2>/);
   assert.match(photos, /Are these your own jobs\?/);
-  assert.match(photos, /"@type": "FAQPage"/);
+  assert.doesNotMatch(photos, /"@type": "FAQPage"/);
   // cards: the two with a list of points share a row, the one without stands in its own
   const cards = [...b.page("services/index.html").matchAll(/<article class="card[^"]*? (s\d+)"[^>]*>([\s\S]*?)<\/article>/g)].map((m) => `${m[1]}${/<ul class="ticks">/.test(m[2]) ? "+" : "-"}`);
   assert.deepEqual(cards, ["s6+", "s6+", "s12-"]);
