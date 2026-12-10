@@ -17,7 +17,7 @@ open neither.
 ## What it takes and what it writes
 
     node pages/multipage.mjs <finished site> <pages.json> <output folder>
-    node pages/check-pages.mjs <output folder>        # phone and layout checks on every page (Chrome, Playwright, sharp)
+    node pages/check-pages.mjs <output folder>        # phone and layout checks on every page, and the bar at the top (Chrome, Playwright, sharp)
 
 - `<finished site>`: his v2 site as it stands: home, a page for each service, `review/`, `404.html`, legal pages.
 - `pages.json`: his words and pictures for the new pages (below).
@@ -31,15 +31,25 @@ It writes no copy of its own: every sentence comes from the site it was given or
 
 It stops with the reason when: a link is dead, a page has no h1 or two, a picture shows twice on a page, a picture is
 missing, two service pages or two area pages are more than half alike (runs of 5 words), a long dash got in, words in
-quotation marks are in no review, two reviews side by side are lopsided, the menus differ between pages, or a call
-link carries a number that is not his.
+quotation marks are in no review, two reviews side by side are lopsided (two short ones, under 80 letters apart, are
+fine), the menus differ between pages, or a call link carries a number that is not his.
 
-## The three kinds of site it reads
+`check-pages.mjs` then measures what only a browser shows: the phone check and the layout check on every page, and
+`check-header.mjs` on the bar at the top (the business name cut short, a part pressed to nothing, words that wrap, the
+bar running past the screen), at a phone, a tablet and three computer widths. A long name beside the longer menu is
+the usual cause: fix it in the client's own stylesheet (`css`).
+
+## The kinds of site it reads
 
 1. Folders (`/services/`, `/area/<town>/`): the bot's client build. Addresses relative or from the top of the domain.
 2. A pale site (white page tops): it keeps them pale.
 3. Flat pages (`/name` served from `name.html`), with the styles and `app.js` inside each page and the search data in
    one `@graph` block (LG Depot): new pages are written the same way, as `services.html`, `area-<slug>.html` and so on.
+4. An older build with pages of its own (Rehner: flat pages, the template as it stood in early November 2026, and
+   his own About, photo and town pages). Its build chain stays as it is and the builder runs on what it writes.
+   `replaces` names the older pages the builder now writes itself, area `page` and `work.page` keep their addresses,
+   and `css` names a stylesheet beside pages.json for what the older styles lack (today's phone rules, the review
+   card, the bar at the top). An older design has no dark sections: that stylesheet says so.
 
 ## In the client's folder (lumen-clients)
 
@@ -53,26 +63,29 @@ link carries a number that is not his.
 
 Run: `LUMEN_BOT=<this repo> CHECK=1 <his folder>/build/build.sh`. Worked examples: lumen-tintpros (folders),
 lumen-suncoastfloors (pale, a "copy" folder), lumen-theweldingguys (own check script, no areas), lumen-lgdepotappliances
-(flat pages, counties).
+(flat pages, counties), lumen-rehnerconstruction (an older build: its own chain first, `replaces`, `css`).
 
 ## pages.json in short
 
 Top: `updated`, `trade`, `areaWord` ("near" for a shop customers drive to, "in" for a business that comes to the
 customer), `blog` (true once his weekly blog has a post), `areasFile`, `areasLine`, `areaServices`, `homeAreas`,
 `quote` (the quote band on new pages), optional `name`, `city`, `state`, `picsDir`, `homeCards: "keep"` (leave the home
-page's own service cards alone).
+page's own service cards alone), `css` (a stylesheet beside pages.json, added after the builder's own), `replaces`
+(pages of the site the builder now writes itself, such as `["about.html", "photos.html"]`).
 
 `services`: one entry per service page, keyed by its address. `sections` (each `h2`, `p[]`, optional `points`, `facts`,
 `pic`, `link`), `faq` (each `q`, `a`), optional `description`, `pic`, `intro_pic`, `card` (a picture for its card),
 `card_text` (other words for its card on the new pages), `areas_h2`, `areas_line`.
 
-Pages: `servicesIndex`, `areasIndex`, `about`, `work` (`shots[]` with `src`, `alt`, `cap`), `reviews` (`items[]` with
+Pages: `servicesIndex`, `areasIndex`, `about`, `work` (`shots[]` with `src`, `alt`, `cap`, `note`; `more[]` for further
+rows of photos, each with `h2`, `intro[]`, `shots[]`; `page` to keep an address such as `photos`), `reviews` (`items[]` with
 `by`, `text`, `when`, or `itemsFile`), `process` (`steps[]`), `contact`. Each takes `description`, `sub`, `sections`,
 `faq` and optional `title`, `h1`, `pic`.
 
 Areas (`areas.json`): each `slug`, `name`, `blurb`, `description`, `sub`, `pills[]`, `lead_h2`, `lead[]`, `facts[]`
 (`b`, `s`), `sections[]`, `faq[]`, optional `st`, `ld_type` ("Place" for a neighbourhood, "AdministrativeArea" for a
-county, a City when left out), `review` (a reviewer's first name), `review_h2`, `pic`, `title`, `h1`.
+county, a City when left out), `review` (a reviewer's first name), `review_h2`, `pic`, `title`, `h1`, `page` (the
+address of a town page the site already has, such as `remodeling-medina-oh`).
 
 Marks inside any text: `*word*` for the accent colour, `{call}` and `{phone}` for his number, `[words](address)` for a
 link (the address as seen from the top of the site).

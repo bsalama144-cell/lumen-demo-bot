@@ -183,11 +183,15 @@ const backdrop = (/<img class="backdrop"[^>]*>/.exec(home) || [""])[0];
 const stepsSection = (block(home, /<section class="section[^"]*" aria-label="How it works"/, "section") || { html: "" }).html;
 const homeFaq = block(home, /<section class="section[^"]*" id="faq"/, "section");
 const faqCall = homeFaq ? (block(homeFaq.html, /<div class="hero__actions">/, "div") || { html: "" }).html : "";
-const cssV = stamp(path.join(HERE, "pages.css"));
+// "css" in pages.json names a stylesheet beside it that goes after the layer's own: what an older build's styles need
+// to pass the phone check on every page, or a client's own rules for the new pages
+const EXTRA_CSS = cfg.css ? fs.readFileSync(path.join(path.dirname(PAGES), cfg.css), "utf8") : "";
+const PAGES_CSS = fs.readFileSync(path.join(HERE, "pages.css"), "utf8") + (EXTRA_CSS ? `\n/* ---------- this client's own (${path.basename(cfg.css)}) ---------- */\n${EXTRA_CSS}` : "");
+const cssV = EXTRA_CSS ? crypto.createHash("sha1").update(PAGES_CSS).digest("hex").slice(0, 10) : stamp(path.join(HERE, "pages.css"));
 // a site that carries its styles inside every page (no stylesheet link, so the first screen waits for no file) gets the
 // layer's styles the same way, right after its own
 const INLINE = !/<link rel="stylesheet" href="styles\/styles\.css/.test(shellPage);
-const PAGES_STYLE = `<style data-pages="${cssV}">\n${fs.readFileSync(path.join(HERE, "pages.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n\s*\n/g, "\n").trim()}\n</style>`;
+const PAGES_STYLE = `<style data-pages="${cssV}">\n${PAGES_CSS.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n\s*\n/g, "\n").trim()}\n</style>`;
 if (INLINE && /<\/style|url\(/i.test(PAGES_STYLE.slice(20, -8))) die("pages.css cannot go inside a page as it is");
 function withCss(h, file) {
   if (h.includes("styles/pages.css") || h.includes("<style data-pages")) return h;
@@ -208,14 +212,15 @@ const headBase = withCss(shellPage.slice(0, headEnd)
 const top0 = shellPage.slice(shellPage.indexOf("<body"), mainAt);
 const bottom0 = shellPage.slice(mainEnd + "</main>".length);
 
-const areas = (cfg.areas || []).map((a) => ({ ...a, slug: a.slug || die(`a town in pages.json has no slug`), path: `area/${a.slug}` }));
+// "page" on a town, and on work, keeps an address the client's site already answers at (his older town or photo page)
+const areas = (cfg.areas || []).map((a) => ({ ...a, slug: a.slug || die(`a town in pages.json has no slug`), path: a.page || `area/${a.slug}` }));
 const areaWord = cfg.areaWord || "in";
 const trade = cfg.trade || die("pages.json needs trade, the words that go before the town in a town page's name");
 const P = {                                                      // the new pages and what the menus call them
   services: { slug: "services", label: "Services" },
   areas: { slug: "service-areas", label: "Service areas" },
   about: { slug: "about", label: "About" },
-  work: { slug: "our-work", label: "Our work" },
+  work: { slug: (cfg.work && cfg.work.page) || "our-work", label: "Our work" },
   reviews: { slug: "reviews", label: "Reviews" },
   process: { slug: "what-to-expect", label: "What to expect" },
   contact: { slug: "contact", label: "Contact" },
@@ -350,8 +355,9 @@ const reviewCard = (r, span = "s6", i = 0) => `<blockquote class="review reveal 
 <p>&ldquo;${esc(r.text)}&rdquo;</p>
 <footer><span class="review__who" aria-hidden="true">${esc(r.by.slice(0, 1).toUpperCase())}</span><span class="review__by"><b>${esc(r.by)}</b><span>Google review${r.when ? ` &middot; ${esc(r.when)}` : ""}</span></span>${GMARK}</footer>
 </blockquote>`;
-// two reviews side by side stretch to the same height, so a short one beside a long one ships half empty
-const evenPair = (items, h2) => { for (let i = 0; i + 1 < items.length; i += 2) { const [x, y] = [items[i], items[i + 1]].map((r) => r.text.length).sort((m, n) => m - n); if (x / y < 0.65) die(`reviews under "${h2}": ${items[i].by}'s and ${items[i + 1].by}'s are too far apart in length (${x} and ${y} letters), so one box would stand half empty. Pick two of about the same length.`); } return items; };
+// two reviews side by side stretch to the same height, so a short one beside a long one ships half empty; two short
+// ones differ by a line at most, whatever the ratio, so a gap under 80 letters passes
+const evenPair = (items, h2) => { for (let i = 0; i + 1 < items.length; i += 2) { const [x, y] = [items[i], items[i + 1]].map((r) => r.text.length).sort((m, n) => m - n); if (x / y < 0.65 && y - x > 80) die(`reviews under "${h2}": ${items[i].by}'s and ${items[i + 1].by}'s are too far apart in length (${x} and ${y} letters), so one box would stand half empty. Pick two of about the same length.`); } return items; };
 const reviewsSection = (h2, items) => `<section class="section section--dark">
 ${backdrop}
 <div class="wrap">
@@ -403,7 +409,14 @@ function spans(n) {
   while (left > 0) { const row = left === 4 ? 2 : left === 2 ? 2 : left === 1 ? 1 : 3; for (let k = 0; k < row; k++) out.push(row === 3 ? " s4" : row === 2 ? " s6" : " s12"); left -= row; }
   return out;
 }
-const svcCards = (list, full = true) => { const sp = spans(list.length); return `<div class="cards g12">\n${list.map((s, i) => svcCard(s, { span: sp[i], i, full })).join("\n")}\n</div>`; };
+// a row holds cards of one kind: cards that carry a list of points never share a row with cards that have none (the
+// layout check calls that row uneven), so each run of one kind is laid out as its own rows
+const svcCards = (list, full = true) => {
+  const runs = [];
+  for (const s of list) { const k = full && !!s.ticks; if (runs.length && runs[runs.length - 1].k === k) runs[runs.length - 1].n++; else runs.push({ k, n: 1 }); }
+  const sp = runs.length === 1 ? spans(list.length) : runs.flatMap((r) => (r.n === 1 ? [" s12"] : spans(r.n)));
+  return `<div class="cards g12">\n${list.map((s, i) => svcCard(s, { span: sp[i], i, full })).join("\n")}\n</div>`;
+};
 
 const quoteBand = () => { const q = cfg.quote || {}; return `<section class="section section--paper">
 <div class="wrap quote-band">
@@ -433,15 +446,20 @@ ${lead ? quoteCard : ""}
 }
 
 // ---------- write ----------
+// "replaces" in pages.json names pages of the site that the layer now writes itself (a client's older About, photo or
+// town page): they are left out, and the new page takes their place
+const REPLACES = new Set((cfg.replaces || []).map((f) => path.normalize(f)));
+for (const f of REPLACES) if (!f.endsWith(".html") || !fs.existsSync(path.join(SRC, f))) die(`"replaces" in pages.json names ${f}, and the site has no such page`);
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(SRC, OUT, { recursive: true });
-fs.copyFileSync(path.join(HERE, "pages.css"), path.join(OUT, "styles", "pages.css"));
+for (const f of REPLACES) fs.rmSync(path.join(OUT, f));
+fs.writeFileSync(path.join(OUT, "styles", "pages.css"), PAGES_CSS);
 const written = new Map();                                       // file -> root-form html
 const put = (file, h) => { if (written.has(file)) die(`two pages want the file ${file}`); written.set(file, h); };
 const HOME_TRAIL = ["Home", "./"];
 
 // every page the site already had: the same menus and footer
-const walk = (dir) => fs.readdirSync(path.join(SRC, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith(".html") ? [path.join(dir, e.name)] : []));
+const walk = (dir) => fs.readdirSync(path.join(SRC, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith(".html") && !REPLACES.has(path.join(dir, e.name)) ? [path.join(dir, e.name)] : []));
 // an older build's 404 page has no base address and writes every address from the top of the domain (/styles/...):
 // it is taken into root form here and written back the same way, so it works at any depth
 const ABS404 = !ROOTED && fs.existsSync(path.join(SRC, "404.html")) && !/<base\b/.test(read("404.html")) && /href="\/styles\//.test(read("404.html"));
@@ -476,7 +494,7 @@ for (const s of services) {
     if (/<meta property="og:description" content="/.test(h)) meta(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(c.description)}"`, "share description");
     else meta(/(<meta property="og:title" content="[^"]*">)/, `$1\n<meta property="og:description" content="${esc(c.description)}">`, "share title");
   }
-  const eb = /(<div class="wrap hero__grid">\s*<div class="reveal">\s*)(<ul class="pills">|<p class="eyebrow">)/;
+  const eb = /(<div class="wrap hero__grid">\s*<div(?: class="reveal")?>\s*)(<ul class="pills">|<p class="eyebrow">)/;   // an older build has no reveal class here
   if (!eb.test(h)) die(`${f}: the page top is not laid out the way the template lays it out`);
   h = h.replace(eb, `$1${crumbs(trail)}\n$2`);
   const sub = need(/<p class="hero__sub">[\s\S]*?<\/p>/.exec(h), `line under the headline on ${f}`);
@@ -648,10 +666,14 @@ if (has.areas) { // service-areas/ and one page per town
 if (has.work) { // our-work/
   const c = cfg.work, trail = [HOME_TRAIL, [P.work.label, url(P.work.slug)]];
   const shots = need(c.shots, "work.shots");
-  const cls = shots.length % 3 === 0 ? "s4" : "s3";
-  const gal = `<div class="gallery g12 g12--pairs">\n${shots.map((s, i) => `<figure class="shot reveal ${cls}" style="--i: ${i % 4}"><div class="shot__media">${img(s, { what: "our work" })}</div>${s.cap ? `<figcaption><strong>${esc(s.cap)}</strong>${s.note ? `<span>${esc(s.note)}</span>` : ""}</figcaption>` : ""}</figure>`).join("\n")}\n</div>`;
-  const body = `<section class="section section--dark">\n${backdrop}\n<div class="wrap">\n<div class="head reveal"><p class="eyebrow">${esc(c.eyebrow || "Our work")}</p><h2>${rich(c.h2 || "Jobs we have *done*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${gal}\n</div>\n</section>\n${sections(c.sections, 0)}`;
-  put(fileOf(P.work.slug), page({ slug: P.work.slug, title: c.title || `Our work | ${trade} in ${site.city}, ${site.st} | ${site.name}`, desc: need(c.description, "work.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || P.work.label, sub: need(c.sub, "work.sub"), body }));
+  // every row full: threes when the count divides by 3, fours when it divides by 4, else fours with a last row of
+  // three, of two, or a three then a two
+  const fullRows = (n) => (n === 1 ? ["s12"] : n % 3 === 0 ? Array(n).fill("s4") : n % 4 === 0 ? Array(n).fill("s3") : n % 4 === 3 ? [...Array(n - 3).fill("s3"), "s4", "s4", "s4"] : n % 4 === 2 ? [...Array(n - 2).fill("s3"), "s6", "s6"] : [...Array(n - 5).fill("s3"), "s4", "s4", "s4", "s6", "s6"]);
+  const galOf = (list) => { const cls = fullRows(list.length); return `<div class="gallery g12 g12--pairs">\n${list.map((s, i) => `<figure class="shot reveal ${cls[i]}" style="--i: ${i % 4}"><div class="shot__media">${img(s, { what: "our work" })}</div>${s.cap ? `<figcaption><strong>${esc(s.cap)}</strong>${s.note ? `<span>${esc(s.note)}</span>` : ""}</figcaption>` : ""}</figure>`).join("\n")}\n</div>`; };
+  // "more" on work: further rows of photos, each under its own heading (one job from start to finish, a second kind of work)
+  const more = (c.more || []).map((g) => `<section class="section section--paper">\n<div class="wrap">\n<div class="head reveal">${g.eyebrow ? `<p class="eyebrow">${esc(g.eyebrow)}</p>` : ""}<h2>${rich(need(g.h2, "a heading on each \"more\" row of work"))}</h2>${(g.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${galOf(need(g.shots, "photos on each \"more\" row of work"))}\n</div>\n</section>`).join("\n");
+  const body = `<section class="section section--dark">\n${backdrop}\n<div class="wrap">\n<div class="head reveal"><p class="eyebrow">${esc(c.eyebrow || "Our work")}</p><h2>${rich(c.h2 || "Jobs we have *done*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${galOf(shots)}\n</div>\n</section>\n${more}${more ? "\n" : ""}${sections(c.sections, 0)}${c.faq && c.faq.length ? `\n${faqSection(c.faq_h2 || "Questions about our *work*", c.faq)}` : ""}`;
+  put(fileOf(P.work.slug), page({ slug: P.work.slug, title: c.title || `Our work | ${trade} in ${site.city}, ${site.st} | ${site.name}`, desc: need(c.description, "work.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || P.work.label, sub: need(c.sub, "work.sub"), body, lds: c.faq && c.faq.length ? [faqLd(c.faq)] : [] }));
 }
 if (has.reviews) { // reviews/
   const c = R, trail = [HOME_TRAIL, [P.reviews.label, url(P.reviews.slug)]];

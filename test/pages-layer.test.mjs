@@ -63,10 +63,11 @@ const pages = () => ({
   process: { description: "What to expect from a visit by Harborline Plumbing & Drain.", sub: "From the call to the cleanup.", steps: [{ h2: "Call us", p: ["Tell us what is wrong."] }, { h2: "We come out", p: ["We fix it and clean up."] }] },
   contact: { description: "Contact Harborline Plumbing & Drain in Dayton, OH.", sub: "Call or send the form." },
 });
-const build = (name, cfg, src = base().out) => {
+const build = (name, cfg, src = base().out, prep = null) => {
   const dir = fresh(name), out = path.join(dir, "site"), file = path.join(dir, "pages.json");
   fs.mkdirSync(path.join(dir, "pics"), { recursive: true });
   fs.copyFileSync(path.join(base().out, "images/owner-6.webp"), path.join(dir, "pics/extra-1.webp"));
+  if (prep) prep(dir);
   fs.writeFileSync(file, JSON.stringify(cfg));
   const r = runNode(LAYER, [src, file, out], { cwd: dir });
   return { ...r, out, page: (p) => fs.readFileSync(path.join(out, p), "utf8") };
@@ -404,4 +405,78 @@ test("a site with its pages as name.html at the top, its styles inside each page
   const again = build("test-layer-flat-cards", pages(), src);
   assert.equal(again.status, 0, again.stderr);
   assert.doesNotMatch(again.page("index.html"), /data-kept="1"/, "without keep, the home page's cards are the layer's");
+});
+
+test("a client's older pages are replaced at their own addresses, with his own stylesheet, a photo page in full rows, cards of one kind to a row and two short reviews side by side", () => {
+  const src = fresh("test-layer-older-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  // the site already has an About page, a photo page and a town page of its own, at its own addresses
+  const OLD = ["about", "photos", "plumbing-kettering-oh"];
+  for (const d of OLD) { fs.mkdirSync(path.join(src, d), { recursive: true }); fs.writeFileSync(path.join(src, d, "index.html"), "<!doctype html><title>old</title><p>an older page</p>"); }
+  // and the last card on its home page carries no list of points
+  const homeFile = path.join(src, "index.html");
+  const home = fs.readFileSync(homeFile, "utf8"), at = home.indexOf("<h3>Leak repair</h3>");
+  assert.ok(at > 0, "the fixture's home page has a Leak repair card");
+  fs.writeFileSync(homeFile, home.slice(0, at) + home.slice(at).replace(/<ul class="ticks">[\s\S]*?<\/ul>/, ""));
+
+  const shot = (n, dir = "images", name = `owner-${n}`) => ({ src: `${dir}/${name}.webp`, alt: `Job photo ${name}.`, cap: `Job ${name}` });
+  const cfg = () => {
+    const c = pages();
+    c.css = "own.css";
+    c.replaces = OLD.map((d) => `${d}/index.html`);
+    c.areas[0].page = "plumbing-kettering-oh";
+    c.work = { page: "photos", description: "Photos of plumbing jobs by Harborline in Dayton, OH.", sub: "Photos from our own jobs.",
+      shots: [1, 2, 3, 4, 5, 6, 7].map((n) => shot(n)),
+      more: [{ eyebrow: "One job", h2: "A heater, *start to finish*", intro: ["The old tank, the new one going in, then the finished job."], shots: [1, 2, 3].map((n) => shot(n, "images", `extra-${n}`)) }],
+      faq: [{ q: "Are these your own jobs?", a: "Yes. Every photo here is from one of our jobs." }] };
+    c.reviews.items = [...REVIEWS, { by: "Sam", when: "Apr 2026", text: "They came the same day and fixed it. Thank you." }];
+    c.about.reviews = ["Derek", "Sam"];   // 100 letters beside 47: under two thirds, but a line apart at most
+    return c;
+  };
+  const prep = (dir) => {
+    for (const n of [2, 3]) fs.copyFileSync(path.join(base().out, "images/owner-6.webp"), path.join(dir, `pics/extra-${n}.webp`));
+    fs.writeFileSync(path.join(dir, "own.css"), ".own-rule { color: red; }\n");
+  };
+
+  // without "replaces" the layer will not write over a page the site already has
+  const kept = cfg(); delete kept.replaces;
+  const k = build("test-layer-older-kept", kept, src, prep);
+  assert.notEqual(k.status, 0);
+  assert.match(k.stderr, /the site already has (about|photos|plumbing-kettering-oh)\/index\.html/);
+  // and "replaces" has to name a page the site has
+  const wrong = cfg(); wrong.replaces = [...wrong.replaces, "gallery/index.html"];
+  const w = build("test-layer-older-wrong", wrong, src, prep);
+  assert.notEqual(w.status, 0);
+  assert.match(w.stderr, /"replaces" in pages\.json names gallery\/index\.html, and the site has no such page/);
+
+  const b = build("test-layer-older", cfg(), src, prep);
+  assert.equal(b.status, 0, b.stderr);
+  // the three pages are the layer's now, at the addresses they had
+  for (const d of OLD) assert.doesNotMatch(b.page(`${d}/index.html`), /an older page/, `${d}: the older page is still there`);
+  assert.match(b.page("plumbing-kettering-oh/index.html"), /<h1[^>]*>[\s\S]*?Kettering/);
+  assert.ok(!fs.existsSync(path.join(b.out, "area/kettering")), "the town page was also written at the layer's own address");
+  assert.ok(fs.existsSync(path.join(b.out, "area/oakwood/index.html")), "a town with no address of its own keeps the layer's");
+  assert.ok(!fs.existsSync(path.join(b.out, "our-work")), "the photo page was also written at the layer's own address");
+  const homeOut = b.page("index.html");
+  assert.match(homeOut, /<a href="plumbing-kettering-oh\/">Kettering<\/a>/, "the menu links the town at its own address");
+  assert.match(homeOut, /<a href="photos\/">Our work<\/a>/, "the menu links the photo page at its own address");
+  const map = b.page("sitemap.xml");
+  for (const u of ["/plumbing-kettering-oh/", "/photos/", "/about/"]) assert.match(map, new RegExp(`<loc>https://harborline-plumbing\\.example${u}</loc>`), `${u} is not in the sitemap`);
+  assert.doesNotMatch(map, /our-work|area\/kettering/);
+  // his own stylesheet closes the layer's
+  assert.match(fs.readFileSync(path.join(b.out, "styles/pages.css"), "utf8"), /this client's own \(own\.css\)[\s\S]*\.own-rule \{ color: red; \}\s*$/);
+  // the photo page: 7 photos as a row of four and a row of three, then the second set as a row of three under its own
+  // heading, then its questions (and their search data)
+  const photos = b.page("photos/index.html");
+  const rows = [...photos.matchAll(/<div class="gallery g12 g12--pairs">([\s\S]*?)\n<\/div>/g)].map((m) => [...m[1].matchAll(/<figure class="shot reveal (s\d+)"/g)].map((x) => x[1]).join(" "));
+  assert.deepEqual(rows, ["s3 s3 s3 s3 s4 s4 s4", "s4 s4 s4"]);
+  assert.match(photos, /<p class="eyebrow">One job<\/p><h2>A heater, <em>start to finish<\/em><\/h2>/);
+  assert.match(photos, /Are these your own jobs\?/);
+  assert.match(photos, /"@type": "FAQPage"/);
+  // cards: the two with a list of points share a row, the one without stands in its own
+  const cards = [...b.page("services/index.html").matchAll(/<article class="card[^"]*? (s\d+)"[^>]*>([\s\S]*?)<\/article>/g)].map((m) => `${m[1]}${/<ul class="ticks">/.test(m[2]) ? "+" : "-"}`);
+  assert.deepEqual(cards, ["s6+", "s6+", "s12-"]);
+  // the short pair of reviews stands side by side on About
+  const about = b.page("about/index.html");
+  assert.ok(about.includes("They came the same day and fixed it. Thank you.") && about.includes("showed me what was down there."), "the pair of reviews is not on About");
 });

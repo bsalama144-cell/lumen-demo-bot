@@ -2,8 +2,18 @@
    It loads after styles.css on every page and only adds: the menus, the page tops with a picture, the text sections,
    the town links and the photo cards. Colours and sizes come from tokens.css, so it follows each client's brand. */
 
+/* values an older build's tokens.css does not have yet. :where() carries no weight, so a site's own value always wins */
+:where(:root) { --ds: 1; --ds-h3: 1; --display-case: none; --c-dark-line: rgba(255,255,255,.13); --c-dark-surface: rgba(255,255,255,.05); --c-dark-surface-2: rgba(255,255,255,.09); --c-on-dark-muted: rgba(255,255,255,.68); }
+/* the light and dark scopes of styles.css, for an older build that has none (same lists, same order) */
+:where(main, .section, .section--paper, .site-header--light, .rate, .card-form) { --tx: var(--c-body); --tx-strong: var(--c-ink); --tx-accent: var(--c-accent-ink); --tx-muted: var(--c-muted); --sf: var(--c-surface); --sf-2: var(--c-paper); --ln: var(--c-line); }
+:where(.section--dark, .hero, .band, .site-header, .site-footer, .closer) { --tx: var(--c-on-dark); --tx-strong: var(--c-on-dark-strong); --tx-accent: var(--c-accent-lt); --tx-muted: var(--c-on-dark-muted); --sf: var(--c-dark-surface); --sf-2: var(--c-dark-surface-2); --ln: var(--c-dark-line); }
+:where(.closer) { --tx-accent: var(--c-on-accent); }
+:where(.site-header--light) { --tx: var(--c-ink); --tx-strong: var(--c-ink); }
+
 /* ---------- menus ---------- */
 .nav__item { position: relative; display: flex; align-items: center; }
+/* the phone button keeps its icon and its width when the row is tight: the name beside the logo gives way first */
+.pill-phone, .pill-phone svg { flex: none; }
 .nav__item > a::after { content: ""; display: inline-block; width: .4em; height: .4em; margin-left: .5em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.2em) rotate(45deg); }
 .nav__menu { display: none; position: absolute; top: 100%; left: calc(var(--sp-3) * -1); z-index: 70; min-width: 15rem; max-height: min(72vh, 36rem); overflow-y: auto; padding: var(--sp-2); background: var(--c-ink); border: 1px solid var(--c-dark-line); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
 .nav__item:hover > .nav__menu, .nav__item:focus-within > .nav__menu { display: grid; }
@@ -109,6 +119,8 @@
 /* ---------- reviews page ---------- */
 .reviews-wall { columns: 1; column-gap: var(--sp-5); margin-top: var(--sp-7); }
 .reviews-wall .review { break-inside: avoid; margin: 0 0 var(--sp-5); }
+/* with no Google link under it, the wall ends the section: the last card's own margin would add to the section's */
+.reviews-wall:last-child { margin-bottom: calc(var(--sp-5) * -1); }
 @media (min-width: 40rem) { .reviews-wall { columns: 2; } }
 @media (min-width: 64rem) { .reviews-wall { columns: 3; } }
 
