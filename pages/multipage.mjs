@@ -96,6 +96,7 @@ const site = {
   st: (biz.address && biz.address.addressRegion) || cfg.state || die("no state"),
   id: biz["@id"] || null,
 };
+const SHARE = /<meta property="og:image" content="/.test(home);   // a site whose pages carry no share picture (the client approved none) gets none from here
 const footer0 = need(block(home, /<footer class="site-footer"/, "footer"), "footer").html;
 const svcUl = need(/<h3 class="footer-h">Services<\/h3>\s*<ul class="footer-list">([\s\S]*?)<\/ul>/.exec(footer0), "Services list in the footer")[1];
 const services = [...svcUl.matchAll(/<a href="([^"#]+)">([\s\S]*?)<\/a>/g)].map((m) => ({ href: m[1], slug: m[1].replace(/\/$/, "").replace(/\.html$/, ""), name: unesc(m[2].trim()) }));
@@ -277,8 +278,9 @@ function head({ title, desc, path: p, image, lds: blocks = [] }) {
   one(/(<link rel="canonical" href=")[^"]*"/, `$1${site.base}${p}"`, "canonical address");
   one(/(<meta property="og:url" content=")[^"]*"/, `$1${site.base}${p}"`, "share address");
   one(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(title)}"`, "share title");
-  one(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(desc)}"`, "share description");
-  if (image) one(/(<meta property="og:image" content=")[^"]*"/, `$1${site.base}${image.src}"`, "share picture");
+  if (/<meta property="og:description" content="/.test(h)) one(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(desc)}"`, "share description");
+  else h = h.replace(/(<meta property="og:title" content="[^"]*">)/, `$1\n<meta property="og:description" content="${esc(desc)}">`);   // an older build has no share line: it gets the page's own
+  if (image && SHARE) one(/(<meta property="og:image" content=")[^"]*"/, `$1${site.base}${image.src}"`, "share picture");
   return h + blocks.join("\n") + "\n</head>\n";
 }
 
@@ -404,7 +406,13 @@ const HOME_TRAIL = ["Home", "./"];
 
 // every page the site already had: the same menus and footer
 const walk = (dir) => fs.readdirSync(path.join(SRC, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith(".html") ? [path.join(dir, e.name)] : []));
-const existing = new Map(walk("").map((f) => [f, toRoot(read(f), depthOf(f))]));
+// an older build's 404 page has no base address and writes every address from the top of the domain (/styles/...):
+// it is taken into root form here and written back the same way, so it works at any depth
+const ADDR = /((?:href|src|poster)=")([^"]*)"/g;
+const ABS404 = fs.existsSync(path.join(SRC, "404.html")) && !/<base\b/.test(read("404.html")) && /href="\/styles\//.test(read("404.html"));
+const fromTop = (h) => h.replace(ADDR, (m, pre, v) => (/^\/(?!\/)/.test(v) ? `${pre}${v === "/" ? "./" : v.startsWith("/#") ? "." + v : v.slice(1)}"` : m));
+const toTop = (h) => h.replace(ADDR, (m, pre, v) => (!v || /^(#|\/|\?|[a-z][a-z0-9+.-]*:)/i.test(v) ? m : `${pre}/${v.replace(/^\.\//, "")}"`));
+const existing = new Map(walk("").map((f) => [f, f === "404.html" && ABS404 ? fromTop(read(f)) : toRoot(read(f), depthOf(f))]));
 for (const s of [P.services, P.areas, P.about, P.work, P.reviews, P.process, P.contact]) if (existing.has(fileOf(s.slug))) die(`the site already has ${fileOf(s.slug)}: the layer would write over it`);
 
 // --- service pages ---
@@ -420,8 +428,12 @@ for (const s of services) {
   h = h.replace(heroOpen, `<section class="hero hero--page ${media ? "hero--photo" : "hero--plain"}">${media}`);
   // what search and a shared link show: the page's own picture, and its own line when pages.json has one
   const meta = (re, to, what) => { if (!re.test(h)) die(`${f}: the page head has no ${what}`); h = h.replace(re, to); };
-  if (c.pic) meta(/(<meta property="og:image" content=")[^"]*"/, `$1${site.base}${c.pic.src}"`, "share picture");
-  if (c.description) { meta(/(<meta name="description" content=")[^"]*"/, `$1${esc(c.description)}"`, "description"); meta(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(c.description)}"`, "share description"); }
+  if (c.pic && SHARE) meta(/(<meta property="og:image" content=")[^"]*"/, `$1${site.base}${c.pic.src}"`, "share picture");
+  if (c.description) {
+    meta(/(<meta name="description" content=")[^"]*"/, `$1${esc(c.description)}"`, "description");
+    if (/<meta property="og:description" content="/.test(h)) meta(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(c.description)}"`, "share description");
+    else meta(/(<meta property="og:title" content="[^"]*">)/, `$1\n<meta property="og:description" content="${esc(c.description)}">`, "share title");
+  }
   const eb = /(<div class="wrap hero__grid">\s*<div class="reveal">\s*)(<p class="eyebrow">)/;
   if (!eb.test(h)) die(`${f}: the page top is not laid out the way the template lays it out`);
   h = h.replace(eb, `$1${crumbs(trail)}\n$2`);
@@ -617,7 +629,7 @@ if (has.process) { // what-to-expect/
 
 // pictures that came with pages.json go into the site
 for (const [src, i] of pics) { const to = path.join(OUT, src); if (!fs.existsSync(to)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(i.file, to); } }
-for (const [file, h] of written) { const to = path.join(OUT, file); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, atDepth(h, depthOf(file))); }
+for (const [file, h] of written) { const to = path.join(OUT, file); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, file === "404.html" && ABS404 ? toTop(h) : atDepth(h, depthOf(file))); }
 
 // the sitemap: every page a visitor can find, none of the hidden ones
 const hidden = (h) => /<meta name="robots" content="[^"]*noindex/.test(h);
@@ -647,6 +659,11 @@ for (const [f, h] of outHtml) {
     const v = m[1];
     if (/^tel:/.test(v) && v !== `tel:${site.tel}`) errs.push(`${f}: a call link to ${v}`);
     if (!v || /^(#|\?|[a-z][a-z0-9+.-]*:)/i.test(v) || v.startsWith("//")) continue;
+    if (v.startsWith("/") && f === "404.html" && ABS404) {
+      const real = path.join(OUT, v.slice(1).split("#")[0].split("?")[0]);
+      if (!(fs.existsSync(real) && (fs.statSync(real).isFile() || fs.existsSync(path.join(real, "index.html"))))) errs.push(`${f}: dead link ${v}`);
+      continue;
+    }
     if (v.startsWith("/")) { if (!(cfg.blog && v.startsWith("/blog/"))) errs.push(`${f}: an address from the top of the domain, ${v}`); continue; }
     if (f === "404.html") continue;                              // it sets its own base address
     const clean = v.split("#")[0].split("?")[0];

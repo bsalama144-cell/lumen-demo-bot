@@ -193,3 +193,41 @@ test("a card photo the home page's About photos also show is swapped there for a
   assert.ok(!part("work").includes(`src="${gallery[0]}`), "which left the gallery");
   assert.match(b.stdout, /home About: 1 photo/);
 });
+
+test("an older build (no share picture, no share line on its service pages, a 404 page that writes addresses from the top of the domain) comes out the same way", () => {
+  const src = fresh("test-layer-older-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const each = (dir, fn) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) each(p, fn); else if (e.name.endsWith(".html")) fs.writeFileSync(p, fn(fs.readFileSync(p, "utf8"), path.relative(src, p))); } };
+  each(src, (h, f) => {
+    h = h.replace(/<meta property="og:(image|site_name)"[^>]*>\n?/g, "");
+    if (f !== "index.html") h = h.replace(/<meta property="og:description"[^>]*>\n?/, "");
+    if (f === "404.html") {
+      const cut = h.replace(/<script>\(function \(\) \{ var m = location\.pathname[\s\S]*?<\/script>\n?/, "");
+      assert.notEqual(cut, h, "the fixture 404 page sets a base address to take out");
+      h = cut.replace(/((?:href|src)=")([^"]*)"/g, (m, pre, v) => (/^[a-z][a-z0-9+.-]*:/i.test(v) ? m : `${pre}/${v.replace(/^\.\//, "")}"`));
+    }
+    return h;
+  });
+  const cfg = () => ({ ...pages(), name: "Harborline Plumbing & Drain" });
+  const b = build("test-layer-older", cfg(), src);
+  assert.equal(b.status, 0, b.stderr);
+  // no page gains a share picture the client never had
+  for (const p of ["index.html", "drain-cleaning/index.html", "about/index.html", "area/oakwood/index.html", "404.html"]) assert.doesNotMatch(b.page(p), /og:image/, `${p} share picture`);
+  // a service page with a line of its own now shares it too, and a new page carries its own
+  assert.match(b.page("drain-cleaning/index.html"), /<meta property="og:description" content="Drain cleaning in Dayton, OH from Harborline Plumbing &amp; Drain\.">/);
+  assert.match(b.page("about/index.html"), /<meta property="og:description" content="About Harborline Plumbing &amp; Drain in Dayton, OH\.">/);
+  // the 404 page still writes every address from the top of the domain, the new menu and stylesheet included
+  const lost = b.page("404.html");
+  assert.doesNotMatch(lost, /<base\b|createElement\("base"\)/);
+  assert.match(lost, /<link rel="stylesheet" href="\/styles\/pages\.css\?v=/);
+  assert.match(lost, /href="\/area\/kettering\/"/);
+  assert.match(lost, /href="\/about\/"/);
+  const loose = [...lost.matchAll(/(?:href|src)="([^"]*)"/g)].map((m) => m[1]).filter((v) => !/^(\/|#|[a-z][a-z0-9+.-]*:)/i.test(v));
+  assert.deepEqual(loose, [], "404 addresses that do not start at the top of the domain");
+  // and a link on it to a page the site does not have stops the layer
+  const page = path.join(src, "404.html");
+  fs.writeFileSync(page, fs.readFileSync(page, "utf8").replace("</main>", '<a href="/gone/">Gone</a></main>'));
+  const dead = build("test-layer-older-dead", cfg(), src);
+  assert.notEqual(dead.status, 0);
+  assert.match(dead.stderr, /404\.html: dead link \/gone\//);
+});
