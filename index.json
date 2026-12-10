@@ -3803,5 +3803,19 @@
   "file": "auto/2e399a504dec.webp",
   "from": "Rantech mobile truck and auto repair",
   "date": "2026-12-09"
+ },
+ {
+  "id": "25262c22b67d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Trailer repair",
+  "words": [
+   "repair",
+   "trailer"
+  ],
+  "scene": "a semi trailer parked on a dirt lot with a clear sky",
+  "file": "auto/25262c22b67d.webp",
+  "from": "AC 24hr Roadside repair LLC",
+  "date": "2026-12-10"
  }
 ]
