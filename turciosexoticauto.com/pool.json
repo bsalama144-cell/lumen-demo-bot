@@ -1,0 +1,50 @@
+{
+  "pulledAt": "2026-12-10T19:49:06.696Z",
+  "refills": 1,
+  "candidates": [
+    {
+      "text": "Is it possible to paint my car myself?",
+      "kind": "question"
+    },
+    {
+      "text": "Auto painting near me",
+      "kind": "related"
+    },
+    {
+      "text": "What is a high quality automotive paint?",
+      "kind": "question"
+    },
+    {
+      "text": "Is spray painting a car a good idea?",
+      "kind": "question"
+    },
+    {
+      "text": "Belvidere Auto Body Waukegan IL",
+      "kind": "related"
+    },
+    {
+      "text": "Mobile bumper repair and install waukegan",
+      "kind": "related"
+    },
+    {
+      "text": "Front bumper repair and install waukegan",
+      "kind": "related"
+    },
+    {
+      "text": "Car bumper repair and install waukegan",
+      "kind": "related"
+    },
+    {
+      "text": "Are car bumpers easy to replace?",
+      "kind": "question"
+    },
+    {
+      "text": "Is a cracked bumper an MOT failure?",
+      "kind": "question"
+    },
+    {
+      "text": "What is the front bumper cover called?",
+      "kind": "question"
+    }
+  ]
+}

@@ -1,11 +1,11 @@
 {
-  "savedAt": "2026-12-09T18:24:49.976Z",
+  "savedAt": "2026-12-10T19:52:00.894Z",
   "shell": {
     "htmlAttrs": "lang=\"en\" data-type=\"heavy\"",
     "bodyAttrs": "",
-    "head": "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light only\">\n<meta name=\"theme-color\" content=\"#0F1318\">\n<link rel=\"icon\" type=\"image/png\" sizes=\"192x192\" href=\"/assets/icon.png?v=b258d1cc46\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=03103ad081\">\n<link rel=\"preload\" href=\"/assets/fonts/anton.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel=\"preload\" href=\"/assets/fonts/inter-var.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel=\"stylesheet\" href=\"/styles/tokens.css?v=10c8280c2f\">\n<link rel=\"stylesheet\" href=\"/styles/styles.css?v=222c115883\">",
-    "top": "\n<a class=\"skip-link\" href=\"#main\">Skip to content</a>\n\n<header class=\"site-header\">\n  <div class=\"wrap\">\n    <a class=\"brand\" href=\"/\" aria-label=\"Smc towing &amp; removal, home\"><img class=\"brand__logo is-art\" src=\"/images/logo.webp?v=51a09af76e\" alt=\"Smc towing &amp; removal\" width=\"690\" height=\"354\" decoding=\"async\"></a>\n    <nav class=\"nav\" aria-label=\"Main\">\n      <a href=\"/#services\">Services</a>\n      <a href=\"/#work\">Our work</a>\n      <a href=\"/#reviews\">Reviews</a>\n      <a href=\"/#faq\">FAQ</a>\n      <a href=\"/#contact\">Contact</a>\n    </nav>\n    <div class=\"header-cta\">\n      <a class=\"pill-phone\" href=\"tel:+19377095898\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg><span class=\"nw\">(937) 709-5898</span></a>\n      <a class=\"btn btn--accent\" href=\"/#request\">Get a quote</a>\n      <button class=\"nav-toggle\" id=\"nav-toggle\" type=\"button\" aria-label=\"Open menu\" aria-expanded=\"false\" aria-controls=\"mobile-nav\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h16M4 18h16\"/></svg></button>\n    </div>\n  </div>\n  <div class=\"mobile-nav\" id=\"mobile-nav\" data-open=\"false\">\n    <nav class=\"wrap\" aria-label=\"Mobile\">\n      <a href=\"/#services\">Services</a>\n      <a href=\"/#work\">Our work</a>\n      <a href=\"/#reviews\">Reviews</a>\n      <a href=\"/#faq\">FAQ</a>\n      <a href=\"/#contact\">Contact</a>\n      <a class=\"btn btn--accent btn--block\" href=\"tel:+19377095898\">Call <span class=\"nw\">(937) 709-5898</span></a>\n    </nav>\n  </div>\n</header>\n\n",
-    "bottom": "\n\n<section class=\"closer\" aria-label=\"Get started\">\n  <div class=\"wrap reveal\">\n    <p class=\"eyebrow\">Ready to scrap it?</p>\n    <h2 class=\"closer__name\" style=\"--chars: 20; --chars-sm: 10\">Smc towing &amp; removal</h2>\n    <p>Call <span class=\"nw\">(937) 709-5898</span> and tell us about the car. We buy and tow, running or not.</p>\n    <div class=\"actions\"><a class=\"btn btn--light\" href=\"/#request\">Get a quote</a><a class=\"btn btn--ghost\" href=\"tel:+19377095898\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg><span class=\"nw\">(937) 709-5898</span></a></div>\n    \n  </div>\n</section>\n\n\n<footer class=\"site-footer\">\n  <div class=\"wrap footer-grid\">\n    <div>\n      <a class=\"brand\" href=\"/\" aria-label=\"Smc towing &amp; removal, home\"><img class=\"brand__logo is-art\" src=\"/images/logo.webp?v=51a09af76e\" alt=\"Smc towing &amp; removal\" width=\"690\" height=\"354\" decoding=\"async\"></a>\n      <p class=\"footer-blurb\">Junk car buying and towing across the Dayton, Ohio area.</p>\n      <a class=\"footer-phone\" href=\"tel:+19377095898\"><span class=\"nw\">(937) 709-5898</span></a>\n      <div class=\"footer-actions\"><a class=\"btn btn--accent\" href=\"/#request\">Get a quote</a></div>\n    </div>\n    <div>\n      <h3 class=\"footer-h\">Services</h3>\n      <ul class=\"footer-list\">\n        <li><a href=\"/junk-car-buying/\">Junk car buying</a></li>\n        <li><a href=\"/running-or-not/\">Running or not</a></li>\n        <li><a href=\"/towing/\">Towing</a></li>\n      </ul>\n    </div>\n    <div>\n      <h3 class=\"footer-h\">Company</h3>\n      <ul class=\"footer-list\">\n        <li><a href=\"/#work\">Our work</a></li>\n        <li><a href=\"/#about\">About</a></li>\n        <li><a href=\"/#reviews\">Reviews</a></li>\n        <li><a href=\"/#faq\">FAQ</a></li>\n        <li><a href=\"/#contact\">Contact</a></li>\n        <li><a href=\"/blog/\">Guides</a></li>\n      </ul>\n    </div>\n    <div>\n      <h3 class=\"footer-h\">Open 24/7</h3>\n      <p>24 hours a day<br>7 days a week</p>\n    </div>\n  </div>\n  <div class=\"wrap footer-bottom\">\n    <p>&copy; <span id=\"year\"></span> Smc towing &amp; removal. All rights reserved.</p>\n    <p class=\"footer-legal\"><a href=\"/privacy/\">Privacy Policy</a><a href=\"/texting-terms/\">Texting Terms</a></p>\n    <p>24/7 towing &amp; junk car buying</p>\n  </div>\n</footer>\n\n<div class=\"mobile-bar has-chat\">\n  <a class=\"call\" href=\"tel:+19377095898\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg>Call now</a>\n  <a class=\"msg\" href=\"/#request\">Quote</a>\n  <button class=\"chat js-open-chat\" type=\"button\" aria-label=\"Chat with our automated assistant\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z\"/></svg>Chat</button>\n</div>\n\n<script src=\"/scripts/app.js?v=cf936fa590\"></script>\n<script src=\"https://lumen-chat.bsalama144.workers.dev/chat.js?v=7\" data-site=\"smctowingremoval\" data-text-quote=\"1\" data-phone=\"(937) 709-5898\" defer></script>\n",
+    "head": "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light only\">\n<meta name=\"theme-color\" content=\"#0F1318\">\n<link rel=\"icon\" type=\"image/png\" sizes=\"192x192\" href=\"/assets/icon.png?v=b258d1cc46\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=03103ad081\">\n<link rel=\"preload\" href=\"/assets/fonts/anton.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel=\"preload\" href=\"/assets/fonts/inter-var.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel=\"stylesheet\" href=\"/styles/tokens.css?v=10c8280c2f\">\n<link rel=\"stylesheet\" href=\"/styles/styles.css?v=222c115883\">\n<link rel=\"stylesheet\" href=\"/styles/pages.css?v=de8efd1c09\">",
+    "top": "\n<a class=\"skip-link\" href=\"#main\">Skip to content</a>\n\n<header class=\"site-header\">\n  <div class=\"wrap\">\n    <a class=\"brand\" href=\"/\" aria-label=\"Smc towing &amp; removal, home\"><img class=\"brand__logo is-art\" src=\"/images/logo.webp?v=51a09af76e\" alt=\"Smc towing &amp; removal\" width=\"690\" height=\"354\" decoding=\"async\"></a>\n    <nav class=\"nav\" aria-label=\"Main\">\n<div class=\"nav__item\"><a href=\"/services/\">Services</a><div class=\"nav__menu\">\n<a href=\"/junk-car-buying/\">Junk car buying</a>\n<a href=\"/running-or-not/\">Running or not</a>\n<a href=\"/towing/\">Towing</a>\n<a class=\"nav__all\" href=\"/services/\">All services</a>\n</div></div>\n<div class=\"nav__item\"><a href=\"/service-areas/\">Service areas</a><div class=\"nav__menu nav__menu--2\">\n<a href=\"/area/riverside/\">Riverside</a>\n<a href=\"/area/kettering/\">Kettering</a>\n<a href=\"/area/trotwood/\">Trotwood</a>\n<a href=\"/area/vandalia/\">Vandalia</a>\n<a href=\"/area/englewood/\">Englewood</a>\n<a href=\"/area/centerville/\">Centerville</a>\n<a href=\"/area/tipp-city/\">Tipp City</a>\n<a href=\"/area/springboro/\">Springboro</a>\n<a href=\"/area/xenia/\">Xenia</a>\n<a href=\"/area/brookville/\">Brookville</a>\n<a href=\"/area/troy/\">Troy</a>\n<a href=\"/area/lewisburg/\">Lewisburg</a>\n<a class=\"nav__all\" href=\"/service-areas/\">All service areas</a>\n</div></div>\n<a href=\"/our-work/\">Our work</a>\n<div class=\"nav__item\"><a href=\"/about/\">About</a><div class=\"nav__menu\">\n<a href=\"/about/\">About us</a>\n<a href=\"/what-to-expect/\">What to expect</a>\n<a href=\"/#faq\">FAQ</a>\n</div></div>\n<a href=\"/reviews/\">Reviews</a>\n<a href=\"/contact/\">Contact</a>\n</nav>\n    <div class=\"header-cta\">\n      <a class=\"pill-phone\" href=\"tel:+19377095898\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg><span class=\"nw\">(937) 709-5898</span></a>\n      <a class=\"btn btn--accent\" href=\"/#request\">Get a quote</a>\n      <button class=\"nav-toggle\" id=\"nav-toggle\" type=\"button\" aria-label=\"Open menu\" aria-expanded=\"false\" aria-controls=\"mobile-nav\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h16M4 18h16\"/></svg></button>\n    </div>\n  </div>\n  <div class=\"mobile-nav\" id=\"mobile-nav\" data-open=\"false\">\n    <nav class=\"wrap\" aria-label=\"Mobile\">\n<details class=\"mnav\"><summary>Services</summary><div class=\"mnav__list\">\n<a href=\"/services/\">All services</a>\n<a href=\"/junk-car-buying/\">Junk car buying</a>\n<a href=\"/running-or-not/\">Running or not</a>\n<a href=\"/towing/\">Towing</a>\n</div></details>\n<details class=\"mnav\"><summary>Service areas</summary><div class=\"mnav__list\">\n<a href=\"/service-areas/\">All service areas</a>\n<a href=\"/area/riverside/\">Riverside</a>\n<a href=\"/area/kettering/\">Kettering</a>\n<a href=\"/area/trotwood/\">Trotwood</a>\n<a href=\"/area/vandalia/\">Vandalia</a>\n<a href=\"/area/englewood/\">Englewood</a>\n<a href=\"/area/centerville/\">Centerville</a>\n<a href=\"/area/tipp-city/\">Tipp City</a>\n<a href=\"/area/springboro/\">Springboro</a>\n<a href=\"/area/xenia/\">Xenia</a>\n<a href=\"/area/brookville/\">Brookville</a>\n<a href=\"/area/troy/\">Troy</a>\n<a href=\"/area/lewisburg/\">Lewisburg</a>\n</div></details>\n<a href=\"/our-work/\">Our work</a>\n<a href=\"/about/\">About</a>\n<a href=\"/what-to-expect/\">What to expect</a>\n<a href=\"/reviews/\">Reviews</a>\n<a href=\"/contact/\">Contact</a>\n<a class=\"btn btn--accent btn--block\" href=\"tel:+19377095898\">Call <span class=\"nw\">(937) 709-5898</span></a>\n</nav>\n  </div>\n</header>\n\n",
+    "bottom": "\n\n<section class=\"closer\" aria-label=\"Get started\">\n  <div class=\"wrap reveal\">\n    <p class=\"eyebrow\">Ready to scrap it?</p>\n    <h2 class=\"closer__name\" style=\"--chars: 20; --chars-sm: 10\">Smc towing &amp; removal</h2>\n    <p>Call <span class=\"nw\">(937) 709-5898</span> and tell us about the car. We buy and tow, running or not.</p>\n    <div class=\"actions\"><a class=\"btn btn--light\" href=\"/#request\">Get a quote</a><a class=\"btn btn--ghost\" href=\"tel:+19377095898\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg><span class=\"nw\">(937) 709-5898</span></a></div>\n    \n  </div>\n</section>\n\n\n<footer class=\"site-footer\">\n  <div class=\"wrap footer-grid footer-grid--5\">\n    <div>\n      <a class=\"brand\" href=\"/\" aria-label=\"Smc towing &amp; removal, home\"><img class=\"brand__logo is-art\" src=\"/images/logo.webp?v=51a09af76e\" alt=\"Smc towing &amp; removal\" width=\"690\" height=\"354\" decoding=\"async\"></a>\n      <p class=\"footer-blurb\">Junk car buying and towing across the Dayton, Ohio area.</p>\n      <a class=\"footer-phone\" href=\"tel:+19377095898\"><span class=\"nw\">(937) 709-5898</span></a>\n      <div class=\"footer-actions\"><a class=\"btn btn--accent\" href=\"/#request\">Get a quote</a></div>\n    </div>\n    <div>\n      <h3 class=\"footer-h\">Services</h3>\n      <ul class=\"footer-list\">\n        <li><a href=\"/junk-car-buying/\">Junk car buying</a></li>\n        <li><a href=\"/running-or-not/\">Running or not</a></li>\n        <li><a href=\"/towing/\">Towing</a></li>\n      </ul>\n    </div>\n    <div>\n      <h3 class=\"footer-h\">Company</h3>\n      <ul class=\"footer-list\">\n<li><a href=\"/about/\">About</a></li>\n<li><a href=\"/our-work/\">Our work</a></li>\n<li><a href=\"/reviews/\">Reviews</a></li>\n<li><a href=\"/what-to-expect/\">What to expect</a></li>\n<li><a href=\"/#faq\">FAQ</a></li>\n<li><a href=\"/contact/\">Contact</a></li>\n<li><a href=\"/blog/\">Guides</a></li>\n</ul>\n    </div>\n<div class=\"footer-areas\">\n<h3 class=\"footer-h\">Service areas</h3>\n<ul class=\"footer-list\">\n<li><a href=\"/area/riverside/\">Riverside</a></li>\n<li><a href=\"/area/kettering/\">Kettering</a></li>\n<li><a href=\"/area/trotwood/\">Trotwood</a></li>\n<li><a href=\"/area/vandalia/\">Vandalia</a></li>\n<li><a href=\"/area/englewood/\">Englewood</a></li>\n<li><a href=\"/area/centerville/\">Centerville</a></li>\n<li><a href=\"/area/tipp-city/\">Tipp City</a></li>\n<li><a href=\"/area/springboro/\">Springboro</a></li>\n<li><a href=\"/area/xenia/\">Xenia</a></li>\n<li><a href=\"/area/brookville/\">Brookville</a></li>\n<li><a href=\"/area/troy/\">Troy</a></li>\n<li><a href=\"/area/lewisburg/\">Lewisburg</a></li>\n<li><a href=\"/service-areas/\">All service areas</a></li>\n</ul>\n</div>\n    <div>\n      <h3 class=\"footer-h\">Open 24/7</h3>\n      <p>24 hours a day<br>7 days a week</p>\n    </div>\n  </div>\n  <div class=\"wrap footer-bottom\">\n    <p>&copy; <span id=\"year\"></span> Smc towing &amp; removal. All rights reserved.</p>\n    <p class=\"footer-legal\"><a href=\"/privacy/\">Privacy Policy</a><a href=\"/texting-terms/\">Texting Terms</a></p>\n    <p>24/7 towing &amp; junk car buying</p>\n  </div>\n</footer>\n\n<div class=\"mobile-bar has-chat\">\n  <a class=\"call\" href=\"tel:+19377095898\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg>Call now</a>\n  <a class=\"msg\" href=\"/#request\">Quote</a>\n  <button class=\"chat js-open-chat\" type=\"button\" aria-label=\"Chat with our automated assistant\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z\"/></svg>Chat</button>\n</div>\n\n<script src=\"/scripts/app.js?v=cf936fa590\"></script>\n<script src=\"https://lumen-chat.bsalama144.workers.dev/chat.js?v=7\" data-site=\"smctowingremoval\" data-text-quote=\"1\" data-phone=\"(937) 709-5898\" defer></script>\n",
     "siteName": "Smc towing & removal",
     "ogImage": "https://smctowing.com/images/owner-1.webp",
     "phone": {
@@ -17,8 +17,8 @@
     "domain": "smctowing.com",
     "origin": "https://smctowing.com",
     "siteName": "Smc towing & removal",
-    "city": "Dayton",
-    "state": "OH",
+    "city": null,
+    "state": null,
     "homeTitle": "Towing & Junk Car Buying in Dayton, OH | Smc Towing & Removal",
     "homeIds": [
       "nav-toggle",
@@ -33,6 +33,7 @@
       "reviews",
       "feedback",
       "inline-jnrRpQmovnhlvDTcEwMc",
+      "areas",
       "faq",
       "contact",
       "inline-TOG0Rt1QpNnrcIy7yJbc",
@@ -56,6 +57,7 @@
           "reviews",
           "feedback",
           "inline-jnrRpQmovnhlvDTcEwMc",
+          "areas",
           "faq",
           "contact",
           "inline-TOG0Rt1QpNnrcIy7yJbc",
@@ -117,6 +119,234 @@
           "mobile-nav",
           "main",
           "texting-terms",
+          "year"
+        ]
+      },
+      {
+        "path": "/services/",
+        "h1": "Our services in Dayton, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/service-areas/",
+        "h1": "Areas we serve around Dayton, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/about/",
+        "h1": "About Smc Towing & Removal",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/our-work/",
+        "h1": "Our work",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/reviews/",
+        "h1": "Smc Towing & Removal reviews",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/what-to-expect/",
+        "h1": "What to expect",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/contact/",
+        "h1": "Contact Smc Towing & Removal",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/riverside/",
+        "h1": "Junk car buying in Riverside, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/kettering/",
+        "h1": "Junk car buying in Kettering, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/trotwood/",
+        "h1": "Junk car buying in Trotwood, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/vandalia/",
+        "h1": "Junk car buying in Vandalia, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/englewood/",
+        "h1": "Junk car buying in Englewood, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/centerville/",
+        "h1": "Junk car buying in Centerville, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/tipp-city/",
+        "h1": "Junk car buying in Tipp City, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/springboro/",
+        "h1": "Junk car buying in Springboro, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/xenia/",
+        "h1": "Junk car buying in Xenia, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/brookville/",
+        "h1": "Junk car buying in Brookville, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/troy/",
+        "h1": "Junk car buying in Troy, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/lewisburg/",
+        "h1": "Junk car buying in Lewisburg, OH",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-TOG0Rt1QpNnrcIy7yJbc",
           "year"
         ]
       }
