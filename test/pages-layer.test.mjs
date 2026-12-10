@@ -1,0 +1,149 @@
+// The multi-page layer (pages/multipage.mjs) on the fixture client site: what it writes, and what it refuses to write.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT, clientBuild, runNode } from "./helpers/fixture.mjs";
+
+const LAYER = path.join(ROOT, "pages/multipage.mjs");
+const fresh = (name) => { const d = path.join(ROOT, "work", name); fs.rmSync(d, { recursive: true, force: true }); return d; };
+// one client build for every test here: the layer never changes the folder it reads
+const base = (() => { let b; return () => (b ||= clientBuild(fresh("test-layer-base"))); })();
+
+const REVIEWS = [
+  { by: "Maria", when: "Jan 2026", text: "Our water heater quit on a cold morning. They came out the same day and had hot water running by lunch." },
+  { by: "Derek", when: "Feb 2026", text: "The kitchen drain kept backing up for weeks. Harborline cleared it and showed me what was down there." },
+  { by: "Priya", when: "Mar 2026", text: "Friendly and honest. They fixed a leak under our bathroom sink and explained what had gone wrong." },
+];
+const town = (name, slug, miles, road, review) => ({
+  slug, name, chip: `${miles} mi`,
+  blurb: `${name} is ${miles} miles from our shop by ${road}.`,
+  description: `Plumbing in ${name}, OH from Harborline Plumbing & Drain, ${miles} miles away by ${road}.`,
+  sub: `We drive ${miles} miles down ${road} to reach ${name}.`,
+  pills: [`${miles} miles away`, "Real Google reviews"],
+  lead_h2: `From our shop to *${name}*`,
+  lead: [`The drive to ${name} is ${miles} miles, most of it on ${road}.`, `Jobs in ${name} are booked by phone, the same as jobs in Dayton.`],
+  facts: [{ b: `${miles} miles`, s: `by ${road}` }],
+  sections: [{ h2: `What a visit to ${name} looks like`, p: [`We load the truck in Dayton and take ${road}. ${name === "Kettering" ? "Kettering sits south of Dayton, past the university." : "Oakwood is the small city between Dayton and Kettering, with older homes on narrow lots."}`] }],
+  review, review_h2: `A customer near *${name}*`,
+  faq: [{ q: `Do you come to ${name}?`, a: `Yes. ${name} is ${miles} miles from the shop.` }],
+});
+const pages = () => ({
+  updated: "2026-12-10", trade: "Plumbing", areaWord: "in", picsDir: "pics",
+  areas: [town("Kettering", "kettering", 6, "Far Hills Avenue", "Maria"), town("Oakwood", "oakwood", 3, "Oakwood Avenue", "Derek")],
+  // each service page needs words of its own, or the layer calls two of them copies
+  services: {
+    "water-heater-repair": {
+      sections: [
+        { h2: "When a heater *quits*", p: ["A tank that stops heating usually shows it first: lukewarm showers, a pilot that will not stay lit, rusty water from the hot tap or a puddle under the tank.", "We test the thermostat, the heating elements and the gas valve before we talk about a new tank, because a twenty dollar part is often the whole problem."] },
+        { h2: "Repair or *replace*", p: ["A tank past ten years that leaks from the shell is finished. A younger tank with a bad element, a stuck relief valve or a worn anode rod is worth fixing, and we say which one you have."] },
+      ],
+    },
+    "drain-cleaning": {
+      description: "Drain cleaning in Dayton, OH from Harborline Plumbing & Drain.",
+      pic: { src: "images/extra-1.webp", alt: "A cleared kitchen drain." },   // a picture from pics/, beside pages.json
+      sections: [
+        { h2: "What a customer *wrote*", p: ["One customer wrote: “The kitchen drain kept backing up for weeks.” We cleared it the same visit.", "Kitchen lines clog with grease and food, bathroom lines with hair and soap, and basement floor drains with roots and silt from the yard."] },
+        { h2: "How a clog is *cleared*", p: ["A hand auger reaches a sink trap, a drum machine reaches the branch line under the floor, and a camera shows whether the main line to the street is cracked or only blocked."] },
+      ],
+      faq: [{ q: "How long does a drain take?", a: "Most drains are cleared in one visit." }],
+    },
+    "leak-repair": {
+      sections: [
+        { h2: "Where leaks *hide*", p: ["A water bill that climbs with no new habits points at a hidden leak: a toilet flapper that seeps all night, a pinhole in a copper line behind drywall, or a hose bib that froze last winter.", "We shut fixtures off one at a time and watch the meter, which finds the leaking branch without opening a wall."] },
+        { h2: "Fixing it for *good*", p: ["A clamp buys a week. We cut out the bad stretch of pipe, sweat or press in a new piece, pressure test the line and leave the patch ready for a painter."] },
+      ],
+    },
+  },
+  servicesIndex: { description: "Every plumbing service from Harborline in Dayton, OH.", sub: "Three services, one crew." },
+  areasIndex: { description: "The towns Harborline Plumbing & Drain works in around Dayton, OH.", sub: "Dayton and the towns beside it.", h2: "Two towns, *one crew*" },
+  about: { description: "About Harborline Plumbing & Drain in Dayton, OH.", sub: "A plumbing crew in Dayton.", sections: [{ h2: "Who we *are*", p: ["Harborline Plumbing & Drain works in Dayton, OH."] }], reviews: ["Derek", "Priya"] },
+  work: { description: "Recent plumbing jobs by Harborline in Dayton, OH.", sub: "Jobs from the last few months.", shots: [{ src: "images/owner-3.webp", alt: "A new water heater.", cap: "Water heater" }, { src: "images/owner-4.webp", alt: "A repaired pipe.", cap: "Leak repair" }] },
+  reviews: { description: "Google reviews of Harborline Plumbing & Drain, word for word.", sub: "What customers wrote on Google.", h2: "In their *own words*", items: REVIEWS },
+  process: { description: "What to expect from a visit by Harborline Plumbing & Drain.", sub: "From the call to the cleanup.", steps: [{ h2: "Call us", p: ["Tell us what is wrong."] }, { h2: "We come out", p: ["We fix it and clean up."] }] },
+  contact: { description: "Contact Harborline Plumbing & Drain in Dayton, OH.", sub: "Call or send the form." },
+});
+const build = (name, cfg) => {
+  const dir = fresh(name), out = path.join(dir, "site"), file = path.join(dir, "pages.json");
+  fs.mkdirSync(path.join(dir, "pics"), { recursive: true });
+  fs.copyFileSync(path.join(base().out, "images/owner-6.webp"), path.join(dir, "pics/extra-1.webp"));
+  fs.writeFileSync(file, JSON.stringify(cfg));
+  const r = runNode(LAYER, [base().out, file, out], { cwd: dir });
+  return { ...r, out, page: (p) => fs.readFileSync(path.join(out, p), "utf8") };
+};
+
+test("the layer writes every page with the one menu, the towns in the footer, and a sitemap of all of them", () => {
+  const b = build("test-layer", pages());
+  assert.equal(b.status, 0, b.stderr);
+  const want = ["services", "service-areas", "area/kettering", "area/oakwood", "about", "our-work", "reviews", "what-to-expect", "contact"];
+  for (const p of want) assert.ok(fs.existsSync(path.join(b.out, p, "index.html")), `${p} was not written`);
+  const map = [...b.page("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace("https://harborline-plumbing.example", ""));
+  assert.deepEqual(map.sort(), ["/", "/water-heater-repair/", "/drain-cleaning/", "/leak-repair/", ...want.map((p) => `/${p}/`)].sort());
+  // a new page and an old page carry the same menu: both town links, the towns column, the phone menu's two lists
+  for (const [p, up] of [["index.html", ""], ["drain-cleaning/index.html", "../"], ["area/oakwood/index.html", "../../"], ["about/index.html", "../"], ["404.html", "/"]]) {
+    const h = b.page(p);
+    if (p !== "404.html") assert.match(h, new RegExp(`<a href="${up.replace(/\./g, "\\.")}area/kettering/">Kettering</a>`), `${p} menu`);
+    assert.equal(h.split('<details class="mnav">').length - 1, 2, `${p} phone menu`);
+    assert.equal(h.split('class="footer-areas"').length - 1, 1, `${p} footer towns`);
+    assert.match(h, /styles\/pages\.css\?v=/, `${p} stylesheet`);
+  }
+  assert.doesNotMatch(b.page("review/index.html"), /footer-areas|class="mnav"/);
+  // a town page: its own title, one h1, the trail, the review picked for it, search markup that parses
+  const oak = b.page("area/oakwood/index.html");
+  assert.match(oak, /<title>Plumbing in Oakwood, OH \| Harborline Plumbing &amp; Drain<\/title>/);
+  assert.equal(oak.split("<h1").length - 1, 1);
+  assert.match(oak, /<nav class="crumbs" aria-label="Breadcrumb">/);
+  assert.match(oak, /The kitchen drain kept backing up for weeks\. Harborline cleared it/);
+  const types = [...oak.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])["@type"]);
+  assert.deepEqual(types.sort(), ["BreadcrumbList", "FAQPage", "Service"]);
+  // a service page keeps its own words and gains the picture, the new section, the question and its own search line
+  const drain = b.page("drain-cleaning/index.html");
+  assert.match(drain, /<img class="hero__media" src="\.\.\/images\/extra-1\.webp/);
+  assert.match(drain, /<meta name="description" content="Drain cleaning in Dayton, OH from Harborline Plumbing &amp; Drain\.">/);
+  assert.match(drain, /<meta property="og:image" content="https:\/\/harborline-plumbing\.example\/images\/extra-1\.webp">/);
+  assert.match(drain, /How long does a drain take\?/);
+  // the home page links the new pages and keeps one h1; the drain card shows the new picture, which came along
+  const home = b.page("index.html");
+  assert.equal(home.split("images/extra-1.webp").length - 1, 1);
+  assert.ok(fs.existsSync(path.join(b.out, "images/extra-1.webp")));
+  assert.match(home, /href="service-areas\/"/);
+  assert.equal(home.split("<h1").length - 1, 1);
+  // the folder it read is untouched
+  assert.ok(!fs.existsSync(path.join(base().out, "services")));
+});
+
+test("the layer stops on words quoted from no review, on a lopsided pair of reviews, and on town pages that are copies", () => {
+  const quoted = pages();
+  quoted.about.sections[0].p.push("A customer wrote: “Best plumber in the whole state.”");
+  const q = build("test-layer-quote", quoted);
+  assert.notEqual(q.status, 0);
+  assert.match(q.stderr, /quotes words that are in no review: "Best plumber in the whole state\./);
+
+  const lopsided = pages();
+  lopsided.reviews.items = [...REVIEWS, { by: "Tom", when: "Apr 2026", text: "Great." }];
+  lopsided.about.reviews = ["Derek", "Tom"];
+  const l = build("test-layer-pair", lopsided);
+  assert.notEqual(l.status, 0);
+  assert.match(l.stderr, /Derek's and Tom's are too far apart in length/);
+
+  const copies = pages();
+  const same = (name, slug) => ({ ...town(name, slug, 5, "Main Street", "Maria"), blurb: "Five miles by Main Street.", description: `Plumbing in ${name}.`, sub: "Five miles away.", lead_h2: "From our shop", lead: ["The drive is five miles, most of it on Main Street, and jobs are booked by phone the same way as jobs in Dayton are booked."], sections: [{ h2: "What a visit looks like", p: ["We load the truck in Dayton and take Main Street out, fix what is wrong, clean up after the work and leave the room the way we found it."] }], review_h2: "A customer nearby", faq: [{ q: "Do you come out here?", a: "Yes. It is five miles from the shop and we come out most days of the week." }], pills: ["Five miles away"], facts: [{ b: "5 miles", s: "by Main Street" }] });
+  copies.areas = [same("Kettering", "kettering"), same("Oakwood", "oakwood")];
+  const c = build("test-layer-copies", copies);
+  assert.notEqual(c.status, 0);
+  assert.match(c.stderr, /area\/kettering\/index\.html and area\/oakwood\/index\.html are \d+% the same/);
+});
+
+test("a picture that is not in the site, a long dash and a missing page each stop the layer with the reason", () => {
+  const noPic = pages();
+  noPic.services["drain-cleaning"].pic.src = "images/not-there.webp";
+  assert.match(build("test-layer-nopic", noPic).stderr, /the picture images\/not-there\.webp is not in the site/);
+
+  const dash = pages();
+  dash.about.sections[0].p.push("Open Monday \u2013 Friday.");
+  assert.match(build("test-layer-dash", dash).stderr, /a long dash/);
+
+  const noAbout = pages();
+  delete noAbout.about;
+  assert.match(build("test-layer-noabout", noAbout).stderr, /pages\.json has no about page/);
+});

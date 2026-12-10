@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Runs the phone check (scripts/check-phone.mjs) and the layout check (scripts/check-layout.mjs) on every page of a
+// built site, a few at a time, and fails with every hit. Both checks were written for a homepage; a page in a folder
+// is measured the same way. The hidden review page is left out: it has no menu, page top or call bar to measure.
+// usage: node pages/check-pages.mjs <siteDir> [how many at a time, 4 by default]
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const site = path.resolve(process.argv[2] || "");
+const atOnce = Math.max(1, +process.argv[3] || 4);
+if (!fs.existsSync(path.join(site, "index.html"))) { console.error("usage: node pages/check-pages.mjs <siteDir>"); process.exit(2); }
+const parent = path.dirname(site), base = path.basename(site);
+
+const pages = [];
+(function walk(dir, rel) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) walk(path.join(dir, e.name), rel ? `${rel}/${e.name}` : e.name);
+    else if (e.name === "index.html" && rel !== "review") pages.push(rel);
+  }
+})(site, "");
+pages.sort();
+
+const jobs = pages.flatMap((p) => ["phone", "layout"].map((kind) => ({ p, kind })));
+const noise = /agent-proxy|If you need a host|Use the Read tool|connect_rejected|^\s*$/;
+const run = ({ p, kind }) => new Promise((done) => {
+  const kid = spawn(process.execPath, [path.join(HERE, "..", "scripts", `check-${kind}.mjs`), parent, p ? `${base}/${p}` : base], { env: { ...process.env, ALL: "1" } });
+  let out = "";
+  kid.stdout.on("data", (d) => { out += d; });
+  kid.stderr.on("data", (d) => { out += d; });
+  const timer = setTimeout(() => { out += "\ntimed out after 5 minutes"; kid.kill("SIGKILL"); }, 300000);
+  kid.on("close", (code) => { clearTimeout(timer); done({ p, kind, code, lines: out.split("\n").filter((l) => !noise.test(l) && !/^(phone|layout) ok$/.test(l.trim())) }); });
+});
+
+const results = [];
+let next = 0;
+await Promise.all(Array.from({ length: Math.min(atOnce, jobs.length) }, async () => { while (next < jobs.length) results.push(await run(jobs[next++])); }));
+const bad = results.filter((r) => r.code !== 0).sort((a, b) => a.p.localeCompare(b.p) || a.kind.localeCompare(b.kind));
+for (const r of bad) { console.error(`== /${r.p ? r.p + "/" : ""} (${r.kind})`); for (const l of r.lines) console.error("   " + l); }
+if (bad.length) { console.error(`FAIL: ${bad.length} of ${jobs.length} checks failed on ${new Set(bad.map((r) => r.p)).size} page(s)`); process.exit(1); }
+console.log(`pages ok: ${pages.length} pages, phone and layout`);
