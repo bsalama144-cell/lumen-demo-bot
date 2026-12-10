@@ -168,3 +168,28 @@ test("a site with no map shows the home page's area card on its Contact page, an
   const withMap = build("test-layer-map", pages()).page("contact/index.html");
   assert.ok(withMap.includes('<div class="map">') && withMap.includes("map-link"));
 });
+
+test("a card photo the home page's About photos also show is swapped there for a gallery photo, so no photo shows twice", () => {
+  const src = fresh("test-layer-about-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  let home = fs.readFileSync(path.join(src, "index.html"), "utf8");
+  const srcs = (id) => { const i = home.indexOf(`id="${id}"`); return [...home.slice(i, home.indexOf("</section>", i)).matchAll(/src="(images\/owner-[^"?]+)/g)].map((m) => m[1]); };
+  const [aboutPic] = srcs("about"), gallery = srcs("work");
+  assert.ok(aboutPic && gallery.length === 2, "the fixture home page has one About photo and two gallery photos");
+  // a third gallery photo, so two are left once one moves to the About photos
+  fs.copyFileSync(path.join(src, gallery[0]), path.join(src, "images/owner-9.webp"));
+  const fig = /<figure class="shot[^"]*"[^>]*>[\s\S]*?<\/figure>/.exec(home)[0];
+  home = home.replace(fig, fig + "\n" + fig.replace(gallery[0], "images/owner-9.webp"));
+  fs.writeFileSync(path.join(src, "index.html"), home);
+  const cfg = pages();
+  cfg.services["water-heater-repair"].pic = { src: aboutPic, alt: "A plumber's van outside a house." };
+  const b = build("test-layer-about", cfg, src);
+  assert.equal(b.status, 0, b.stderr);
+  const out = b.page("index.html");
+  const part = (id) => { const i = out.indexOf(`id="${id}"`); return out.slice(i, out.indexOf("</section>", i)); };
+  assert.equal(out.split(`src="${aboutPic}`).length - 1, 1, "the photo shows once on the home page");
+  assert.ok(part("services").includes(aboutPic), "on its service card");
+  assert.ok(part("about").includes(gallery[0]), "the About photos took the first gallery photo");
+  assert.ok(!part("work").includes(`src="${gallery[0]}`), "which left the gallery");
+  assert.match(b.stdout, /home About: 1 photo/);
+});

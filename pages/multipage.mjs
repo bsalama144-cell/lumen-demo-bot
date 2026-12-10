@@ -471,6 +471,23 @@ for (const s of services) {
   h = swap(h, sec, s2);
   // a photo the cards now use leaves the gallery, so no photo shows twice
   const used = new Set(services.map((s) => (/src="([^"?]+)/.exec(s.cardPic || "") || [])[1]).filter(Boolean));
+  // a card photo that the About photos also show is swapped there for a gallery photo no card uses, which then leaves the gallery too
+  const srcOf = (x) => (/src="([^"?]+)/.exec(x) || [])[1];
+  const about0 = block(h, /<section class="section[^"]*" id="about"/, "section");
+  const work0 = block(h, /<section class="section[^"]*" id="work"/, "section");
+  const gal0 = work0 && block(work0.html, /<div class="gallery g12[^"]*">/, "div");
+  if (about0 && [...about0.html.matchAll(/<img\b[^>]*>/g)].some((m) => used.has(srcOf(m[0])))) {
+    const spare = gal0 ? [...gal0.html.matchAll(/<figure class="shot[^"]*"[^>]*>[\s\S]*?<\/figure>/g)].map((m) => (/<img\b[^>]*>/.exec(m[0]) || [""])[0]).filter((t) => t && !used.has(srcOf(t))) : [];
+    let a2 = about0.html, moved = 0;
+    for (const m of about0.html.matchAll(/<img\b[^>]*>/g)) {
+      if (!used.has(srcOf(m[0]))) continue;
+      const to = spare.find((t) => !a2.includes(`src="${srcOf(t)}?`) && !a2.includes(`src="${srcOf(t)}"`));
+      if (!to) die(`a service card uses ${srcOf(m[0])}, which the About photos on the home page show, and the gallery has no other photo to put there: give the card another picture`);
+      a2 = a2.replace(m[0], to); used.add(srcOf(to)); moved++;
+    }
+    h = swap(h, about0, a2);
+    notes.push(`home About: ${moved} photo(s) the service cards now use swapped for gallery photos`);
+  }
   const work = block(h, /<section class="section[^"]*" id="work"/, "section");
   if (work) {
     const gal = block(work.html, /<div class="gallery g12[^"]*">/, "div");
@@ -484,7 +501,7 @@ for (const s of services) {
         const out = keep.map((x, i) => x.replace(/class="shot reveal s\d+" style="--i: \d+"/, `class="shot reveal ${cls[i]}" style="--i: ${i % 4}"`));
         const open = /^<div class="gallery g12[^"]*">/.exec(gal.html)[0];
         h = swap(h, work, swap(work.html, gal, `${open}\n${out.join("\n")}\n</div>`));
-        notes.push(`home gallery: ${figs.length - keep.length} photo(s) moved to the service cards, ${keep.length} left`);
+        notes.push(`home gallery: ${figs.length - keep.length} photo(s) moved to the service cards or the About photos, ${keep.length} left`);
       }
     }
     const wa = /(<section class="section[^"]*" id="work"[\s\S]*?<div class="actions">)([\s\S]*?)(<\/div>)/;
