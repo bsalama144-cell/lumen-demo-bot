@@ -527,3 +527,14 @@ test("cards with icons, not pictures, keep their icons on every page, and a call
   const others = [...b.page("drain-cleaning/index.html").matchAll(/data-icon="(\d)"/g)].map((m) => m[1]);
   assert.deepEqual(others, ["3", "1"]);
 });
+
+test("an e-mail link written in pages.json carries Cloudflare's leave-alone markers, like the sites' own e-mail links; other links do not", () => {
+  // without the markers Cloudflare rewrites the address and adds its own script to the page
+  const cfg = pages();
+  cfg.about.sections[0].p.push("Write to [hello@harborline.example](mailto:hello@harborline.example) or see [our services](services/).");
+  const b = build("test-layer-email", cfg);
+  assert.equal(b.status, 0, b.stderr);
+  const about = b.page("about/index.html");
+  assert.ok(about.includes('<!--email_off--><a href="mailto:hello@harborline.example">hello@harborline.example</a><!--/email_off-->'), "the e-mail link is marked");
+  assert.match(about, /see <a href="[^"]*services\/">our services<\/a>\./, "a page link is written as before");
+});

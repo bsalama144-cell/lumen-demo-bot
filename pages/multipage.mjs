@@ -163,10 +163,13 @@ function img(p, { cls = "", eager = false, what = "a picture" } = {}) {
 }
 
 // words from pages.json: plain text, where [words](address) is a link (the address as seen from the top of the site),
-// *word* is the accent word of a heading, {phone} is the number and {call} the number as a call link
+// *word* is the accent word of a heading, {phone} is the number and {call} the number as a call link.
+// An e-mail link carries Cloudflare's leave-alone markers, as the sites' own e-mail links do: without them Cloudflare
+// rewrites the address and adds its own script to the page.
+const wordsLink = (words, to) => (to.startsWith("mailto:") ? `<!--email_off--><a href="${to}">${words}</a><!--/email_off-->` : `<a href="${to}">${words}</a>`);
 const rich = (s) => esc(s)
   .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
-  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')
+  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, words, to) => wordsLink(words, to))
   .replace(/\{phone\}/g, `<span class="nw">${site.phone}</span>`)
   .replace(/\{call\}/g, `<a href="tel:${site.tel}"><span class="nw">${site.phone}</span></a>`);
 
