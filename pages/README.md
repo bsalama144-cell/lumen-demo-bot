@@ -43,8 +43,13 @@ the usual cause: fix it in the client's own stylesheet (`css`).
 
 The home page's service cards are written again so each opens its service's page. Cards with pictures keep them; cards
 with icons keep their icons on every page the builder writes; a call card that closes the home page's cards (an older
-build) stays at their end. After a build, compare the home page with the one before it, part by part: the checks do
-not know what a page used to hold.
+build) stays at their end.
+
+After a build, compare the site with the one before it: `node pages/lost-parts.mjs <site before> <site after>` lists,
+page by page, the lines of words and the parts (class names) each page had and no longer has. The checks measure a
+page as it is and do not know what it used to hold: a build once dropped a call card and the icons on the cards and
+passed every check. Read each line it prints and say why it went, or put it back; then look at the home page top to
+bottom.
 
 ## The kinds of site it reads
 
