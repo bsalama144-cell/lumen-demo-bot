@@ -282,10 +282,15 @@ function head({ title, desc, path: p, image, lds: blocks = [] }) {
   return h + blocks.join("\n") + "\n</head>\n";
 }
 
+// a heading and its words side by side on a wide screen, one under the other on a phone
+const cols = (cls, head, words) => `<div class="${cls} ${cls}--cols reveal">\n<div class="cols__head">${head}</div>\n<div class="cols__body">${words}</div>\n</div>`;
 function sections(list, startTone = 0) {
   return (list || []).map((s, i) => {
     const tone = (startTone + i) % 2 ? " section--paper" : "";
-    const body = `<div class="prose reveal">${s.eyebrow ? `<p class="eyebrow">${esc(s.eyebrow)}</p>` : ""}<h2>${rich(s.h2)}</h2>${(s.p || []).map((x) => `<p>${rich(x)}</p>`).join("")}${s.points ? `<ul class="ticks">${s.points.map((x) => `<li>${rich(x)}</li>`).join("")}</ul>` : ""}${s.facts ? factsRow(s.facts) : ""}${s.link ? `<a class="more" href="${s.link.href}">${esc(s.link.label)}${ARROW}</a>` : ""}</div>`;
+    const head = `${s.eyebrow ? `<p class="eyebrow">${esc(s.eyebrow)}</p>` : ""}<h2>${rich(s.h2)}</h2>`;
+    const words = `${(s.p || []).map((x) => `<p>${rich(x)}</p>`).join("")}${s.points ? `<ul class="ticks">${s.points.map((x) => `<li>${rich(x)}</li>`).join("")}</ul>` : ""}${s.facts ? factsRow(s.facts) : ""}${s.link ? `<a class="more" href="${s.link.href}">${esc(s.link.label)}${ARROW}</a>` : ""}`;
+    // with no picture beside them, the words would leave half a wide screen empty: the heading takes the left, the words the right
+    const body = s.pic ? `<div class="prose reveal">${head}${words}</div>` : cols("prose", head, words);
     return `<section class="section${tone}">\n<div class="wrap${s.pic ? ` split${i % 2 ? " split--flip" : ""}` : ""}">\n${body}\n${s.pic ? `<figure class="split__pic reveal">${img(s.pic, { what: s.h2 })}</figure>\n` : ""}</div>\n</section>`;
   }).join("\n");
 }
@@ -434,6 +439,12 @@ for (const s of services) {
     const ft = block(h, /<section class="section section--paper">/, "section", h.indexOf("</section>"));
     const inner = ft.html.replace('<div class="wrap">', '<div class="wrap split">').replace(/<\/div>\s*<\/section>$/, `<figure class="split__pic reveal">${img(c.intro_pic, { what: `${s.name} words` })}</figure>\n</div>\n</section>`);
     h = swap(h, ft, inner);
+  } else {
+    // no picture for these words: the heading takes the left of a wide screen and the words the right
+    const ft = block(h, /<section class="section section--paper">/, "section", h.indexOf("</section>"));
+    const hd = block(ft.html, /<div class="head reveal">/, "div");
+    const m = hd && /^<div class="head reveal">\s*((?:<p class="eyebrow">[\s\S]*?<\/p>\s*)?<h2>[\s\S]*?<\/h2>)([\s\S]*)<\/div>$/.exec(hd.html);
+    if (m) h = swap(h, ft, swap(ft.html, hd, cols("head", m[1].trim(), m[2].trim())));
   }
   // the questions
   const had = [...h.matchAll(/<details class="faq"><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => ({ q: text(m[1]), a: text(m[2]) }));
@@ -552,7 +563,7 @@ if (has.areas) { // service-areas/ and one page per town
     const t2 = [...trail, [a.name, url(a.path)]];
     const svc = `<section class="section section--paper">\n<div class="wrap">\n<div class="head head--center reveal"><p class="eyebrow">What we do</p><h2>${rich((cfg.areaServices || "What {town} customers come to us for").replace("{town}", a.name))}</h2></div>\n<ul class="areas">${services.map((s) => `<li><a href="${s.href}">${esc(s.name)}</a></li>`).join("")}</ul>\n</div>\n</section>`;
     const body = [
-      a.facts ? `<section class="section">\n<div class="wrap">\n<div class="prose reveal"><p class="eyebrow">${esc(a.lead_eyebrow || `From ${a.name}`)}</p><h2>${rich(need(a.lead_h2, `lead_h2 for ${a.name}`))}</h2>${(a.lead || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${factsRow(a.facts)}\n</div>\n</section>` : "",
+      a.facts ? `<section class="section">\n<div class="wrap">\n${cols("prose", `<p class="eyebrow">${esc(a.lead_eyebrow || `From ${a.name}`)}</p><h2>${rich(need(a.lead_h2, `lead_h2 for ${a.name}`))}</h2>`, (a.lead || []).map((x) => `<p>${rich(x)}</p>`).join(""))}\n${factsRow(a.facts)}\n</div>\n</section>` : "",
       sections(a.sections, a.facts ? 1 : 0),
       svc,
       a.review ? reviewsSection(a.review_h2 || `From a customer ${areaWord} *${a.name}*`, pickReviews([a.review])) : "",

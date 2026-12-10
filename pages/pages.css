@@ -60,6 +60,11 @@
   .split--flip > .split__pic { order: -1; }
   .split--flip { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 }
+/* words with no picture beside them: on a wide screen the heading takes the left and the words the right, so the row is full */
+@media (min-width: 64rem) {
+  .prose--cols, .head--cols { max-width: none; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--sp-9); align-items: start; }
+  .prose--cols .cols__body > :first-child:not(.eyebrow), .head--cols .cols__body > :first-child:not(.eyebrow) { margin-top: var(--sp-3); }
+}
 .center { text-align: center; }
 .section .center .btn, .section .center .more { margin-top: var(--sp-6); }
 
