@@ -5,6 +5,7 @@
 // usage: node pages/check-pages.mjs <siteDir> [how many at a time, 4 by default]
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,8 +15,21 @@ const atOnce = Math.max(1, +process.argv[3] || 4);
 if (!fs.existsSync(path.join(site, "index.html"))) { console.error("usage: node pages/check-pages.mjs <siteDir>"); process.exit(2); }
 // a site that writes its addresses from the top of the domain (/styles/...) is served as the top itself; any other
 // is served from the folder above it, the way a demo sits under its own name
-const rooted = /<link rel="stylesheet" href="\/styles\//.test(fs.readFileSync(path.join(site, "index.html"), "utf8"));
-const parent = rooted ? site : path.dirname(site), base = rooted ? "." : path.basename(site);
+// (a site with its styles inside every page has no stylesheet link: its home link tells the same)
+const homeHtml = fs.readFileSync(path.join(site, "index.html"), "utf8");
+const rooted = /<link rel="stylesheet" href="\/styles\//.test(homeHtml) || (!/<link rel="stylesheet"/.test(homeHtml) && /<a class="brand" href="\/"/.test(homeHtml));
+// a site that keeps its pages as name.html at the top is measured from a copy where each page also sits at
+// name/index.html, since both checks load a folder
+let root = site;
+const flatPages = fs.readdirSync(site).filter((f) => f.endsWith(".html") && f !== "index.html" && f !== "404.html");
+if (flatPages.length) {
+  if (!rooted) { console.error("a site with pages as name.html has to write its addresses from the top of the domain to be checked"); process.exit(2); }
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "pages-check-"));
+  fs.cpSync(site, root, { recursive: true });
+  for (const f of flatPages) { const d = path.join(root, f.slice(0, -5)); fs.mkdirSync(d, { recursive: true }); fs.copyFileSync(path.join(site, f), path.join(d, "index.html")); }
+  process.on("exit", () => fs.rmSync(root, { recursive: true, force: true }));
+}
+const parent = rooted ? root : path.dirname(site), base = rooted ? "." : path.basename(site);
 
 const pages = [];
 (function walk(dir, rel) {
@@ -23,7 +37,7 @@ const pages = [];
     if (e.isDirectory()) walk(path.join(dir, e.name), rel ? `${rel}/${e.name}` : e.name);
     else if (e.name === "index.html" && rel !== "review") pages.push(rel);
   }
-})(site, "");
+})(root, "");
 pages.sort();
 
 const jobs = pages.flatMap((p) => ["phone", "layout"].map((kind) => ({ p, kind })));

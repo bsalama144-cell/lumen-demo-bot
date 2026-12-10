@@ -317,3 +317,91 @@ test("a client's own pale site keeps its pale page tops, a top picture held in a
   // a site with light words on a dark page top is not marked
   assert.ok(!build("test-layer-pale-not", pages()).page("about/index.html").includes("hero--light"));
 });
+
+test("a site with its pages as name.html at the top, its styles inside each page and its search data in one block keeps all three, and keeps its home cards when asked", () => {
+  const src = fresh("test-layer-flat-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const each = (dir, fn) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) each(p, fn); else if (e.name.endsWith(".html")) fs.writeFileSync(p, fn(fs.readFileSync(p, "utf8"), path.relative(src, p).split(path.sep).join("/"))); } };
+  const top = (v, dir) => { const u = path.posix.normalize(path.posix.join("/", dir, v)); return v.endsWith("/") && !u.endsWith("/") ? `${u}/` : u; };
+  // 1. every address from the top of the domain
+  each(src, (h, f) => {
+    const dir = f.includes("/") ? path.posix.dirname(f) : "";
+    if (f === "404.html") h = h.replace(/<script>\(function \(\) \{ var m = location\.pathname[\s\S]*?<\/script>\n?/, "");
+    return h.replace(/((?:href|src|poster)=")([^"]*)"/g, (m, pre, v) => (!v || /^(#|\/|\?|[a-z][a-z0-9+.-]*:)/i.test(v) ? m : `${pre}${top(v, dir)}"`));
+  });
+  // 2. each page a file at the top, linked by its name with no ending (the hidden review page keeps its folder)
+  const moved = fs.readdirSync(src, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== "review" && fs.existsSync(path.join(src, e.name, "index.html"))).map((e) => e.name);
+  assert.ok(moved.includes("drain-cleaning") && moved.includes("leak-repair"), moved.join(" "));
+  for (const d of moved) { fs.renameSync(path.join(src, d, "index.html"), path.join(src, `${d}.html`)); fs.rmSync(path.join(src, d), { recursive: true }); }
+  const css = ["tokens", "styles"].map((n) => fs.readFileSync(path.join(src, "styles", `${n}.css`), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "").replace(/url\("\.\.\/assets\//g, 'url("/assets/');
+  const SERVICES = ["water-heater-repair", "drain-cleaning", "leak-repair"];
+  each(src, (h, f) => {
+    for (const d of moved) h = h.split(`"/${d}/"`).join(`"/${d}"`).split(`.example/${d}/"`).join(`.example/${d}"`);
+    // 3. the styles inside the page
+    h = h.replace(/<link rel="stylesheet" href="\/styles\/tokens\.css[^"]*">\s*<link rel="stylesheet" href="\/styles\/styles\.css[^"]*">/, () => `<style>\n${css}</style>`);
+    // 4. the search data in one block
+    const found = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>\n?/g)];
+    if (found.length) {
+      const graph = found.map((m) => { const o = JSON.parse(m[1]); delete o["@context"]; return o; });
+      let first = true;
+      h = h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, () => { if (!first) return ""; first = false; return `<script type="application/ld+json">\n${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2)}\n</script>\n`; });
+    }
+    // 5. a service page of this kind: chips above its trade line, its words in a plain section named details, and its
+    //    first picture preloaded
+    if (SERVICES.includes(f.replace(/\.html$/, ""))) {
+      h = h.replace(/(<div class="wrap hero__grid">\s*<div class="reveal">\s*)(<p class="eyebrow">)/, '$1<ul class="pills"><li>Open Mon to Fri</li></ul>\n$2');
+      h = h.replace('<section class="section section--paper">', '<section class="section" id="details">');
+      h = h.replace("</head>", '<link rel="preload" as="image" href="/images/owner-1.webp">\n</head>');
+    }
+    // the home page's first card carries a mark, to tell the site's own cards from cards written again
+    if (f === "index.html") { const at = h.indexOf('id="services"'); h = h.slice(0, at) + h.slice(at).replace(/<article class="card\b[^"]*"/, (m) => `${m} data-kept="1"`); }
+    return h;
+  });
+  const srcPage = (p) => fs.readFileSync(path.join(src, p), "utf8");
+  assert.match(srcPage("index.html"), /<a class="brand" href="\/"/, "the fixture's home link starts at the top");
+  assert.doesNotMatch(srcPage("drain-cleaning.html"), /<link rel="stylesheet"/, "the fixture copy carries its styles inside the page");
+  assert.match(srcPage("drain-cleaning.html"), /<ul class="pills">[\s\S]*<section class="section" id="details">/, "the fixture copy has the chips and the details section");
+
+  const cfg = { ...pages(), homeCards: "keep" };
+  cfg.services["leak-repair"].card_text = "Leaks found and *fixed*.";
+  const b = build("test-layer-flat", cfg, src);
+  assert.equal(b.status, 0, b.stderr);
+  for (const f of ["services.html", "service-areas.html", "area-oakwood.html", "area-kettering.html", "about.html", "our-work.html", "reviews.html", "what-to-expect.html", "contact.html"]) assert.ok(fs.existsSync(path.join(b.out, f)), `${f} was not written`);
+  for (const d of ["about", "area", "services"]) assert.ok(!fs.existsSync(path.join(b.out, d)), `a folder ${d}/ beside the pages at the top`);
+  for (const p of ["index.html", "drain-cleaning.html", "services.html", "area-oakwood.html", "about.html", "contact.html"]) {
+    const h = b.page(p);
+    assert.doesNotMatch(h, /<link rel="stylesheet"/, `${p}: a stylesheet link on a site that carries its styles inside the page`);
+    assert.match(h, /<style data-pages="[0-9a-f]+">/, `${p}: the layer's styles are not inside the page`);
+    assert.match(h, /<a href="\/area-kettering">Kettering<\/a>/, `${p} menu`);
+    assert.match(h, /<a href="\/about">/, `${p}: the link to About has an ending`);
+    const loose = [...h.matchAll(/(?:href|src|poster)="([^"]*)"/g)].map((m) => m[1]).filter((v) => v && !/^(\/|#|\?|[a-z][a-z0-9+.-]*:)/i.test(v));
+    assert.deepEqual(loose, [], `${p}: addresses that do not start at the top of the domain`);
+    assert.doesNotMatch(h, /href="\/[a-z-]+\.html"/, `${p}: a link that names the file`);
+  }
+  // the sitemap names each page with no ending
+  const map = [...b.page("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace("https://harborline-plumbing.example", ""));
+  for (const u of ["/", "/drain-cleaning", "/services", "/area-oakwood", "/about"]) assert.ok(map.includes(u), `${u} is not in the sitemap: ${map.join(" ")}`);
+  // the search data stays one block: the towns go into the business entry, and the page's own entries stay readable
+  const blocks = (p) => [...b.page(p).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const home = blocks("index.html");
+  assert.ok(Array.isArray(home[0]["@graph"]), "the home page's block is no longer one list");
+  const biz = home.flatMap((o) => o["@graph"] || [o]).find((n) => n.telephone);
+  assert.ok((biz.areaServed || []).some((a) => /Kettering/.test(a.name)), "the towns are not in the business entry");
+  assert.ok(blocks("drain-cleaning.html").flatMap((o) => o["@graph"] || [o]).some((n) => n["@type"] === "FAQPage"), "the questions are not in the service page's search data");
+  // the service page: the trail above its chips, the new words after its details section, its questions, its preload
+  const svc = b.page("drain-cleaning.html");
+  assert.match(svc, /<nav class="crumbs"[\s\S]*?<\/nav>\s*<ul class="pills">/, "the trail is not above the chips");
+  assert.ok(svc.indexOf('<section class="section" id="details">') < svc.indexOf("How a clog is"), "the new words are not after the details section");
+  assert.match(svc, /How long does a drain take\?/);
+  assert.match(svc, /<link rel="preload" as="image" href="\/images\/owner-1\.webp">/, "the service page lost its own preload");
+  // a new page does not preload a picture of the page it was built on
+  for (const p of ["about.html", "services.html", "area-oakwood.html", "contact.html"]) assert.doesNotMatch(b.page(p), /<link rel="preload" as="image"/, `${p} preloads a picture it does not show`);
+  // "homeCards": "keep" leaves the home page's cards alone; without it they are written again
+  assert.match(b.page("index.html"), /data-kept="1"/, "the home page's own cards were replaced");
+  assert.doesNotMatch(b.page("index.html"), /Leaks found and/, "card_text reached the home page's own card");
+  // card_text words the card on the pages the layer writes
+  assert.match(b.page("services.html"), /<h3>Leak repair<\/h3><p>Leaks found and <em>fixed<\/em>\.<\/p>/i);
+  const again = build("test-layer-flat-cards", pages(), src);
+  assert.equal(again.status, 0, again.stderr);
+  assert.doesNotMatch(again.page("index.html"), /data-kept="1"/, "without keep, the home page's cards are the layer's");
+});

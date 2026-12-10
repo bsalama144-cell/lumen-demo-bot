@@ -87,12 +87,14 @@ const ADDR = /((?:href|src|poster)=")([^"]*)"/g;
 const fromTop = (h) => h.replace(ADDR, (m, pre, v) => (/^\/(?!\/)/.test(v) ? `${pre}${v === "/" ? "./" : v.startsWith("/#") ? "." + v : v.slice(1)}"` : m));
 const toTop = (h) => h.replace(ADDR, (m, pre, v) => (!v || /^(#|\/|\?|[a-z][a-z0-9+.-]*:)/i.test(v) ? m : `${pre}/${v.replace(/^\.\//, "")}"`));
 const raw = (f) => fs.readFileSync(path.join(SRC, f), "utf8");
-const ROOTED = /<link rel="stylesheet" href="\/styles\//.test(raw("index.html"));
+// a site whose pages carry their styles inside them has no stylesheet link to tell by: its home link says the same
+const ROOTED = /<link rel="stylesheet" href="\/styles\//.test(raw("index.html")) || (!/<link rel="stylesheet"/.test(raw("index.html")) && /<a class="brand" href="\/"/.test(raw("index.html")));
 const read = (f) => (ROOTED ? atDepth(fromTop(raw(f)), f.split("/").length - 1) : raw(f));
 const home = read("index.html");
-if (home.includes("styles/pages.css")) die("this site already went through the layer: give it the folder before the layer");
+if (home.includes("styles/pages.css") || home.includes("<style data-pages")) die("this site already went through the layer: give it the folder before the layer");
 const meta = (re, what) => need((re.exec(home) || [])[1], what);
-const lds = [...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+const graph = (o) => (Array.isArray(o["@graph"]) ? o["@graph"] : [o]);   // a block of search markup may hold its things in a @graph list
+const lds = [...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => graph(JSON.parse(m[1])));
 const biz = need(lds.find((o) => o.address || o.telephone), "business markup on the home page");
 const site = {
   name: cfg.name || unesc(meta(/<meta property="og:site_name" content="([^"]*)"/, "site name")),   // cfg.name: the name as the page titles write it, when the site name on the home page is cased another way
@@ -113,9 +115,11 @@ const footer0 = need(block(home, /<footer class="site-footer"/, "footer"), "foot
 const svcUl = need(/<h3 class="footer-h">Services<\/h3>\s*<ul class="footer-list">([\s\S]*?)<\/ul>/.exec(footer0), "Services list in the footer")[1];
 const services = [...svcUl.matchAll(/<a href="([^"#]+)">([\s\S]*?)<\/a>/g)].map((m) => ({ href: m[1], slug: m[1].replace(/\/$/, "").replace(/\.html$/, ""), name: unesc(m[2].trim()) }));
 if (!services.length) die("no service pages are linked in the footer");
-const FLAT = /\.html$/.test(services[0].href);                 // LG and Rehner keep their pages as name.html at the top
+// some sites keep their pages as name.html at the top. BARE: they link them with no ending (/name), the way the host serves them
+const BARE = !/(\/|\.html)$/.test(services[0].href) && fs.existsSync(path.join(SRC, `${services[0].href}.html`));
+const FLAT = BARE || /\.html$/.test(services[0].href);
 const flat = (slug) => slug.replace(/\//g, "-");
-const url = (slug) => (FLAT ? `${flat(slug)}.html` : `${slug}/`);
+const url = (slug) => (FLAT ? `${flat(slug)}${BARE ? "" : ".html"}` : `${slug}/`);
 const fileOf = (slug) => (FLAT ? `${flat(slug)}.html` : `${slug}/index.html`);
 const depthOf = (file) => file.split("/").length - 1;
 const svcFile = (s) => (FLAT ? `${s.slug}.html` : `${s.slug}/index.html`);
@@ -180,10 +184,27 @@ const stepsSection = (block(home, /<section class="section[^"]*" aria-label="How
 const homeFaq = block(home, /<section class="section[^"]*" id="faq"/, "section");
 const faqCall = homeFaq ? (block(homeFaq.html, /<div class="hero__actions">/, "div") || { html: "" }).html : "";
 const cssV = stamp(path.join(HERE, "pages.css"));
-const headBase = shellPage.slice(0, headEnd)
+// a site that carries its styles inside every page (no stylesheet link, so the first screen waits for no file) gets the
+// layer's styles the same way, right after its own
+const INLINE = !/<link rel="stylesheet" href="styles\/styles\.css/.test(shellPage);
+const PAGES_STYLE = `<style data-pages="${cssV}">\n${fs.readFileSync(path.join(HERE, "pages.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n\s*\n/g, "\n").trim()}\n</style>`;
+if (INLINE && /<\/style|url\(/i.test(PAGES_STYLE.slice(20, -8))) die("pages.css cannot go inside a page as it is");
+function withCss(h, file) {
+  if (h.includes("styles/pages.css") || h.includes("<style data-pages")) return h;
+  if (INLINE) {
+    const at = h.indexOf("</style>"), hd = h.indexOf("</head>");
+    if (at < 0 || (hd >= 0 && at > hd)) die(`${file} has no style block in its head`);
+    return h.slice(0, at + 8) + "\n" + PAGES_STYLE + h.slice(at + 8);
+  }
+  const out = h.replace(/(<link rel="stylesheet" href="styles\/styles\.css[^"]*">)/, `$1\n<link rel="stylesheet" href="styles/pages.css?v=${cssV}">`);
+  if (out === h) die(`${file} does not link styles/styles.css the way the template does`);
+  return out;
+}
+// the new pages take the head of the first service page, without its search markup and without the lines that ask the
+// browser to fetch that page's own picture early
+const headBase = withCss(shellPage.slice(0, headEnd)
   .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/g, "")
-  .replace(/(<link rel="stylesheet" href="styles\/styles\.css[^"]*">)/, `$1\n<link rel="stylesheet" href="styles/pages.css?v=${cssV}">`);
-if (count(headBase, "styles/pages.css") !== 1) die(`${shellFile} does not link styles/styles.css the way the template does`);
+  .replace(/<link rel="preload" as="image"[^>]*>\n?/g, ""), shellFile);
 const top0 = shellPage.slice(shellPage.indexOf("<body"), mainAt);
 const bottom0 = shellPage.slice(mainEnd + "</main>".length);
 
@@ -269,9 +290,7 @@ function withMenus(h, file) {
     h = h.slice(0, col.end) + "\n" + AREAS_COL + h.slice(col.end);
     h = rep(h, 'class="wrap footer-grid"', 'class="wrap footer-grid footer-grid--5"', 1, `footer grid on ${file}`);
   }
-  if (!h.includes("styles/pages.css")) h = h.replace(/(<link rel="stylesheet" href="styles\/styles\.css[^"]*">)/, `$1\n<link rel="stylesheet" href="styles/pages.css?v=${cssV}">`);
-  if (!h.includes("styles/pages.css")) die(`${file} does not link styles/styles.css the way the template does`);
-  return h;
+  return withCss(h, file);
 }
 
 // ---------- blocks the pages are made of ----------
@@ -358,7 +377,9 @@ const norm = (s) => unesc(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 for (const s of services) {
   const c = homeCards.find((x) => norm((/<h3>([\s\S]*?)<\/h3>/.exec(x) || [, ""])[1]) === norm(s.name));
   if (!c) die(`the home page has no card for the service ${s.name}`);
-  s.cardText = need((/<\/h3>\s*<p>([\s\S]*?)<\/p>/.exec(c) || [])[1], `words on the ${s.name} card`);
+  // "card_text" on a service in pages.json words its card on the pages this layer writes (a home page card that says
+  // more than the service's own page may say); the home page keeps its own card under "homeCards": "keep"
+  s.cardText = svcCfg(s).card_text ? rich(svcCfg(s).card_text) : need((/<\/h3>\s*<p>([\s\S]*?)<\/p>/.exec(c) || [])[1], `words on the ${s.name} card`);
   s.ticks = (/<ul class="ticks">[\s\S]*?<\/ul>/.exec(c) || [""])[0];
   s.cardImg = (/<figure class="card__media">([\s\S]*?)<\/figure>/.exec(c) || [])[1] || "";
   const want = svcCfg(s).card || svcCfg(s).pic;
@@ -455,7 +476,7 @@ for (const s of services) {
     if (/<meta property="og:description" content="/.test(h)) meta(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(c.description)}"`, "share description");
     else meta(/(<meta property="og:title" content="[^"]*">)/, `$1\n<meta property="og:description" content="${esc(c.description)}">`, "share title");
   }
-  const eb = /(<div class="wrap hero__grid">\s*<div class="reveal">\s*)(<p class="eyebrow">)/;
+  const eb = /(<div class="wrap hero__grid">\s*<div class="reveal">\s*)(<ul class="pills">|<p class="eyebrow">)/;
   if (!eb.test(h)) die(`${f}: the page top is not laid out the way the template lays it out`);
   h = h.replace(eb, `$1${crumbs(trail)}\n$2`);
   const sub = need(/<p class="hero__sub">[\s\S]*?<\/p>/.exec(h), `line under the headline on ${f}`);
@@ -463,39 +484,44 @@ for (const s of services) {
   h = act ? h.slice(0, act.end) + "\n" + updated() + h.slice(act.end) : h.replace(sub[0], sub[0] + "\n" + updated());
   // the words: what the page had, then the sections from pages.json
   h = h.replace(/\s*<p>Also see [\s\S]*?<\/p>/, "");
-  const firstText = block(h, /<section class="section section--paper">/, "section", h.indexOf("</section>"));
+  // the section with the service's words: paper on a v2 page; an older client layer writes it plain, as id="details"
+  const WORDS = /<section class="section section--paper">|<section class="section" id="details">/;
+  const firstText = block(h, WORDS, "section", h.indexOf("</section>"));
   if (!firstText) die(`${f}: the section with the service's words was not found`);
-  let add = sections(c.sections, 0);
+  let add = sections(c.sections, /^<section class="section" id="details">/.test(firstText.html) ? 1 : 0);
   const pageMainEnd = () => h.lastIndexOf("</main>");
   if (add) h = h.slice(0, firstText.end) + "\n" + add + h.slice(firstText.end);
   if (c.intro_pic) {
-    const ft = block(h, /<section class="section section--paper">/, "section", h.indexOf("</section>"));
+    const ft = block(h, WORDS, "section", h.indexOf("</section>"));
     const inner = ft.html.replace('<div class="wrap">', '<div class="wrap split">').replace(/<\/div>\s*<\/section>$/, `<figure class="split__pic reveal">${img(c.intro_pic, { what: `${s.name} words` })}</figure>\n</div>\n</section>`);
     h = swap(h, ft, inner);
   } else {
     // no picture for these words: the heading takes the left of a wide screen and the words the right
-    const ft = block(h, /<section class="section section--paper">/, "section", h.indexOf("</section>"));
+    const ft = block(h, WORDS, "section", h.indexOf("</section>"));
     const hd = block(ft.html, /<div class="head reveal">/, "div");
     const m = hd && /^<div class="head reveal">\s*((?:<p class="eyebrow">[\s\S]*?<\/p>\s*)?<h2>[\s\S]*?<\/h2>)([\s\S]*)<\/div>$/.exec(hd.html);
     if (m) h = swap(h, ft, swap(ft.html, hd, cols("head", m[1].trim(), m[2].trim())));
   }
   // the questions
   const had = [...h.matchAll(/<details class="faq"><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => ({ q: text(m[1]), a: text(m[2]) }));
+  let newFaq = "";
   if (c.faq && c.faq.length) {
     const list = /(<div class="faq-list[^"]*"[^>]*>)([\s\S]*?)(\n?<\/div>)/;
     if (list.test(h)) h = h.replace(list, (m, a, b, z) => `${a}${b.replace(/\s+$/, "")}\n${faqItems(c.faq)}${z}`);
-    else h = h.slice(0, pageMainEnd()) + faqSection(`${s.name} *questions*`, c.faq) + "\n" + h.slice(pageMainEnd());
+    else newFaq = faqSection(`${s.name} *questions*`, c.faq);
   }
   const allFaq = [...had, ...(c.faq || [])];
-  // the towns and the other services
-  const tail = [
-    areasSection(c.areas_h2 || `${s.name} ${areaWord === "near" ? "near you" : "where you are"}`, c.areas_line || cfg.areasLine || "", { tone: " section--paper" }),
-    `<section class="section">\n<div class="wrap">\n<div class="head reveal"><p class="eyebrow">More from ${esc(site.name)}</p><h2>Other <em>services</em></h2></div>\n${svcCards(others(s), false)}\n<p class="center"><a class="more" href="${url(P.services.slug)}">All services${ARROW}</a></p>\n</div>\n</section>`,
-  ].filter(Boolean).join("\n");
+  // the questions when the page had none, the towns and the other services. The questions are a dark section: on a page
+  // that ends dark (its reviews) they go after the towns, or after the other services when there are no towns
+  const lastSec = [...h.slice(0, pageMainEnd()).matchAll(/<section class="([^"]*)"/g)].pop();
+  const endsDark = !!lastSec && /\bsection--dark\b/.test(lastSec[1]);
+  const areasSec = areasSection(c.areas_h2 || `${s.name} ${areaWord === "near" ? "near you" : "where you are"}`, c.areas_line || cfg.areasLine || "", { tone: " section--paper" });
+  const othersSec = `<section class="section">\n<div class="wrap">\n<div class="head reveal"><p class="eyebrow">More from ${esc(site.name)}</p><h2>Other <em>services</em></h2></div>\n${svcCards(others(s), false)}\n<p class="center"><a class="more" href="${url(P.services.slug)}">All services${ARROW}</a></p>\n</div>\n</section>`;
+  const tail = (!newFaq ? [areasSec, othersSec] : !endsDark ? [newFaq, areasSec, othersSec] : areasSec ? [areasSec, newFaq, othersSec] : [othersSec, newFaq]).filter(Boolean).join("\n");
   h = h.slice(0, pageMainEnd()) + tail + "\n" + h.slice(pageMainEnd());
   // search markup: the page's own Service block stays, the trail and the questions are written fresh
   const own = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>\s*/g)];
-  const svcLd = own.map((m) => JSON.parse(m[1])).find((o) => o["@type"] === "Service") || { "@type": "Service", name: s.name, provider, url: site.base + s.href };
+  const svcLd = own.flatMap((m) => graph(JSON.parse(m[1]))).find((o) => o["@type"] === "Service") || { "@type": "Service", name: s.name, provider, url: site.base + s.href };
   delete svcLd["@context"];
   svcLd.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type))];
   for (const m of own) h = h.replace(m[0], "");
@@ -509,7 +535,8 @@ for (const s of services) {
   // service cards: a picture each, and they open the service's page
   const sec = need(block(h, /<section class="section[^"]*" id="services"/, "section"), "services section");
   const grid = need(block(sec.html, /<div class="cards g12">/, "div"), "service cards on the home page");
-  let s2 = swap(sec.html, grid, svcCards(services, true));
+  // "homeCards": "keep" in pages.json leaves the home page's own cards as built (a client whose cards were settled with him)
+  let s2 = cfg.homeCards === "keep" ? sec.html : swap(sec.html, grid, svcCards(services, true));
   const acts = /(<div class="actions">)([\s\S]*?)(<\/div>)/;
   if (acts.test(s2)) s2 = s2.replace(acts, `$1$2<a class="btn btn--ghost" href="${url(P.services.slug)}">All services</a>$3`);
   h = swap(h, sec, s2);
@@ -564,11 +591,12 @@ for (const s of services) {
     h = h.slice(0, at) + areasSection(hs.h2 || `Serving ${site.city} and *nearby*`, hs.line || cfg.areasLine || "", { tone: "" }).replace('<section class="section">', '<section class="section" id="areas">') + "\n" + h.slice(at);
   }
   // search markup: the towns and the list of services on the business block
-  const m = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].find((x) => { const o = JSON.parse(x[1]); return o.address || o.telephone; });
-  const o = JSON.parse(m[1]);
+  const m = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].find((x) => graph(JSON.parse(x[1])).some((o) => o.address || o.telephone));
+  const whole = JSON.parse(m[1]);
+  const o = graph(whole).find((n) => n.address || n.telephone);
   o.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type))];
   o.hasOfferCatalog = { "@type": "OfferCatalog", name: `${site.name} services`, itemListElement: services.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s.name, url: site.base + s.href } })) };
-  h = h.replace(m[0], `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`);
+  h = h.replace(m[0], `<script type="application/ld+json">\n${JSON.stringify(whole, null, 2)}\n</script>`);
   existing.set("index.html", h);
 }
 
@@ -655,9 +683,9 @@ for (const [file, h] of written) { const to = path.join(OUT, file); fs.mkdirSync
 
 // the sitemap: every page a visitor can find, none of the hidden ones
 const hidden = (h) => /<meta name="robots" content="[^"]*noindex/.test(h);
-const locOf = (file) => site.base + (file === "index.html" ? "" : FLAT ? file : file.replace(/index\.html$/, ""));
+const locOf = (file) => { const p = file.replace(/(^|\/)index\.html$/, "$1"); return site.base + (BARE ? p.replace(/\.html$/, "") : p); };
 const inMap = [...written].filter(([f, h]) => !hidden(h) && f !== "404.html").map(([f]) => f);
-const order = (f) => (f === "index.html" ? 0 : f.startsWith("area/") ? 3 : services.some((s) => svcFile(s) === f) ? 1 : 2);
+const order = (f) => (f === "index.html" ? 0 : /^area[-\/]/.test(f) ? 3 : services.some((s) => svcFile(s) === f) ? 1 : 2);
 inMap.sort((a, b) => order(a) - order(b));
 fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${inMap.map((f) => `  <url><loc>${locOf(f)}</loc><lastmod>${cfg.updated}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 
@@ -683,7 +711,8 @@ for (const [f, h] of outHtml) {
     if (!v || /^(#|\?|[a-z][a-z0-9+.-]*:)/i.test(v) || v.startsWith("//")) continue;
     if (v.startsWith("/") && !v.startsWith("//") && TOP(f)) {
       if (cfg.blog && v.startsWith("/blog/")) continue;
-      const real = path.join(OUT, v.slice(1).split("#")[0].split("?")[0]);
+      const real0 = path.join(OUT, v.slice(1).split("#")[0].split("?")[0]);
+      const real = BARE && !fs.existsSync(real0) && fs.existsSync(`${real0}.html`) ? `${real0}.html` : real0;   // /name is the file name.html
       const ok = fs.existsSync(real) && (fs.statSync(real).isFile() || fs.existsSync(path.join(real, "index.html")));
       if (!ok) errs.push(`${f}: dead link ${v}`);
       const frag = v.includes("#") ? v.split("#")[1] : "";
