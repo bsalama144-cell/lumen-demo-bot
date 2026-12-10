@@ -88,7 +88,7 @@ const meta = (re, what) => need((re.exec(home) || [])[1], what);
 const lds = [...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const biz = need(lds.find((o) => o.address || o.telephone), "business markup on the home page");
 const site = {
-  name: unesc(meta(/<meta property="og:site_name" content="([^"]*)"/, "site name")),
+  name: cfg.name || unesc(meta(/<meta property="og:site_name" content="([^"]*)"/, "site name")),   // cfg.name: the name as the page titles write it, when the site name on the home page is cased another way
   base: meta(/<link rel="canonical" href="([^"]*)"/, "canonical address").replace(/\/?$/, "/"),
   tel: meta(/class="pill-phone" href="tel:([^"]+)"/, "phone link"),
   phone: meta(/class="pill-phone"[^>]*>[\s\S]*?<span class="nw">([^<]+)<\/span>/, "phone number"),
@@ -581,7 +581,9 @@ if (has.process) { // what-to-expect/
   const info = need(block(hc.html, /<dl class="rows-info">/, "dl"), "contact rows on the home page").html;
   const map = (block(hc.html, /<div class="map">/, "div") || { html: "" }).html;
   const mapLink = (/<a class="btn btn--ink map-link"[\s\S]*?<\/a>/.exec(hc.html) || [""])[0];
-  const body = `<section class="section">\n<div class="wrap contact">\n<div class="reveal">\n<div class="head"><p class="eyebrow">${esc(c.eyebrow || "Find us")}</p><h2>${rich(c.h2 || "Where to *find us*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${info}\n</div>\n<div class="reveal" style="--i: 1">\n${map}\n${mapLink}\n</div>\n</div>\n</section>\n${sections(c.sections, 1)}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Before you *call*", c.faq) : ""}\n${areasSection(c.areas_h2 || `Areas we *serve*`, c.areas_line || cfg.areasLine || "", { tone: "" })}`;
+  // a business with no street address has no map: its side of the page takes the card the home page shows instead (name, area, the link to Google Maps)
+  const side = [map, mapLink].filter(Boolean).join("\n") || (block(hc.html, /<div class="area">/, "div") || { html: "" }).html;
+  const body = `<section class="section">\n<div class="wrap contact">\n<div class="reveal">\n<div class="head"><p class="eyebrow">${esc(c.eyebrow || "Find us")}</p><h2>${rich(c.h2 || "Where to *find us*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${info}\n</div>\n${side ? `<div class="reveal" style="--i: 1">\n${side}\n</div>\n` : ""}</div>\n</section>\n${sections(c.sections, 1)}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Before you *call*", c.faq) : ""}\n${areasSection(c.areas_h2 || `Areas we *serve*`, c.areas_line || cfg.areasLine || "", { tone: "" })}`;
   put(fileOf(P.contact.slug), page({ slug: P.contact.slug, title: c.title || `Contact ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "contact.description"), trail, eyebrow: c.kicker || `Contact ${site.name}`, h1: c.h1 || `Contact ${site.name}`, sub: need(c.sub, "contact.sub"), heroPic: c.pic, lead: true, body, lds: [ld({ "@type": "ContactPage", name: `Contact ${site.name}`, url: site.base + url(P.contact.slug), about: provider }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
 }
 

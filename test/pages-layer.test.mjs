@@ -63,12 +63,12 @@ const pages = () => ({
   process: { description: "What to expect from a visit by Harborline Plumbing & Drain.", sub: "From the call to the cleanup.", steps: [{ h2: "Call us", p: ["Tell us what is wrong."] }, { h2: "We come out", p: ["We fix it and clean up."] }] },
   contact: { description: "Contact Harborline Plumbing & Drain in Dayton, OH.", sub: "Call or send the form." },
 });
-const build = (name, cfg) => {
+const build = (name, cfg, src = base().out) => {
   const dir = fresh(name), out = path.join(dir, "site"), file = path.join(dir, "pages.json");
   fs.mkdirSync(path.join(dir, "pics"), { recursive: true });
   fs.copyFileSync(path.join(base().out, "images/owner-6.webp"), path.join(dir, "pics/extra-1.webp"));
   fs.writeFileSync(file, JSON.stringify(cfg));
-  const r = runNode(LAYER, [base().out, file, out], { cwd: dir });
+  const r = runNode(LAYER, [src, file, out], { cwd: dir });
   return { ...r, out, page: (p) => fs.readFileSync(path.join(out, p), "utf8") };
 };
 
@@ -146,4 +146,25 @@ test("a picture that is not in the site, a long dash and a missing page each sto
   const noAbout = pages();
   delete noAbout.about;
   assert.match(build("test-layer-noabout", noAbout).stderr, /pages\.json has no about page/);
+});
+
+test("a site with no map shows the home page's area card on its Contact page, and name sets the name the page titles carry", () => {
+  // a business that comes to the customer has no street address: its home page shows a card with its area in place of the map
+  const src = fresh("test-layer-nomap-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const home = fs.readFileSync(path.join(src, "index.html"), "utf8");
+  const card = '<div class="area"><strong>Harborline</strong><span>Dayton area</span><a class="btn btn--light" href="https://www.google.com/maps/search/?api=1&amp;query=Harborline">Open in Google Maps</a></div>';
+  const cut = home.replace(/<div class="map">[\s\S]*?<\/div>\s*<a class="btn btn--ink map-link"[\s\S]*?<\/a>/, card);
+  assert.notEqual(cut, home, "the fixture home page has a map to take out");
+  fs.writeFileSync(path.join(src, "index.html"), cut);
+  const b = build("test-layer-nomap", { ...pages(), name: "Harborline Plumbing Co" }, src);
+  assert.equal(b.status, 0, b.stderr);
+  const contact = b.page("contact/index.html");
+  assert.ok(contact.includes(card), "the area card is on the Contact page");
+  assert.ok(!contact.includes('<div class="map">'), "no map box");
+  assert.ok(!/<div class="reveal" style="--i: 1">\s*<\/div>/.test(contact), "no empty column");
+  assert.match(contact, /<title>[^<]*Harborline Plumbing Co[^<]*<\/title>/);
+  // with a map, the Contact page still carries the map and its button
+  const withMap = build("test-layer-map", pages()).page("contact/index.html");
+  assert.ok(withMap.includes('<div class="map">') && withMap.includes("map-link"));
 });
