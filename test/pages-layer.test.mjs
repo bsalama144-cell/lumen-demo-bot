@@ -480,3 +480,50 @@ test("a client's older pages are replaced at their own addresses, with his own s
   const about = b.page("about/index.html");
   assert.ok(about.includes("They came the same day and fixed it. Thank you.") && about.includes("showed me what was down there."), "the pair of reviews is not on About");
 });
+
+test("cards with icons, not pictures, keep their icons on every page, and a call card that closes the home page's cards stays at their end", () => {
+  const src = fresh("test-layer-icons-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  // an older home page: each service card carries an icon where today's carry a picture, and the grid ends in a call card
+  const homeFile = path.join(src, "index.html");
+  let home = fs.readFileSync(homeFile, "utf8");
+  const ICON = (n) => `<span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" data-icon="${n}"><path d="M2 2h20"/></svg></span>`;
+  let n = 0;
+  home = home.replace(/<article class="card card--media reveal( s\d+)" style="([^"]*)">\s*<figure class="card__media">[\s\S]*?<\/figure>\s*<div class="card__body">([\s\S]*?)<\/div>\s*<\/article>/g,
+    (m, span, style, inner) => `<article class="card reveal${span}" style="${style}">\n${ICON(++n)}\n${inner}\n</article>`);
+  assert.equal(n, 3, "the fixture's home page has three picture cards");
+  const CALL = `<div class="card card--dark s4"><h3>Got a job?</h3><p>Call and tell us what needs doing.</p></div>`;
+  home = home.replace(/(<\/article>)(\s*<\/div>\s*<div class="card card--dark card--band)/, `$1\n${CALL}$2`);
+  assert.ok(home.includes(CALL), "the call card went into the fixture's grid");
+  fs.writeFileSync(homeFile, home);
+
+  // told to keep the home cards, the layer leaves them as built, call card included
+  const k = build("test-layer-icons-kept", { ...pages(), homeCards: "keep" }, src);
+  assert.equal(k.status, 0, k.stderr);
+  assert.ok(k.page("index.html").includes(CALL), "the kept home page lost its call card");
+  // two cards that are no service: a grid the layer does not know
+  const two = fresh("test-layer-icons-two");
+  fs.cpSync(src, two, { recursive: true });
+  fs.writeFileSync(path.join(two, "index.html"), home.replace(CALL, CALL + "\n" + CALL));
+  const t2 = build("test-layer-icons-two-out", pages(), two);
+  assert.notEqual(t2.status, 0);
+  assert.match(t2.stderr, /more than one card that is not a service: add "homeCards": "keep"/);
+
+  const b = build("test-layer-icons", pages(), src);
+  assert.equal(b.status, 0, b.stderr);
+  // the home page's cards are written again with their icons, and the call card closes them: the three services
+  // carry a list of points and share a row, the call card has none and stands in its own
+  const homeOut = b.page("index.html");
+  const grid = /<div class="cards g12">([\s\S]*?)\n<\/div>/.exec(homeOut)[1];
+  assert.deepEqual([...grid.matchAll(/data-icon="(\d)"/g)].map((m) => m[1]), ["1", "2", "3"], "the home page's cards lost their icons");
+  assert.deepEqual([...grid.matchAll(/<(?:article|div) class="card[^"]*? (s\d+)"/g)].map((m) => m[1]), ["s4", "s4", "s4", "s12"]);
+  assert.ok(grid.trimEnd().endsWith(`<div class="card card--dark s12"><h3>Got a job?</h3><p>Call and tell us what needs doing.</p></div>`), "the call card does not close the home page's cards");
+  // and the cards the layer writes carry each service's own icon: with their points on Services, without on About
+  for (const pg of ["services/index.html", "about/index.html"]) {
+    const icons = [...b.page(pg).matchAll(/<article class="card reveal[^"]*"[^>]*>\s*<span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" data-icon="(\d)">/g)].map((m) => m[1]);
+    assert.deepEqual(icons, ["1", "2", "3"], `${pg}: the service cards do not carry their icons`);
+  }
+  // a service page shows the other two services (the next one first), each with its own icon
+  const others = [...b.page("drain-cleaning/index.html").matchAll(/data-icon="(\d)"/g)].map((m) => m[1]);
+  assert.deepEqual(others, ["3", "1"]);
+});

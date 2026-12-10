@@ -388,17 +388,20 @@ for (const s of services) {
   s.cardText = svcCfg(s).card_text ? rich(svcCfg(s).card_text) : need((/<\/h3>\s*<p>([\s\S]*?)<\/p>/.exec(c) || [])[1], `words on the ${s.name} card`);
   s.ticks = (/<ul class="ticks">[\s\S]*?<\/ul>/.exec(c) || [""])[0];
   s.cardImg = (/<figure class="card__media">([\s\S]*?)<\/figure>/.exec(c) || [])[1] || "";
+  s.icon = (/<span class="card__icon"[^>]*>[\s\S]*?<\/span>/.exec(c) || [""])[0];
   const want = svcCfg(s).card || svcCfg(s).pic;
   s.cardPic = want ? img(want, { what: `${s.name} card` }) : s.cardImg;
 }
 const allCardPics = services.every((s) => s.cardPic);
 if (!allCardPics && services.some((s) => svcCfg(s).pic)) notes.push("some services have no picture, so the service cards stay without pictures");
+// cards without pictures keep the icon each card has on the home page (when every card has one)
+const allCardIcons = !allCardPics && services.every((s) => s.icon);
 // a card that opens the service's page. full: with the three points, as on the home page.
 function svcCard(s, { span = "", i = 0, full = true } = {}) {
   const inner = `<h3>${esc(s.name)}</h3><p>${s.cardText}</p>${full ? s.ticks : ""}<a class="more" href="${s.href}">Learn more<span class="sr-only"> about ${esc(s.name.toLowerCase())}</span>${ARROW}</a>`;
   return allCardPics
     ? `<article class="card card--media reveal${span}" style="--i: ${i % 4}">\n<figure class="card__media">${s.cardPic}</figure>\n<div class="card__body">${inner}</div>\n</article>`
-    : `<article class="card reveal${span}" style="--i: ${i % 4}">\n${inner}\n</article>`;
+    : `<article class="card reveal${span}" style="--i: ${i % 4}">\n${allCardIcons ? s.icon + "\n" : ""}${inner}\n</article>`;
 }
 // how many across: rows of 3, with a last row of 2 or 4 where the count asks for it (12 columns on a computer)
 function spans(n) {
@@ -411,11 +414,17 @@ function spans(n) {
 }
 // a row holds cards of one kind: cards that carry a list of points never share a row with cards that have none (the
 // layout check calls that row uneven), so each run of one kind is laid out as its own rows
-const svcCards = (list, full = true) => {
+// tail: a card that is no service and closes the grid (an older build ends its home page cards in a call card); it
+// keeps its place at the end, counted as a card with no list of points
+const svcCards = (list, full = true, tail = "") => {
+  const kinds = list.map((s) => full && !!s.ticks);
+  if (tail) kinds.push(false);
   const runs = [];
-  for (const s of list) { const k = full && !!s.ticks; if (runs.length && runs[runs.length - 1].k === k) runs[runs.length - 1].n++; else runs.push({ k, n: 1 }); }
-  const sp = runs.length === 1 ? spans(list.length) : runs.flatMap((r) => (r.n === 1 ? [" s12"] : spans(r.n)));
-  return `<div class="cards g12">\n${list.map((s, i) => svcCard(s, { span: sp[i], i, full })).join("\n")}\n</div>`;
+  for (const k of kinds) { if (runs.length && runs[runs.length - 1].k === k) runs[runs.length - 1].n++; else runs.push({ k, n: 1 }); }
+  const sp = runs.length === 1 ? spans(kinds.length) : runs.flatMap((r) => (r.n === 1 ? [" s12"] : spans(r.n)));
+  const cards = list.map((s, i) => svcCard(s, { span: sp[i], i, full }));
+  if (tail) cards.push(tail.replace(/^(<div class="card\b[^"]*?)(?: s\d+)?"/, `$1${sp[sp.length - 1]}"`));
+  return `<div class="cards g12">\n${cards.join("\n")}\n</div>`;
 };
 
 const quoteBand = () => { const q = cfg.quote || {}; return `<section class="section section--paper">
@@ -554,7 +563,12 @@ for (const s of services) {
   const sec = need(block(h, /<section class="section[^"]*" id="services"/, "section"), "services section");
   const grid = need(block(sec.html, /<div class="cards g12">/, "div"), "service cards on the home page");
   // "homeCards": "keep" in pages.json leaves the home page's own cards as built (a client whose cards were settled with him)
-  let s2 = cfg.homeCards === "keep" ? sec.html : swap(sec.html, grid, svcCards(services, true));
+  // a grid that also holds a card that is no service (an older build ends its grid in a call card) keeps that card
+  // at its end; more than one such card is a grid this layer does not know, so it stops
+  const inGrid = grid.html.slice(grid.html.indexOf(">") + 1);
+  const tail = block(inGrid, /<div class="card\b/, "div");
+  if (cfg.homeCards !== "keep" && tail && block(inGrid, /<div class="card\b/, "div", tail.end)) die(`the home page's service cards hold more than one card that is not a service: add "homeCards": "keep" to pages.json so they stay as built`);
+  let s2 = cfg.homeCards === "keep" ? sec.html : swap(sec.html, grid, svcCards(services, true, tail ? tail.html : ""));
   const acts = /(<div class="actions">)([\s\S]*?)(<\/div>)/;
   if (acts.test(s2)) s2 = s2.replace(acts, `$1$2<a class="btn btn--ghost" href="${url(P.services.slug)}">All services</a>$3`);
   h = swap(h, sec, s2);

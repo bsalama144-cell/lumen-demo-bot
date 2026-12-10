@@ -17,7 +17,7 @@ open neither.
 ## What it takes and what it writes
 
     node pages/multipage.mjs <finished site> <pages.json> <output folder>
-    node pages/check-pages.mjs <output folder>        # phone and layout checks on every page, and the bar at the top (Chrome, Playwright, sharp)
+    node pages/check-pages.mjs <output folder>        # phone, layout and colour checks on every page, and the bar at the top (Chrome, Playwright, sharp)
 
 - `<finished site>`: his v2 site as it stands: home, a page for each service, `review/`, `404.html`, legal pages.
 - `pages.json`: his words and pictures for the new pages (below).
@@ -34,10 +34,17 @@ missing, two service pages or two area pages are more than half alike (runs of 5
 quotation marks are in no review, two reviews side by side are lopsided (two short ones, under 80 letters apart, are
 fine), the menus differ between pages, or a call link carries a number that is not his.
 
-`check-pages.mjs` then measures what only a browser shows: the phone check and the layout check on every page, and
+`check-pages.mjs` then measures what only a browser shows: the phone check and the layout check on every page,
+`check-colour.mjs` on every page (words under 4.5 to 1 against the solid colour behind them, such as an outlined
+button drawn for a dark band that landed on a light section; words over a picture are not measured), and
 `check-header.mjs` on the bar at the top (the business name cut short, a part pressed to nothing, words that wrap, the
 bar running past the screen), at a phone, a tablet and three computer widths. A long name beside the longer menu is
 the usual cause: fix it in the client's own stylesheet (`css`).
+
+The home page's service cards are written again so each opens its service's page. Cards with pictures keep them; cards
+with icons keep their icons on every page the builder writes; a call card that closes the home page's cards (an older
+build) stays at their end. After a build, compare the home page with the one before it, part by part: the checks do
+not know what a page used to hold.
 
 ## The kinds of site it reads
 
