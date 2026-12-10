@@ -594,7 +594,7 @@ if (has.areas) { // service-areas/ and one page per town
     areasSection(c.areas_h2 || `Where ${site.name} *works*`, c.areas_line || cfg.areasLine || "", { tone: "" }),
     c.faq && c.faq.length ? faqSection(c.faq_h2 || `Questions about *us*`, c.faq) : "",
   ].filter(Boolean).join("\n");
-  put(fileOf(P.about.slug), page({ slug: P.about.slug, title: c.title || `About ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "about.description"), trail, eyebrow: c.kicker || `About ${site.name}`, h1: c.h1 || `About ${site.name}`, sub: need(c.sub, "about.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "AboutPage", name: `About ${site.name}`, url: site.base + url(P.about.slug), about: provider }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
+  put(fileOf(P.about.slug), page({ slug: P.about.slug, title: c.title || `About ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "about.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `About ${site.name}`, sub: need(c.sub, "about.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "AboutPage", name: `About ${site.name}`, url: site.base + url(P.about.slug), about: provider }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
 }
 if (has.work) { // our-work/
   const c = cfg.work, trail = [HOME_TRAIL, [P.work.label, url(P.work.slug)]];
@@ -624,7 +624,7 @@ if (has.process) { // what-to-expect/
   // a business with no street address has no map: its side of the page takes the card the home page shows instead (name, area, the link to Google Maps)
   const side = [map, mapLink].filter(Boolean).join("\n") || (block(hc.html, /<div class="area">/, "div") || { html: "" }).html;
   const body = `<section class="section">\n<div class="wrap contact">\n<div class="reveal">\n<div class="head"><p class="eyebrow">${esc(c.eyebrow || "Find us")}</p><h2>${rich(c.h2 || "Where to *find us*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${info}\n</div>\n${side ? `<div class="reveal" style="--i: 1">\n${side}\n</div>\n` : ""}</div>\n</section>\n${sections(c.sections, 1)}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Before you *call*", c.faq) : ""}\n${areasSection(c.areas_h2 || `Areas we *serve*`, c.areas_line || cfg.areasLine || "", { tone: "" })}`;
-  put(fileOf(P.contact.slug), page({ slug: P.contact.slug, title: c.title || `Contact ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "contact.description"), trail, eyebrow: c.kicker || `Contact ${site.name}`, h1: c.h1 || `Contact ${site.name}`, sub: need(c.sub, "contact.sub"), heroPic: c.pic, lead: true, body, lds: [ld({ "@type": "ContactPage", name: `Contact ${site.name}`, url: site.base + url(P.contact.slug), about: provider }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
+  put(fileOf(P.contact.slug), page({ slug: P.contact.slug, title: c.title || `Contact ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "contact.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `Contact ${site.name}`, sub: need(c.sub, "contact.sub"), heroPic: c.pic, lead: true, body, lds: [ld({ "@type": "ContactPage", name: `Contact ${site.name}`, url: site.base + url(P.contact.slug), about: provider }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
 }
 
 // pictures that came with pages.json go into the site

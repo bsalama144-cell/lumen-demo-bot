@@ -108,6 +108,12 @@ test("the layer writes every page with the one menu, the towns in the footer, an
   assert.ok(fs.existsSync(path.join(b.out, "images/extra-1.webp")));
   assert.match(home, /href="service-areas\/"/);
   assert.equal(home.split("<h1").length - 1, 1);
+  // the small line over a headline never repeats it: About and Contact carry the trade and the city there
+  for (const p of ["about/index.html", "contact/index.html"]) {
+    const [, eyebrow, h1] = /<section class="hero[^"]*">[\s\S]*?<p class="eyebrow">([\s\S]*?)<\/p>[\s\S]*?<h1[^>]*>([\s\S]*?)<\/h1>/.exec(b.page(p));
+    assert.equal(eyebrow.trim(), "Plumbing · Dayton", `${p} top line`);
+    assert.notEqual(eyebrow.trim().toLowerCase(), h1.replace(/<[^>]+>/g, "").trim().toLowerCase());
+  }
   // the folder it read is untouched
   assert.ok(!fs.existsSync(path.join(base().out, "services")));
 });
