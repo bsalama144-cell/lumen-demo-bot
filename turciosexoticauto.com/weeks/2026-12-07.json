@@ -1,5 +1,9 @@
 {
-  "writtenAt": "2026-12-10T19:52:00.793Z",
+  "week": "2026-12-07",
+  "state": "written",
+  "alerted": false,
+  "reason": "",
+  "publishedAt": "",
   "post": {
     "keyword": "Are car bumpers easy to replace?",
     "pattern": "a-or-b",
