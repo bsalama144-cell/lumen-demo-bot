@@ -84,6 +84,13 @@ test("Tint Pros is on the list: the first client the blog runs for", () => {
   // The shell is one of his service pages and the Guides link goes in the second footer list (Company), not the first (Services).
   assert.equal(c.shellPath, "/car-tinting/");
   assert.equal(c.footerList, 1);
+  // Since his multi-page site went live (10 Dec 2026) it has a page for each of these twelve towns and names these
+  // counties and Clear Lake. A post is only ever about his own city, Ukiah, so a search naming any of them never reaches
+  // the writer: a post about Lakeport would compete with his own Lakeport page.
+  for (const t of ["Talmage", "Calpella", "Redwood Valley", "Hopland", "Potter Valley", "Willits", "Boonville", "Upper Lake", "Cloverdale", "Nice", "Philo", "Lakeport", "Mendocino", "Lake County", "Sonoma County", "Clear Lake"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Ukiah"), "his own city is in his other towns");
 });
 
 test("Smc Towing is on the list, with every other town his site names kept out of his searches", () => {
@@ -97,8 +104,28 @@ test("Smc Towing is on the list, with every other town his site names kept out o
   assert.equal(c.footerList, 1);
   // His site names these towns and counties (its areaServed and FAQ, from his 6 Dec 2026 call). A post is only ever
   // about his own city, Dayton, so a search naming any of them never reaches the writer.
-  for (const t of ["Trotwood", "Brookville", "Lewisburg", "Centerville", "Springboro", "Kettering", "Xenia", "Riverside", "Troy", "Tipp City", "Vandalia", "Englewood", "Montgomery", "Preble", "Miami"]) {
+  // His multi-page site (10 Dec 2026) names Greene County too, on his Xenia page.
+  for (const t of ["Trotwood", "Brookville", "Lewisburg", "Centerville", "Springboro", "Kettering", "Xenia", "Riverside", "Troy", "Tipp City", "Vandalia", "Englewood", "Montgomery", "Preble", "Miami", "Greene"]) {
     assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
   }
   assert.ok(!c.otherTowns.includes("Dayton"), "his own city is in his other towns");
+});
+
+test("Turcios Exotic is on the list, with every town his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "turciosexoticauto.com");
+  assert.ok(c, "turciosexoticauto.com is not on the list");
+  assert.equal(c.contactId, "sv7bTKGdHossVrAE6CfN");
+  // www.turciosexoticauto.com answers 301 to turciosexoticauto.com (his zone's redirect rule), so the bare name is the
+  // only one the blog answers on.
+  assert.deepEqual(c.aliases, []);
+  // Collision repair is his first service page. His footer has three lists (Services, Company, Service areas): the
+  // Guides link goes in the second, Company, as on the others.
+  assert.equal(c.shellPath, "/collision-repair/");
+  assert.equal(c.footerList, 1);
+  // His site has a page for each of these twelve towns and names Chicago and Lake County. A post is only ever about his
+  // own city, Waukegan, so a search naming any of them never reaches the writer.
+  for (const t of ["Park City", "North Chicago", "Gurnee", "Beach Park", "Lake Bluff", "Lake Forest", "Libertyville", "Zion", "Grayslake", "Lindenhurst", "Winthrop Harbor", "Round Lake", "Chicago", "Lake County"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Waukegan"), "his own city is in his other towns");
 });
