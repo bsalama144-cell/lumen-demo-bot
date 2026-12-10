@@ -81,7 +81,14 @@ function picSize(file) {
 const stamp = (file) => crypto.createHash("sha1").update(fs.readFileSync(file)).digest("hex").slice(0, 10);
 
 // ---------- the site as it stands ----------
-const read = (f) => fs.readFileSync(path.join(SRC, f), "utf8");
+// Some client sites write every address from the top of the domain (/styles/..., /carpet/) on every page. Such a site
+// is read as if it used addresses by folder depth, so the rest of the layer works the same, and is written back its own way.
+const ADDR = /((?:href|src|poster)=")([^"]*)"/g;
+const fromTop = (h) => h.replace(ADDR, (m, pre, v) => (/^\/(?!\/)/.test(v) ? `${pre}${v === "/" ? "./" : v.startsWith("/#") ? "." + v : v.slice(1)}"` : m));
+const toTop = (h) => h.replace(ADDR, (m, pre, v) => (!v || /^(#|\/|\?|[a-z][a-z0-9+.-]*:)/i.test(v) ? m : `${pre}/${v.replace(/^\.\//, "")}"`));
+const raw = (f) => fs.readFileSync(path.join(SRC, f), "utf8");
+const ROOTED = /<link rel="stylesheet" href="\/styles\//.test(raw("index.html"));
+const read = (f) => (ROOTED ? atDepth(fromTop(raw(f)), f.split("/").length - 1) : raw(f));
 const home = read("index.html");
 if (home.includes("styles/pages.css")) die("this site already went through the layer: give it the folder before the layer");
 const meta = (re, what) => need((re.exec(home) || [])[1], what);
@@ -97,6 +104,11 @@ const site = {
   id: biz["@id"] || null,
 };
 const SHARE = /<meta property="og:image" content="/.test(home);   // a site whose pages carry no share picture (the client approved none) gets none from here
+// a site whose own page tops are pale with dark words (the wash over its top picture, --scrim-hero in its tokens.css,
+// is a light colour) keeps that wash on every page top: pages.css turns the builder's dark wash off for .hero--light
+const washRgb = (() => { const f = path.join(SRC, "styles", "tokens.css"); if (!fs.existsSync(f)) return null; return [...fs.readFileSync(f, "utf8").matchAll(/--scrim-hero:\s*[^;]*?rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)].pop() || null; })();
+const LIGHT_TOP = !!washRgb && (0.2126 * washRgb[1] + 0.7152 * washRgb[2] + 0.0722 * washRgb[3]) / 255 > 0.6;
+const SHARE_CARD = /<meta property="og:image:width" content="/.test(home);   // a site with a share card made to size (its pages state the card's width and height) keeps that card on every page
 const footer0 = need(block(home, /<footer class="site-footer"/, "footer"), "footer").html;
 const svcUl = need(/<h3 class="footer-h">Services<\/h3>\s*<ul class="footer-list">([\s\S]*?)<\/ul>/.exec(footer0), "Services list in the footer")[1];
 const services = [...svcUl.matchAll(/<a href="([^"#]+)">([\s\S]*?)<\/a>/g)].map((m) => ({ href: m[1], slug: m[1].replace(/\/$/, "").replace(/\.html$/, ""), name: unesc(m[2].trim()) }));
@@ -230,7 +242,9 @@ ${link(url(P.contact.slug), P.contact.label)}
 ${callBtn}
 </nav>`.replace(/\n{2,}/g, "\n");
 const li = (a) => `<li>${a}</li>`;
-const COMPANY = [link(url(P.about.slug), P.about.label), has.work ? link(url(P.work.slug), P.work.label) : "", has.reviews ? link(url(P.reviews.slug), P.reviews.label) : "", has.process ? link(url(P.process.slug), P.process.label) : "", `<a href="./#faq">FAQ</a>`, link(url(P.contact.slug), P.contact.label)].filter(Boolean).map(li).join("\n");
+// a site with no reviews section links its star section from the footer instead: that link stays
+const rateLink = (/<h3 class="footer-h">Company<\/h3>\s*<ul class="footer-list">[\s\S]*?<a href="[^"]*#feedback">([^<]+)<\/a>[\s\S]*?<\/ul>/.exec(footer0) || [])[1] || "";
+const COMPANY = [link(url(P.about.slug), P.about.label), has.work ? link(url(P.work.slug), P.work.label) : "", has.reviews ? link(url(P.reviews.slug), P.reviews.label) : "", has.process ? link(url(P.process.slug), P.process.label) : "", `<a href="./#faq">FAQ</a>`, link(url(P.contact.slug), P.contact.label), rateLink ? `<a href="./#feedback">${rateLink}</a>` : ""].filter(Boolean).map(li).join("\n");
 const AREAS_COL = has.areas ? `<div class="footer-areas">
 <h3 class="footer-h">Service areas</h3>
 <ul class="footer-list">
@@ -265,7 +279,8 @@ const ld = (o) => `<script type="application/ld+json">\n${JSON.stringify({ "@con
 const crumbLd = (trail) => ld({ "@type": "BreadcrumbList", itemListElement: trail.map(([name, href], i) => ({ "@type": "ListItem", position: i + 1, name, item: site.base + (href === "./" ? "" : href) })) });
 const faqLd = (items) => ld({ "@type": "FAQPage", mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: text(rich(f.a)) } })) });
 const provider = site.id ? { "@id": site.id } : { "@type": "LocalBusiness", name: site.name, telephone: biz.telephone };
-const cityLd = (name) => ({ "@type": "City", name: `${name}, ${site.st}` });
+// a served place in the search data: a city, unless its entry in areas says what it is (ld_type "Place" for a neighborhood or an unincorporated community)
+const cityLd = (name, type) => ({ "@type": type || "City", name: `${name}, ${site.st}` });
 const crumbs = (trail) => `<nav class="crumbs" aria-label="Breadcrumb">${trail.slice(0, -1).map(([name, href]) => `<a href="${href}">${esc(name)}</a><b aria-hidden="true">/</b>`).join("")}${esc(trail[trail.length - 1][0])}</nav>`;
 const updated = () => { const d = new Date(cfg.updated + "T12:00:00Z"); return `<p class="updated">Updated ${d.toLocaleString("en-US", { month: "long", timeZone: "UTC" })} ${d.getUTCFullYear()}</p>`; };
 if (!/^\d{4}-\d{2}-\d{2}$/.test(cfg.updated || "")) die("pages.json needs updated, the date of this build as 2026-12-10");
@@ -280,7 +295,7 @@ function head({ title, desc, path: p, image, lds: blocks = [] }) {
   one(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(title)}"`, "share title");
   if (/<meta property="og:description" content="/.test(h)) one(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(desc)}"`, "share description");
   else h = h.replace(/(<meta property="og:title" content="[^"]*">)/, `$1\n<meta property="og:description" content="${esc(desc)}">`);   // an older build has no share line: it gets the page's own
-  if (image && SHARE) one(/(<meta property="og:image" content=")[^"]*"/, `$1${site.base}${image.src}"`, "share picture");
+  if (image && SHARE && !SHARE_CARD) one(/(<meta property="og:image" content=")[^"]*"/, `$1${site.base}${image.src}"`, "share picture");
   return h + blocks.join("\n") + "\n</head>\n";
 }
 
@@ -379,7 +394,7 @@ ${quoteCard}
 // one whole new page, in root form
 function page({ slug, title, desc, trail, eyebrow, h1, sub, heroPic, pills, lead, body, lds: blocks = [], stamped = true }) {
   const p = url(slug);
-  const hero = `<section class="hero hero--page ${heroPic ? "hero--photo" : "hero--plain"}">
+  const hero = `<section class="hero hero--page ${heroPic ? "hero--photo" : "hero--plain"}${LIGHT_TOP ? " hero--light" : ""}">
 ${heroPic ? `${img(heroPic, { cls: "hero__media", eager: true, what: `top of ${slug}` })}\n<span class="hero__scrim" aria-hidden="true"></span>\n` : ""}<div class="wrap hero__grid${lead ? "" : " hero__grid--solo"}">
 <div class="reveal">
 ${crumbs(trail)}
@@ -408,10 +423,8 @@ const HOME_TRAIL = ["Home", "./"];
 const walk = (dir) => fs.readdirSync(path.join(SRC, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith(".html") ? [path.join(dir, e.name)] : []));
 // an older build's 404 page has no base address and writes every address from the top of the domain (/styles/...):
 // it is taken into root form here and written back the same way, so it works at any depth
-const ADDR = /((?:href|src|poster)=")([^"]*)"/g;
-const ABS404 = fs.existsSync(path.join(SRC, "404.html")) && !/<base\b/.test(read("404.html")) && /href="\/styles\//.test(read("404.html"));
-const fromTop = (h) => h.replace(ADDR, (m, pre, v) => (/^\/(?!\/)/.test(v) ? `${pre}${v === "/" ? "./" : v.startsWith("/#") ? "." + v : v.slice(1)}"` : m));
-const toTop = (h) => h.replace(ADDR, (m, pre, v) => (!v || /^(#|\/|\?|[a-z][a-z0-9+.-]*:)/i.test(v) ? m : `${pre}/${v.replace(/^\.\//, "")}"`));
+const ABS404 = !ROOTED && fs.existsSync(path.join(SRC, "404.html")) && !/<base\b/.test(read("404.html")) && /href="\/styles\//.test(read("404.html"));
+const TOP = (file) => ROOTED || (file === "404.html" && ABS404);   // this page writes its addresses from the top of the domain
 const existing = new Map(walk("").map((f) => [f, f === "404.html" && ABS404 ? fromTop(read(f)) : toRoot(read(f), depthOf(f))]));
 for (const s of [P.services, P.areas, P.about, P.work, P.reviews, P.process, P.contact]) if (existing.has(fileOf(s.slug))) die(`the site already has ${fileOf(s.slug)}: the layer would write over it`);
 
@@ -422,13 +435,21 @@ for (const s of services) {
   let h = need(existing.get(f), `page ${f}`);
   const trail = [HOME_TRAIL, [P.services.label, url(P.services.slug)], [s.name, s.href]];
   // the top: a picture of this service, the trail, the date
-  const heroOpen = /<section class="hero[^"]*">(\s*<img class="hero__media"[^>]*>\s*<span class="hero__scrim"[^>]*><\/span>)?/;
+  // a client's own page may hold its top picture in a <picture> with a smaller file for phones: when pages.json names
+  // that same picture it stays as built and only gets its words; another picture replaces it, and the page head no
+  // longer asks the browser to fetch the old one early
+  const heroOpen = /<section class="hero[^"]*">(\s*(?:<picture>[\s\S]*?<\/picture>|<img class="hero__media"[^>]*>)\s*<span class="hero__scrim"[^>]*><\/span>)?/;
   const hm = need(heroOpen.exec(h), `page top on ${f}`);
-  const media = c.pic ? `\n${img(c.pic, { cls: "hero__media", eager: true, what: `top of ${s.name}` })}\n<span class="hero__scrim" aria-hidden="true"></span>` : hm[1] || "";
-  h = h.replace(heroOpen, `<section class="hero hero--page ${media ? "hero--photo" : "hero--plain"}">${media}`);
+  const was = (/<img class="hero__media"[^>]*\bsrc="([^"?]+)/.exec(hm[1] || "") || [])[1] || "";
+  const same = c.pic && was && /<picture>/.test(hm[1]) && path.basename(was) === path.basename(c.pic.src);
+  if (same) pic(c.pic, `top of ${s.name}`);
+  const media = same ? hm[1].replace(/(<img class="hero__media"[^>]*\balt=")[^"]*"/, `$1${esc(c.pic.alt)}"`)
+    : c.pic ? `\n${img(c.pic, { cls: "hero__media", eager: true, what: `top of ${s.name}` })}\n<span class="hero__scrim" aria-hidden="true"></span>` : hm[1] || "";
+  if (c.pic && was && !same) h = h.replace(/<link rel="preload" as="image" href="([^"?]+)[^>]*>\n?/g, (m, href) => (path.basename(href).startsWith(path.basename(was).replace(/\.[a-z]+$/, "")) ? "" : m));
+  h = h.replace(heroOpen, `<section class="hero hero--page ${media ? "hero--photo" : "hero--plain"}${LIGHT_TOP ? " hero--light" : ""}">${media}`);
   // what search and a shared link show: the page's own picture, and its own line when pages.json has one
   const meta = (re, to, what) => { if (!re.test(h)) die(`${f}: the page head has no ${what}`); h = h.replace(re, to); };
-  if (c.pic && SHARE) meta(/(<meta property="og:image" content=")[^"]*"/, `$1${site.base}${c.pic.src}"`, "share picture");
+  if (c.pic && SHARE && !SHARE_CARD) meta(/(<meta property="og:image" content=")[^"]*"/, `$1${site.base}${c.pic.src}"`, "share picture");
   if (c.description) {
     meta(/(<meta name="description" content=")[^"]*"/, `$1${esc(c.description)}"`, "description");
     if (/<meta property="og:description" content="/.test(h)) meta(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(c.description)}"`, "share description");
@@ -476,7 +497,7 @@ for (const s of services) {
   const own = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>\s*/g)];
   const svcLd = own.map((m) => JSON.parse(m[1])).find((o) => o["@type"] === "Service") || { "@type": "Service", name: s.name, provider, url: site.base + s.href };
   delete svcLd["@context"];
-  svcLd.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name))];
+  svcLd.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type))];
   for (const m of own) h = h.replace(m[0], "");
   h = h.replace("</head>", `${ld(svcLd)}\n${crumbLd(trail)}\n${allFaq.length ? faqLd(allFaq) + "\n" : ""}</head>`);
   existing.set(f, h);
@@ -545,7 +566,7 @@ for (const s of services) {
   // search markup: the towns and the list of services on the business block
   const m = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].find((x) => { const o = JSON.parse(x[1]); return o.address || o.telephone; });
   const o = JSON.parse(m[1]);
-  o.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name))];
+  o.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type))];
   o.hasOfferCatalog = { "@type": "OfferCatalog", name: `${site.name} services`, itemListElement: services.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s.name, url: site.base + s.href } })) };
   h = h.replace(m[0], `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`);
   existing.set("index.html", h);
@@ -582,7 +603,7 @@ if (has.areas) { // service-areas/ and one page per town
       a.faq && a.faq.length ? faqSection(a.faq_h2 || `Questions from *${a.name}*`, a.faq) : "",
       areasSection(`Other areas we *serve*`, "", { tone: "", skip: a.slug }),
     ].filter(Boolean).join("\n");
-    put(fileOf(a.path), page({ slug: a.path, title: a.title || `${name} | ${site.name}`, desc: need(a.description, `description for ${a.name}`), trail: t2, eyebrow: `${trade} · ${a.name}`, h1: a.h1 || name, sub: need(a.sub, `sub for ${a.name}`), heroPic: a.pic, pills: a.pills, lead: true, body, lds: [ld({ "@type": "Service", name, serviceType: trade, provider, areaServed: cityLd(a.name), url: site.base + url(a.path) }), ...(a.faq && a.faq.length ? [faqLd(a.faq)] : [])] }));
+    put(fileOf(a.path), page({ slug: a.path, title: a.title || `${name} | ${site.name}`, desc: need(a.description, `description for ${a.name}`), trail: t2, eyebrow: `${trade} · ${a.name}`, h1: a.h1 || name, sub: need(a.sub, `sub for ${a.name}`), heroPic: a.pic, pills: a.pills, lead: true, body, lds: [ld({ "@type": "Service", name, serviceType: trade, provider, areaServed: cityLd(a.name, a.ld_type), url: site.base + url(a.path) }), ...(a.faq && a.faq.length ? [faqLd(a.faq)] : [])] }));
   }
 }
 { // about/
@@ -622,14 +643,15 @@ if (has.process) { // what-to-expect/
   const map = (block(hc.html, /<div class="map">/, "div") || { html: "" }).html;
   const mapLink = (/<a class="btn btn--ink map-link"[\s\S]*?<\/a>/.exec(hc.html) || [""])[0];
   // a business with no street address has no map: its side of the page takes the card the home page shows instead (name, area, the link to Google Maps)
-  const side = [map, mapLink].filter(Boolean).join("\n") || (block(hc.html, /<div class="area">/, "div") || { html: "" }).html;
+  // and where the home page shows neither (the areas are a row of the list), a picture from pages.json (contact.side_pic) fills that side
+  const side = [map, mapLink].filter(Boolean).join("\n") || (block(hc.html, /<div class="area">/, "div") || { html: "" }).html || (c.side_pic ? `<figure class="split__pic">${img(c.side_pic, { what: "beside the contact details" })}</figure>` : "");
   const body = `<section class="section">\n<div class="wrap contact">\n<div class="reveal">\n<div class="head"><p class="eyebrow">${esc(c.eyebrow || "Find us")}</p><h2>${rich(c.h2 || "Where to *find us*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n${info}\n</div>\n${side ? `<div class="reveal" style="--i: 1">\n${side}\n</div>\n` : ""}</div>\n</section>\n${sections(c.sections, 1)}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Before you *call*", c.faq) : ""}\n${areasSection(c.areas_h2 || `Areas we *serve*`, c.areas_line || cfg.areasLine || "", { tone: "" })}`;
   put(fileOf(P.contact.slug), page({ slug: P.contact.slug, title: c.title || `Contact ${site.name} | ${trade} in ${site.city}, ${site.st}`, desc: need(c.description, "contact.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city}`, h1: c.h1 || `Contact ${site.name}`, sub: need(c.sub, "contact.sub"), heroPic: c.pic, lead: true, body, lds: [ld({ "@type": "ContactPage", name: `Contact ${site.name}`, url: site.base + url(P.contact.slug), about: provider }), ...(c.faq && c.faq.length ? [faqLd(c.faq)] : [])] }));
 }
 
 // pictures that came with pages.json go into the site
 for (const [src, i] of pics) { const to = path.join(OUT, src); if (!fs.existsSync(to)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(i.file, to); } }
-for (const [file, h] of written) { const to = path.join(OUT, file); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, file === "404.html" && ABS404 ? toTop(h) : atDepth(h, depthOf(file))); }
+for (const [file, h] of written) { const to = path.join(OUT, file); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, TOP(file) ? toTop(h) : atDepth(h, depthOf(file))); }
 
 // the sitemap: every page a visitor can find, none of the hidden ones
 const hidden = (h) => /<meta name="robots" content="[^"]*noindex/.test(h);
@@ -659,9 +681,13 @@ for (const [f, h] of outHtml) {
     const v = m[1];
     if (/^tel:/.test(v) && v !== `tel:${site.tel}`) errs.push(`${f}: a call link to ${v}`);
     if (!v || /^(#|\?|[a-z][a-z0-9+.-]*:)/i.test(v) || v.startsWith("//")) continue;
-    if (v.startsWith("/") && f === "404.html" && ABS404) {
+    if (v.startsWith("/") && !v.startsWith("//") && TOP(f)) {
+      if (cfg.blog && v.startsWith("/blog/")) continue;
       const real = path.join(OUT, v.slice(1).split("#")[0].split("?")[0]);
-      if (!(fs.existsSync(real) && (fs.statSync(real).isFile() || fs.existsSync(path.join(real, "index.html"))))) errs.push(`${f}: dead link ${v}`);
+      const ok = fs.existsSync(real) && (fs.statSync(real).isFile() || fs.existsSync(path.join(real, "index.html")));
+      if (!ok) errs.push(`${f}: dead link ${v}`);
+      const frag = v.includes("#") ? v.split("#")[1] : "";
+      if (ok && frag) { const tf = fs.statSync(real).isFile() ? real : path.join(real, "index.html"); if (!new RegExp(`id="${frag}"`).test(fs.readFileSync(tf, "utf8"))) errs.push(`${f}: ${v} points at a part that is not on that page`); }
       continue;
     }
     if (v.startsWith("/")) { if (!(cfg.blog && v.startsWith("/blog/"))) errs.push(`${f}: an address from the top of the domain, ${v}`); continue; }

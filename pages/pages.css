@@ -42,6 +42,12 @@
   .hero--photo .hero__scrim { background: linear-gradient(180deg, color-mix(in srgb, var(--c-ink) 78%, transparent) 0%, color-mix(in srgb, var(--c-ink) 62%, transparent) 45%, color-mix(in srgb, var(--c-ink) 90%, transparent) 100%); }
   @media (min-width: 64rem) { .hero--photo .hero__scrim { background: linear-gradient(90deg, color-mix(in srgb, var(--c-ink) 92%, transparent) 0%, color-mix(in srgb, var(--c-ink) 78%, transparent) 42%, color-mix(in srgb, var(--c-ink) 40%, transparent) 72%, color-mix(in srgb, var(--c-ink) 62%, transparent) 100%); } }
 }
+/* a site whose page tops are pale with dark words keeps its own wash over the picture (the builder marks its page
+   tops .hero--light), and the trail and the date take that site's dark text colours */
+.hero--light.hero--photo .hero__scrim { background: var(--scrim-hero-sm); }
+@media (min-width: 64rem) { .hero--light.hero--photo .hero__scrim { background: var(--scrim-hero); } }
+.hero--light .crumbs, .hero--light .updated { color: var(--tx-muted); }
+.hero--light .crumbs a { color: var(--tx-strong); }
 
 /* ---------- text sections ---------- */
 .prose { max-width: 46rem; }

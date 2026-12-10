@@ -237,3 +237,83 @@ test("an older build (no share picture, no share line on its service pages, a 40
   assert.notEqual(dead.status, 0);
   assert.match(dead.stderr, /404\.html: dead link \/gone\//);
 });
+
+test("a site that writes every address from the top of the domain on every page comes out its own way, and keeps its footer link to the star section", () => {
+  const src = fresh("test-layer-rooted-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const each = (dir, fn) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) each(p, fn); else if (e.name.endsWith(".html")) fs.writeFileSync(p, fn(fs.readFileSync(p, "utf8"), path.relative(src, p).split(path.sep).join("/"))); } };
+  const top = (v, dir) => { const u = path.posix.normalize(path.posix.join("/", dir, v)); return v.endsWith("/") && !u.endsWith("/") ? `${u}/` : u; };
+  each(src, (h, f) => {
+    const dir = f.includes("/") ? path.posix.dirname(f) : "";
+    if (f === "404.html") h = h.replace(/<script>\(function \(\) \{ var m = location\.pathname[\s\S]*?<\/script>\n?/, "");
+    h = h.replace(/((?:href|src|poster)=")([^"]*)"/g, (m, pre, v) => (!v || /^(#|\/|\?|[a-z][a-z0-9+.-]*:)/i.test(v) ? m : `${pre}${top(v, dir)}"`));
+    // this site's footer carries the link to its star section
+    return h.replace(/(<h3 class="footer-h">Company<\/h3>\s*<ul class="footer-list">[\s\S]*?)(<\/ul>)/, `$1<li><a href="${f === "index.html" ? "" : "/"}#feedback">Rate your experience</a></li>\n$2`);
+  });
+  assert.match(fs.readFileSync(path.join(src, "drain-cleaning/index.html"), "utf8"), /<link rel="stylesheet" href="\/styles\/styles\.css/, "the fixture copy writes addresses from the top");
+  const b = build("test-layer-rooted", pages(), src);
+  assert.equal(b.status, 0, b.stderr);
+  for (const p of ["index.html", "drain-cleaning/index.html", "services/index.html", "about/index.html", "area/oakwood/index.html", "contact/index.html", "404.html"]) {
+    const h = b.page(p);
+    const loose = [...h.matchAll(/(?:href|src|poster)="([^"]*)"/g)].map((m) => m[1]).filter((v) => v && !/^(\/|#|\?|[a-z][a-z0-9+.-]*:)/i.test(v));
+    assert.deepEqual(loose, [], `${p}: addresses that do not start at the top of the domain`);
+    assert.match(h, /<link rel="stylesheet" href="\/styles\/pages\.css\?v=/, `${p} stylesheet`);
+    assert.match(h, /<a href="\/area\/kettering\/">Kettering<\/a>/, `${p} menu`);
+    assert.match(h, /<li><a href="\/#feedback">Rate your experience<\/a><\/li>/, `${p} footer link to the star section`);
+  }
+  assert.match(b.page("drain-cleaning/index.html"), /<img class="hero__media" src="\/images\/extra-1\.webp/);
+  assert.match(b.page("area/oakwood/index.html"), /<nav class="crumbs" aria-label="Breadcrumb"><a href="\/">Home<\/a>/);
+  // the same pages reach the sitemap as on a site with addresses by folder
+  const map = [...b.page("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace("https://harborline-plumbing.example", ""));
+  assert.ok(map.includes("/area/oakwood/") && map.includes("/drain-cleaning/") && map.includes("/"), map.join(" "));
+  // a link to a page the site does not have, or to a part the home page does not have, stops the layer
+  const page = path.join(src, "leak-repair/index.html"), was = fs.readFileSync(page, "utf8");
+  fs.writeFileSync(page, was.replace("</main>", '<a href="/gone/">Gone</a></main>'));
+  const dead = build("test-layer-rooted-dead", pages(), src);
+  assert.notEqual(dead.status, 0);
+  assert.match(dead.stderr, /leak-repair\/index\.html: dead link \/gone\//);
+  fs.writeFileSync(page, was.replace("</main>", '<a href="/#nowhere">Nowhere</a></main>'));
+  const part = build("test-layer-rooted-part", pages(), src);
+  assert.notEqual(part.status, 0);
+  assert.match(part.stderr, /leak-repair\/index\.html: \/#nowhere points at a part that is not on that page/);
+});
+
+test("a client's own pale site keeps its pale page tops, a top picture held in a picture element and its share card, and takes a picture beside its contact details", () => {
+  const src = fresh("test-layer-pale-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const edit = (f, fn) => { const p = path.join(src, f), was = fs.readFileSync(p, "utf8"), now = fn(was); assert.notEqual(now, was, `${f} changed`); fs.writeFileSync(p, now); };
+  // its own wash over a top picture is a pale colour: dark words on a light page top
+  fs.appendFileSync(path.join(src, "styles/tokens.css"), "\n:root { --scrim-hero: linear-gradient(90deg, rgba(234,245,252,.97) 0%, rgba(234,245,252,.18) 100%); }\n");
+  // a share card made to size on every page
+  for (const f of ["index.html", "water-heater-repair/index.html", "drain-cleaning/index.html", "leak-repair/index.html"]) edit(f, (h) => h.replace(/(<meta property="og:image" content="[^"]*">)/, '$1\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">'));
+  // top pictures held in a <picture> with a smaller file for phones, fetched early from the page head
+  for (const [f, name] of [["leak-repair/index.html", "top-leak"], ["drain-cleaning/index.html", "top-drain"]]) {
+    fs.copyFileSync(path.join(src, "images/owner-6.webp"), path.join(src, `images/${name}.webp`));
+    edit(f, (h) => h.replace(/<section class="hero">\s*<img class="hero__media"[^>]*>\s*<span class="hero__scrim"[^>]*><\/span>/, `<section class="hero">\n<picture><source media="(max-width: 47.9375rem)" srcset="../images/${name}.webp?v=1"><img class="hero__media" src="../images/${name}.webp?v=1" alt="" width="1280" height="832" fetchpriority="high" decoding="async"></picture>\n<span class="hero__scrim" aria-hidden="true"></span>`)
+      .replace("</title>", `</title>\n<link rel="preload" as="image" href="../images/${name}.webp?v=1" fetchpriority="high">`));
+  }
+  // no map and no area card on the home page: the areas are a row of the contact list
+  edit("index.html", (h) => h.replace(/<div class="map">[\s\S]*?<\/div>\s*<a class="btn btn--ink map-link"[\s\S]*?<\/a>/, ""));
+  const cfg = pages();
+  cfg.services["leak-repair"].pic = { src: "images/top-leak.webp", alt: "A copper pipe joint." };   // the same picture the page already shows
+  cfg.contact.side_pic = { src: "images/extra-1.webp", alt: "A cleared kitchen drain." };
+  const b = build("test-layer-pale", cfg, src);
+  assert.equal(b.status, 0, b.stderr);
+  for (const p of ["about/index.html", "drain-cleaning/index.html", "leak-repair/index.html", "area/oakwood/index.html", "contact/index.html"]) assert.match(b.page(p), /<section class="hero hero--page hero--(plain|photo) hero--light">/, `${p}: a pale page top`);
+  assert.match(fs.readFileSync(path.join(b.out, "styles/pages.css"), "utf8"), /\.hero--light\.hero--photo \.hero__scrim \{ background: var\(--scrim-hero-sm\); \}/);
+  // the same picture: the <picture> stays as built and gets its words; nothing is added beside it
+  const leak = b.page("leak-repair/index.html");
+  assert.match(leak, /<picture><source media="\(max-width: 47\.9375rem\)" srcset="\.\.\/images\/top-leak\.webp\?v=1"><img class="hero__media" src="\.\.\/images\/top-leak\.webp\?v=1" alt="A copper pipe joint\."/);
+  assert.equal(leak.split('class="hero__media"').length - 1, 1, "one top picture");
+  assert.match(leak, /<link rel="preload" as="image" href="\.\.\/images\/top-leak\.webp/, "its early fetch stays");
+  // another picture: it replaces the <picture>, and the page no longer fetches the old one early
+  const drain = b.page("drain-cleaning/index.html");
+  assert.ok(!drain.includes("<picture>") && !drain.includes("top-drain"), "the old top picture is gone");
+  assert.match(drain, /<img class="hero__media" src="\.\.\/images\/extra-1\.webp/);
+  // the share card stays on a page with a picture of its own
+  assert.match(drain, /<meta property="og:image" content="https:\/\/harborline-plumbing\.example\/images\/owner-1\.webp">/);
+  // the picture from pages.json sits beside the contact details
+  assert.match(b.page("contact/index.html"), /<figure class="split__pic"><img src="\.\.\/images\/extra-1\.webp\?v=[0-9a-f]+" alt="A cleared kitchen drain\."/);
+  // a site with light words on a dark page top is not marked
+  assert.ok(!build("test-layer-pale-not", pages()).page("about/index.html").includes("hero--light"));
+});

@@ -12,7 +12,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(process.argv[2] || "");
 const atOnce = Math.max(1, +process.argv[3] || 4);
 if (!fs.existsSync(path.join(site, "index.html"))) { console.error("usage: node pages/check-pages.mjs <siteDir>"); process.exit(2); }
-const parent = path.dirname(site), base = path.basename(site);
+// a site that writes its addresses from the top of the domain (/styles/...) is served as the top itself; any other
+// is served from the folder above it, the way a demo sits under its own name
+const rooted = /<link rel="stylesheet" href="\/styles\//.test(fs.readFileSync(path.join(site, "index.html"), "utf8"));
+const parent = rooted ? site : path.dirname(site), base = rooted ? "." : path.basename(site);
 
 const pages = [];
 (function walk(dir, rel) {
