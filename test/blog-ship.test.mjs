@@ -973,6 +973,24 @@ test("client: a contact that cannot be told keeps the week at proven with the re
   assert.match(res.lines.join("\n"), /acmetint\.example: not told\. the post is live, he could not be told: his contact has no cell number/);
 });
 
+test("client: a contact whose card failed is held: the week stays proven with no reason, so no alert, and a later run tells him", async () => {
+  const w = world();
+  w.week(A, "proven");
+  const g = ghl({ [CA.contactId]: { tags: ["blog-weekly", "payment-failed"] } });
+  const res = await w.signal({ call: g.call });
+  assert.deepEqual(g.order(), [`GET /contacts/${CA.contactId}`], "no field, no tag, no text");
+  assert.deepEqual(pick(readWeek(w.dataDir, A, WEEK), "state", "reason", "alerted"), { state: "proven", reason: "", alerted: false });
+  assert.match(res.lines.join("\n"), /acmetint\.example: not told: his card failed \(tag payment-failed on his contact\)/);
+  const f = await w.fail({ mode: "live", domains: [A], last: true, call: g.call });
+  assert.deepEqual(g.of(CA.contactId).notes, [], "a held text is not a failure: Baraa gets no alert");
+  assert.doesNotMatch(f.lines.join("\n"), /acmetint\.example/);
+
+  g.of(CA.contactId).tags.delete("payment-failed");
+  await w.signal({ call: g.call });
+  assert.ok(g.of(CA.contactId).tags.has(TAGS.posted), "told once the tag is off");
+  assert.equal(readWeek(w.dataDir, A, WEEK).state, "signalled");
+});
+
 test("client: a link already on his contact means he was told: the week moves on and an earlier reason stays", async () => {
   const w = world();
   const stuck = "The post is live and its fields are written, but tag blog-posted could not be added (GoHighLevel answered 500). He has not been told, and a later run will not tell him: add tag blog-posted to his contact by hand.";

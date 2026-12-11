@@ -7,7 +7,7 @@
 // So a run that stops between the link and the tag tells him nothing, and no later run does either: when in doubt, no
 // second text. The job adds and removes blog-posted and blog-failed only; blog-weekly is a person's to add and remove.
 // Nothing GoHighLevel answers is ever printed: an error here carries fixed words and the HTTP status.
-import { TAGS, FIELD_IDS, FIELD_NAMES } from "./config.mjs";
+import { TAGS, FIELD_IDS, FIELD_NAMES, HOLD_TAG } from "./config.mjs";
 import { oneLine } from "./text.mjs";
 
 const ID_RE = /^[A-Za-z0-9]{6,40}$/;
@@ -21,6 +21,8 @@ const said = (e) => (e && e.status ? `GoHighLevel answered ${e.status}` : "GoHig
 const contactId = (v) => { const id = String(v || ""); if (!ID_RE.test(id)) throw new Error("the contact id is not 6 to 40 letters and digits"); return id; };
 
 export const hasBlogTag = (contact) => tagsOf(contact).includes(TAGS.weekly);
+// His card failed: a text or an email now could draw a reply, and a reply ends the follow-up that collects the bill.
+export const isHeld = (contact) => tagsOf(contact).includes(HOLD_TAG);
 
 export async function readContact(id, call) {
   const c = await call("GET", `/contacts/${contactId(id)}`);
@@ -51,7 +53,8 @@ export function blocked(contact, { needEmail = true } = {}) {
 }
 
 // Gives "sent", "already" (his link field holds this link: he was told, or a run stopped half way; either way no text
-// now), or the sentence why he cannot be told (nothing was written). Throws when GoHighLevel would not take a step.
+// now), "held" (his card failed: nothing is written, and a later run tells him once the tag is off), or the sentence
+// why he cannot be told (nothing was written). Throws when GoHighLevel would not take a step.
 // With needEmail false, a contact with no email address is still sent, and the answer is "sent-text-only".
 export async function signalPosted(id, post, call, ids = FIELD_IDS, wait = sleep, { needEmail = true } = {}) {
   const who = contactId(id);
@@ -65,6 +68,7 @@ export async function signalPosted(id, post, call, ids = FIELD_IDS, wait = sleep
 
   const contact = await readContact(who, call);
   if (squash(valueOf(contact, ids.link)) === link) return "already";
+  if (isHeld(contact)) return "held";
   const why = blocked(contact, { needEmail });
   if (why) return why;
   const textOnly = !squash(contact.email);

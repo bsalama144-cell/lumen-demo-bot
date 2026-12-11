@@ -119,6 +119,19 @@ test("a contact whose texts GoHighLevel blocks gets no write and no tag, and the
   assert.deepEqual(f.order(), [`GET /contacts/${ID}`]);
 });
 
+test("a contact whose card failed (tag payment-failed) is held: one read, nothing written, no tag", async () => {
+  const f = fake({ contact: { ...OK, tags: ["blog-weekly", "payment-failed"] } });
+  assert.equal(await send(f), "held");
+  assert.deepEqual(f.order(), [`GET /contacts/${ID}`]);
+  assert.equal(f.tags.has("blog-posted"), false);
+  // His link field holding this post's link still means he was told before: that answer comes first.
+  const told = fake({ contact: { ...OK, tags: ["PAYMENT-FAILED"], fields: { [IDS.link]: LINK } } });
+  assert.equal(await send(told), "already");
+  // Once the tag is off, the same post goes out.
+  f.tags.delete("payment-failed");
+  assert.equal(await send(f), "sent");
+});
+
 test("a contact carrying stop-reply and no block is sent", async () => {
   const f = fake({ contact: { ...OK, tags: ["stop-reply", "blog-weekly"] } });
   assert.equal(await send(f), "sent");

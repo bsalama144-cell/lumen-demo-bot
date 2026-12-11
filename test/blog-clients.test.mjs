@@ -8,7 +8,9 @@ import { isDomain } from "../blog/state.mjs";
 
 const KEYS = ["aliases", "contactId", "domain", "footerList", "otherTowns", "shellPath", "staticDirs"];
 const CONTACT = /^[A-Za-z0-9]{6,40}$/;                                   // the same shape blog/ghl-blog.mjs asks for
-const PAGE = /^\/(?:[a-z0-9][a-z0-9-]*\/)*$/;                            // "/" or "/car-tinting/"
+// A page address as his sitemap writes it, because the ship job finds the shell page by that exact address: "/",
+// "/car-tinting/" on a site of folders, "/refrigerator-repair" on a site of .html files (LG Depot's, Joe Towing's).
+const PAGE = /^\/(?:[a-z0-9][a-z0-9-]*\/)*(?:[a-z0-9][a-z0-9-]*)?$/;
 const FOLDER = /^\/(?:[a-z0-9][a-z0-9._-]*\/)+\*$/;                      // "/styles/*"
 const TOWN = /^\p{L}[\p{L} .'-]*$/u;
 
@@ -49,6 +51,7 @@ test("the check itself: a whole entry passes, and each kind of wrong entry is na
   assert.deepEqual(problems([]), []);
   assert.deepEqual(problems([GOOD]), []);
   assert.deepEqual(problems([GOOD, { ...GOOD, domain: "otherco.example", aliases: [], shellPath: "/", footerList: 0, staticDirs: [], otherTowns: [] }]), []);
+  assert.deepEqual(problems([{ ...GOOD, shellPath: "/refrigerator-repair" }]), [], "a page of a site of .html files, as its sitemap writes it");
   assert.deepEqual(problems({}), ["the list is not a list"]);
   const bad = (entry, re) => { const said = problems([entry]); assert.ok(said.some((s) => re.test(s)), `${JSON.stringify(entry).slice(0, 120)} gave ${JSON.stringify(said)}`); };
   for (const k of KEYS) bad(without(k), new RegExp(`${k} is missing`));
@@ -62,7 +65,7 @@ test("the check itself: a whole entry passes, and each kind of wrong entry is na
   bad({ ...GOOD, aliases: ["acmetint.example"] }, /acmetint\.example is already acmetint\.example's/);
   bad({ ...GOOD, contactId: "" }, /contactId is not 6 to 40 letters and digits/);
   bad({ ...GOOD, contactId: "abc/def123" }, /contactId is not 6 to 40 letters and digits/);
-  for (const p of ["car-tinting/", "/car-tinting", "/Car-Tinting/", "//", "/a//b/", "/car-tinting/?x", ""]) bad({ ...GOOD, shellPath: p }, /shellPath is not a page address/);
+  for (const p of ["car-tinting/", "/Car-Tinting/", "//", "/a//b/", "/car-tinting/?x", "/car-tinting.html", "/car-tinting#x", ""]) bad({ ...GOOD, shellPath: p }, /shellPath is not a page address/);
   for (const n of [-1, 1.5, "1", null]) bad({ ...GOOD, footerList: n }, /footerList is not a whole number from 0 up/);
   bad({ ...GOOD, staticDirs: "/styles/*" }, /staticDirs is not a list/);
   for (const d of ["/styles/", "styles/*", "/styles", "/styles/**", "/sty les/*", 7]) bad({ ...GOOD, staticDirs: [d] }, /a static folder is not written like/);
@@ -128,4 +131,25 @@ test("Turcios Exotic is on the list, with every town his site names kept out of 
     assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
   }
   assert.ok(!c.otherTowns.includes("Waukegan"), "his own city is in his other towns");
+});
+
+test("LG Depot is on the list, with every place his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "lgdepothomeservice.com");
+  assert.ok(c, "lgdepothomeservice.com is not on the list");
+  assert.equal(c.contactId, "VIR0pBwVGF2cGYDi2RMA");
+  // www.lgdepothomeservice.com answers 301 to lgdepothomeservice.com (his zone's redirect rule, notes.md in lumen-clients),
+  // so the bare name is the only one the blog answers on.
+  assert.deepEqual(c.aliases, []);
+  // His site is .html files served without the ending, and his sitemap writes /refrigerator-repair: refrigerator repair
+  // is the first service in his footer. His footer has three lists (Services, Company, Service areas): the Guides link
+  // goes in the second, Company, as on the others.
+  assert.equal(c.shellPath, "/refrigerator-repair");
+  assert.equal(c.footerList, 1);
+  // His site has a page for each of the three counties and names Fort Lauderdale, West Palm Beach and Miami, and
+  // Lauderhill in the company line of its footer. A post is only ever about his own city, Coral Springs, so a search
+  // naming any of them never reaches the writer. The short names catch a search that leaves out "County".
+  for (const t of ["Broward County", "Broward", "Miami-Dade County", "Miami-Dade", "Miami", "Palm Beach County", "Palm Beach", "West Palm Beach", "Fort Lauderdale", "Lauderhill"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Coral Springs"), "his own city is in his other towns");
 });
