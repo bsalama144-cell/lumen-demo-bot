@@ -25,5 +25,14 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": ["Park City", "North Chicago", "Gurnee", "Beach Park", "Lake Bluff", "Lake Forest", "Libertyville", "Zion", "Grayslake", "Lindenhurst", "Winthrop Harbor", "Round Lake", "Chicago", "Lake County"]
+  },
+  {
+    "domain": "lgdepothomeservice.com",
+    "aliases": [],
+    "contactId": "VIR0pBwVGF2cGYDi2RMA",
+    "shellPath": "/refrigerator-repair",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Broward County", "Broward", "Miami-Dade County", "Miami-Dade", "Miami", "Palm Beach County", "Palm Beach", "West Palm Beach", "Fort Lauderdale", "Lauderhill"]
   }
 ]

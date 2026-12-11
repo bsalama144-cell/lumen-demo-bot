@@ -2,6 +2,9 @@
 import fs from "node:fs";
 
 export const TAGS = { weekly: "blog-weekly", posted: "blog-posted", failed: "blog-failed" };
+// lumen-pay-hook puts this tag on a client's contact while his card has failed and his bill is open. Its follow-up
+// (Card Failed Follow-up) stops at any reply he sends, so the blog tells him nothing while the tag is on.
+export const HOLD_TAG = "payment-failed";
 export const FIELD_NAMES = { title: "Blog Post Title", link: "Blog Post Link", facebook: "Blog Caption Facebook", instagram: "Blog Caption Instagram" };
 // GoHighLevel custom field ids for FIELD_NAMES (contact fields in the Lumen location, made 2026-12-05).
 export const FIELD_IDS = { title: "JIiUhcXnXaBsyg3exNLX", link: "mPtBDLyuuFEDC0MTcj9K", facebook: "sUoe2yMy07SU2MVj9fOB", instagram: "4FSO6wfOy2qYcNRXSa2I" };

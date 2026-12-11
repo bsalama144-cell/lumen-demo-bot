@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { TAGS, CRONS, PATTERNS, FIELD_IDS, BARAA_CONTACT, PREVIEW_ORIGIN, WORKER, readClients } from "./config.mjs";
+import { TAGS, CRONS, PATTERNS, FIELD_IDS, BARAA_CONTACT, PREVIEW_ORIGIN, WORKER, HOLD_TAG, readClients } from "./config.mjs";
 import { weekOf, dayOf, isDomain, fileOf, readJson, writeJson, readWeek, writeWeek, listWeeks, makeWeek, advance, livePosts } from "./state.mjs";
 import { readSite } from "./site.mjs";
 import { shellFrom, buildSite, pageProblems } from "./render.mjs";
@@ -617,6 +617,8 @@ export async function signal({ dataDir, notesDir, mode, to, domains = [], client
       catch (e) { stay(msgOf(e)); continue; }
       if (res === "sent") { writeWeek(dataDir, d, { ...advance(w, "signalled"), reason: "" }); say("he was told: the text and the email are with GoHighLevel now"); }
       else if (res === "already") { writeWeek(dataDir, d, advance(w, "signalled")); say("his contact already holds this post's link, so nothing was sent again"); }
+      // No reason is kept: his card is not a fault of the run, so the day's last run raises no alert for it.
+      else if (res === "held") say(`not told: his card failed (tag ${HOLD_TAG} on his contact), and a reply would end Card Failed Follow-up. A later run tells him once the tag is off.`);
       else stay(res);
     }
     return { lines, sample: false };
