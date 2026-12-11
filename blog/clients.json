@@ -34,5 +34,14 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": ["Broward County", "Broward", "Miami-Dade County", "Miami-Dade", "Miami", "Palm Beach County", "Palm Beach", "West Palm Beach", "Fort Lauderdale", "Lauderhill"]
+  },
+  {
+    "domain": "joetowingandrecovery.com",
+    "aliases": [],
+    "contactId": null,
+    "shellPath": "/local-towing",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Shively", "Middletown", "St. Matthews", "St Matthews", "Saint Matthews", "Jeffersontown", "Shepherdsville", "Highview", "Okolona", "Fern Creek", "Pleasure Ridge Park", "Valley Station", "Springmill", "Hollow Creek", "Shelbyville", "Jefferson County", "Bullitt County"]
   }
 ]

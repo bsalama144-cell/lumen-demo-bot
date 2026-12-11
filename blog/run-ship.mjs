@@ -167,6 +167,9 @@ export async function who({ event, cron = "", inputs = {}, trigger = null, clien
     if (!call) throw new Error("the GoHighLevel key is not set, so nobody's blog tag can be read");
     let read = 0;
     for (const c of clients) {
+      // A client with no GoHighLevel contact (Joe Towing: Baraa texts him from his own phone) has no tag to read:
+      // being on the list is what puts him in the run.
+      if (c && c.contactId === null) { domains.push(c.domain); continue; }
       let contact = null;
       try { contact = await readContact(c.contactId, call); }
       catch (e) { lines.push(`${c.domain}: his contact could not be read (${whyNot(e)}), so he is left out of this run`); continue; }
@@ -612,6 +615,9 @@ export async function signal({ dataDir, notesDir, mode, to, domains = [], client
         writeWeek(dataDir, d, { ...w, reason });
         say(`not told. ${reason}`);
       };
+      // No contact: the run cannot tell him, and that is no fault, so no reason is kept and no alert follows. Baraa's
+      // 4-week update, sent from his own phone, names the new posts.
+      if (client.contactId === null) { say("not told by the run: he has no GoHighLevel contact, and his 4-week update names his new posts"); continue; }
       let res;
       try { res = await signalPosted(client.contactId, { title: w.post.h1, link: `https://${d}/blog/${w.post.slug}/`, facebook: facebookOf(w.post, d), instagram: w.post.caption_instagram }, call, ids, wait); }
       catch (e) { stay(msgOf(e)); continue; }
@@ -680,8 +686,10 @@ export async function fail({ dataDir, notesDir, mode, domains = [], last = false
     if (!client) continue;
     const d = client.domain;
     const say = (s) => lines.push(`${d}: ${s}`);
+    // A client with no contact is raised on Baraa's own contact, with his site named.
     const raise = async (reason) => {
-      try { await signalFailed(client.contactId, reason, call); return true; }
+      if (client.contactId === null && !baraa) { say(`the alert could not be raised (he has no contact, and Baraa's own is not set). ${reason}`); return false; }
+      try { await signalFailed(client.contactId ?? baraa, client.contactId === null ? `${d}: ${reason}` : reason, call); return true; }
       catch (e) { say(`the alert could not be raised (${whyNot(e)}). The next run tries again. ${reason}`); return false; }
     };
     const w = readWeek(dataDir, d, week);
