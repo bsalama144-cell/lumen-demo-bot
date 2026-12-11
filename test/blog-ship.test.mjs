@@ -1174,6 +1174,27 @@ test("a week with no reason, or one already raised, is left alone", async () => 
   assert.deepEqual(g.calls, []);
 });
 
+test("a client with no contact: in every run for all without a read, never told, and an alert about him goes on Baraa's own contact", async () => {
+  const CN = { ...CB, domain: "nocontact.example", contactId: null };
+  const g = ghl({ [CA.contactId]: { tags: [TAGS.weekly] }, [BARAA]: {} });
+  const picked = await who({ event: "schedule", cron: CRONS[0], clients: [CA, CN], call: g.call });
+  assert.deepEqual(picked.domains, [A, CN.domain]);
+  assert.deepEqual(g.order(), [`GET /contacts/${CA.contactId}`], "his has no contact to read");
+
+  const w = world();
+  w.week(CN.domain, "proven");
+  const res = await w.signal({ call: g.call, clients: [CA, CN], domains: [CN.domain] });
+  assert.match(res.lines.join("\n"), /nocontact\.example: not told by the run: he has no GoHighLevel contact/);
+  assert.deepEqual(pick(readWeek(w.dataDir, CN.domain, WEEK), "state", "reason"), { state: "proven", reason: "" }, "no reason, so no alert");
+  assert.equal(g.calls.length, 1, "GoHighLevel is asked nothing about him");
+
+  const none = world();
+  fs.writeFileSync(path.join(none.notesDir, `${CN.domain}.txt`), "no search could be pulled (Apify did not answer)\n");
+  await none.fail({ call: g.call, clients: [CA, CN], domains: [CN.domain], last: true });
+  assert.deepEqual(g.of(BARAA).notes, ["Blog post failed: nocontact.example: no post was written this week: no search could be pulled (Apify did not answer)"]);
+  assert.ok(g.of(BARAA).tags.has(TAGS.failed));
+});
+
 test("the last run raises a client whose week never started, with the reason the run gave, once", async () => {
   const w = world();
   fs.writeFileSync(path.join(w.notesDir, `${A}.txt`), "no search could be pulled (Apify did not answer)\nClaude's usage limit was reached\n");

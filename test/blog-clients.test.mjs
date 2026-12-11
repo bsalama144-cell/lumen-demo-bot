@@ -30,7 +30,8 @@ function problems(list) {
     if (!isDomain(c.domain)) say("domain is not a lower-case host name"); else claim(c.domain, who);
     if (!Array.isArray(c.aliases)) say("aliases is not a list");
     else for (const a of c.aliases) { if (!isDomain(a)) say("an alias is not a lower-case host name"); else claim(a, who); }
-    if (typeof c.contactId !== "string" || !CONTACT.test(c.contactId)) say("contactId is not 6 to 40 letters and digits");
+    // null: a client with no GoHighLevel contact (Joe Towing). The run never tells him, and his alerts go to Baraa.
+    if (c.contactId !== null && (typeof c.contactId !== "string" || !CONTACT.test(c.contactId))) say("contactId is not 6 to 40 letters and digits, or null");
     if (typeof c.shellPath !== "string" || !PAGE.test(c.shellPath)) say("shellPath is not a page address like /car-tinting/");
     if (!Number.isInteger(c.footerList) || c.footerList < 0) say("footerList is not a whole number from 0 up");
     if (!Array.isArray(c.staticDirs)) say("staticDirs is not a list");
@@ -65,6 +66,8 @@ test("the check itself: a whole entry passes, and each kind of wrong entry is na
   bad({ ...GOOD, aliases: ["acmetint.example"] }, /acmetint\.example is already acmetint\.example's/);
   bad({ ...GOOD, contactId: "" }, /contactId is not 6 to 40 letters and digits/);
   bad({ ...GOOD, contactId: "abc/def123" }, /contactId is not 6 to 40 letters and digits/);
+  bad({ ...GOOD, contactId: undefined }, /contactId is not 6 to 40 letters and digits/);
+  assert.deepEqual(problems([{ ...GOOD, contactId: null }]), [], "a client with no GoHighLevel contact");
   for (const p of ["car-tinting/", "/Car-Tinting/", "//", "/a//b/", "/car-tinting/?x", "/car-tinting.html", "/car-tinting#x", ""]) bad({ ...GOOD, shellPath: p }, /shellPath is not a page address/);
   for (const n of [-1, 1.5, "1", null]) bad({ ...GOOD, footerList: n }, /footerList is not a whole number from 0 up/);
   bad({ ...GOOD, staticDirs: "/styles/*" }, /staticDirs is not a list/);
@@ -152,4 +155,26 @@ test("LG Depot is on the list, with every place his site names kept out of his s
     assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
   }
   assert.ok(!c.otherTowns.includes("Coral Springs"), "his own city is in his other towns");
+});
+
+test("Joe Towing is on the list with no contact, and every place his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "joetowingandrecovery.com");
+  assert.ok(c, "joetowingandrecovery.com is not on the list");
+  // Baraa texts Joe from his own phone and keeps him out of Lumen's GoHighLevel, so the run never tells him: his
+  // 4-week update names the new posts.
+  assert.equal(c.contactId, null);
+  // www.joetowingandrecovery.com redirects to joetowingandrecovery.com (notes.md in lumen-clients), so the bare name is
+  // the only one the blog answers on.
+  assert.deepEqual(c.aliases, []);
+  // His site is .html files served without the ending: his sitemap writes /local-towing, his first service. His footer
+  // has three lists (Services, the one that starts with Home, Service areas): the Guides link goes in the second.
+  assert.equal(c.shellPath, "/local-towing");
+  assert.equal(c.footerList, 1);
+  // His site has a page for each of these ten towns and names the two counties, Springmill, Hollow Creek and
+  // Shelbyville. A post is only ever about his own city, Louisville, so a search naming any of them never reaches the
+  // writer. St. Matthews is also written without the stop, and in full, as searches write it.
+  for (const t of ["Shively", "Middletown", "St. Matthews", "St Matthews", "Saint Matthews", "Jeffersontown", "Shepherdsville", "Highview", "Okolona", "Fern Creek", "Pleasure Ridge Park", "Valley Station", "Springmill", "Hollow Creek", "Shelbyville", "Jefferson County", "Bullitt County"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.some((t) => /louisville/i.test(t)), "his own city is in his other towns");
 });

@@ -66,6 +66,8 @@ export const DROP_WORDS = [
 
 // The client list (blog/clients.json): one entry per client site the blog runs for.
 // { domain, aliases, contactId, shellPath, footerList, staticDirs, otherTowns }
+// contactId null: a client with no GoHighLevel contact. He is in every Monday run, the run never tells him, and an
+// alert about him goes on Baraa's own contact.
 export function readClients(file = new URL("./clients.json", import.meta.url)) {
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!Array.isArray(list)) throw new Error("blog/clients.json must hold a list");
