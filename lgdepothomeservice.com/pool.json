@@ -1,0 +1,42 @@
+{
+  "pulledAt": "2026-12-11T19:51:37.866Z",
+  "refills": 1,
+  "candidates": [
+    {
+      "text": "What is the process of renovating a bathroom?",
+      "kind": "question"
+    },
+    {
+      "text": "Bathroom remodeling near me",
+      "kind": "related"
+    },
+    {
+      "text": "What is the hourly rate for AC repair?",
+      "kind": "question"
+    },
+    {
+      "text": "What is a realistic budget for a bathroom remodel?",
+      "kind": "question"
+    },
+    {
+      "text": "What do I wish I knew before my bathroom remodel?",
+      "kind": "question"
+    },
+    {
+      "text": "Kitchen remodel Coral Springs",
+      "kind": "related"
+    },
+    {
+      "text": "How to repair an air conditioner?",
+      "kind": "question"
+    },
+    {
+      "text": "Window ac repair",
+      "kind": "related"
+    },
+    {
+      "text": "AC repair near me",
+      "kind": "related"
+    }
+  ]
+}
