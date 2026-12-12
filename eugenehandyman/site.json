@@ -3,14 +3,19 @@
  "name": "Eugene Handyman",
  "city": "",
  "state": "",
- "phoneTel": "+17748360028",
- "domain": "",
+ "phoneTel": "+17744486279",
+ "domain": "eugenehandymanma.com",
  "pages": [
-  "home-repairs",
+  "construction-and-repair",
+  "kitchen-remodeling",
+  "wood-flooring",
   "painting",
-  "flooring",
-  "kitchen-and-bath-remodels",
-  "landscaping-and-gardens",
-  "plumbing-repairs"
- ]
+  "landscaping",
+  "garden-cleanup",
+  "house-cleaning"
+ ],
+ "forms": {
+  "quote": "lXCX6ZDit6hEHlGcN4je",
+  "feedback": "rAzFDLVIxfCkfcgneQ8E"
+ }
 }
