@@ -3985,5 +3985,33 @@
   "file": "auto/906c6a02f84c.webp",
   "from": "Detroit Finest Batteries",
   "date": "2026-12-12"
+ },
+ {
+  "id": "3712459304d3",
+  "family": "general",
+  "kind": "svc",
+  "title": "Crack repair",
+  "words": [
+   "crack",
+   "repair"
+  ],
+  "scene": "a welded seam on a steel bracket resting on a workbench",
+  "file": "general/3712459304d3.webp",
+  "from": "Posley Mobile Welding",
+  "date": "2026-12-12"
+ },
+ {
+  "id": "02c74f610375",
+  "family": "general",
+  "kind": "svc",
+  "title": "Equipment repair",
+  "words": [
+   "equipment",
+   "repair"
+  ],
+  "scene": "a utility trailer frame parked in a driveway",
+  "file": "general/02c74f610375.webp",
+  "from": "Posley Mobile Welding",
+  "date": "2026-12-12"
  }
 ]
