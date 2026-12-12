@@ -538,3 +538,23 @@ test("an e-mail link written in pages.json carries Cloudflare's leave-alone mark
   assert.ok(about.includes('<!--email_off--><a href="mailto:hello@harborline.example">hello@harborline.example</a><!--/email_off-->'), "the e-mail link is marked");
   assert.match(about, /see <a href="[^"]*services\/">our services<\/a>\./, "a page link is written as before");
 });
+
+test("an area in another state carries that state's letters, and a whole state is named alone, on its page, in the area list and in the search data", () => {
+  const cfg = pages();
+  cfg.areas[0] = { ...cfg.areas[0], st: "IN" };
+  cfg.areas[1] = { ...town("Rhode Island", "rhode-island", 31, "Interstate 195", "Derek"), description: "Plumbing in Rhode Island from Harborline Plumbing & Drain.", st: "RI", ld_type: "State" };
+  const b = build("test-layer-states", cfg);
+  assert.equal(b.status, 0, b.stderr);
+  const lds = (p) => [...b.page(p).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const ri = b.page("area/rhode-island/index.html");
+  assert.match(ri, /<title>Plumbing in Rhode Island \| Harborline Plumbing &amp; Drain<\/title>/);
+  assert.match(ri, /<h1[^>]*>Plumbing in Rhode Island<\/h1>/);
+  assert.deepEqual(lds("area/rhode-island/index.html").find((o) => o["@type"] === "Service").areaServed, { "@type": "State", name: "Rhode Island" });
+  assert.deepEqual(lds("area/kettering/index.html").find((o) => o["@type"] === "Service").areaServed, { "@type": "City", name: "Kettering, IN" });
+  const list = b.page("service-areas/index.html");
+  assert.match(list, />Kettering, IN<\/a><\/h2>/);
+  assert.match(list, />Rhode Island<\/a><\/h2>/);
+  assert.doesNotMatch(list + ri, /Rhode Island, (RI|OH)/);
+  const names = lds("service-areas/index.html").find((o) => o["@type"] === "ItemList").itemListElement.map((x) => x.name);
+  assert.deepEqual(names, ["Kettering, IN", "Rhode Island"]);
+});
