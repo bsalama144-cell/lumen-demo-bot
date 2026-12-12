@@ -307,7 +307,10 @@ const ld = (o) => `<script type="application/ld+json">\n${JSON.stringify({ "@con
 const crumbLd = (trail) => ld({ "@type": "BreadcrumbList", itemListElement: trail.map(([name, href], i) => ({ "@type": "ListItem", position: i + 1, name, item: site.base + (href === "./" ? "" : href) })) });
 const provider = site.id ? { "@id": site.id } : { "@type": "LocalBusiness", name: site.name, telephone: biz.telephone };
 // a served place in the search data: a city, unless its entry in areas says what it is (ld_type "Place" for a neighborhood or an unincorporated community)
-const cityLd = (name, type) => ({ "@type": type || "City", name: `${name}, ${site.st}` });
+// an area's search data name carries its own state ("st") when it has one, else the shop's; a whole state is named alone
+const cityLd = (name, type, st) => ({ "@type": type || "City", name: type === "State" ? name : `${name}, ${st || site.st}` });
+// an area as the pages name it: "Kettering, OH", or a whole state alone ("Rhode Island", never "Rhode Island, RI")
+const areaLabel = (a) => (a.ld_type === "State" ? a.name : `${a.name}, ${a.st || site.st}`);
 const crumbs = (trail) => `<nav class="crumbs" aria-label="Breadcrumb">${trail.slice(0, -1).map(([name, href]) => `<a href="${href}">${esc(name)}</a><b aria-hidden="true">/</b>`).join("")}${esc(trail[trail.length - 1][0])}</nav>`;
 const updated = () => { const d = new Date(cfg.updated + "T12:00:00Z"); return `<p class="updated">Updated ${d.toLocaleString("en-US", { month: "long", timeZone: "UTC" })} ${d.getUTCFullYear()}</p>`; };
 if (!/^\d{4}-\d{2}-\d{2}$/.test(cfg.updated || "")) die("pages.json needs updated, the date of this build as 2026-12-10");
@@ -551,7 +554,7 @@ for (const s of services) {
   const own = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>\s*/g)];
   const svcLd = own.flatMap((m) => graph(JSON.parse(m[1]))).find((o) => o["@type"] === "Service") || { "@type": "Service", name: s.name, provider, url: site.base + s.href };
   delete svcLd["@context"];
-  svcLd.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type))];
+  svcLd.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type, a.st))];
   for (const m of own) h = h.replace(m[0], "");
   h = h.replace("</head>", `${ld(svcLd)}\n${crumbLd(trail)}\n</head>`);
   existing.set(f, h);
@@ -573,8 +576,8 @@ for (const s of services) {
   const acts = /(<div class="actions">)([\s\S]*?)(<\/div>)/;
   if (acts.test(s2)) s2 = s2.replace(acts, `$1$2<a class="btn btn--ghost" href="${url(P.services.slug)}">All services</a>$3`);
   h = swap(h, sec, s2);
-  // a photo the cards now use leaves the gallery, so no photo shows twice
-  const used = new Set(services.map((s) => (/src="([^"?]+)/.exec(s.cardPic || "") || [])[1]).filter(Boolean));
+  // a photo the cards now use leaves the gallery, so no photo shows twice; cards without pictures use none
+  const used = new Set(allCardPics ? services.map((s) => (/src="([^"?]+)/.exec(s.cardPic || "") || [])[1]).filter(Boolean) : []);
   // a card photo that the About photos also show is swapped there for a gallery photo no card uses, which then leaves the gallery too
   const srcOf = (x) => (/src="([^"?]+)/.exec(x) || [])[1];
   const about0 = block(h, /<section class="section[^"]*" id="about"/, "section");
@@ -627,7 +630,7 @@ for (const s of services) {
   const m = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].find((x) => graph(JSON.parse(x[1])).some((o) => o.address || o.telephone));
   const whole = JSON.parse(m[1]);
   const o = graph(whole).find((n) => n.address || n.telephone);
-  o.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type))];
+  o.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type, a.st))];
   o.hasOfferCatalog = { "@type": "OfferCatalog", name: `${site.name} services`, itemListElement: services.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s.name, url: site.base + s.href } })) };
   h = h.replace(m[0], `<script type="application/ld+json">\n${JSON.stringify(whole, null, 2)}\n</script>`);
   existing.set("index.html", h);
@@ -649,11 +652,11 @@ const pickReviews = (names) => (names || []).map((n) => (R.items || []).find((r)
 if (has.areas) { // service-areas/ and one page per town
   const c = cfg.areasIndex || {};
   const trail = [HOME_TRAIL, [P.areas.label, url(P.areas.slug)]];
-  const rows = areas.map((a) => `<article class="area-row"><h2><a href="${url(a.path)}">${esc(a.name)}, ${esc(a.st || site.st)}</a></h2><p>${rich(need(a.blurb, `blurb for ${a.name}`))}</p><a class="more" href="${url(a.path)}">${esc(trade)} ${areaWord} ${esc(a.name)}${ARROW}</a></article>`).join("\n");
+  const rows = areas.map((a) => `<article class="area-row"><h2><a href="${url(a.path)}">${esc(areaLabel(a))}</a></h2><p>${rich(need(a.blurb, `blurb for ${a.name}`))}</p><a class="more" href="${url(a.path)}">${esc(trade)} ${areaWord} ${esc(a.name)}${ARROW}</a></article>`).join("\n");
   const body = `<section class="section">\n<div class="wrap">\n<div class="prose reveal"><p class="eyebrow">${esc(c.eyebrow || "Where we work")}</p><h2>${rich(c.h2 || "Where we *work*")}</h2>${(c.intro || []).map((x) => `<p>${rich(x)}</p>`).join("")}</div>\n<div class="area-list">\n${rows}\n</div>\n</div>\n</section>\n${sections(c.sections, 1)}\n${c.faq && c.faq.length ? faqSection(c.faq_h2 || "Questions about where we *work*", c.faq) : ""}`;
-  put(fileOf(P.areas.slug), page({ slug: P.areas.slug, title: c.title || `Service areas | ${trade} ${areaWord} ${site.city}, ${site.st} | ${site.name}`, desc: need(c.description, "areasIndex.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city} and nearby`, h1: c.h1 || `Areas we serve around ${site.city}, ${site.st}`, sub: need(c.sub, "areasIndex.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "ItemList", itemListElement: areas.map((a, i) => ({ "@type": "ListItem", position: i + 1, name: `${a.name}, ${a.st || site.st}`, url: site.base + url(a.path) })) })] }));
+  put(fileOf(P.areas.slug), page({ slug: P.areas.slug, title: c.title || `Service areas | ${trade} ${areaWord} ${site.city}, ${site.st} | ${site.name}`, desc: need(c.description, "areasIndex.description"), trail, eyebrow: c.kicker || `${trade} · ${site.city} and nearby`, h1: c.h1 || `Areas we serve around ${site.city}, ${site.st}`, sub: need(c.sub, "areasIndex.sub"), heroPic: c.pic, body, lds: [ld({ "@type": "ItemList", itemListElement: areas.map((a, i) => ({ "@type": "ListItem", position: i + 1, name: areaLabel(a), url: site.base + url(a.path) })) })] }));
   for (const a of areas) {
-    const st = a.st || site.st, name = `${trade} ${areaWord} ${a.name}, ${st}`;
+    const name = `${trade} ${areaWord} ${areaLabel(a)}`;
     const t2 = [...trail, [a.name, url(a.path)]];
     const svc = `<section class="section section--paper">\n<div class="wrap">\n<div class="head head--center reveal"><p class="eyebrow">What we do</p><h2>${rich((cfg.areaServices || "What {town} customers come to us for").replace("{town}", a.name))}</h2></div>\n<ul class="areas">${services.map((s) => `<li><a href="${s.href}">${esc(s.name)}</a></li>`).join("")}</ul>\n</div>\n</section>`;
     const body = [
@@ -664,7 +667,7 @@ if (has.areas) { // service-areas/ and one page per town
       a.faq && a.faq.length ? faqSection(a.faq_h2 || `Questions from *${a.name}*`, a.faq) : "",
       areasSection(`Other areas we *serve*`, "", { tone: "", skip: a.slug }),
     ].filter(Boolean).join("\n");
-    put(fileOf(a.path), page({ slug: a.path, title: a.title || `${name} | ${site.name}`, desc: need(a.description, `description for ${a.name}`), trail: t2, eyebrow: `${trade} · ${a.name}`, h1: a.h1 || name, sub: need(a.sub, `sub for ${a.name}`), heroPic: a.pic, pills: a.pills, lead: true, body, lds: [ld({ "@type": "Service", name, serviceType: trade, provider, areaServed: cityLd(a.name, a.ld_type), url: site.base + url(a.path) })] }));
+    put(fileOf(a.path), page({ slug: a.path, title: a.title || `${name} | ${site.name}`, desc: need(a.description, `description for ${a.name}`), trail: t2, eyebrow: `${trade} · ${a.name}`, h1: a.h1 || name, sub: need(a.sub, `sub for ${a.name}`), heroPic: a.pic, pills: a.pills, lead: true, body, lds: [ld({ "@type": "Service", name, serviceType: trade, provider, areaServed: cityLd(a.name, a.ld_type, a.st), url: site.base + url(a.path) })] }));
   }
 }
 { // about/

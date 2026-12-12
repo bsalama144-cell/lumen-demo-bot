@@ -538,3 +538,43 @@ test("an e-mail link written in pages.json carries Cloudflare's leave-alone mark
   assert.ok(about.includes('<!--email_off--><a href="mailto:hello@harborline.example">hello@harborline.example</a><!--/email_off-->'), "the e-mail link is marked");
   assert.match(about, /see <a href="[^"]*services\/">our services<\/a>\./, "a page link is written as before");
 });
+
+test("an area in another state carries that state's letters, and a whole state is named alone, on its page, in the area list and in the search data", () => {
+  const cfg = pages();
+  cfg.areas[0] = { ...cfg.areas[0], st: "IN" };
+  cfg.areas[1] = { ...town("Rhode Island", "rhode-island", 31, "Interstate 195", "Derek"), description: "Plumbing in Rhode Island from Harborline Plumbing & Drain.", st: "RI", ld_type: "State" };
+  const b = build("test-layer-states", cfg);
+  assert.equal(b.status, 0, b.stderr);
+  const lds = (p) => [...b.page(p).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const ri = b.page("area/rhode-island/index.html");
+  assert.match(ri, /<title>Plumbing in Rhode Island \| Harborline Plumbing &amp; Drain<\/title>/);
+  assert.match(ri, /<h1[^>]*>Plumbing in Rhode Island<\/h1>/);
+  assert.deepEqual(lds("area/rhode-island/index.html").find((o) => o["@type"] === "Service").areaServed, { "@type": "State", name: "Rhode Island" });
+  assert.deepEqual(lds("area/kettering/index.html").find((o) => o["@type"] === "Service").areaServed, { "@type": "City", name: "Kettering, IN" });
+  const list = b.page("service-areas/index.html");
+  assert.match(list, />Kettering, IN<\/a><\/h2>/);
+  assert.match(list, />Rhode Island<\/a><\/h2>/);
+  assert.doesNotMatch(list + ri, /Rhode Island, (RI|OH)/);
+  const names = lds("service-areas/index.html").find((o) => o["@type"] === "ItemList").itemListElement.map((x) => x.name);
+  assert.deepEqual(names, ["Kettering, IN", "Rhode Island"]);
+});
+
+test("a service's own picture leaves the home page's photos alone while the service cards show icons, not pictures", () => {
+  const src = fresh("test-layer-one-pic-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const homeFile = path.join(src, "index.html");
+  let n = 0;
+  const home = fs.readFileSync(homeFile, "utf8").replace(/<article class="card card--media reveal( s\d+)" style="([^"]*)">\s*<figure class="card__media">[\s\S]*?<\/figure>\s*<div class="card__body">([\s\S]*?)<\/div>\s*<\/article>/g,
+    (m, span, style, inner) => `<article class="card reveal${span}" style="${style}">\n<span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" data-icon="${++n}"><path d="M2 2h20"/></svg></span>\n${inner}\n</article>`);
+  assert.equal(n, 3, "the fixture's home page has three picture cards");
+  fs.writeFileSync(homeFile, home);
+  const shots = (h) => [...h.matchAll(/<figure class="shot[^"]*"[^>]*>[\s\S]*?<\/figure>/g)].map((m) => (/src="([^"?]+)/.exec(m[0]) || [])[1]);
+  const before = shots(home);
+  assert.ok(before.length >= 2, "the fixture's home page has photos");
+  const cfg = pages();
+  cfg.services["leak-repair"].pic = { src: before[0], alt: "A repaired pipe." };   // one service with its own picture: the cards stay icon cards
+  const b = build("test-layer-one-pic", cfg, src);
+  assert.equal(b.status, 0, b.stderr);
+  assert.deepEqual(shots(b.page("index.html")), before);
+  assert.match(b.page("leak-repair/index.html"), new RegExp(before[0].replace(/[.]/g, "\\.")), "the service page shows its picture");
+});

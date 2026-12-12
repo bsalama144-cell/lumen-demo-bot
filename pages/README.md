@@ -98,8 +98,9 @@ rows of photos, each with `h2`, `intro[]`, `shots[]`; `page` to keep an address 
 `faq` and optional `title`, `h1`, `pic`.
 
 Areas (`areas.json`): each `slug`, `name`, `blurb`, `description`, `sub`, `pills[]`, `lead_h2`, `lead[]`, `facts[]`
-(`b`, `s`), `sections[]`, `faq[]`, optional `st`, `ld_type` ("Place" for a neighbourhood, "AdministrativeArea" for a
-county, a City when left out), `review` (a reviewer's first name), `review_h2`, `pic`, `title`, `h1`, `page` (the
+(`b`, `s`), `sections[]`, `faq[]`, optional `st` (the area's own state when it is not the shop's: its
+pages and its search data carry it), `ld_type` ("Place" for a neighbourhood, "AdministrativeArea" for a county, "State"
+for a whole state, named alone with no state letters after it, a City when left out), `review` (a reviewer's first name), `review_h2`, `pic`, `title`, `h1`, `page` (the
 address of a town page the site already has, such as `remodeling-medina-oh`).
 
 Marks inside any text: `*word*` for the accent colour, `{call}` and `{phone}` for his number, `[words](address)` for a
