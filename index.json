@@ -3958,5 +3958,18 @@
   "file": "auto/7d204929e98d.webp",
   "from": "Chavez Auto Repair",
   "date": "2026-12-12"
+ },
+ {
+  "id": "c9d85e39b4e8",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Frame work",
+  "words": [
+   "frame"
+  ],
+  "scene": "a car with a damaged front end resting in a body shop bay",
+  "file": "auto/c9d85e39b4e8.webp",
+  "from": "L and J Auto Body PAM",
+  "date": "2026-12-12"
  }
 ]
