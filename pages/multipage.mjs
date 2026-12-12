@@ -576,8 +576,8 @@ for (const s of services) {
   const acts = /(<div class="actions">)([\s\S]*?)(<\/div>)/;
   if (acts.test(s2)) s2 = s2.replace(acts, `$1$2<a class="btn btn--ghost" href="${url(P.services.slug)}">All services</a>$3`);
   h = swap(h, sec, s2);
-  // a photo the cards now use leaves the gallery, so no photo shows twice
-  const used = new Set(services.map((s) => (/src="([^"?]+)/.exec(s.cardPic || "") || [])[1]).filter(Boolean));
+  // a photo the cards now use leaves the gallery, so no photo shows twice; cards without pictures use none
+  const used = new Set(allCardPics ? services.map((s) => (/src="([^"?]+)/.exec(s.cardPic || "") || [])[1]).filter(Boolean) : []);
   // a card photo that the About photos also show is swapped there for a gallery photo no card uses, which then leaves the gallery too
   const srcOf = (x) => (/src="([^"?]+)/.exec(x) || [])[1];
   const about0 = block(h, /<section class="section[^"]*" id="about"/, "section");
