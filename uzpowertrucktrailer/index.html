@@ -21,8 +21,8 @@
 <!-- TODO: no usable logo on the Google profile, so the header carries an AI drawn logo with the name lettered in it. Replace with the client's own logo at launch, or keep it if they like it. -->
 <link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles/tokens.css?v=f3ccc0b3be">
-<link rel="stylesheet" href="styles/styles.css?v=9bde32592a">
+<link rel="stylesheet" href="styles/tokens.css?v=e361e2486e">
+<link rel="stylesheet" href="styles/styles.css?v=9c230c8639">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -163,6 +163,29 @@
     <div class="head-row reveal">
       <div class="head"><p class="eyebrow">What we do</p><h2>Everything your rig needs to <em>roll</em></h2><p>From routine maintenance to major repairs, we work on commercial trucks and trailers.</p></div>
       <div class="actions"><a class="btn btn--accent" href="tel:+12675305729"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(267) 530-5729</span></a></div>
+    </div>
+    <!-- 3D truck: spin it and tap the part that needs work. scripts/truck3d.js fills it from the cards below -->
+    <div class="truck3d reveal" id="truck3d">
+      <div class="truck3d__stage" data-state="loading">
+        <canvas class="truck3d__canvas" role="img" aria-label="3D model of a semi truck and trailer that turns as you drag it"></canvas>
+        <p class="truck3d__loading" aria-hidden="true">Loading the 3D truck</p>
+        <div class="truck3d__pins"></div>
+        <button class="truck3d__reset" type="button" aria-label="Show the whole truck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <p class="truck3d__hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12c0 2.2-4 4-9 4s-9-1.8-9-4 4-4 9-4 9 1.8 9 4Z"/><path d="m15 14 3 2-3 2"/><path d="M12 3v5"/></svg><span class="truck3d__hint-text">Drag to spin the truck.</span></p>
+      </div>
+      <div class="truck3d__side">
+        <div class="truck3d__chips" role="group" aria-label="Pick a part of the truck"></div>
+        <div class="truck3d__panel" aria-live="polite">
+          <p class="eyebrow">What we fix here</p>
+          <h3 class="truck3d__title"></h3>
+          <p class="truck3d__text"></p>
+          <ul class="ticks truck3d__ticks"></ul>
+          <div class="truck3d__actions">
+            <a class="btn btn--accent js-3d-quote" href="#request">Get a quote</a>
+            <a class="btn btn--ghost" href="tel:+12675305729"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(267) 530-5729</span></a>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="cards g12">
       <article class="card card--media reveal s3" style="--i: 0">
@@ -462,5 +485,6 @@
 </div>
 
 <script src="scripts/app.js?v=76cd600c07"></script>
+<script type="module" src="scripts/truck3d.js?v=7be560d2e8"></script>
 </body>
 </html>
