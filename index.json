@@ -4070,5 +4070,19 @@
   "file": "general/9509cf3cf431.webp",
   "from": "702 convenient Mobile oil and brake service",
   "date": "2026-12-12"
+ },
+ {
+  "id": "a8b1902c573b",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Fiberglass repair",
+  "words": [
+   "fiberglass",
+   "repair"
+  ],
+  "scene": "a white fiberglass truck hood panel in a repair bay",
+  "file": "auto/a8b1902c573b.webp",
+  "from": "Iturbide Truck and Trailer Repair",
+  "date": "2026-12-12"
  }
 ]
