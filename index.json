@@ -3886,5 +3886,19 @@
   "file": "auto/cbb70c674273.webp",
   "from": "UZPower Truck & Trailer Repair",
   "date": "2026-12-12"
+ },
+ {
+  "id": "9eeeaaaf018e",
+  "family": "home",
+  "kind": "svc",
+  "title": "Door replacement",
+  "words": [
+   "door",
+   "replacement"
+  ],
+  "scene": "a white painted front door with trim on a house entry",
+  "file": "home/9eeeaaaf018e.webp",
+  "from": "All About You Carpentry & Remodeling",
+  "date": "2026-12-12"
  }
 ]
