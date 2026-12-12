@@ -7,7 +7,7 @@ import path from "node:path";
 import { execSync } from "node:child_process";
 import { ROOT, BASE_SHA, makeFixture, demoBuild, treeHash } from "./helpers/fixture.mjs";
 
-const FROZEN = [".github/workflows/backfill-pics.yml", "CLAUDE.md", "scripts/ghl.mjs",
+const FROZEN = [".github/workflows/build-demo.yml", ".github/workflows/backfill-pics.yml", "CLAUDE.md", "scripts/ghl.mjs",
   "scripts/facts.mjs", "scripts/fast-rules.mjs", "scripts/fast-schema.mjs", "scripts/forms.mjs", "scripts/live-check.mjs",
   "scripts/check-390.mjs", "scripts/check-layout.mjs", "scripts/check-phone.mjs", "scripts/aiart.mjs", "scripts/stock.mjs",
   "template", "site-root", "reference", "feedback-worker"];
