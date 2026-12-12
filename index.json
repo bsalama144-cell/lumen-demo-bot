@@ -3846,5 +3846,45 @@
   "file": "hvac/cb3c0d656264.webp",
   "from": "Air Solutions Heating & Air",
   "date": "2026-12-12"
+ },
+ {
+  "id": "8aa9e540deb2",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Electrical and A/C",
+  "words": [
+   "electrical"
+  ],
+  "scene": "",
+  "file": "auto/8aa9e540deb2.webp",
+  "from": "UZPower Truck & Trailer Repair",
+  "date": "2026-12-12"
+ },
+ {
+  "id": "923aabcf5da7",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Brakes and suspension",
+  "words": [
+   "brake",
+   "suspension"
+  ],
+  "scene": "a heavy truck brake drum and air line on a semi axle in a shop",
+  "file": "auto/923aabcf5da7.webp",
+  "from": "UZPower Truck & Trailer Repair",
+  "date": "2026-12-12"
+ },
+ {
+  "id": "cbb70c674273",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Drivetrain",
+  "words": [
+   "drivetrain"
+  ],
+  "scene": "a heavy truck driveshaft and transmission under a semi in a shop",
+  "file": "auto/cbb70c674273.webp",
+  "from": "UZPower Truck & Trailer Repair",
+  "date": "2026-12-12"
  }
 ]
