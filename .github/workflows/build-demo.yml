@@ -13,11 +13,12 @@ name: build-demo
 #           deploy what build produced; for a fast build they pick the slug and fill the template in template/ from the
 #           checked JSON first
 #   notify  (GoHighLevel token): tag demo-failed with the reason
-# Builds run side by side. Only ship (deploy, Save demo, GoHighLevel) runs one at a time, in the order the builds finish.
+# Builds run side by side, and so does each ship job's setup (runner, tools, demos copy, library). Only the ship turn
+# (slug, pictures, fill, checks, deploy, Save demo) runs one at a time: scripts/turn.mjs, a branch only one job can hold.
 #
 # Test mode: run by hand with dry_run ticked. DRY_RUN below is the only switch. A dry run uses contact DRYRUN0000001
 # and slug "test" + slug, deploys to a preview branch of that name (never main), skips Save demo, never calls
-# GoHighLevel, and queues behind other tests only (build-demo-test), never behind a real build.
+# GoHighLevel, and waits for other tests only (turn ship-turn-test), never for a real build.
 # A run started by GoHighLevel is a repository_dispatch, so DRY_RUN is always false for it.
 
 on:
@@ -130,9 +131,20 @@ jobs:
           T1=$(date +%s)
           waitfor cc
           CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
+          grep '^claude round sent back' "$RUNNER_TEMP/ask.err" || true
           T2=$(date +%s)
           RC=0; node scripts/fastcheck.mjs work/fast 2> "$RUNNER_TEMP/check.err" || RC=$?
-          [ $RC = 0 ] || off "checks: $(tail -c 400 "$RUNNER_TEMP/check.err")"
+          # refused by the checks: one repair round (Claude fixes only the refused lines, about 30 seconds), then the
+          # same checks again. Only a second refusal sends the run to the agent build, which takes about 5 minutes more.
+          if [ $RC != 0 ]; then
+            echo "checks refused the first answer: $(tail -c 400 "$RUNNER_TEMP/check.err")"
+            sed 's/^FAIL: fast checks: //' "$RUNNER_TEMP/check.err" | tail -c 2000 > work/fast/check-errors.txt
+            FAST_REPAIR=1 CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "checks: $(tail -c 300 work/fast/check-errors.txt); repair: $(tail -c 200 "$RUNNER_TEMP/ask.err")"
+            grep '^claude round sent back' "$RUNNER_TEMP/ask.err" || true
+            RC=0; node scripts/fastcheck.mjs work/fast 2> "$RUNNER_TEMP/check.err" || RC=$?
+            [ $RC = 0 ] || off "checks, after one repair: $(tail -c 400 "$RUNNER_TEMP/check.err")"
+            echo "repair passed the checks"
+          fi
           # the profile's own logo: background box cut away, the header colour it was drawn for
           LOGO=$(node -e 'const a=require("./work/fast/checked.json").answer; process.stdout.write(String(a.logo_photo||0)+" "+(a.logo_crop||[0,0,1,1]).join(","))')
           if [ "${LOGO%% *}" != "0" ]; then
@@ -290,12 +302,11 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    # one ship at a time, queued in order; tests queue separately so they never hold up a real demo
-    concurrency:
-      group: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && 'build-demo-test' || 'build-demo' }}
-      queue: max
+    # one ship turn at a time (scripts/turn.mjs, step "Wait for the ship turn"); tests take their own turn, so they never
+    # hold up a real demo. GitHub's job queue is not used: a job waiting in it could not set itself up.
     permissions:
       contents: write
+      actions: read # only to ask whether a run holding the turn for over 3 minutes has ended
     env:
       BUILD_SLUG: ${{ needs.build.outputs.slug }}
     steps:
@@ -303,24 +314,10 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      # A lead can say stop while the run waits for its turn (20 to 30 minutes on 2026-11-30), and GoHighLevel then adds tag
-      # stop-reply. So a turn starts by asking. With that tag the contact gets a note, every step below is skipped and the
-      # run ends as a success within seconds (a failed run would tag demo-failed). If GoHighLevel cannot be asked, the run
-      # ships as always, and ghl.mjs ready asks again before demo-ready. Every step below needs this "if", new ones too.
-      - name: Skip a contact who said stop
-        id: stop
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
-        run: |
-          if [ "$DRY_RUN" = "true" ]; then echo "dry run: GoHighLevel not called. Would run: ghl.mjs stopcheck DRYRUN0000001"; exit 0; fi
-          node scripts/ghl.mjs stopcheck "$CONTACT_ID" >> "$GITHUB_OUTPUT"
       # Playwright installs and wrangler warms npx's own cache while the demos copy comes in, side by side, so both are
       # done before the pictures are made. wrangler must not go into node_modules: a second "npm i --no-save" there
       # would prune Playwright.
       - name: Start installing Playwright and wrangler
-        if: steps.stop.outputs.said_stop != 'true'
         run: |
           ( S=$(date +%s); npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/tools.log" 2>&1; R=$?
             echo "Playwright and sharp installed in $(( $(date +%s)-S ))s" >> "$RUNNER_TEMP/installs.log"; echo $R > "$RUNNER_TEMP/tools.done" ) < /dev/null > /dev/null 2>&1 &
@@ -334,7 +331,6 @@ jobs:
       # deploy the site without the newest demos. Anything odd, and it makes a fresh copy as before.
       - name: Name the kept demos copy
         id: kept
-        if: steps.stop.outputs.said_stop != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -345,12 +341,52 @@ jobs:
           echo "day=demos-git-$ID-$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: demoscopy
-        if: steps.stop.outputs.said_stop != 'true'
         continue-on-error: true
         timeout-minutes: 2
         # a stuck download gives up after a minute (the default is 10), and the fresh copy runs instead
         env: { SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1 }
         with: { path: demos-site/.git, key: "${{ steps.kept.outputs.day }}", restore-keys: "${{ steps.kept.outputs.month }}" }
+      # before the turn: bring the kept copy close to the newest commit, so the turn itself only fetches the last few
+      # demos. Anything odd is left for the step in the turn, which proves the copy is the newest commit.
+      - name: Warm the demos copy
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          T0=$(date +%s)
+          if [ -d demos-site/.git ]; then
+            (cd demos-site && git -c http.https://github.com/.extraheader="$AUTH" fetch -q --depth 1 origin demos && git reset -q --hard FETCH_HEAD) || true
+          else
+            git -c http.https://github.com/.extraheader="$AUTH" clone -q --depth 1 --branch demos --single-branch "https://github.com/$GITHUB_REPOSITORY" demos-site || rm -rf demos-site
+          fi
+          echo "demos copy warmed in $(( $(date +%s)-T0 ))s"
+      # the AI picture library (scripts/library.mjs): its own branch, so a deploy of the demos can never publish it.
+      # Checked out before the turn, brought to its newest commit in the turn.
+      - uses: actions/checkout@v4
+        with: { ref: library, path: library-store, persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: handoff, path: incoming }
+
+      - name: Wait for the ship turn
+        id: turn
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/turn.mjs take
+      # A lead can say stop while the run waits for its turn (20 to 30 minutes on 2026-11-30), and GoHighLevel then adds tag
+      # stop-reply. So a turn starts by asking, right after it is taken. With that tag the contact gets a note, every step below is skipped and the
+      # run ends as a success within seconds (a failed run would tag demo-failed). If GoHighLevel cannot be asked, the run
+      # ships as always, and ghl.mjs ready asks again before demo-ready. Every step below needs this "if", new ones too.
+      - name: Skip a contact who said stop
+        id: stop
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then echo "dry run: GoHighLevel not called. Would run: ghl.mjs stopcheck DRYRUN0000001"; exit 0; fi
+          node scripts/ghl.mjs stopcheck "$CONTACT_ID" >> "$GITHUB_OUTPUT"
       - name: Bring the demos copy up to date
         if: steps.stop.outputs.said_stop != 'true'
         env:
@@ -374,13 +410,14 @@ jobs:
           fi
           git -C demos-site config gc.auto 0
           echo "demos copy: $HOW, $(git -C demos-site rev-parse --short HEAD), $(( $(date +%s)-T0 ))s"
-      # the AI picture library (scripts/library.mjs): its own branch, so a deploy of the demos can never publish it
-      - uses: actions/checkout@v4
+      - name: Bring the library up to date
         if: steps.stop.outputs.said_stop != 'true'
-        with: { ref: library, path: library-store, persist-credentials: false }
-      - uses: actions/download-artifact@v4
-        if: steps.stop.outputs.said_stop != 'true'
-        with: { name: handoff, path: incoming }
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          cd library-store && git -c http.https://github.com/.extraheader="$AUTH" fetch -q --depth 1 origin library && git reset -q --hard FETCH_HEAD
+          echo "library at $(git rev-parse --short HEAD)"
 
       - name: Gate the build
         if: steps.stop.outputs.said_stop != 'true'
@@ -525,6 +562,14 @@ jobs:
           if [ -n "$(git -C library-store status --porcelain)" ]; then
             (cd library-store && git add -A && git commit -qm "pictures from $SLUG" && git -c http.https://github.com/.extraheader="$AUTH" push origin HEAD:library) || echo "library not saved this time"
           fi
+
+      # the next demo may start its turn: everything that must not overlap is done. Runs on a failure too.
+      - name: Give up the ship turn
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/turn.mjs give
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.stop.outputs.said_stop != 'true'

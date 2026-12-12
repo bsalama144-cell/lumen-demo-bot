@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { cleanForm } from "../../scripts/client-form.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const BASE_SHA = "28d8a00738388ae423ac23f19a2a88eb900a400b"; // 2026-12-05: the plain logo alert (moved from 77ffaac, the stop-reply skip)
+export const BASE_SHA = "f45b2d4c617f0cb40fd0dfebeb4c28e30cf1ae31"; // 2026-12-12: main before the faster ship turn (moved from 28d8a00, the plain logo alert)
 export const SLUG = "harborlineplumbingdrain";
 const FAKE_CLAUDE = path.join(ROOT, "test/fixtures/fake-claude.mjs");
 

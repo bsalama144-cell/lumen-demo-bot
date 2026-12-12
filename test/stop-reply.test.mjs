@@ -117,10 +117,20 @@ test("a contact with stop-reply gets no deploy and no tags, gets the note, and t
   assert.equal(r.tagsDemoFailed, false);
 });
 
-test("the check is the first thing a ship turn does, and nothing runs after it finds stop-reply", () => {
+test("the check is the first thing a ship turn does, and after it finds stop-reply only the turn is given back", () => {
   const r = ship({ tags: SAID_STOP });
-  assert.deepEqual(r.ran.slice(0, 2), ["actions/checkout@v4", "actions/setup-node@v4"]);
-  assert.equal(r.ran.length, 3, `ran: ${r.ran.join(", ")}`);
+  const at = r.ran.indexOf("Skip a contact who said stop");
+  assert.equal(r.ran[at - 1], "Wait for the ship turn", `ran: ${r.ran.join(", ")}`);
+  assert.deepEqual(r.ran.slice(at + 1), ["Give up the ship turn"]);
+});
+
+test("setup runs before the turn and holds no GoHighLevel key; the turn is given back before GoHighLevel is told", () => {
+  const turn = ALL.indexOf("Wait for the ship turn");
+  for (const s of steps("ship").slice(0, turn)) assert.equal(s.holdsKey, false, s.name);
+  assert.ok(ALL.indexOf("Give up the ship turn") > ALL.indexOf(SHIPS[1]), "the turn is held until the demo is saved");
+  assert.ok(ALL.indexOf("Give up the ship turn") < ALL.indexOf(SHIPS[2]));
+  assert.equal(steps("ship").find((s) => s.name === "Give up the ship turn").if, "always()");
+  assert.doesNotMatch(job("ship").split(/\n {6}- /)[0], /concurrency:/, "GitHub's job queue would hold the setup back");
 });
 
 // GitHub reads $GITHUB_OUTPUT line by line and stops at a line it cannot read, so a plain line printed before said_stop
