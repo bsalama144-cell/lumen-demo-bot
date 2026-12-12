@@ -4013,5 +4013,34 @@
   "file": "general/02c74f610375.webp",
   "from": "Posley Mobile Welding",
   "date": "2026-12-12"
+ },
+ {
+  "id": "27515ae6f94d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Home and office tint",
+  "words": [
+   "home",
+   "office",
+   "tint"
+  ],
+  "scene": "a bright living room with large sunlit windows and a sofa",
+  "file": "auto/27515ae6f94d.webp",
+  "from": "UV Protect Auto Window Tinting",
+  "date": "2026-12-12"
+ },
+ {
+  "id": "9cb5eee79d85",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Tint removal",
+  "words": [
+   "removal",
+   "tint"
+  ],
+  "scene": "a clean car side window with a dark tinted film edge",
+  "file": "auto/9cb5eee79d85.webp",
+  "from": "UV Protect Auto Window Tinting",
+  "date": "2026-12-12"
  }
 ]
