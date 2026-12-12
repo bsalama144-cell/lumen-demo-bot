@@ -3971,5 +3971,19 @@
   "file": "auto/c9d85e39b4e8.webp",
   "from": "L and J Auto Body PAM",
   "date": "2026-12-12"
+ },
+ {
+  "id": "906c6a02f84c",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Battery installation",
+  "words": [
+   "battery",
+   "installation"
+  ],
+  "scene": "a new car battery sitting in a clean engine bay",
+  "file": "auto/906c6a02f84c.webp",
+  "from": "Detroit Finest Batteries",
+  "date": "2026-12-12"
  }
 ]
