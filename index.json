@@ -3817,5 +3817,20 @@
   "file": "auto/25262c22b67d.webp",
   "from": "AC 24hr Roadside repair LLC",
   "date": "2026-12-10"
+ },
+ {
+  "id": "492165c5c012",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Rotten wood repair",
+  "words": [
+   "repair",
+   "rotten",
+   "wood"
+  ],
+  "scene": "a house corner with new wood trim primed and ready for paint",
+  "file": "painting/492165c5c012.webp",
+  "from": "Pro Residential Painting",
+  "date": "2026-12-12"
  }
 ]
