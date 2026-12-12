@@ -3914,5 +3914,34 @@
   "file": "auto/8f0fd39cd6c1.webp",
   "from": "Charleston Chrome And Collision",
   "date": "2026-12-12"
+ },
+ {
+  "id": "fc7eb02f5d0f",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Diesel engine repair",
+  "words": [
+   "diesel",
+   "engine",
+   "repair"
+  ],
+  "scene": "a diesel pickup truck with its hood open in a shop bay",
+  "file": "auto/fc7eb02f5d0f.webp",
+  "from": "Mikes Auto & Truck Repair",
+  "date": "2026-12-12"
+ },
+ {
+  "id": "cb4682bf7cda",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Transmission repair",
+  "words": [
+   "repair",
+   "transmission"
+  ],
+  "scene": "a car transmission resting on a shop floor",
+  "file": "auto/cb4682bf7cda.webp",
+  "from": "Mikes Auto & Truck Repair",
+  "date": "2026-12-12"
  }
 ]
