@@ -4042,5 +4042,33 @@
   "file": "auto/9cb5eee79d85.webp",
   "from": "UV Protect Auto Window Tinting",
   "date": "2026-12-12"
+ },
+ {
+  "id": "3744c9c67895",
+  "family": "general",
+  "kind": "svc",
+  "title": "AC recharge",
+  "words": [
+   "ac",
+   "recharge"
+  ],
+  "scene": "an AC manifold gauge set resting on a car engine bay",
+  "file": "general/3744c9c67895.webp",
+  "from": "702 convenient Mobile oil and brake service",
+  "date": "2026-12-12"
+ },
+ {
+  "id": "9509cf3cf431",
+  "family": "general",
+  "kind": "svc",
+  "title": "Thermostat repair",
+  "words": [
+   "repair",
+   "thermostat"
+  ],
+  "scene": "a new car thermostat and gasket set on a clean workbench",
+  "file": "general/9509cf3cf431.webp",
+  "from": "702 convenient Mobile oil and brake service",
+  "date": "2026-12-12"
  }
 ]
