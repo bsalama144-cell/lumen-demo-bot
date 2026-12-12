@@ -130,8 +130,9 @@ jobs:
           node scripts/prep.mjs 2> "$RUNNER_TEMP/prep.err" || off "prep: $(tail -c 300 "$RUNNER_TEMP/prep.err")"
           T1=$(date +%s)
           waitfor cc
-          CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
+          ASK_TRACE=$([ "$DRY_RUN" = "true" ] && echo 1 || echo 0) CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/ask.mjs 2> "$RUNNER_TEMP/ask.err" || off "Claude: $(tail -c 300 "$RUNNER_TEMP/ask.err")"
           grep '^claude round sent back' "$RUNNER_TEMP/ask.err" || true
+          [ "$DRY_RUN" = "true" ] && grep '^trace:' "$RUNNER_TEMP/ask.err" | cut -c1-600
           T2=$(date +%s)
           RC=0; node scripts/fastcheck.mjs work/fast 2> "$RUNNER_TEMP/check.err" || RC=$?
           # refused by the checks: one repair round (Claude fixes only the refused lines, about 30 seconds), then the

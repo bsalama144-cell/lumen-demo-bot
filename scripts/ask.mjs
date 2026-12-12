@@ -58,6 +58,12 @@ function once() {
       const result = msgs.find((m) => m.type === "result");
       const limited = msgs.some((m) => m.type === "rate_limit_event" && m.rate_limit_info && m.rate_limit_info.status === "rejected")
         || /rate.?limit|usage limit|hit your limit|429/i.test(`${err} ${result ? result.result || "" : ""}`) && !(result && result.structured_output);
+      if (process.env.ASK_TRACE === "1") for (const m of msgs) {
+        if (m.type !== "assistant" || !m.message) continue;
+        const parts = (m.message.content || []).map((c) => c.type === "tool_use" ? `tool_use ${typeof c.input} ${JSON.stringify(c.input).length} chars: ${JSON.stringify(c.input).slice(0, 160)}` : c.type === "thinking" ? `thinking ${String(c.thinking || "").length} chars` : `${c.type} ${String(c.text || "").slice(0, 120)}`);
+        console.error(`trace: stop=${m.message.stop_reason} usage=${JSON.stringify(m.message.usage || {})} ${parts.join(" | ")}`);
+      }
+      if (process.env.ASK_TRACE === "1" && result) console.error(`trace: result usage=${JSON.stringify(result.usage || {})} ms=${result.duration_ms} api_ms=${result.duration_api_ms}`);
       for (const m of msgs) {
         const parts = m.type === "user" && m.message && Array.isArray(m.message.content) ? m.message.content : [];
         for (const c of parts) if (c && c.type === "tool_result" && c.is_error) console.error(`claude round sent back: ${String(Array.isArray(c.content) ? c.content.map((x) => x.text || "").join(" ") : c.content).slice(0, 400)}`);
