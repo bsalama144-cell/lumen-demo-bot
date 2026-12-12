@@ -88,4 +88,17 @@
 
   --t-fast: .18s ease;
   --t-slow: .5s cubic-bezier(.22,.61,.36,1);
+
+  /* the 3D truck in What we do (styles.css .truck3d, scripts/truck3d.js reads the --c-3d colours) */
+  --stage-3d: radial-gradient(75% 65% at 50% 40%, rgba(200,40,30,.26) 0%, rgba(200,40,30,0) 70%), linear-gradient(180deg, #1F262E 0%, #0F1318 100%);
+  --dot-3d: 1.125rem;
+  --c-3d-trailer: #2E343C;
+  --c-3d-steel:   #C9D0D8;
+  --c-3d-chrome:  #FFFFFF;
+  --c-3d-rubber:  #141619;
+  --c-3d-frame:   #1B1F24;
+  --c-3d-glass:   #0E1620;
+  --c-3d-lamp:    #FFF3D6;
+  --c-3d-marker:  #FFA31A;
+  --c-3d-tail:    #E0261B;
 }

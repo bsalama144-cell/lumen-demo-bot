@@ -549,3 +549,47 @@ body.is-review { background: var(--c-surface); }
 .btn:active, .mobile-bar a:active { filter: brightness(.9); }
 /* the call bar clears the home bar on phones that have one */
 .mobile-bar { background: var(--c-ink); padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* ---------- 3D truck in What we do: spin it, tap the part that needs work (scripts/truck3d.js shows it) ---------- */
+.truck3d { display: none; margin-top: var(--sp-7); }
+.truck3d.is-on { display: grid; gap: var(--sp-5); }
+.truck3d__stage { position: relative; overflow: hidden; aspect-ratio: 1 / 1; border: 1px solid var(--ln); border-radius: var(--radius-lg); background: var(--stage-3d); touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.truck3d__stage.is-over { cursor: pointer; }
+.truck3d__stage.is-dragging { cursor: grabbing; }
+.truck3d__stage[data-state="off"] { display: none; }
+.truck3d__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.truck3d__loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--fs-2); color: var(--tx-muted); }
+.truck3d__stage[data-state="ready"] .truck3d__loading { display: none; }
+.truck3d__pins { position: absolute; inset: 0; pointer-events: none; }
+.truck3d__pin { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: var(--sp-1); min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-on-dark-strong); font: inherit; cursor: pointer; pointer-events: auto; transform: translate3d(-200px, 0, 0); }
+.truck3d__pin.is-hidden { visibility: hidden; }
+.truck3d__pin.is-flip { flex-direction: row-reverse; }
+.truck3d__dot { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; }
+.truck3d__dot::before { content: ""; width: var(--dot-3d); height: var(--dot-3d); border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 0 3px var(--c-on-dark-strong), var(--shadow-sm); transition: transform var(--t-fast), background var(--t-fast); }
+.truck3d__dot::after { content: ""; position: absolute; inset: calc(50% - var(--dot-3d) / 2); border-radius: 50%; border: 2px solid var(--c-accent-lt); animation: truck3d-ping 2.4s ease-out infinite; }
+.truck3d__pin:hover .truck3d__dot::before, .truck3d__pin.is-active .truck3d__dot::before { transform: scale(1.25); background: var(--c-on-dark-strong); box-shadow: 0 0 0 4px var(--c-accent), var(--shadow-sm); }
+.truck3d__tag { display: block; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--c-on-dark-line); border-radius: var(--radius-sm); background: var(--c-header); font-family: var(--font-ui); font-size: var(--fs-1); font-weight: var(--fw-display); letter-spacing: var(--ls-caps); text-transform: uppercase; white-space: nowrap; }
+.truck3d__pin.no-tag .truck3d__tag { display: none; }
+.truck3d__pin.is-active .truck3d__tag { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+@keyframes truck3d-ping { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
+.truck3d__reset { position: absolute; top: var(--sp-3); right: var(--sp-3); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--c-on-dark-line); border-radius: 50%; background: var(--c-header); color: var(--c-on-dark-strong); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity var(--t-fast); }
+.truck3d__stage.is-used .truck3d__reset { opacity: 1; pointer-events: auto; }
+.truck3d__reset svg { width: 1.25rem; height: 1.25rem; }
+.truck3d__hint { position: absolute; left: 50%; bottom: var(--sp-3); display: flex; align-items: center; gap: var(--sp-2); width: max-content; max-width: calc(100% - 2 * var(--sp-3)); padding: var(--sp-2) var(--sp-4); border: 1px solid var(--c-on-dark-line); border-radius: 999px; background: var(--c-header); color: var(--c-on-dark); font-size: var(--fs-2); line-height: 1.35; pointer-events: none; transform: translateX(-50%); transition: opacity var(--t-slow); }
+.truck3d__hint svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--c-accent-lt); }
+.truck3d__stage.is-used .truck3d__hint { opacity: 0; }
+.truck3d__side { display: grid; gap: var(--sp-5); align-content: start; }
+.truck3d__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.truck3d__chip { min-height: 44px; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--ln); border-radius: 999px; background: var(--sf); color: var(--tx-strong); font-family: var(--font-ui); font-size: var(--fs-2); font-weight: var(--fw-display); letter-spacing: var(--ls-caps); text-transform: uppercase; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast); }
+.truck3d__chip:hover { border-color: var(--tx-strong); }
+.truck3d__chip[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.truck3d__panel { padding: var(--sp-5); border: 1px solid var(--ln); border-radius: var(--radius-lg); background: var(--sf); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.truck3d__panel.is-swap { animation: truck3d-swap var(--t-slow) both; }
+@keyframes truck3d-swap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.truck3d__title { margin-top: var(--sp-3); font-size: calc(var(--fs-4) * var(--ds-h3)); }
+.truck3d__text { margin-top: var(--sp-3); font-size: var(--fs-2); color: var(--tx); }
+.truck3d__actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-5); }
+.truck3d__actions .btn { flex: 1 1 auto; white-space: normal; text-align: center; }
+@media (min-width: 40rem) { .truck3d__stage { aspect-ratio: 16 / 10; } .truck3d__panel { padding: var(--sp-6); } }
+@media (min-width: 64rem) { .truck3d.is-on { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: start; } }
+@media (prefers-reduced-motion: reduce) { .truck3d__dot::after { animation: none; opacity: 0; } .truck3d__panel.is-swap { animation: none; } }
