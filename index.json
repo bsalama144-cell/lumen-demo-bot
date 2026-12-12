@@ -3832,5 +3832,19 @@
   "file": "painting/492165c5c012.webp",
   "from": "Pro Residential Painting",
   "date": "2026-12-12"
+ },
+ {
+  "id": "cb3c0d656264",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Mini splits",
+  "words": [
+   "mini",
+   "split"
+  ],
+  "scene": "a white ductless mini split unit mounted high on a wall of a bright wood cabin room",
+  "file": "hvac/cb3c0d656264.webp",
+  "from": "Air Solutions Heating & Air",
+  "date": "2026-12-12"
  }
 ]
