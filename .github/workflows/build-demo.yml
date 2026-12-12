@@ -269,6 +269,8 @@ jobs:
           RETRY: ${{ steps.claude_retry.outcome }}
         run: |
           mkdir -p handoff reason
+          # ship starts beside this job, so it reads the agent build's slug here rather than from this job's outputs
+          printf '%s' "$SLUG" > handoff/slug.txt
           if [ "$FAST" = "true" ]; then
             # data only: the checked answer, the profile and the WebP photos. Ship checks them again and fills the template.
             mkdir -p handoff/fast
@@ -298,8 +300,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # ship starts with build, not after it: its setup (about 35 seconds) runs while Claude writes the site, then
+  # "Wait for the build" waits for build's handoff. Nothing from the build job reaches it except that handoff.
   ship:
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     # one ship turn at a time (scripts/turn.mjs, step "Wait for the ship turn"); tests take their own turn, so they never
@@ -307,8 +310,6 @@ jobs:
     permissions:
       contents: write
       actions: read # only to ask whether a run holding the turn for over 3 minutes has ended
-    env:
-      BUILD_SLUG: ${{ needs.build.outputs.slug }}
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -365,6 +366,32 @@ jobs:
       # Checked out before the turn, brought to its newest commit in the turn.
       - uses: actions/checkout@v4
         with: { ref: library, path: library-store, persist-credentials: false }
+      # build's handoff (uploaded even when build fails, with its reason): this attempt's own, never an older attempt's.
+      # GitHub's API has an hourly limit, so it asks every 5 seconds, and looks at the build job itself every 30.
+      - name: Wait for the build
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          SINCE="$(gh api "$R/attempts/$GITHUB_RUN_ATTEMPT" --jq .run_started_at)"
+          T0=$(date +%s); i=0
+          while :; do
+            N="$(gh api "$R/artifacts?name=handoff" --jq "[.artifacts[] | select(.created_at >= \"$SINCE\")] | length" 2>/dev/null || echo 0)"
+            [ "${N:-0}" -ge 1 ] && break
+            i=$((i+1))
+            if [ $((i % 6)) = 0 ]; then
+              B="$(gh api "$R/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[] | select(.name == "build") | .status' 2>/dev/null || true)"
+              if [ "$B" = "completed" ]; then
+                sleep 5
+                N="$(gh api "$R/artifacts?name=handoff" --jq "[.artifacts[] | select(.created_at >= \"$SINCE\")] | length" 2>/dev/null || echo 0)"
+                [ "${N:-0}" -ge 1 ] && break
+                echo "the build job ended without a handoff" >&2; exit 1
+              fi
+            fi
+            sleep 5
+          done
+          echo "build handed off after $(( $(date +%s)-T0 ))s of waiting"
       - uses: actions/download-artifact@v4
         with: { name: handoff, path: incoming }
 
@@ -454,7 +481,7 @@ jobs:
             node scripts/fill.mjs incoming/handoff/fast "stage/$SLUG" "$SLUG" incoming/handoff/REPORT.md 2> >(tee reason/ship.txt >&2) || exit 1
             echo "fill took $(( $(date +%s)-T0 ))s"
           else
-            SLUG="$BUILD_SLUG"
+            SLUG="$(cat incoming/handoff/slug.txt 2>/dev/null)"
             [ -d incoming/handoff/site ] || bad "the build produced no site folder"
             # builds run side by side; this job holds the lock and the fresh demos branch, so check here that the
             # slug is not another prospect's demo. Never overwrite one.
