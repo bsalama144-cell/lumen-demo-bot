@@ -3943,5 +3943,20 @@
   "file": "auto/cb4682bf7cda.webp",
   "from": "Mikes Auto & Truck Repair",
   "date": "2026-12-12"
+ },
+ {
+  "id": "7d204929e98d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Crash damage repair",
+  "words": [
+   "crash",
+   "damage",
+   "repair"
+  ],
+  "scene": "a repaired sedan parked outside an auto shop",
+  "file": "auto/7d204929e98d.webp",
+  "from": "Chavez Auto Repair",
+  "date": "2026-12-12"
  }
 ]
