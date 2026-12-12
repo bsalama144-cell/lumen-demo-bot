@@ -3900,5 +3900,19 @@
   "file": "home/9eeeaaaf018e.webp",
   "from": "All About You Carpentry & Remodeling",
   "date": "2026-12-12"
+ },
+ {
+  "id": "8f0fd39cd6c1",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Bumper repair",
+  "words": [
+   "bumper",
+   "repair"
+  ],
+  "scene": "a repaired car front bumper in fresh paint inside a clean auto body shop",
+  "file": "auto/8f0fd39cd6c1.webp",
+  "from": "Charleston Chrome And Collision",
+  "date": "2026-12-12"
  }
 ]
