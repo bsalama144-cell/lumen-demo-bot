@@ -4084,5 +4084,19 @@
   "file": "auto/a8b1902c573b.webp",
   "from": "Iturbide Truck and Trailer Repair",
   "date": "2026-12-12"
+ },
+ {
+  "id": "575d0639fccd",
+  "family": "auto",
+  "kind": "svc",
+  "title": "DEF issues",
+  "words": [
+   "def",
+   "issue"
+  ],
+  "scene": "a semi truck diesel exhaust fluid tank and cap at rest in a shop yard",
+  "file": "auto/575d0639fccd.webp",
+  "from": "AM Truck and Trailer Repair Inc",
+  "date": "2026-12-13"
  }
 ]
