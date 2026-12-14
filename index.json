@@ -4098,5 +4098,20 @@
   "file": "auto/575d0639fccd.webp",
   "from": "AM Truck and Trailer Repair Inc",
   "date": "2026-12-13"
+ },
+ {
+  "id": "a9aab8fa3ff4",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Tune-ups and belts",
+  "words": [
+   "belt",
+   "tune",
+   "ups"
+  ],
+  "scene": "a clean car engine bay with the hood open in a driveway",
+  "file": "auto/a9aab8fa3ff4.webp",
+  "from": "Doc Auto Service Center and Mobile Mechanic Service",
+  "date": "2026-12-14"
  }
 ]
