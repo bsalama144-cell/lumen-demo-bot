@@ -1,0 +1,118 @@
+{
+  "week": "2026-12-14",
+  "state": "written",
+  "alerted": false,
+  "reason": "",
+  "publishedAt": "",
+  "post": {
+    "keyword": "AC repair near me",
+    "pattern": "near-me",
+    "title": "AC Repair Near Me in Coral Springs: What to Know First",
+    "h1": "AC Repair Near Me in Coral Springs, FL: What to Check and Who to Call",
+    "slug": "ac-repair-near-me-coral-springs",
+    "description": "Looking for AC repair near you in Coral Springs? Here is what to check first, what the symptoms mean, and what to say when you call.",
+    "lead": "If you are searching for AC repair near you in Coral Springs, check the filter, the thermostat and the breaker first, then call a repair company that works on your type of system. LG Depot Appliances and HVAC is based in Coral Springs and repairs ductless units and central air units for houses, apartments and businesses.",
+    "service_url": "/ac-repair",
+    "service_line": "See our AC repair service in Coral Springs, FL.",
+    "sections": [
+      {
+        "h2": "Check these things before you call anyone",
+        "paragraphs": [
+          "Some no-cool calls come down to something you can see without a tool. Walk through this list first. If one of them fixes it, you do not need a visit. If none of them does, you can tell the repair person exactly what you ruled out."
+        ],
+        "list": [
+          "Pull the air filter and hold it up to the light. If you cannot see through it, replace it or clean it.",
+          "Look at the thermostat. It should be set to cool, with the set temperature below the room temperature, and the screen should not be blank.",
+          "Open the electrical panel and look for a tripped breaker on the air handler or the outdoor unit.",
+          "Go outside. Clear leaves, grass clippings and anything leaning against the outdoor unit.",
+          "Walk the rooms and make sure the supply vents are open and not covered by furniture or rugs.",
+          "Look at the indoor unit for standing water in the pan or a wet floor around it."
+        ],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What the symptoms are telling you",
+        "paragraphs": [
+          "Warm air from the vents while the outdoor unit sits silent points to the outdoor side: a breaker, a control part or the compressor. Warm air while both units run points toward refrigerant or airflow.",
+          "Ice on the copper line or on the indoor coil means the coil is running too cold, which comes from weak airflow or low refrigerant. Water on the floor by the indoor unit most often means a clogged drain line. The system pulls moisture out of the air all day, and that water has to go somewhere.",
+          "Listen as well. A click followed by a hum and no fan is a start-up problem. Grinding or squealing is a motor or bearing. A system that turns on and off every few minutes is short cycling, and that wears out the controls."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "When to shut the system off",
+        "paragraphs": [
+          "Turn the system off at the thermostat if you see ice anywhere on it. Running a frozen coil pushes liquid refrigerant back toward the compressor, and a compressor is built to pump gas, not liquid. Set the fan to on and let the ice melt before anyone works on it.",
+          "Shut it off at the breaker if you smell something burning, hear metal on metal, or the breaker trips a second time after you reset it. A breaker that keeps tripping is doing its job. Do not keep resetting it."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What a repair technician does that you should not",
+        "paragraphs": [
+          "Refrigerant does not get used up. If the charge is low, there is a leak, and topping it off without finding the leak puts you right back where you started. The U.S. Department of Energy says a trained technician should repair the leak and recharge the system.",
+          "The electrical parts are the other line you should not cross. The outdoor unit holds a stored charge even with the power off, and the parts that start the compressor and the fan have to be tested with a meter, not guessed at. Swapping parts until something works can leave the real fault in place."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What to look for in a local AC repair company",
+        "paragraphs": [
+          "Ask first whether they work on your type of system. A ductless unit on the wall and a central air system with ducts in the attic fail in different ways, and not every company handles both.",
+          "Ask how the visit goes. You want someone who finds the problem and explains it in plain words before the repair starts, so you know what is being fixed and why. Ask whether they answer the phone after hours, because air conditioners rarely quit at a convenient time.",
+          "Ask where they are based and whether they cover your address. A company in your own city is easier to reach again if the same fault comes back."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Why a weak AC should not wait in Coral Springs",
+        "paragraphs": [
+          "An air conditioner here does two jobs: it cools the air and it dries it. When the system is struggling, the humidity climbs before the temperature does. The house feels sticky, the sheets feel damp, and the windows fog on the inside.",
+          "Moisture that stays in the house ends up in the drywall, the closets and the ductwork, and that is where the musty smell starts. A system that runs all day without reaching the set temperature is also working its compressor and fan motors hard the whole time."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What to say when you call",
+        "paragraphs": [
+          "Tell the repair company what the system is doing, in the words you would use with a neighbor: blowing warm, not turning on, leaking water, freezing up, making a noise. Say whether it is a ductless unit or central air, and whether it is a house, an apartment or a business.",
+          "Mention what you already checked from the list above. When you call us, tell us what is not working and where you are."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      }
+    ],
+    "closing": {
+      "h2": "AC not blowing cold in Coral Springs?",
+      "paragraphs": [
+        "If the filter is clean and the air is still not cold, call or text us, or send a request through the site. We are based in Coral Springs and repair air conditioning for houses, apartments and businesses, on ductless units and central air units.",
+        "We find the problem and explain what needs doing, then we do the repair and leave it working."
+      ]
+    },
+    "faq": [
+      {
+        "q": "Do you repair ductless units as well as central air?",
+        "a": "Yes. We work on ductless units and central air units. Tell us which one you have when you call."
+      },
+      {
+        "q": "Can I call if my AC stops at night or on the weekend?",
+        "a": "Yes. Our regular hours are Monday to Friday, and we take emergency calls after hours. Call the number on this page and tell us what the system is doing."
+      },
+      {
+        "q": "Can I add refrigerant to my air conditioner myself?",
+        "a": "No. Low refrigerant means there is a leak, and adding more does not fix the leak. The U.S. Department of Energy says a trained technician should repair the leak and recharge the system."
+      },
+      {
+        "q": "How do I know when the air filter needs changing?",
+        "a": "Pull it out and hold it up to a light. If it looks gray and you cannot see light through it, it is restricting the airflow and needs to be replaced or cleaned. Homes with pets, or with work going on that makes dust, fill a filter faster, so check it more often."
+      }
+    ],
+    "caption_facebook": "AC not blowing cold in Coral Springs? Before you call anyone, there are a few things you can check yourself, starting with the filter, the thermostat and the breaker. Our new post walks through them, explains what the symptoms mean, and tells you what to say when you call.",
+    "caption_instagram": "AC not blowing cold? Read what to check first and what to say when you call, at lgdepothomeservice.com. #ACRepair #CoralSprings #HVAC #AirConditioning"
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "week": "2026-12-14",
+  "state": "written",
+  "alerted": false,
+  "reason": "",
+  "publishedAt": "",
+  "post": {
+    "keyword": "Is spray painting a car a good idea?",
+    "pattern": "risks",
+    "title": "Is Spray Painting a Car a Good Idea? Risks to Know",
+    "h1": "Is spray painting a car a good idea? The risks of doing it wrong",
+    "slug": "is-spray-painting-a-car-a-good-idea",
+    "description": "Spray painting a car at home can work on a small, hidden spot. On a hood or door, color match, prep and dust are where it goes wrong.",
+    "lead": "Spray painting a car yourself is a good idea only for a small, low spot you will not look at up close, like a scuff under the bumper or a rocker panel. On a hood, a door or the whole car, the usual result is a color that is off, a rough surface and paint that peels, and all of it has to come off before the panel can be painted properly.",
+    "service_url": "/auto-painting/",
+    "service_line": "See how we handle auto painting in Waukegan, from one panel to a full repaint",
+    "sections": [
+      {
+        "h2": "A spray can covers a small part, not a panel",
+        "paragraphs": [
+          "A spray can puts out a narrow fan of thin paint. That is fine for a mirror cap, a tow hook cover or a scuffed corner. Across a hood, it means dozens of overlapping passes, and each overlap lands a little heavier or lighter than the last.",
+          "You see the result when the car is out in the sun: light and dark bands running across the panel, the way a lawn shows mower lines. Painters call it striping. Metallic colors show it worst, because the flakes lie down differently in every pass.",
+          "The can also loses pressure as it empties and as it cools in your hand. The first half of the panel goes on wet and the second half goes on dry and gritty."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "The color will be close, and close is what you notice",
+        "paragraphs": [
+          "The paint code on your door jamb tells you the formula the car left the factory with. It does not tell you what the car looks like today. Sun, washing and weather shift the color, and the same code often came in more than one shade from the factory.",
+          "A can mixed to the code gives you a patch that looks right in the garage and wrong in the driveway. Silver, gray, red and pearl white are the hard ones. Stand at the front corner of the car and look down the side: a panel that is slightly off jumps out from that angle.",
+          "A body shop adjusts the mix to the car in front of it and fades the new color into the panels next to it, so there is no hard line where old meets new. Our paint work is matched to your car so you cannot tell where the repair was."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Skipped prep shows up through the paint",
+        "paragraphs": [
+          "Paint hides nothing. Every sanding scratch, chip edge and low spot under it shows once the surface is glossy, and it shows more than it did before.",
+          "Wax, tire shine and silicone from old polishes are the usual cause of trouble. If any of it is left on the panel, the wet paint pulls away from those spots and leaves small round craters called fisheyes. Wiping the panel with a household cleaner does not remove it.",
+          "Paint sprayed over a shiny surface has nothing to grip. It looks fine for a while, then lifts at the edges, and a pressure washer or a fingernail peels it back in sheets. Paint sprayed over rust is worse: the rust keeps working underneath and comes back as bubbles."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Dust, damp and overspray in a driveway",
+        "paragraphs": [
+          "Wet paint catches whatever is in the air. In a garage or driveway that means dust kicked up from the floor, lint from your sleeves, and insects that walk across the panel while it dries. Each one leaves a bump you can feel with your fingertips.",
+          "Weather changes the finish too. Damp air can leave a milky haze in the clear coat. Cold paint goes on thick and sags into runs. Hot, windy air dries it before it flows out, and you get a pebbled texture like the skin of an orange.",
+          "Then there is where the rest of the spray goes. The mist drifts further than you expect and settles as a rough film on glass, rubber seals, black trim, the wheels and anything parked nearby. In a shop the car is prepped and masked first, so paint only goes where it should."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "The fumes are harder on you than on the car",
+        "paragraphs": [
+          "Automotive paint is solvent, and you smell it the moment you press the nozzle. A paper dust mask stops none of that. It only stops dust.",
+          "The tougher clear coats that use a hardener are the serious ones. The hardener gives off vapors that irritate the lungs and can leave a person sensitive to them afterward, so even a small exposure sets off coughing and a tight chest. Painters spray those products with supplied air or a proper respirator, gloves and a suit.",
+          "Solvent mist also burns. A closed garage with a water heater, a furnace or a space heater in it is the wrong place to fill the air with it."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "A bad paint job makes the real repair bigger",
+        "paragraphs": [
+          "Paint from a can cannot be painted over and forgotten. Shop paint has stronger solvents in it, and when it lands on soft spray can paint, the old layer wrinkles and lifts like skin on warm milk.",
+          "So the home job has to be sanded off, back to a surface that is sound, before anything new goes on. A scratch that needed a small repair becomes a full panel strip. If the spray drifted onto the next panel, that one needs work too."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "When doing it yourself is reasonable",
+        "paragraphs": [
+          "Some jobs are fine to do at home. Go down this list, and if you cannot tick every line, get the panel looked at before you buy paint."
+        ],
+        "list": [
+          "The spot is small and sits low on the car, below where your eye lands",
+          "The color is a plain solid, not metallic or pearl",
+          "There is no rust and no bare metal showing",
+          "You have a covered, aired out place to spray, away from any flame or heater",
+          "You have a respirator made for paint vapors, not a dust mask",
+          "You can live with a patch that is slightly off in color and gloss"
+        ],
+        "list_style": "ticks"
+      }
+    ],
+    "closing": {
+      "h2": "Have the paint looked at first",
+      "paragraphs": [
+        "Before you sand anything, find out what the panel needs. We paint a hood, a door, a single panel or the whole body, and estimates are free.",
+        "Call or send a request and tell us about the car and what happened to the paint. Photos help. We are in Waukegan, open Monday to Saturday."
+      ]
+    },
+    "faq": [
+      {
+        "q": "Can a body shop fix a spray can paint job that went wrong?",
+        "a": "Yes, in most cases. The home paint is sanded back until the surface underneath is sound, then the panel is primed and painted again. Do not add more coats to hide it, because every extra layer is more to remove. Call and tell us what was sprayed and where."
+      },
+      {
+        "q": "Do I need clear coat over spray paint on a car?",
+        "a": "On most modern cars, yes. The color layer on its own dries flat and dull, and the gloss and the protection come from the clear coat on top. Clear from an ordinary spray can is softer than what a shop sprays, so it scratches and dulls more easily."
+      },
+      {
+        "q": "Is a touch-up pen better than a spray can for stone chips?",
+        "a": "For chips, yes. A pen or a fine brush puts a dot of paint in the chip and nowhere else, so there is no overspray and no sanding. It will not look invisible up close, but it seals the spot. Spraying a whole panel to hide a few chips creates a bigger problem than the chips."
+      },
+      {
+        "q": "Can I buy a used part and have it painted to match my car?",
+        "a": "Yes. A used part may not be your car's color, and we color match a used bumper or part before we install it. Call and tell us what you have and what car it is going on."
+      }
+    ],
+    "caption_facebook": "Thinking about fixing that scratched hood with a few spray cans? Our new post walks through what goes wrong at home: color that is close but not matched, dust in the finish, and paint that peels. It also covers the small jobs that are fine to do yourself.",
+    "caption_instagram": "Spray cans on a hood? Read what goes wrong, and when it is fine to do it yourself, at turciosexoticauto.com #autopainting #autobodyshop #paintmatch #waukegan #waukeganil"
+  }
+}

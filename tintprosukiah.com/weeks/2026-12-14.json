@@ -1,0 +1,112 @@
+{
+  "week": "2026-12-14",
+  "state": "written",
+  "alerted": false,
+  "reason": "",
+  "publishedAt": "",
+  "post": {
+    "keyword": "Do headlight restorers really work?",
+    "pattern": "a-or-b",
+    "title": "Do Headlight Restorers Really Work? Restore or Replace",
+    "h1": "Do Headlight Restorers Really Work, or Should You Replace the Headlights?",
+    "slug": "do-headlight-restorers-really-work",
+    "description": "Headlight restorers work when the haze is on the outside of the lens. Here is how to tell, and when replacing the headlight is the better call.",
+    "lead": "Yes, headlight restorers work when the yellow, chalky haze is on the outside of the lens, which is where it sits on most cloudy headlights. They do nothing for water inside the housing, a cracked lens or a worn reflector, and those are the cases where you replace the headlight instead.",
+    "service_url": "/headlight-restoration/",
+    "service_line": "See how headlight restoration works at Tint Pros in Ukiah",
+    "sections": [
+      {
+        "h2": "What a restorer does to the lens",
+        "paragraphs": [
+          "A restorer removes plastic. That is the whole trick. Headlight lenses on modern cars are plastic with a clear factory coat on top that blocks the sun. Heat, sunlight, road grit and car wash brushes wear that coat away, and the bare plastic underneath turns yellow and chalky.",
+          "Restoring takes off that dead top layer and smooths what is left until you can see through it again. Nothing is added to make the lens clear. The clear plastic was there the whole time, under the damage.",
+          "This is also why glass cleaner, soap and scrubbing with a rag never change anything. You are not looking at dirt on the lens. You are looking at the lens."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "How to tell if the haze is on the outside",
+        "paragraphs": [
+          "Check the lens with your hand and a spray bottle before you spend anything. Surface haze gives itself away quickly.",
+          "If the lens passes these checks, restoring is the right job for it."
+        ],
+        "list": [
+          "The lens feels rough or dry under your fingertips, not slick like the paint next to it",
+          "A yellow or brown cast is strongest along the top edge, where the sun hits hardest",
+          "A white, chalky film comes back as soon as the lens dries after a wash",
+          "Sprayed with water, the lens goes clear for a moment, then clouds over again as it dries",
+          "There are no drops, streaks or fog on the inside face of the lens"
+        ],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "When restoring will not fix it",
+        "paragraphs": [
+          "Restoring works on the outside of the lens and nowhere else. Three problems sit out of its reach.",
+          "Water inside is the first. You see beads of moisture on the inner face, or a fog that shows up after rain or a wash and fades on a dry day. A seal has failed, and sanding the outside does not reach it.",
+          "A crack is the second. Look for a thin line that catches the light when you move your head. Polishing around a crack leaves the crack, and it is how the water gets in.",
+          "The reflector is the third. That is the shiny bowl behind the bulb. When it turns grey, dull or starts to flake, the headlight throws weak light even through a perfectly clear lens."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Why some restorers look good and then let you down",
+        "paragraphs": [
+          "The word restorer covers very different things, and they do not all do the same job. A wipe-on liquid works the way the water test does: it fills the rough surface so light passes through. The lens looks clear until the liquid wears off, and the damaged plastic is still underneath.",
+          "A polish on its own shines the surface without taking much off. Light haze clears. Deep yellowing stays, because the yellow layer is thicker than a polish can cut through.",
+          "Sanding is what removes the dead layer, working from a coarser abrasive to a finer one and then polishing. After that the bare plastic needs something over it to block the sun. Skip that last part and the lens starts yellowing again, because the thing that protected it at the factory is gone."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Restore or replace: how to decide",
+        "paragraphs": [
+          "Start with restoring when the only problem is a yellow, chalky surface. It keeps the headlight that was made for your car, and it deals with the actual cause of the haze.",
+          "Replace the headlight when the lens is cracked, when water keeps getting inside, or when the reflector has gone dull. Restoring a lens in front of any of those gives you a clear window onto the same problem.",
+          "Some cars have both: a hazy outside and something wrong inside. Restoring still clears the outside, but the fault inside stays put until the headlight is replaced."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Keeping the lenses clear afterwards",
+        "paragraphs": [
+          "Sun is what causes the haze, so the cloudiness can come back. Where the car sits all day matters more than anything you put on the lens. Parking in a garage or in the shade slows it down, and in a hot Ukiah summer that is worth a slightly longer walk across the lot.",
+          "Go easy on the surface when you wash. Car wash brushes are one of the things that wear the protective layer down, so a soft mitt and plain car soap are kinder to the lens. Rinse off road grit before you wipe, so you are not dragging it across the plastic."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      }
+    ],
+    "closing": {
+      "h2": "Have your headlights looked at in Ukiah",
+      "paragraphs": [
+        "Headlight restoration is one of the jobs customers come to Tint Pros for. We work on the lens until it is clear again. If you are not sure whether your haze is on the outside or the trouble is inside, bring the car by and we will look.",
+        "Call or send a request and tell us what you drive. The shop is on North State Street, open Tuesday to Saturday."
+      ]
+    },
+    "faq": [
+      {
+        "q": "Will my headlights be brighter at night after restoring?",
+        "a": "Yes, if the haze was on the outside of the lens. A cloudy lens scatters the beam and soaks up light before it reaches the road, so a clear surface lets more of it go where the headlight aims. If the beam is still weak afterwards, look at the bulbs and the reflector."
+      },
+      {
+        "q": "Can I get my headlights restored on the same visit as a tint job?",
+        "a": "Yes. Bring the car in for both, or for the headlights on their own. Mention the headlights when you call so both jobs are planned for."
+      },
+      {
+        "q": "Do I need to bring the car to the shop?",
+        "a": "Yes. Headlights are restored at our shop in Ukiah, the same place cars, trucks and SUVs are tinted. Call first so we can set a time."
+      },
+      {
+        "q": "Why is one headlight cloudier than the other?",
+        "a": "It comes down to where the car is parked. The lens that faces the afternoon sun in your driveway or at work takes more of it and yellows sooner. Both lenses are the same age, so it makes sense to have them done together and end up with a matching pair."
+      }
+    ],
+    "caption_facebook": "Do headlight restorers really work? They do when the haze is on the outside of the lens, and there is a quick test with a spray bottle that tells you. Our new post covers how to check, and when replacing the headlight is the better call.",
+    "caption_instagram": "Cloudy headlights: restore or replace? Read the post at tintprosukiah.com to find out which one your car needs. #headlightrestoration #cloudyheadlights #cardetailing #ukiah #ukiahca"
+  }
+}

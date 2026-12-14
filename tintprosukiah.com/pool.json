@@ -1,6 +1,6 @@
 {
-  "pulledAt": "2026-12-05T23:46:56.377Z",
-  "refills": 1,
+  "pulledAt": "2026-12-14T15:23:43.038Z",
+  "refills": 2,
   "candidates": [
     {
       "text": "How can I polish cloudy headlights?",
@@ -17,6 +17,42 @@
     {
       "text": "Is it a good idea to tint a windshield?",
       "kind": "question"
+    },
+    {
+      "text": "Can I tint my home windows myself?",
+      "kind": "question"
+    },
+    {
+      "text": "Can I tint my house windows from the outside?",
+      "kind": "question"
+    },
+    {
+      "text": "Can I polish my car headlights?",
+      "kind": "question"
+    },
+    {
+      "text": "What causes headlight hazing?",
+      "kind": "question"
+    },
+    {
+      "text": "Do headlight restorers really work?",
+      "kind": "question"
+    },
+    {
+      "text": "What grit should I use to wet sand my headlights?",
+      "kind": "question"
+    },
+    {
+      "text": "How can I clean oxidized headlights?",
+      "kind": "question"
+    },
+    {
+      "text": "Mobile headlight restoration ukiah",
+      "kind": "related"
+    },
+    {
+      "text": "Car headlight restoration ukiah",
+      "kind": "related"
     }
   ]
 }
