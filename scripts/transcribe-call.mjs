@@ -1,17 +1,23 @@
-// Turns one recorded call in the Lumen GoHighLevel sub-account into text, with Workers AI Whisper, so a thread gets
-// every client call as a transcript with nothing for Baraa to download or pay for (Baraa, 2026-12-07). Usage:
+// Turns one recorded call in a GoHighLevel sub-account into text, so a thread gets every client call as a transcript
+// with nothing for Baraa to download or pay for (Baraa, 2026-12-07). Usage:
 //   node scripts/transcribe-call.mjs <messageId> <outDir>
-// env GHL_TOKEN, CF_AI_TOKEN (Workers AI only), CLOUDFLARE_ACCOUNT_ID; GHL_LOCATION_ID (default: the Lumen
-// sub-account); LANGUAGE (optional, such as en or es; empty lets Whisper tell, piece by piece).
+// env GHL_TOKEN; GHL_LOCATION_ID (default: the Lumen sub-account); LANGUAGE (optional, such as en or es); ENGINE;
+// CF_AI_TOKEN (Workers AI only) and CLOUDFLARE_ACCOUNT_ID, needed only when ENGINE is auto or workers-ai.
 // Writes <outDir>/transcript.txt, one "[mm:ss] words" line per stretch of speech, times from the start of the
 // recording, and <outDir>/meta.json. The log shows only sizes, lengths and errors, never the words.
-// The recording is cut into pieces of about 10 minutes at a pause (ffmpeg), so no piece is too big to send and a cut
-// rarely falls inside a word. Price: 46.63 neurons per audio minute against 10,000 free neurons a day (Cloudflare's
-// Workers AI pricing page, 7 Dec 2026), so about 214 minutes of calls a day cost nothing.
-// When that free day is already used up (429, code 4006: it happened on 9, 12 and 16 Dec 2026), the call is not left
-// waiting for midnight UTC: the same recording goes through Whisper on this machine's own processor
-// (scripts/transcribe-local.sh, faster-whisper), which costs nothing and sends the audio nowhere. ENGINE=local uses
-// that from the start; ENGINE=workers-ai never falls back.
+// ENGINE picks who listens:
+//   local (the default, and what an empty ENGINE means): Whisper on this machine's own processor
+//     (scripts/transcribe-local.sh, faster-whisper). It costs nothing and sends the audio nowhere. Measured on
+//     2026-12-16: a 54 minute call took 15 minutes, a 14 minute call 8. With no LANGUAGE it uses the English model.
+//   workers-ai: Workers AI Whisper, a few minutes for any call, at 46.63 neurons per audio minute (Cloudflare's Workers
+//     AI pricing page, 7 Dec 2026). The recording is cut into pieces of about 10 minutes at a pause (ffmpeg), so no
+//     piece is too big to send and a cut rarely falls inside a word.
+//   auto: Workers AI, then this machine when Cloudflare answers that the free allowance is used up (429, code 4006).
+// Why local is the default: Workers AI's free 10,000 neurons are one pool for the whole account, and the demo logos
+// are drawn from it (aiart.mjs, budget.mjs). It comes back about a day after it was spent, not at midnight UTC. On
+// 2026-12-15, 13 calls went through Workers AI in 17 minutes: 215 minutes of sound, 10,044 neurons, the whole pool.
+// The demo built 24 hours later was refused its logo and went out with the name in plain type. So name workers-ai or
+// auto only for one call that cannot wait, never for a batch: a 60 minute call is 2,800 neurons, about 48 logo tries.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -20,7 +26,7 @@ import { fileURLToPath } from "node:url";
 import { fail } from "./lib.mjs";
 
 export const MODEL = "@cf/openai/whisper-large-v3-turbo";
-export const MAX_MINUTES = 180; // one longer call would use most of the free day by itself
+export const MAX_MINUTES = 180; // a longer one is not a call; on Workers AI it would also be most of the free pool
 
 // ffmpeg silencedetect log -> [{ start, end }] in seconds. A pause still open at the end closes at total.
 export function parseSilences(log, total) {
@@ -72,12 +78,13 @@ export function linesFrom(result, offset) {
 // Workers AI's "the free day is used up" answer: 429 with code 4006.
 export const freeDayUsedUp = (msg) => /\b4006\b|daily free allocation/i.test(String(msg || ""));
 
-// Which engine a run uses: workers-ai, local, or auto (Workers AI, then local when the free day is used up).
+// Which engine a run uses: local unless another is named (workers-ai, or auto: Workers AI, then local when the free
+// allowance is used up). Local is the default so that no call spends the neurons the demo logos are drawn from.
 export function pickEngine(value) {
   const v = String(value || "").trim().toLowerCase();
-  if (!v || v === "auto") return "auto";
-  if (v === "local" || v === "workers-ai") return v;
-  fail(`ENGINE must be auto, local or workers-ai, not "${v}"`);
+  if (!v || v === "local") return "local";
+  if (v === "auto" || v === "workers-ai") return v;
+  fail(`ENGINE must be local, auto or workers-ai, not "${v}"`);
 }
 
 function run(cmd, args) {

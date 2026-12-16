@@ -71,12 +71,19 @@ test("only Workers AI's used-up free day sends a call to this machine's Whisper"
   assert.equal(freeDayUsedUp(""), false);
 });
 
-test("the engine is auto unless local or workers-ai is asked for by name", () => {
-  assert.equal(pickEngine(undefined), "auto");
-  assert.equal(pickEngine(""), "auto");
+// 15 Dec 2026: 13 calls sent to Workers AI in one batch (215 minutes, 10,044 neurons) used the whole free allowance the
+// demo logos draw from, and the next day's demo went out with its name in plain type.
+test("a call goes through this machine's Whisper unless Workers AI is asked for by name", () => {
+  assert.equal(pickEngine(undefined), "local");
+  assert.equal(pickEngine(""), "local");
+  assert.equal(pickEngine(" Local "), "local");
   assert.equal(pickEngine(" Auto "), "auto");
-  assert.equal(pickEngine("local"), "local");
   assert.equal(pickEngine("workers-ai"), "workers-ai");
+});
+
+test("a run started with no engine named spends none of the logos' allowance", () => {
+  const y = fs.readFileSync(new URL("../.github/workflows/transcribe-call.yml", import.meta.url), "utf8");
+  assert.match(y, /^      engine: \{ description: "[^"\n]*", required: false, default: "local" \}$/m);
 });
 
 test("the fallback is free, pinned and keeps the words out of the log", () => {
