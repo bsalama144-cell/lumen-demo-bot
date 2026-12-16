@@ -549,3 +549,30 @@ body.is-review { background: var(--c-surface); }
 .btn:active, .mobile-bar a:active { filter: brightness(.9); }
 /* the call bar clears the home bar on phones that have one */
 .mobile-bar { background: var(--c-ink); padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* ---------- his GoHighLevel forms (quote, callback, private feedback) ---------- */
+.ghl-form { container-type: inline-size; background: var(--c-surface); border-radius: var(--radius-sm); }
+.ghl-form:has(iframe[style*="visibility: visible"]) { background: none; }
+.ghl-form__room { --ghl-h: 811px; min-height: var(--ghl-h); }
+.ghl-form iframe { display: block; min-height: var(--ghl-h); }
+@container (max-width: 803.98px) { .ghl-form__room { --ghl-h: 831px; } }
+@container (max-width: 671.98px) { .ghl-form__room { --ghl-h: 851px; } }
+@container (max-width: 603.98px) { .ghl-form__room { --ghl-h: 871px; } }
+@container (max-width: 543.98px) { .ghl-form__room { --ghl-h: 891px; } }
+@container (max-width: 479.98px) { .ghl-form__room { --ghl-h: 931px; } }
+@container (max-width: 439.98px) { .ghl-form__room { --ghl-h: 971px; } }
+@container (max-width: 361.98px) { .ghl-form__room { --ghl-h: 1011px; } }
+@container (max-width: 335.98px) { .ghl-form__room { --ghl-h: 1031px; } }
+@container (max-width: 328.98px) { .ghl-form__room { --ghl-h: 1051px; } }
+@container (max-width: 317.98px) { .ghl-form__room { --ghl-h: 1091px; } }
+@container (max-width: 294.98px) { .ghl-form__room { --ghl-h: 1151px; } }
+@container (max-width: 269.98px) { .ghl-form__room { --ghl-h: 1191px; } }
+@container (max-width: 249.98px) { .ghl-form__room { --ghl-h: 1251px; } }
+@container (max-width: 239.98px) { .ghl-form__room { --ghl-h: 1271px; } }
+.rate__panel .ghl-form__room { --ghl-h: 696px; }
+@container (max-width: 331.98px) { .rate__panel .ghl-form__room { --ghl-h: 725px; } }
+@container (max-width: 292.98px) { .rate__panel .ghl-form__room { --ghl-h: 754px; } }
+.quote-card .ghl-form, .card-form .ghl-form { margin-top: var(--sp-5); }
+.rate__panel .ghl-form { margin-top: var(--sp-4); }
+.rate__panel:has(.ghl-form) { scroll-margin-top: var(--header-h); }
+.ghl-form ~ .form__note { margin-top: var(--sp-4); }

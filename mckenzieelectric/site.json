@@ -4,12 +4,17 @@
  "city": "",
  "state": "",
  "phoneTel": "+16153070872",
- "domain": "",
+ "domain": "mckenzieelectricservice.com",
  "pages": [
   "panel-upgrades",
+  "electrical-repairs",
   "lighting-installs",
-  "fans-outlets-switches",
-  "wiring-and-repairs",
+  "ceiling-fans",
+  "new-wiring",
   "commercial-electrical"
- ]
+ ],
+ "forms": {
+  "quote": "AhVfrMr0aHzKtxu6FQib",
+  "feedback": "z6TVMOY8dopVM3IIFPvv"
+ }
 }
