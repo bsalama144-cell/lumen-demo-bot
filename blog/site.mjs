@@ -25,6 +25,9 @@ export function jsonLd(html) {
   return out;
 }
 
+// An area served is written as text ("Ukiah CA") or as a place with a name ({"@type": "City", "name": "Dayton, OH"}).
+const areaName = (a) => (typeof a === "string" ? a : a && typeof a.name === "string" ? a.name : null) || null;
+
 export function pageFacts(html, url) {
   const h = String(html || "");
   const meta = metaTags(h);
@@ -44,7 +47,7 @@ export function pageFacts(html, url) {
     noindex: !!robots && /noindex/i.test(attr(robots, "content") || ""),
     siteName: siteName ? attr(siteName, "content") : null,
     ids: [...h.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]),
-    business: biz ? { name: biz.name || null, city: (biz.address && biz.address.addressLocality) || null, state: (biz.address && biz.address.addressRegion) || null, area: [].concat(biz.areaServed || [])[0] || null } : null,
+    business: biz ? { name: biz.name || null, city: (biz.address && biz.address.addressLocality) || null, state: (biz.address && biz.address.addressRegion) || null, area: areaName([].concat(biz.areaServed || [])[0]) } : null,
     phone: tel ? { tel: tel[1].trim(), display: stripTags(tel[2]) } : null,
   };
 }

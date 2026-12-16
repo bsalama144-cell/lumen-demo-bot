@@ -54,6 +54,14 @@ test("a business with no street address gets its city from the area it serves", 
   assert.equal(site.state, "OR");
 });
 
+// The page builder writes each area as a place with a name (Smc Towing since 10 Dec 2026). His Monday post failed on it.
+test("a business with no street address gets its city from the first area it serves when the areas are named places", async () => {
+  const home = SITE.home.replace(/"address": \{[\s\S]*?\}/, '"areaServed": [{"@type": "City", "name": "Dayton, OH"}, {"@type": "City", "name": "Kettering, OH"}]');
+  const site = await readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": home }));
+  assert.equal(site.city, "Dayton");
+  assert.equal(site.state, "OH");
+});
+
 test("readSite works from the home page alone when there is no sitemap", async () => {
   const site = await readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": SITE.home }));
   assert.deepEqual(site.pages.map((p) => p.path), ["/"]);
