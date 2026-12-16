@@ -8,6 +8,10 @@
 // The recording is cut into pieces of about 10 minutes at a pause (ffmpeg), so no piece is too big to send and a cut
 // rarely falls inside a word. Price: 46.63 neurons per audio minute against 10,000 free neurons a day (Cloudflare's
 // Workers AI pricing page, 7 Dec 2026), so about 214 minutes of calls a day cost nothing.
+// When that free day is already used up (429, code 4006: it happened on 9, 12 and 16 Dec 2026), the call is not left
+// waiting for midnight UTC: the same recording goes through Whisper on this machine's own processor
+// (scripts/transcribe-local.sh, faster-whisper), which costs nothing and sends the audio nowhere. ENGINE=local uses
+// that from the start; ENGINE=workers-ai never falls back.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -65,6 +69,17 @@ export function linesFrom(result, offset) {
     .map((l) => `[${clock(l.at)}] ${l.text}`);
 }
 
+// Workers AI's "the free day is used up" answer: 429 with code 4006.
+export const freeDayUsedUp = (msg) => /\b4006\b|daily free allocation/i.test(String(msg || ""));
+
+// Which engine a run uses: workers-ai, local, or auto (Workers AI, then local when the free day is used up).
+export function pickEngine(value) {
+  const v = String(value || "").trim().toLowerCase();
+  if (!v || v === "auto") return "auto";
+  if (v === "local" || v === "workers-ai") return v;
+  fail(`ENGINE must be auto, local or workers-ai, not "${v}"`);
+}
+
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   if (r.error || r.status !== 0) fail(`${cmd} failed: ${String(r.error || r.stderr || "").slice(-300)}`);
@@ -116,6 +131,19 @@ async function whisper({ account, token, audio, language }, attempt = 1) {
   throw new Error(why);
 }
 
+// Whisper on this machine's own processor. Returns the same lines as the Workers AI path.
+function localWhisper(src, dir, language) {
+  const wav = path.join(dir, "whole.wav");
+  run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", src, "-ac", "1", "-ar", "16000", wav]);
+  const out = path.join(dir, "local.json");
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const r = spawnSync("bash", [path.join(here, "transcribe-local.sh"), wav, out, language], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.error || r.status !== 0) fail(`local Whisper failed: ${String(r.error || r.stderr || "").slice(-400)}`);
+  let j;
+  try { j = JSON.parse(fs.readFileSync(out, "utf8")); } catch (e) { fail(`local Whisper wrote no result: ${e.message}`); }
+  return { lines: linesFrom({ segments: j.segments }, 0), model: `faster-whisper ${j.model} (this machine)`, language: j.language || "" };
+}
+
 async function main() {
   const [id, outDir] = process.argv.slice(2);
   if (!/^[A-Za-z0-9]{8,40}$/.test(id || "")) fail("usage: node transcribe-call.mjs <GoHighLevel message id> <outDir>");
@@ -125,7 +153,9 @@ async function main() {
   const account = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
   const location = String(process.env.GHL_LOCATION_ID || "bPeNoF2IkR5JPolb6ofW").trim();
   const language = String(process.env.LANGUAGE || "").trim();
-  if (!ghl || !cf || !account) fail("GHL_TOKEN, CF_AI_TOKEN or CLOUDFLARE_ACCOUNT_ID not set");
+  const engine = pickEngine(process.env.ENGINE);
+  if (!ghl) fail("GHL_TOKEN not set");
+  if (engine !== "local" && (!cf || !account)) fail("CF_AI_TOKEN or CLOUDFLARE_ACCOUNT_ID not set");
   if (language && !/^[a-z]{2,3}$/.test(language)) fail("LANGUAGE must be a code such as en or es");
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "call-"));
@@ -144,16 +174,25 @@ async function main() {
   const cuts = pickCuts(total, parseSilences(log, total));
   console.log(`pieces: ${cuts.length - 1}`);
 
-  const lines = [];
-  const languages = [];
+  let lines = [];
+  let languages = [];
   let words = 0;
-  for (let i = 0; i < cuts.length - 1; i++) {
+  let model = MODEL;
+  let local = engine === "local";
+  for (let i = 0; !local && i < cuts.length - 1; i++) {
     const piece = path.join(dir, `piece-${i}.mp3`);
     run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(cuts[i]), "-t", String(cuts[i + 1] - cuts[i]), "-i", src, "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k", piece]);
     const audio = fs.readFileSync(piece).toString("base64");
     let result;
     try { result = await whisper({ account, token: cf, audio, language }); }
-    catch (e) { fail(`Workers AI, piece ${i + 1} of ${cuts.length - 1}: ${e.message}`); }
+    catch (e) {
+      if (engine === "auto" && freeDayUsedUp(e.message)) {
+        console.log(`Workers AI's free day is used up at piece ${i + 1} of ${cuts.length - 1}: the whole call goes through this machine's Whisper`);
+        local = true;
+        break;
+      }
+      fail(`Workers AI, piece ${i + 1} of ${cuts.length - 1}: ${e.message}`);
+    }
     const got = linesFrom(result, cuts[i]);
     lines.push(...got);
     words += Number(result.word_count) || 0;
@@ -161,13 +200,21 @@ async function main() {
     languages.push(lang);
     console.log(`piece ${i + 1}: ${clock(cuts[i])} to ${clock(cuts[i + 1])}, ${(audio.length / 1048576).toFixed(1)} MB sent, ${got.length} lines, language ${lang || "not given"}`);
   }
+  if (local) {
+    const got = localWhisper(src, dir, language);
+    lines = got.lines;
+    languages = [got.language];
+    words = lines.reduce((n, l) => n + l.replace(/^\[\d+:\d+\] /, "").split(/\s+/).filter(Boolean).length, 0);
+    model = got.model;
+    console.log(`this machine's Whisper: ${lines.length} lines, language ${got.language || "not given"}`);
+  }
   if (!lines.length) fail("Whisper heard no words in the recording");
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, "transcript.txt"), lines.join("\n") + "\n");
   fs.writeFileSync(path.join(outDir, "meta.json"), JSON.stringify({
     messageId: id, seconds: Math.round(total), pieces: cuts.length - 1, cuts: cuts.map((c) => Math.round(c)),
-    model: MODEL, vad_filter: true, language: language || "detected", languages, lines: lines.length, words,
+    model, vad_filter: true, language: language || "detected", languages, lines: lines.length, words,
     ranAt: new Date().toISOString(),
   }, null, 2) + "\n");
   fs.rmSync(dir, { recursive: true, force: true });

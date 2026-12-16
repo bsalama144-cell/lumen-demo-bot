@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseSilences, pickCuts, clock, linesFrom } from "../scripts/transcribe-call.mjs";
+import { parseSilences, pickCuts, clock, linesFrom, freeDayUsedUp, pickEngine } from "../scripts/transcribe-call.mjs";
 
 test("pauses pair up, and one still open at the end closes there", () => {
   const log = [
@@ -61,4 +61,31 @@ test("the workflow takes its inputs through env only and keeps the transcript on
   assert.match(y, /permissions:\n      contents: read/);
   assert.doesNotMatch(y, /CLOUDFLARE_API_TOKEN|contents: write|claude-code-action|ANTHROPIC/);
   assert.match(y, /name: handoff\n          path: out\/\n          retention-days: 1/);
+});
+
+test("only Workers AI's used-up free day sends a call to this machine's Whisper", () => {
+  const real = '429 [{"message":"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare\'s Workers Paid plan if you would like to continue usage. (48725d18)","code":4006}]';
+  assert.equal(freeDayUsedUp(real), true);
+  assert.equal(freeDayUsedUp('429 [{"message":"Rate limited","code":3040}]'), false);
+  assert.equal(freeDayUsedUp('500 "upstream error"'), false);
+  assert.equal(freeDayUsedUp(""), false);
+});
+
+test("the engine is auto unless local or workers-ai is asked for by name", () => {
+  assert.equal(pickEngine(undefined), "auto");
+  assert.equal(pickEngine(""), "auto");
+  assert.equal(pickEngine(" Auto "), "auto");
+  assert.equal(pickEngine("local"), "local");
+  assert.equal(pickEngine("workers-ai"), "workers-ai");
+});
+
+test("the fallback is free, pinned and keeps the words out of the log", () => {
+  const sh = fs.readFileSync(new URL("../scripts/transcribe-local.sh", import.meta.url), "utf8");
+  assert.match(sh, /faster-whisper==\d+\.\d+\.\d+/);
+  assert.doesNotMatch(sh, /curl|wget|api[_-]?key|token/i);
+  const py = fs.readFileSync(new URL("../scripts/transcribe-local.py", import.meta.url), "utf8");
+  assert.match(py, /device="cpu"/);
+  assert.doesNotMatch(py, /print\([^)]*\.text/);
+  const y = fs.readFileSync(new URL("../.github/workflows/transcribe-call.yml", import.meta.url), "utf8");
+  assert.match(y, /ENGINE: \$\{\{ inputs\.engine \}\}/);
 });

@@ -12,6 +12,7 @@ on:
     inputs:
       message_id: { description: "GoHighLevel message id of the call (Lumen sub-account)", required: true }
       language: { description: "Language code such as en or es; empty lets Whisper tell", required: false, default: "" }
+      engine: { description: "auto (Workers AI, then this machine's Whisper when the free day is used up), local or workers-ai", required: false, default: "auto" }
 
 env:
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
@@ -20,7 +21,8 @@ env:
 jobs:
   transcribe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Workers AI takes minutes. This machine's own Whisper, used when the free day is gone, takes about as long as the call.
+    timeout-minutes: 240
     permissions:
       contents: read
     steps:
@@ -44,6 +46,7 @@ jobs:
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
           MESSAGE_ID: ${{ inputs.message_id }}
           LANGUAGE: ${{ inputs.language }}
+          ENGINE: ${{ inputs.engine }}
         run: node scripts/transcribe-call.mjs "$MESSAGE_ID" out
 
       - uses: actions/upload-artifact@v4
