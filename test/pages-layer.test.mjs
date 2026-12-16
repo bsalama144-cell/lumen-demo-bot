@@ -578,3 +578,23 @@ test("a service's own picture leaves the home page's photos alone while the serv
   assert.deepEqual(shots(b.page("index.html")), before);
   assert.match(b.page("leak-repair/index.html"), new RegExp(before[0].replace(/[.]/g, "\\.")), "the service page shows its picture");
 });
+
+test("a second shop's own number beside its address stops the layer unless pages.json lists it in otherTels", () => {
+  const src = fresh("test-layer-twoshops-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const f = path.join(src, "index.html");
+  const h = fs.readFileSync(f, "utf8");
+  assert.equal(h.split('<dl class="rows-info">').length - 1, 1, "the fixture has one list of contact rows");
+  const row = '<div class="info"><dt>Second shop</dt><dd><a class="phone" href="tel:+19375550199"><span class="nw">(937) 555-0199</span></a></dd></div>';
+  fs.writeFileSync(f, h.replace('<dl class="rows-info">', `<dl class="rows-info">\n${row}`));
+
+  assert.match(build("test-layer-twoshops-stop", pages(), src).stderr, /a call link to tel:\+19375550199/);
+
+  const b = build("test-layer-twoshops", { ...pages(), otherTels: ["+19375550199"] }, src);
+  assert.equal(b.status, 0, b.stderr);
+  assert.ok(b.page("contact/index.html").includes('href="tel:+19375550199"'), "the Contact page carries the second shop's number");
+  assert.ok(b.page("contact/index.html").includes('class="pill-phone" href="tel:+19375550142"'), "the main number stays in the header");
+
+  assert.match(build("test-layer-twoshops-bad", { ...pages(), otherTels: ["937-555-0199"] }, src).stderr, /otherTels: 937-555-0199 is not written like/);
+  assert.match(build("test-layer-twoshops-main", { ...pages(), otherTels: ["+19375550142"] }, src).stderr, /otherTels lists the main number/);
+});

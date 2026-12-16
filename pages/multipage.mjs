@@ -106,6 +106,10 @@ const site = {
   st: (biz.address && biz.address.addressRegion) || cfg.state || die("no state"),
   id: biz["@id"] || null,
 };
+// otherTels: call numbers the pages may link besides the main one, such as a second shop's own line beside its address
+// (written "+19165550123"). Any other number in a call link stops the build.
+const OTHER_TELS = new Set((cfg.otherTels || []).map((t) => (/^\+\d{8,15}$/.test(t) ? `tel:${t}` : die(`pages.json otherTels: ${t} is not written like +19165550123`))));
+if (OTHER_TELS.has(`tel:${site.tel}`)) die("pages.json otherTels lists the main number");
 const SHARE = /<meta property="og:image" content="/.test(home);   // a site whose pages carry no share picture (the client approved none) gets none from here
 // a site whose own page tops are pale with dark words (the wash over its top picture, --scrim-hero in its tokens.css,
 // is a light colour) keeps that wash on every page top: pages.css turns the builder's dark wash off for .hero--light
@@ -749,7 +753,7 @@ for (const [f, h] of outHtml) {
   if (f !== "404.html" && !/review\//.test(f)) { const n = count(h, "<h1"); if (n !== 1) errs.push(`${f}: ${n} h1`); }
   for (const m of h.matchAll(/(?:href|src)="([^"]*)"/g)) {
     const v = m[1];
-    if (/^tel:/.test(v) && v !== `tel:${site.tel}`) errs.push(`${f}: a call link to ${v}`);
+    if (/^tel:/.test(v) && v !== `tel:${site.tel}` && !OTHER_TELS.has(v)) errs.push(`${f}: a call link to ${v}`);
     if (!v || /^(#|\?|[a-z][a-z0-9+.-]*:)/i.test(v) || v.startsWith("//")) continue;
     if (v.startsWith("/") && !v.startsWith("//") && TOP(f)) {
       if (cfg.blog && v.startsWith("/blog/")) continue;

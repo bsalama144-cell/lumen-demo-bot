@@ -86,7 +86,9 @@ Top: `updated`, `trade`, `areaWord` ("near" for a shop customers drive to, "in" 
 customer), `blog` (true once his weekly blog has a post), `areasFile`, `areasLine`, `areaServices`, `homeAreas`,
 `quote` (the quote band on new pages), optional `name`, `city`, `state`, `picsDir`, `homeCards: "keep"` (leave the home
 page's own service cards alone), `css` (a stylesheet beside pages.json, added after the builder's own), `replaces`
-(pages of the site the builder now writes itself, such as `["about.html", "photos.html"]`).
+(pages of the site the builder now writes itself, such as `["about.html", "photos.html"]`), `otherTels` (call
+numbers the pages may link besides the main one, such as a second shop's own line beside its address, written
+`"+19165550123"`; any other number in a call link stops the build).
 
 `services`: one entry per service page, keyed by its address. `sections` (each `h2`, `p[]`, optional `points`, `facts`,
 `pic`, `link`), `faq` (each `q`, `a`), optional `description`, `pic`, `intro_pic`, `card` (a picture for its card),
