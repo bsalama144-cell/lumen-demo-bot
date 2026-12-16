@@ -1,17 +1,21 @@
 name: transcribe-call
 run-name: transcribe call ${{ inputs.message_id }}
 
-# Started by a Claude thread, by hand (workflow dispatch), never on a schedule. Downloads one recorded call from the
-# Lumen GoHighLevel sub-account and turns it into text with Workers AI Whisper inside the free daily allowance
-# (scripts/transcribe-call.mjs), so every client call reaches the thread as a transcript with nothing for Baraa to
-# download or pay for (Baraa, 2026-12-07). The audio goes nowhere but Workers AI; the transcript is the run's handoff
-# file, which the thread downloads and deletes, and which is gone after one day either way.
+# Started by a Claude thread, by hand (workflow dispatch), never on a schedule. Downloads one recorded call or
+# voicemail from a GoHighLevel sub-account (the Lumen one, or a client's when location_id names it) and turns it into
+# text (scripts/transcribe-call.mjs), so every client call reaches the thread as a transcript with nothing for Baraa to
+# download or pay for (Baraa, 2026-12-07). By default Whisper runs on this machine, so the audio goes nowhere and the
+# call spends none of the free Workers AI allowance the demo logos are drawn from: on 2026-12-15 a batch of 13 calls on
+# Workers AI used all of it and the next demo went out with its name in plain type. The transcript is the run's
+# handoff file, which the thread downloads and deletes, and which is gone after one day either way.
 
 on:
   workflow_dispatch:
     inputs:
-      message_id: { description: "GoHighLevel message id of the call (Lumen sub-account)", required: true }
+      message_id: { description: "GoHighLevel message id of the call or voicemail", required: true }
+      location_id: { description: "Sub-account the call is in; empty is the Lumen sub-account", required: false, default: "" }
       language: { description: "Language code such as en or es; empty lets Whisper tell", required: false, default: "" }
+      engine: { description: "local (this machine's Whisper, free) unless one call cannot wait: workers-ai or auto spend the demo logos' free allowance", required: false, default: "local" }
 
 env:
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
@@ -20,7 +24,8 @@ env:
 jobs:
   transcribe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # This machine's own Whisper: a 54 minute call took 15 minutes, a 14 minute call 8 (2026-12-16). Workers AI takes minutes.
+    timeout-minutes: 240
     permissions:
       contents: read
     steps:
@@ -43,7 +48,9 @@ jobs:
           GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
           MESSAGE_ID: ${{ inputs.message_id }}
+          GHL_LOCATION_ID: ${{ inputs.location_id || 'bPeNoF2IkR5JPolb6ofW' }}
           LANGUAGE: ${{ inputs.language }}
+          ENGINE: ${{ inputs.engine }}
         run: node scripts/transcribe-call.mjs "$MESSAGE_ID" out
 
       - uses: actions/upload-artifact@v4
