@@ -5,8 +5,20 @@
 import json
 import os
 import sys
+import wave
 
+import numpy as np
 from faster_whisper import WhisperModel
+
+
+def read_wav(path):
+    # The caller hands over 16 kHz, one channel, 16-bit sound (ffmpeg made it). Reading it here and passing the
+    # samples keeps faster-whisper from opening the file with PyAV, whose newer releases reject the call it makes.
+    with wave.open(path, "rb") as w:
+        if (w.getframerate(), w.getnchannels(), w.getsampwidth()) != (16000, 1, 2):
+            raise SystemExit(f"expected 16 kHz mono 16-bit wav, got {w.getframerate()} Hz, {w.getnchannels()} ch, {w.getsampwidth() * 8} bit")
+        raw = w.readframes(w.getnframes())
+    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
 def main():
@@ -15,7 +27,7 @@ def main():
     name = os.environ.get("LOCAL_WHISPER_MODEL") or ("medium.en" if lang in ("", "en") else "medium")
     model = WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 2)
     segments, info = model.transcribe(
-        wav,
+        read_wav(wav),
         language="en" if name.endswith(".en") else (lang or None),
         vad_filter=True,
         beam_size=5,

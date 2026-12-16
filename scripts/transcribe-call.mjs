@@ -134,7 +134,7 @@ async function whisper({ account, token, audio, language }, attempt = 1) {
 // Whisper on this machine's own processor. Returns the same lines as the Workers AI path.
 function localWhisper(src, dir, language) {
   const wav = path.join(dir, "whole.wav");
-  run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", src, "-ac", "1", "-ar", "16000", wav]);
+  run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", src, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav]);
   const out = path.join(dir, "local.json");
   const here = path.dirname(fileURLToPath(import.meta.url));
   const r = spawnSync("bash", [path.join(here, "transcribe-local.sh"), wav, out, language], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
