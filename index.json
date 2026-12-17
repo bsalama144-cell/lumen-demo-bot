@@ -4200,5 +4200,19 @@
   "file": "auto/b2946640b3ea.webp",
   "from": "Aramburu auto service",
   "date": "2026-12-17"
+ },
+ {
+  "id": "d4ba38ab1d9a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Problem diagnosis",
+  "words": [
+   "diagnosi",
+   "problem"
+  ],
+  "scene": "an open car engine bay in a clean garage with a diagnostic scanner on the fender",
+  "file": "auto/d4ba38ab1d9a.webp",
+  "from": "Dino's Auto Center",
+  "date": "2026-12-17"
  }
 ]
