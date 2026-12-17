@@ -43,5 +43,14 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": ["Shively", "Middletown", "St. Matthews", "St Matthews", "Saint Matthews", "Jeffersontown", "Shepherdsville", "Highview", "Okolona", "Fern Creek", "Pleasure Ridge Park", "Valley Station", "Springmill", "Hollow Creek", "Shelbyville", "Jefferson County", "Bullitt County"]
+  },
+  {
+    "domain": "uvprotectwindowtint.com",
+    "aliases": [],
+    "contactId": "g4riBjE50fz1OejSbSXf",
+    "shellPath": "/auto-window-tint/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*", "/video/*"],
+    "otherTowns": ["Elk Grove", "Rancho Cordova", "West Sacramento", "Galt", "Folsom", "Citrus Heights", "Davis", "Roseville", "Sacramento County", "Yolo County", "Yolo", "Placer County", "Placer"]
   }
 ]
