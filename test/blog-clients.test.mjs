@@ -178,3 +178,27 @@ test("Joe Towing is on the list with no contact, and every place his site names 
   }
   assert.ok(!c.otherTowns.some((t) => /louisville/i.test(t)), "his own city is in his other towns");
 });
+
+test("UV Protect is on the list, with every place his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "uvprotectwindowtint.com");
+  assert.ok(c, "uvprotectwindowtint.com is not on the list");
+  assert.equal(c.contactId, "g4riBjE50fz1OejSbSXf");
+  // www.uvprotectwindowtint.com answers 301 to uvprotectwindowtint.com (his zone's redirect rule, notes.md in
+  // lumen-clients), so the bare name is the only one the blog answers on.
+  assert.deepEqual(c.aliases, []);
+  // Auto window tint is his first service page. His footer has two lists (Services, Company) beside his two shops: the
+  // Guides link goes in the second, Company, as on the others.
+  assert.equal(c.shellPath, "/auto-window-tint/");
+  assert.equal(c.footerList, 1);
+  // His home page and Our work play his own videos from /video/, so that folder stays with his site like the other four.
+  for (const d of ["/styles/*", "/scripts/*", "/assets/*", "/images/*", "/video/*"]) {
+    assert.ok(c.staticDirs.includes(d), `${d} is not in his static folders`);
+  }
+  // His site has a page for each of these eight towns and names Sacramento, Yolo and Placer counties. A post is only ever
+  // about his own city, Sacramento, so a search naming any of them never reaches the writer. The short county names
+  // catch a search that leaves out "County".
+  for (const t of ["Elk Grove", "Rancho Cordova", "West Sacramento", "Galt", "Folsom", "Citrus Heights", "Davis", "Roseville", "Sacramento County", "Yolo County", "Yolo", "Placer County", "Placer"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Sacramento"), "his own city is in his other towns");
+});
