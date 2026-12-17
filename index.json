@@ -4143,5 +4143,20 @@
   "file": "auto/257e12b4c52a.webp",
   "from": "Certified AutoGlass",
   "date": "2026-12-17"
+ },
+ {
+  "id": "3b65307b681e",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Trailer body and deck",
+  "words": [
+   "body",
+   "deck",
+   "trailer"
+  ],
+  "scene": "",
+  "file": "auto/3b65307b681e.webp",
+  "from": "Willy's Trailer Repair",
+  "date": "2026-12-17"
  }
 ]
