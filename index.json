@@ -4173,5 +4173,32 @@
   "file": "general/4253ae5d235e.webp",
   "from": "StreetBully Fabrication & Mobile Welding",
   "date": "2026-12-17"
+ },
+ {
+  "id": "7e69d42b7aba",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Suspension",
+  "words": [
+   "suspension"
+  ],
+  "scene": "a car suspension strut and spring on a workbench",
+  "file": "auto/7e69d42b7aba.webp",
+  "from": "Aramburu auto service",
+  "date": "2026-12-17"
+ },
+ {
+  "id": "b2946640b3ea",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Front end work",
+  "words": [
+   "end",
+   "front"
+  ],
+  "scene": "a car front wheel and steering parts raised on a lift",
+  "file": "auto/b2946640b3ea.webp",
+  "from": "Aramburu auto service",
+  "date": "2026-12-17"
  }
 ]
