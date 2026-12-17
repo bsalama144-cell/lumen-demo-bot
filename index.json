@@ -4113,5 +4113,35 @@
   "file": "auto/a9aab8fa3ff4.webp",
   "from": "Doc Auto Service Center and Mobile Mechanic Service",
   "date": "2026-12-14"
+ },
+ {
+  "id": "02ac1737456a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Side window replacement",
+  "words": [
+   "replacement",
+   "side",
+   "window"
+  ],
+  "scene": "a car side window, clean and intact, parked at a curb",
+  "file": "auto/02ac1737456a.webp",
+  "from": "Certified AutoGlass",
+  "date": "2026-12-17"
+ },
+ {
+  "id": "257e12b4c52a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Window regulator repair",
+  "words": [
+   "regulator",
+   "repair",
+   "window"
+  ],
+  "scene": "a car door with the window closed, parked in a driveway",
+  "file": "auto/257e12b4c52a.webp",
+  "from": "Certified AutoGlass",
+  "date": "2026-12-17"
  }
 ]
