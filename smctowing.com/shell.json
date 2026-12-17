@@ -1,5 +1,5 @@
 {
-  "savedAt": "2026-12-15T14:01:31.104Z",
+  "savedAt": "2026-12-17T02:40:12.693Z",
   "shell": {
     "htmlAttrs": "lang=\"en\" data-type=\"heavy\"",
     "bodyAttrs": "",
@@ -17,8 +17,8 @@
     "domain": "smctowing.com",
     "origin": "https://smctowing.com",
     "siteName": "Smc towing & removal",
-    "city": null,
-    "state": null,
+    "city": "Dayton",
+    "state": "OH",
     "homeTitle": "Towing & Junk Car Buying in Dayton, OH | Smc Towing & Removal",
     "homeIds": [
       "nav-toggle",
