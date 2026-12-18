@@ -4214,5 +4214,19 @@
   "file": "auto/d4ba38ab1d9a.webp",
   "from": "Dino's Auto Center",
   "date": "2026-12-17"
+ },
+ {
+  "id": "0cdd61e3dec2",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Panel repair",
+  "words": [
+   "panel",
+   "repair"
+  ],
+  "scene": "a repaired and painted gray car door panel leaning in a clean body shop",
+  "file": "auto/0cdd61e3dec2.webp",
+  "from": "Betos body shop llc",
+  "date": "2026-12-18"
  }
 ]
