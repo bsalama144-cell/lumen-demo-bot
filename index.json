@@ -4228,5 +4228,33 @@
   "file": "auto/0cdd61e3dec2.webp",
   "from": "Betos body shop llc",
   "date": "2026-12-18"
+ },
+ {
+  "id": "237068675411",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Electrical repairs",
+  "words": [
+   "electrical",
+   "repair"
+  ],
+  "scene": "wiring harness inside a semi truck dashboard",
+  "file": "auto/237068675411.webp",
+  "from": "MOTOR BEAT LLC",
+  "date": "2026-12-18"
+ },
+ {
+  "id": "bdbeaf541c77",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Transmissions and DPF",
+  "words": [
+   "dpf",
+   "transmission"
+  ],
+  "scene": "a semi truck exhaust DPF filter on a workshop bench",
+  "file": "auto/bdbeaf541c77.webp",
+  "from": "MOTOR BEAT LLC",
+  "date": "2026-12-18"
  }
 ]
