@@ -4283,5 +4283,32 @@
   "file": "auto/8355cd3e9e63.webp",
   "from": "Addi tire Repairs and Services",
   "date": "2026-12-18"
+ },
+ {
+  "id": "9ec953538cb0",
+  "family": "home",
+  "kind": "svc",
+  "title": "Electrical problems",
+  "words": [
+   "electrical",
+   "problem"
+  ],
+  "scene": "a motorcycle battery and wiring harness on a clean workbench",
+  "file": "home/9ec953538cb0.webp",
+  "from": "s10 Motorsport",
+  "date": "2026-12-18"
+ },
+ {
+  "id": "ed22858225f9",
+  "family": "home",
+  "kind": "svc",
+  "title": "Towing",
+  "words": [
+   "towing"
+  ],
+  "scene": "a motorcycle strapped onto a flatbed tow truck parked on an empty street",
+  "file": "home/ed22858225f9.webp",
+  "from": "s10 Motorsport",
+  "date": "2026-12-18"
  }
 ]
