@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { cleanForm } from "../../scripts/client-form.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const BASE_SHA = "b01bf614293f832e25fbab7719913656a458293c"; // 2026-12-12: the faster ship turn (moved from 28d8a00 after proving the same files and Claude request as main f45b2d4); merge its PR with a merge commit so this commit stays in main
+export const BASE_SHA = "2908010c206192622a41e6a633617d7e0b18a4dc"; // 2026-12-18: demos start again by themselves when GitHub fails (moved from b01bf61 after proving the same files and Claude request as main 2b84d33); merge its PR with a merge commit so this commit stays in main
 export const SLUG = "harborlineplumbingdrain";
 const FAKE_CLAUDE = path.join(ROOT, "test/fixtures/fake-claude.mjs");
 
