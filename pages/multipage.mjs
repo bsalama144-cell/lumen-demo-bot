@@ -181,7 +181,8 @@ const mainAt = shellPage.search(/<main\b/), mainEnd = shellPage.lastIndexOf("</m
 if (headEnd < 0 || mainAt < 0 || mainEnd < mainAt) die(`${shellFile} has no head or main part`);
 const quoteCard = need(block(shellPage, /<div class="quote-card[^"]*" id="request"/, "div"), `quote form on ${shellFile}`).html;
 const heroActions = need(block(shellPage, /<div class="hero__actions">/, "div"), `call buttons on ${shellFile}`).html;
-const ARROW = need((/<a class="more"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)<\/a>/.exec(home) || [])[1], "arrow on a card link");
+// a card link may already carry its service's name for screen readers and search (Learn more<span class="sr-only"> about ...)
+const ARROW = need((/<a class="more"[^>]*>[^<]*(?:<span class="sr-only">[^<]*<\/span>)?(<svg[\s\S]*?<\/svg>)<\/a>/.exec(home) || [])[1], "arrow on a card link");
 const GMARK = (/<blockquote class="review[\s\S]*?<footer>[\s\S]*?(<svg[\s\S]*?<\/svg>)<\/footer>/.exec(home) || [])[1] || "";
 const backdrop = (/<img class="backdrop"[^>]*>/.exec(home) || [""])[0];
 const stepsSection = (block(home, /<section class="section[^"]*" aria-label="How it works"/, "section") || { html: "" }).html;
