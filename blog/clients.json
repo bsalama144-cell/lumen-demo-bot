@@ -52,5 +52,14 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*", "/video/*"],
     "otherTowns": ["Elk Grove", "Rancho Cordova", "West Sacramento", "Galt", "Folsom", "Citrus Heights", "Davis", "Roseville", "Sacramento County", "Yolo County", "Yolo", "Placer County", "Placer"]
+  },
+  {
+    "domain": "atlanautoglass.com",
+    "aliases": [],
+    "contactId": "6k9ijJmqOV06lnAPK0Vd",
+    "shellPath": "/windshield-replacement/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Beaverton", "Hillsboro", "Tigard", "Tualatin", "Milwaukie", "Happy Valley", "Oregon City", "Gresham", "Fairview", "Vancouver", "Camas"]
   }
 ]
