@@ -4269,5 +4269,19 @@
   "file": "auto/5b1e78240b7e.webp",
   "from": "Auto Integrity",
   "date": "2026-12-18"
+ },
+ {
+  "id": "8355cd3e9e63",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Tire rotation",
+  "words": [
+   "rotation",
+   "tire"
+  ],
+  "scene": "four car tires lined up on a clean garage floor next to a car lift",
+  "file": "auto/8355cd3e9e63.webp",
+  "from": "Addi tire Repairs and Services",
+  "date": "2026-12-18"
  }
 ]
