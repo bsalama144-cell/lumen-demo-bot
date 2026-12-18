@@ -12,7 +12,8 @@ name: build-demo
 #   ship    (write): first skips a contact who said stop while the run waited. Then trusted scripts from main validate and
 #           deploy what build produced; for a fast build they pick the slug and fill the template in template/ from the
 #           checked JSON first
-#   notify  (GoHighLevel token): tag demo-failed with the reason
+#   notify  (GoHighLevel token): when a step that talks to GitHub stopped the run (GitHub itself failing), start the same
+#           demo again, at most twice (scripts/retry.mjs). Otherwise, or after the third try, tag demo-failed with the reason
 # Builds run side by side, and so does each ship job's setup (runner, tools, demos copy, library). Only the ship turn
 # (slug, pictures, fill, checks, deploy, Save demo) runs one at a time: scripts/turn.mjs, a branch only one job can hold.
 #
@@ -36,6 +37,8 @@ on:
       slug: { required: true }
       dry_run: { description: "Test only: preview link, no GoHighLevel, no Save demo", type: boolean, default: false }
       force_fast_fail: { description: "Test only: make the fast build fail so the agent build runs", type: boolean, default: false }
+      test_github_fails: { description: "Test only (dry runs): how many tries stop as when GitHub refuses, to test the retry", type: choice, options: ["0", "1", "3"], default: "0" }
+      retry: { description: "Set by the automatic retry (scripts/retry.mjs): how many times this demo has started again", type: choice, options: ["0", "1", "2"], default: "0" }
 
 env:
   DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
@@ -47,6 +50,8 @@ env:
   PHONE: ${{ github.event.client_payload.phone || inputs.phone }}
   TRADE: ${{ github.event.client_payload.trade || inputs.trade }}
   BASE_SLUG: ${{ github.event.client_payload.slug || inputs.slug }}
+  # 0 on the first try; 1 or 2 when notify-failure started this demo again after GitHub failed (scripts/retry.mjs)
+  RETRY: ${{ inputs.retry || '0' }}
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
 
 jobs:
@@ -60,6 +65,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
+      # Test only, never in a real run: a dry run with test_github_fails stops its first tries here, before it costs a
+      # scrape or a Claude request, the way a refused download of the code stopped two demos on 2026-12-18. It tests the
+      # automatic retry in notify-failure (scripts/retry.mjs) without waiting for GitHub to fail.
+      - name: Stop as when GitHub refuses (test only)
+        if: env.DRY_RUN == 'true' && fromJSON(inputs.test_github_fails || '0') > fromJSON(env.RETRY)
+        run: exit 1
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
@@ -667,18 +678,51 @@ jobs:
     needs: [build, ship]
     if: failure() || cancelled()
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # actions: write only to read which steps stopped this run and to start the same demo again (scripts/retry.mjs)
+    permissions:
+      contents: read
+      actions: write
     steps:
+      # a failed demo is heard of through this job, so a refused download of the code gets one more try a minute later
       - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        with: { persist-credentials: false }
+      - name: Wait a minute when GitHub refused the code
+        if: steps.code.outcome == 'failure'
+        run: sleep 60
+      - uses: actions/checkout@v4
+        if: steps.code.outcome == 'failure'
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { pattern: "*", path: arts, merge-multiple: false }
         continue-on-error: true
+      # GitHub itself fails some days (2026-12-18, 3:03 to 3:09 PM ET: it refused the code downloads, and two demos stopped
+      # before they were built and waited for a rerun by hand). When a step that talks to GitHub stopped this run and
+      # nothing was cancelled, the same demo starts again with the same inputs 5 minutes later, and if GitHub fails that
+      # one too, once more 15 minutes after that (scripts/retry.mjs). Any other stop, a cancelled run, a third failed try
+      # or a try GitHub will not start tags demo-failed as before.
+      - name: Start the demo again when GitHub failed
+        id: again
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_FAST_FAIL: ${{ inputs.force_fast_fail }}
+          TEST_GITHUB_FAILS: ${{ inputs.test_github_fails }}
+        run: node scripts/retry.mjs >> "$GITHUB_OUTPUT"
       - name: Tag demo-failed with the reason
+        if: steps.again.outputs.started != 'true'
         env:
           GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+          GITHUB_WHY: ${{ steps.again.outputs.why }}
         run: |
           R="$(cat arts/evidence/reason/ship.txt arts/handoff/reason/build.txt 2>/dev/null | head -c 600)"
+          # GitHub's failure comes first: a reason a later step gave may only follow from it ("no site folder")
+          [ -n "$GITHUB_WHY" ] && R="$GITHUB_WHY${R:+; then: $R}"
           [ -n "$R" ] || R="a step stopped before it could say why"
           URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if [ "$DRY_RUN" = "true" ]; then
