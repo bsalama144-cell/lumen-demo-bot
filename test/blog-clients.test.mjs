@@ -202,3 +202,26 @@ test("UV Protect is on the list, with every place his site names kept out of his
   }
   assert.ok(!c.otherTowns.includes("Sacramento"), "his own city is in his other towns");
 });
+
+test("Atlan Auto Glass is on the list, with every town his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "atlanautoglass.com");
+  assert.ok(c, "atlanautoglass.com is not on the list");
+  assert.equal(c.contactId, "6k9ijJmqOV06lnAPK0Vd");
+  // www.atlanautoglass.com sends to atlanautoglass.com (notes.md in lumen-clients, 17 Dec), so the bare name is the only
+  // one the blog answers on.
+  assert.deepEqual(c.aliases, []);
+  // Windshield replacement is his first service page. His footer has two lists (Services, Company): the Guides link goes
+  // in the second, Company, as on the others.
+  assert.equal(c.shellPath, "/windshield-replacement/");
+  assert.equal(c.footerList, 1);
+  for (const d of ["/styles/*", "/scripts/*", "/assets/*", "/images/*"]) {
+    assert.ok(c.staticDirs.includes(d), `${d} is not in his static folders`);
+  }
+  // His site names these eleven towns, his service areas besides Portland (Vancouver and Camas are in Washington). A post
+  // is only ever about his own city, Portland, the city in his home page's address, so a search naming any of them never
+  // reaches the writer.
+  for (const t of ["Beaverton", "Hillsboro", "Tigard", "Tualatin", "Milwaukie", "Happy Valley", "Oregon City", "Gresham", "Fairview", "Vancouver", "Camas"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Portland"), "his own city is in his other towns");
+});
