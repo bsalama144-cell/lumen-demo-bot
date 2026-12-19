@@ -5,8 +5,8 @@
    - the review funnel: 4 or 5 stars go to Google, 3 or fewer go privately to the owner */
 (function () {
   'use strict';
-  var PHONE_DISPLAY = "(316) 272-6083";
-  var PHONE_TEL = "tel:+13162726083";
+  var PHONE_DISPLAY = "(316) 348-4392";
+  var PHONE_TEL = "tel:+13163484392";
 
   // sections and cards rise in as they come into view (styles.css, .reveal); without IntersectionObserver they just show
   var reveals = document.querySelectorAll('.reveal');
@@ -153,4 +153,44 @@
       else show(bad);
     });
   });
+})();
+
+// his GoHighLevel forms load once the page has shown, so they never hold it up. Each frame gets its address first, because
+// GoHighLevel's script sizes the frames that have one when it starts. They start two animation frames after the load event:
+// on a fast connection that event can come before the first paint. If it is held up, they start after 6 seconds. The
+// private 1 to 3 star form gets its address when a star is picked, with the count for his alert. The build's own browser
+// checks run on this machine's address, and they never open his real form
+(function () {
+  'use strict';
+  var frames = [].slice.call(document.querySelectorAll('.ghl-form iframe[data-form-id]'));
+  if (!frames.length || /^(127\.0\.0\.1|localhost)$/.test(window.location.hostname)) return;
+  var panel = document.querySelector('.rate__panel .ghl-form iframe[data-form-id]');
+  var started = false, stars = 0;
+  function address(frame) { return 'https://api.leadconnectorhq.com/widget/form/' + frame.getAttribute('data-form-id'); }
+  function loadPrivate() {
+    if (!panel || !stars) return;
+    var src = address(panel) + '?stars=' + stars;
+    if (panel.getAttribute('src') !== src) panel.src = src;
+  }
+  function start() {
+    if (started) return;
+    started = true;
+    frames.forEach(function (frame) { if (frame !== panel) frame.src = address(frame); });
+    loadPrivate();
+    var embed = document.createElement('script');
+    embed.src = 'https://link.msgsndr.com/js/form_embed.js';
+    document.body.appendChild(embed);
+  }
+  if (panel) document.querySelectorAll('.js-rate .rate__star').forEach(function (star) {
+    star.addEventListener('click', function () {
+      var n = Number(star.getAttribute('data-rating'));
+      if (n >= 4) return;
+      stars = n;
+      if (started) loadPrivate();
+    });
+  });
+  function afterPaint() { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(start, 0); }); }); }
+  if (document.readyState === 'complete') afterPaint();
+  else window.addEventListener('load', afterPaint);
+  setTimeout(start, 6000);
 })();
