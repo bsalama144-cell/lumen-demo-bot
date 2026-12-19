@@ -1,0 +1,28 @@
+{
+  "areas": [
+    {
+      "slug": "tullahoma"
+    },
+    {
+      "slug": "manchester"
+    },
+    {
+      "slug": "mcminnville"
+    },
+    {
+      "slug": "smithville"
+    },
+    {
+      "slug": "murfreesboro"
+    },
+    {
+      "slug": "lynchburg"
+    },
+    {
+      "slug": "cookeville"
+    },
+    {
+      "slug": "woodbury"
+    }
+  ]
+}

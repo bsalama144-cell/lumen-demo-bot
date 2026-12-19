@@ -1,0 +1,40 @@
+{
+  "areas": [
+    {
+      "slug": "talmage"
+    },
+    {
+      "slug": "calpella"
+    },
+    {
+      "slug": "redwood-valley"
+    },
+    {
+      "slug": "hopland"
+    },
+    {
+      "slug": "potter-valley"
+    },
+    {
+      "slug": "willits"
+    },
+    {
+      "slug": "boonville"
+    },
+    {
+      "slug": "upper-lake"
+    },
+    {
+      "slug": "cloverdale"
+    },
+    {
+      "slug": "nice"
+    },
+    {
+      "slug": "philo"
+    },
+    {
+      "slug": "lakeport"
+    }
+  ]
+}

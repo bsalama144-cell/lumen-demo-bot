@@ -1,0 +1,40 @@
+{
+  "areas": [
+    {
+      "slug": "park-city"
+    },
+    {
+      "slug": "north-chicago"
+    },
+    {
+      "slug": "gurnee"
+    },
+    {
+      "slug": "beach-park"
+    },
+    {
+      "slug": "lake-bluff"
+    },
+    {
+      "slug": "lake-forest"
+    },
+    {
+      "slug": "libertyville"
+    },
+    {
+      "slug": "zion"
+    },
+    {
+      "slug": "grayslake"
+    },
+    {
+      "slug": "lindenhurst"
+    },
+    {
+      "slug": "winthrop-harbor"
+    },
+    {
+      "slug": "round-lake"
+    }
+  ]
+}

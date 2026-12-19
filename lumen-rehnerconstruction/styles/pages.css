@@ -1,0 +1,214 @@
+/* pages.css: the multi-page layer of a client site (scripts/multipage.mjs writes the pages that use it).
+   It loads after styles.css on every page and only adds: the menus, the page tops with a picture, the text sections,
+   the town links and the photo cards. Colours and sizes come from tokens.css, so it follows each client's brand. */
+
+/* values an older build's tokens.css does not have yet. :where() carries no weight, so a site's own value always wins */
+:where(:root) { --ds: 1; --ds-h3: 1; --display-case: none; --c-dark-line: rgba(255,255,255,.13); --c-dark-surface: rgba(255,255,255,.05); --c-dark-surface-2: rgba(255,255,255,.09); --c-on-dark-muted: rgba(255,255,255,.68); }
+/* the light and dark scopes of styles.css, for an older build that has none (same lists, same order) */
+:where(main, .section, .section--paper, .site-header--light, .rate, .card-form) { --tx: var(--c-body); --tx-strong: var(--c-ink); --tx-accent: var(--c-accent-ink); --tx-muted: var(--c-muted); --sf: var(--c-surface); --sf-2: var(--c-paper); --ln: var(--c-line); }
+:where(.section--dark, .hero, .band, .site-header, .site-footer, .closer) { --tx: var(--c-on-dark); --tx-strong: var(--c-on-dark-strong); --tx-accent: var(--c-accent-lt); --tx-muted: var(--c-on-dark-muted); --sf: var(--c-dark-surface); --sf-2: var(--c-dark-surface-2); --ln: var(--c-dark-line); }
+:where(.closer) { --tx-accent: var(--c-on-accent); }
+:where(.site-header--light) { --tx: var(--c-ink); --tx-strong: var(--c-ink); }
+
+/* ---------- menus ---------- */
+.nav__item { position: relative; display: flex; align-items: center; }
+/* the phone button keeps its icon and its width when the row is tight: the name beside the logo gives way first */
+.pill-phone, .pill-phone svg { flex: none; }
+.nav__item > a::after { content: ""; display: inline-block; width: .4em; height: .4em; margin-left: .5em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.2em) rotate(45deg); }
+.nav__menu { display: none; position: absolute; top: 100%; left: calc(var(--sp-3) * -1); z-index: 70; min-width: 15rem; max-height: min(72vh, 36rem); overflow-y: auto; padding: var(--sp-2); background: var(--c-ink); border: 1px solid var(--c-dark-line); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.nav__item:hover > .nav__menu, .nav__item:focus-within > .nav__menu { display: grid; }
+.nav__menu--2 { grid-template-columns: repeat(2, max-content); }
+.nav .nav__menu a { display: block; padding: var(--sp-2) var(--sp-3); border-bottom: 0; border-radius: var(--radius-sm); opacity: 1; }
+.nav .nav__menu a:hover { background: var(--c-dark-surface-2); }
+.nav .nav__menu a.nav__all { color: var(--c-accent-lt); }
+.site-header--light .nav__menu { background: var(--c-surface); border-color: var(--c-line); }
+.site-header--light .nav .nav__menu a:hover { background: var(--c-paper); }
+.site-header--light .nav .nav__menu a.nav__all { color: var(--c-accent); }
+@media (min-width: 64rem) and (max-width: 79.99rem) { .nav { gap: var(--sp-4); } }
+
+/* the phone menu: it scrolls inside the screen, and Services and Service areas open in place */
+.mobile-nav[data-open="true"] { max-height: calc(100vh - var(--header-h)); max-height: calc(100dvh - var(--header-h)); overflow-y: auto; overscroll-behavior: contain; }
+.mobile-nav nav { padding-bottom: 5rem; }
+.mnav > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: var(--sp-3) var(--sp-2); font-weight: var(--fw-bold); cursor: pointer; list-style: none; }
+.mnav > summary::-webkit-details-marker { display: none; }
+.mnav > summary::after { content: ""; width: .5em; height: .5em; margin-right: var(--sp-2); border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.15em) rotate(45deg); transition: transform var(--t-fast); }
+.mnav[open] > summary::after { transform: translateY(.1em) rotate(-135deg); }
+.mnav__list { display: grid; margin: 0 0 var(--sp-2) var(--sp-2); padding-left: var(--sp-3); border-left: 2px solid var(--c-dark-line); }
+.site-header--light .mnav__list { border-left-color: var(--c-line); }
+.mobile-nav .mnav__list a:not(.btn) { font-weight: 500; }
+
+/* ---------- page tops ---------- */
+.hero--page .hero__grid { padding-block: var(--sp-7) var(--sp-8); }
+.hero__grid--solo { grid-template-columns: minmax(0, 1fr); }
+.hero__grid--solo > div { max-width: 46rem; }
+/* a wide typeface is scaled down (--ds .7): the floor keeps a phone headline at 26px or more */
+.hero--page h1 { font-size: calc(var(--fs-5) * max(var(--ds), .82)); max-width: 20ch; }
+.crumbs { margin: 0 0 var(--sp-4); font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .02em; color: var(--c-on-dark-muted); }
+.crumbs a { color: var(--c-on-dark); text-decoration: none; padding: var(--sp-3) 0; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs b { margin: 0 var(--sp-2); font-weight: 400; opacity: .6; }
+.updated { margin-top: var(--sp-4); font-size: var(--fs-2); color: var(--c-on-dark-muted); }
+/* a page top with a picture: the picture shows, and the words stay readable on it */
+@supports (background: color-mix(in srgb, red 50%, transparent)) {
+  .hero--photo .hero__scrim { background: linear-gradient(180deg, color-mix(in srgb, var(--c-ink) 78%, transparent) 0%, color-mix(in srgb, var(--c-ink) 62%, transparent) 45%, color-mix(in srgb, var(--c-ink) 90%, transparent) 100%); }
+  @media (min-width: 64rem) { .hero--photo .hero__scrim { background: linear-gradient(90deg, color-mix(in srgb, var(--c-ink) 92%, transparent) 0%, color-mix(in srgb, var(--c-ink) 78%, transparent) 42%, color-mix(in srgb, var(--c-ink) 40%, transparent) 72%, color-mix(in srgb, var(--c-ink) 62%, transparent) 100%); } }
+}
+/* a site whose page tops are pale with dark words keeps its own wash over the picture (the builder marks its page
+   tops .hero--light), and the trail and the date take that site's dark text colours */
+.hero--light.hero--photo .hero__scrim { background: var(--scrim-hero-sm); }
+@media (min-width: 64rem) { .hero--light.hero--photo .hero__scrim { background: var(--scrim-hero); } }
+.hero--light .crumbs, .hero--light .updated { color: var(--tx-muted); }
+.hero--light .crumbs a { color: var(--tx-strong); }
+
+/* ---------- text sections ---------- */
+.prose { max-width: 46rem; }
+.prose h2 { margin-top: var(--sp-3); font-size: calc(var(--fs-5) * .82 * max(var(--ds), .86)); }
+.prose h3 { margin-top: var(--sp-6); font-size: calc(var(--fs-4) * var(--ds-h3)); }
+.prose p:not(.eyebrow) { margin-top: var(--sp-4); }
+.prose .ticks { margin-top: var(--sp-5); }
+.prose .ticks li { font-size: var(--fs-3); }
+.prose a:not(.btn):not(.more) { color: var(--tx-accent); font-weight: var(--fw-bold); }
+.prose .btn, .prose .more { margin-top: var(--sp-5); }
+.split { display: grid; gap: var(--sp-7); align-items: center; }
+.split__pic { margin: 0; overflow: hidden; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); aspect-ratio: 4 / 3; background: var(--c-ink); }
+.split__pic img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 64rem) {
+  .split { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--sp-9); }
+  .split--flip > .split__pic { order: -1; }
+  .split--flip { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+}
+/* words with no picture beside them: on a wide screen the heading takes the left and the words the right, so the row is full */
+@media (min-width: 64rem) {
+  .prose--cols, .head--cols { max-width: none; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--sp-9); align-items: start; }
+  .prose--cols .cols__body > :first-child:not(.eyebrow), .head--cols .cols__body > :first-child:not(.eyebrow) { margin-top: var(--sp-3); }
+}
+.center { text-align: center; }
+.section .center .btn, .section .center .more { margin-top: var(--sp-6); }
+
+/* facts in a row: the drive, the hours, the address */
+.facts { display: grid; gap: var(--sp-3); margin: var(--sp-6) 0 0; padding: 0; list-style: none; }
+.facts li { padding: var(--sp-4); border: 1px solid var(--ln); border-radius: var(--radius); background: var(--sf); }
+.facts b { display: block; font-family: var(--font-display); font-weight: var(--fw-display); font-size: calc(var(--fs-4) * var(--ds-h3)); line-height: 1.15; letter-spacing: var(--ls-display); text-transform: var(--display-case); color: var(--tx-strong); }
+.facts span { display: block; margin-top: var(--sp-1); font-size: var(--fs-2); }
+@media (min-width: 40rem) { .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- town links ---------- */
+.areas { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-6) 0 0; padding: 0; list-style: none; }
+.areas a { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; min-width: 44px; max-width: 100%; padding: var(--sp-1) var(--sp-4); border: 1px solid var(--ln); border-radius: 999px; background: var(--sf); font-size: var(--fs-2); font-weight: var(--fw-bold); line-height: 1.25; text-decoration: none; color: var(--tx-strong); transition: border-color var(--t-fast), transform var(--t-fast); }
+.areas a:hover { border-color: var(--c-accent-lt); transform: translateY(-1px); }
+.areas a span { font-weight: 500; font-size: var(--fs-1); color: var(--tx-muted); }
+.head--center + .areas, .head--center ~ .areas { justify-content: center; }
+
+/* the list of towns on the Service areas page */
+.area-list { margin-top: var(--sp-7); }
+.area-row { break-inside: avoid; padding: var(--sp-5) 0; border-top: 1px solid var(--ln); }
+.area-row h2 { font-size: max(calc(var(--fs-4) * 1.1 * var(--ds-h3)), 1.4rem); }
+.area-row h2 a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.area-row h2 a:hover { color: var(--tx-accent); }
+.area-row p { margin-top: var(--sp-2); }
+.area-row .more { margin-top: var(--sp-2); padding-top: 0; }
+@media (min-width: 64rem) { .area-list { columns: 2; column-gap: var(--sp-9); } }
+
+/* ---------- photo cards that link to a page ---------- */
+.card--link { text-decoration: none; }
+.card--media .card__body .more { margin-top: auto; }
+.cards--3 { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) { .cards--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .cards--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- reviews page ---------- */
+.reviews-wall { columns: 1; column-gap: var(--sp-5); margin-top: var(--sp-7); }
+.reviews-wall .review { break-inside: avoid; margin: 0 0 var(--sp-5); }
+/* with no Google link under it, the wall ends the section: the last card's own margin would add to the section's */
+.reviews-wall:last-child { margin-bottom: calc(var(--sp-5) * -1); }
+@media (min-width: 40rem) { .reviews-wall { columns: 2; } }
+@media (min-width: 64rem) { .reviews-wall { columns: 3; } }
+
+/* ---------- the quote form on pages where it is not at the top ---------- */
+.quote-band { display: grid; gap: var(--sp-7); align-items: center; }
+@media (min-width: 64rem) { .quote-band { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--sp-9); } }
+
+/* ---------- footer with the towns ---------- */
+@media (min-width: 64rem) { .footer-grid--5 { grid-template-columns: minmax(0, 1.35fr) repeat(4, minmax(0, 1fr)); gap: var(--sp-6); } }
+@media (max-width: 39.99rem) {
+  /* on a phone the link lists sit side by side */
+  .footer-grid--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6) var(--sp-4); }
+  .footer-grid--5 > :first-child, .footer-grid--5 > :last-child, .footer-grid--5 > .footer-areas { grid-column: 1 / -1; }
+  .footer-areas .footer-list { columns: 2; column-gap: var(--sp-4); }
+  .footer-areas .footer-list li { break-inside: avoid; }
+}
+
+/* ---------- this client's own (older-template.css) ---------- */
+/* His site stands on the template as it was on 2026-11-08 (lumen-demo-bot 602fe20). These are rules today's template
+   has and his lacks, so every page passes the phone check and the layout check. The page builder puts this file at the
+   end of styles/pages.css ("css" in build/pages.json), which every page loads after styles.css. */
+
+/* a thumb needs 44px: footer links, the phone numbers, the email links and the text links under cards */
+@media (max-width: 63.99rem) {
+  .footer-list { gap: 0; }
+  .footer-list a, .footer-phone, .footer-email a, .info .phone, .info a[href^="mailto:"] { display: flex; align-items: center; min-height: 44px; }
+  .footer-phone { margin-top: var(--sp-3); }
+  .footer-email { margin-top: 0; }
+  .info .phone { margin-block: calc(var(--sp-2) * -1); }
+  .more { min-height: 44px; }
+  /* under 16px an iPhone zooms the whole page in when a field is tapped */
+  .field { font-size: var(--fs-3); }
+}
+@media (max-width: 39.99rem) {
+  /* sections sit 4rem above and below instead of 5.5rem, and the content starts 2rem under its heading */
+  .section { padding-block: var(--sp-8); }
+  .cards, .gallery, .steps { margin-top: var(--sp-6); }
+  .quotes { margin-top: var(--sp-6); }
+  .about { gap: var(--sp-6); }
+  .closer .wrap { padding-block: var(--sp-8); }
+  /* a long label wraps inside its button instead of pushing the page sideways */
+  .btn { white-space: normal; text-align: center; text-wrap: balance; }
+  /* the label over the row of services reads at body size */
+  .strip p { font-size: var(--fs-2); }
+}
+
+/* steps: the number sits beside its words, so a step box holds no blank band above the heading */
+.step { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-4); align-items: start; }
+.step::before { grid-row: 1 / span 2; }
+.step h3 { margin-top: 0; }
+
+/* reviews: two to a row on a computer, paired by length in build/fast/answer.json, so no box stands half empty */
+@media (min-width: 64rem) { .quotes > .review.s4 { grid-column: span 6; } }
+
+/* this older design has no dark sections: where the page builder marks one dark, it is a light one here, so the
+   colours the builder's own parts read from the section are the light ones */
+.section--dark { --tx: var(--c-body); --tx-strong: var(--c-ink); --tx-accent: var(--c-accent-ink); --tx-muted: var(--c-muted); --sf: var(--c-surface); --sf-2: var(--c-paper); --ln: var(--c-line); }
+
+/* a review card written by the page builder: the name over "Google review" and the month, as today's cards have it */
+.review__by { display: grid; min-width: 0; line-height: 1.3; }
+.review__by span { font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+/* on a tablet two reviews of different lengths would share a row and the short one would stand part empty: one to a row there */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .quotes.g12 { grid-template-columns: minmax(0, 1fr); }
+  .quotes.g12 > :last-child:nth-child(odd) { grid-column: auto; }
+}
+
+/* the bar at the top on a computer: his name is long and the menu is longer than it was. The name sits on two lines
+   beside the logo, the line under it goes, and Contact leaves the row (the phone number and the estimate button sit
+   right beside it; Contact stays in the footer of every page and in the phone menu) */
+@media (min-width: 64rem) {
+  .site-header .brand { flex: none; }
+  .site-header .brand__text { max-width: 12.5rem; }
+  .site-header .brand__sub { display: none; }
+  .site-header .nav > a[href="/contact"] { display: none; }
+}
+
+/* the older styles draw the outlined button for a dark picture or a dark band only. In a light section (All services,
+   See all our work on the home page) it takes the ink, so it can be read */
+.section .actions .btn--ghost { border-color: var(--c-ink); color: var(--c-ink); background: transparent; }
+.section .actions .btn--ghost:hover { background: var(--c-ink); color: var(--c-on-dark); }
+
+/* a text link the page builder adds under the steps on the home page sits on his dark band: it takes the light
+   accent that band's small heading has */
+.section--ink .more { color: var(--c-accent-lt); }
+
+/* a word marked for the accent in a heading stands upright in his accent, as the heading at the top of his home page
+   has it (the older styles slant it and leave it black) */
+.section h2 em, .section h3 em { font-style: normal; color: var(--c-accent-ink); }
+.section--ink h2 em, .section--ink h3 em { color: var(--c-accent-lt); }

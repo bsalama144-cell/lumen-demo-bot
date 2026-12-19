@@ -1,0 +1,40 @@
+{
+  "areas": [
+    {
+      "slug": "riverside"
+    },
+    {
+      "slug": "kettering"
+    },
+    {
+      "slug": "trotwood"
+    },
+    {
+      "slug": "vandalia"
+    },
+    {
+      "slug": "englewood"
+    },
+    {
+      "slug": "centerville"
+    },
+    {
+      "slug": "tipp-city"
+    },
+    {
+      "slug": "springboro"
+    },
+    {
+      "slug": "xenia"
+    },
+    {
+      "slug": "brookville"
+    },
+    {
+      "slug": "troy"
+    },
+    {
+      "slug": "lewisburg"
+    }
+  ]
+}

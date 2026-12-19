@@ -1,0 +1,28 @@
+{
+  "areas": [
+    {
+      "slug": "elk-grove"
+    },
+    {
+      "slug": "rancho-cordova"
+    },
+    {
+      "slug": "west-sacramento"
+    },
+    {
+      "slug": "galt"
+    },
+    {
+      "slug": "folsom"
+    },
+    {
+      "slug": "citrus-heights"
+    },
+    {
+      "slug": "davis"
+    },
+    {
+      "slug": "roseville"
+    }
+  ]
+}

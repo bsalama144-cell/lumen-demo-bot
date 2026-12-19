@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hunchos Halal Spot · Halal Smash Burgers, Open Late · Astoria + Uniondale</title>
+  <meta name="description" content="Let Hunchos redefine your taste buds. 100% certified halal smash burgers, loaded platters, gyros and wings in Astoria, Queens and Uniondale, Long Island. Order pickup or delivery, open late until 1AM and 2:30AM.">
+  <meta name="theme-color" content="#F4821F">
+  <link rel="icon" href="img/brand/logo.webp" type="image/webp">
+  <link rel="apple-touch-icon" href="img/brand/logo.webp">
+  <link rel="canonical" href="https://hunchos-halal-spot.pages.dev/">
+  <meta property="og:title" content="Hunchos Halal Spot · Halal Smash Burgers, Platters & Wings, Open Late">
+  <meta property="og:description" content="Let Hunchos redefine your taste buds. Astoria, Queens + Uniondale, Long Island. Pickup & delivery until 2:30AM.">
+  <meta property="og:image" content="https://hunchos-halal-spot.pages.dev/img/brand/header.webp">
+  <meta property="og:url" content="https://hunchos-halal-spot.pages.dev/">
+  <meta property="og:type" content="restaurant.menu">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Restaurant",
+        "name": "Hunchos Halal Spot Astoria",
+        "servesCuisine": ["Halal", "Burgers", "American", "Middle Eastern"],
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "24-06 34th Ave",
+          "addressLocality": "Astoria",
+          "addressRegion": "NY",
+          "postalCode": "11101",
+          "addressCountry": "US"
+        },
+        "telephone": "+17182100402",
+        "openingHours": "Mo-Su 10:00-01:00",
+        "acceptsReservations": "False",
+        "menu": "https://www.toasttab.com/local/order/hunchoshalalspot-astoria-34th-ave",
+        "sameAs": [
+          "https://www.instagram.com/hunchos.halalspot/",
+          "https://www.tiktok.com/@hunchos.halalspot",
+          "https://www.yelp.com/biz/hunchos-halal-spot-new-york"
+        ]
+      },
+      {
+        "@type": "Restaurant",
+        "name": "Hunchos Halal Spot Uniondale",
+        "servesCuisine": ["Halal", "Burgers", "American", "Middle Eastern"],
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "959 Nassau Rd",
+          "addressLocality": "Uniondale",
+          "addressRegion": "NY",
+          "postalCode": "11553",
+          "addressCountry": "US"
+        },
+        "telephone": "+15166993009",
+        "openingHours": "Mo-Su 10:00-02:30",
+        "acceptsReservations": "False",
+        "menu": "https://custom.order.online/store/hunchos-halal-spot-32531777"
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.0/dist/index.global.js"
+    integrity="sha384-nWTzRTCY/9V4Bo352ehygr1c4cnst4XN6lMR3fipakEQrhVpc0hEM5Dii3Amz0sT"
+    crossorigin="anonymous"
+  ></script>
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+  </style>
+  <script>
+    document.documentElement.classList.toggle('dark', window.matchMedia('(prefers-color-scheme: dark)').matches);
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a href="#menu" class="sr-only">Skip to menu</a>
+
+<!-- ══════════════════ NAV ══════════════════ -->
+<header class="nav" id="nav">
+  <div class="wrap h-full flex items-center justify-between gap-4">
+    <a href="#top" class="flex items-center gap-2.5 shrink-0 tap-44" aria-label="Hunchos Halal Spot, home">
+      <img data-img="logo" alt="Hunchos Halal Spot logo" width="38" height="38" class="w-[38px] h-[38px] rounded-full shrink-0" style="box-shadow:0 2px 10px rgba(244,130,31,.35)">
+      <span class="display text-[1.0625rem] leading-none hidden sm:block">Hunchos</span>
+    </a>
+
+    <nav class="hidden lg:flex items-center gap-7" aria-label="Main">
+      <a href="#signature" class="nav-link" data-nav>Signature</a>
+      <a href="#menu" class="nav-link" data-nav>Menu</a>
+      <a href="#sauces" class="nav-link" data-nav>Sauces</a>
+      <a href="#locations" class="nav-link" data-nav>Locations</a>
+      <a href="#buy" class="nav-link" data-nav>Where to Buy</a>
+      <a href="#feed" class="nav-link" data-nav>Feed</a>
+    </nav>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button class="btn btn-primary btn-sm sm:btn hidden sm:inline-flex" data-order-open="delivery">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l.8 3M7 13h10l3-7H5.8M7 13l-1.2-7M7 13l-1.6 4H19"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>
+        Order Now
+      </button>
+
+      <button class="burger lg:hidden btn btn-ghost !p-2.5 flex flex-col gap-[4px]" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+        <span class="burger-line"></span><span class="burger-line"></span><span class="burger-line"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile drawer -->
+<div class="drawer lg:hidden" id="drawer" role="dialog" aria-modal="true" aria-label="Site menu">
+  <div class="wrap h-full flex flex-col justify-between py-5 relative">
+    <div class="flex items-center justify-between relative">
+      <img data-img="logo" alt="" width="42" height="42" class="w-[42px] h-[42px] rounded-full">
+      <button class="btn btn-ghost !p-3" id="drawer-close" aria-label="Close menu">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="flex flex-col relative" aria-label="Mobile">
+      <a href="#signature" class="drawer-link" data-drawer-link style="transition-delay:.04s">Signature</a>
+      <a href="#menu" class="drawer-link" data-drawer-link style="transition-delay:.08s">Menu</a>
+      <a href="#sauces" class="drawer-link" data-drawer-link style="transition-delay:.12s">Sauces</a>
+      <a href="#locations" class="drawer-link" data-drawer-link style="transition-delay:.16s">Locations</a>
+      <a href="#buy" class="drawer-link" data-drawer-link style="transition-delay:.2s">Where to Buy</a>
+      <a href="#feed" class="drawer-link" data-drawer-link style="transition-delay:.24s">Feed</a>
+      <a href="#faq" class="drawer-link" data-drawer-link style="transition-delay:.28s">FAQ</a>
+    </nav>
+    <div class="flex flex-col gap-2 relative">
+      <button class="btn btn-primary btn-lg btn-block" data-order-open="delivery">Order Delivery</button>
+      <button class="btn btn-outline btn-lg btn-block" data-order-open="pickup">Order Pickup</button>
+    </div>
+  </div>
+</div>
+
+<main id="top">
+
+  <!-- ══════════════════ HERO ══════════════════ -->
+  <section class="hero hero-cinema">
+    <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="auto"
+           poster="img/brand/hero-poster.webp" aria-hidden="true" tabindex="-1">
+      <source src="img/brand/hero-loop.mp4" type="video/mp4">
+    </video>
+    <div class="hero-cinema__scrim" aria-hidden="true"></div>
+
+    <div class="wrap relative hero-cinema__content">
+      <div class="max-w-[760px]">
+          <div class="flex flex-wrap items-center gap-2 mb-5">
+            <span class="chip chip-halal chip-on-ink">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+              100% Certified Halal
+            </span>
+            <span class="chip chip-on-ink" id="hero-status">
+              <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+              <span data-status-text>Checking hours…</span>
+            </span>
+            <span class="chip chip-on-ink chip-grill">Filmed on our own grill</span>
+          </div>
+
+          <h1 class="display h-hero text-balance">
+            Let Hunchos<br>
+            <span class="txt-brand">Redefine</span><br>
+            Your Taste Buds
+          </h1>
+
+          <p class="lede mt-6 max-w-[46ch] text-pretty hero-cinema__lede">
+            Smashed-thin burgers, platters loaded past the edge of the tray, and fried chicken that
+            goes in the oil when your ticket prints. Certified halal, every single item, in
+            <strong>Astoria</strong> and <strong>Uniondale</strong>,
+            open until 1&nbsp;AM in Queens and 2:30&nbsp;AM on Long Island.
+          </p>
+
+          <div class="flex flex-col sm:flex-row gap-2.5 mt-8">
+            <button class="btn btn-primary btn-lg" data-order-open="delivery">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17h2.5a2 2 0 0 0 2-2v-3l-2.5-3.5H14"/><path d="M3 6h11v11H3z"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="16.5" cy="18.5" r="1.8"/></svg>
+              Order Delivery
+            </button>
+            <button class="btn btn-lg btn-on-ink" data-order-open="pickup">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+              Order Pickup
+            </button>
+            <a href="#menu" class="btn btn-lg btn-outline-cream">See the Menu</a>
+          </div>
+      </div>
+
+      <!-- Live trust strip -->
+      <div class="flex flex-wrap items-center gap-x-7 gap-y-4 mt-10 pt-7 hero-cinema__strip">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="display text-xl leading-none">4.9</span>
+                <div class="flex gap-[1px] txt-brand" aria-hidden="true">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7-6.4-3.7-6.4 3.7 1.6-7L2 9.4l7.2-.8z"/></svg>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7-6.4-3.7-6.4 3.7 1.6-7L2 9.4l7.2-.8z"/></svg>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7-6.4-3.7-6.4 3.7 1.6-7L2 9.4l7.2-.8z"/></svg>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7-6.4-3.7-6.4 3.7 1.6-7L2 9.4l7.2-.8z"/></svg>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7-6.4-3.7-6.4 3.7 1.6-7L2 9.4l7.2-.8z"/></svg>
+                </div>
+              </div>
+              <p class="eyebrow mt-1.5">Astoria · 276 ratings</p>
+            </div>
+            <div class="hero-cinema__divider hidden sm:block"></div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="display text-xl leading-none">4.8</span>
+                <svg class="w-3.5 h-3.5 txt-brand" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7-6.4-3.7-6.4 3.7 1.6-7L2 9.4l7.2-.8z"/></svg>
+              </div>
+              <p class="eyebrow mt-1.5">1,000+ Uber Eats ratings</p>
+            </div>
+            <div class="hero-cinema__divider hidden sm:block"></div>
+            <div>
+              <span class="display text-xl leading-none">2:30<span class="text-[.7em]">AM</span></span>
+              <p class="eyebrow mt-1.5">Latest close</p>
+            </div>
+            <div class="hero-cinema__divider hidden sm:block"></div>
+            <div>
+              <span class="display text-xl leading-none num">9.3K</span>
+              <p class="eyebrow mt-1.5">On Instagram</p>
+            </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ MARQUEE ══════════════════ -->
+  <div class="band-orange py-3.5 border-y" style="border-color:rgba(0,0,0,.14)" aria-hidden="true">
+    <div class="marquee">
+      <div class="marquee__track" id="marquee-a"></div>
+      <div class="marquee__track" id="marquee-b"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SIGNATURE ══════════════════ -->
+  <section class="section" id="signature">
+    <div class="wrap">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-9 reveal">
+        <div>
+          <p class="eyebrow mb-3">The Hunchos Lineup</p>
+          <h2 class="display h-sec">Signature<br><span class="txt-brand">Heavy Hitters</span></h2>
+        </div>
+        <p class="lede max-w-[40ch] text-pretty">
+          The eight orders that built the reputation. Every price below is live from our ordering
+          platforms. Tap any card to send it straight to checkout.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4" id="signature-grid"></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ DEALS ══════════════════ -->
+  <section class="section-tight" id="deals">
+    <div class="wrap">
+      <div class="rounded-[26px] overflow-hidden band-ink relative reveal">
+        <div class="h-2 pat-stripe" aria-hidden="true"></div>
+        <div class="p-6 md:p-10 relative">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
+            <div>
+              <p class="eyebrow mb-2.5">Live Offers</p>
+              <h2 class="display text-[clamp(1.6rem,5vw,2.75rem)]">Stack the <span class="txt-brand">Savings</span></h2>
+            </div>
+            <p class="text-[.8125rem] max-w-[38ch]" style="color:rgba(255,247,236,.72)">
+              Currently running on Grubhub for both locations. Offers are set by the platform and can change.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="deals-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ MENU EXPLORER ══════════════════ -->
+  <section id="menu" style="background:var(--bg-sunken)">
+    <div class="section pb-6">
+      <div class="wrap">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 reveal">
+          <div>
+            <p class="eyebrow mb-3">148 Items · 20 Categories</p>
+            <h2 class="display h-sec">The Full<br><span class="txt-brand">Menu</span></h2>
+          </div>
+          <div class="w-full md:max-w-[420px]">
+            <p class="lede mb-5 text-pretty">
+              Every item and every price, pulled straight from our live ordering menus.
+              Browse a category or search the whole thing.
+            </p>
+            <label for="menu-search" class="sr-only">Search the menu</label>
+            <div class="relative">
+              <svg class="w-[18px] h-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color:var(--fg-faint)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+              <input id="menu-search" type="search" class="field !pl-11" placeholder="Smash burger, wings, waffle…" autocomplete="off">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- sticky category bar -->
+    <div class="catbar">
+      <div class="wrap">
+        <div class="catbar__scroll" id="catbar" role="tablist" aria-label="Menu categories"></div>
+      </div>
+    </div>
+
+    <div class="wrap py-8 md:py-12">
+      <p class="eyebrow mb-5" id="menu-count"></p>
+      <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"></div>
+      <div id="menu-empty" class="hidden text-center py-16">
+        <p class="display text-2xl mb-2">Nothing matched</p>
+        <p class="lede mb-5">Try "burger", "wings", "platter" or "waffle".</p>
+        <button class="btn btn-outline" id="menu-reset">Clear search</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ LATE SHIFT ══════════════════ -->
+  <section class="section-tight" id="late">
+    <div class="wrap">
+      <div class="rounded-[26px] overflow-hidden band-orange relative reveal">
+        <div class="p-6 md:p-10 relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <p class="eyebrow !text-[rgba(0,0,0,.55)] mb-2.5">The Late Shift</p>
+            <h2 class="display text-[clamp(1.7rem,5.5vw,3.2rem)] max-w-[18ch]">Midnight craving? The grill is still hot.</h2>
+            <p class="mt-3 font-bold text-[.9375rem] max-w-[44ch]" style="color:rgba(0,0,0,.72)">
+              Astoria serves until 1:00 AM and Uniondale until 2:30 AM, every single night,
+              and pickup and delivery run all the way to close.
+            </p>
+          </div>
+          <div class="shrink-0 flex flex-col items-start md:items-end gap-3">
+            <span class="chip" style="background:var(--hu-ink);border-color:var(--hu-ink);color:var(--hu-cream)">
+              <span class="w-1.5 h-1.5 rounded-full" style="background:#4FD68F"></span>
+              <span data-status-text-late>Checking hours…</span>
+            </span>
+            <button class="btn !bg-[var(--hu-ink)] !text-[var(--hu-cream)] btn-lg" data-order-open="delivery">Order the Late Shift</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ THE STANDARD ══════════════════ -->
+  <section class="section" id="standard">
+    <div class="wrap">
+      <div class="grid grid-cols-1 md:grid-cols-[.9fr_1.1fr] gap-8 md:gap-14 items-start">
+        <div class="md:sticky md:top-[100px] reveal">
+          <p class="eyebrow mb-3">Why It Hits Different</p>
+          <h2 class="display h-sec mb-5">The Hunchos<br><span class="txt-brand">Standard</span></h2>
+          <p class="lede mb-7 text-pretty">
+            Fast food speed, kitchen-grade discipline. Four rules the line never breaks, the reason
+            people drive in from three boroughs and two counties.
+          </p>
+          <div class="media ratio-32 rounded-[22px] card overflow-hidden">
+            <img data-img="header" alt="Inside Hunchos Halal Spot" width="1600" height="900" loading="lazy" data-fade>
+            <video class="media-video" autoplay muted loop playsinline preload="metadata" aria-label="Fried chicken going into the fryer at Hunchos" tabindex="-1">
+              <source src="img/brand/standard-loop.mp4" type="video/mp4">
+            </video>
+          </div>
+        </div>
+        <div class="stack-sep" id="standard-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ SAUCES ══════════════════ -->
+  <section class="section band-ink relative overflow-hidden" id="sauces">
+    <div class="wrap relative">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-10 reveal">
+        <div>
+          <p class="eyebrow mb-3">Made In House · 12 oz Bottles</p>
+          <h2 class="display h-sec">Five Sauces.<br><span class="txt-brand">One Obsession.</span></h2>
+        </div>
+        <p class="lede max-w-[38ch] text-pretty">
+          The through-line across every platter, hero and wing box. Take a full 12 oz bottle home for
+          <strong class="txt-brand">$9.99</strong>, or add a 2 oz cup to any order for 99&cent;.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="sauce-grid"></div>
+      <div class="mt-7 flex flex-wrap gap-2.5">
+        <button class="btn btn-primary" data-order-open="pickup" data-order-note="Sauce bottles">Add Bottles to an Order</button>
+        <button class="btn btn-outline !border-[rgba(255,247,236,.28)] !text-[var(--hu-cream)]" data-jump="#menu" data-cat="Sauces 12Oz">See all sauce sizes</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ LOCATIONS ══════════════════ -->
+  <section class="section" id="locations">
+    <div class="wrap">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-9 reveal">
+        <div>
+          <p class="eyebrow mb-3">Queens · Long Island</p>
+          <h2 class="display h-sec">Find a<br><span class="txt-brand">Hunchos</span></h2>
+        </div>
+        <p class="lede max-w-[40ch] text-pretty">
+          Two kitchens open today, a third announced. Both run pickup and delivery the entire time
+          the doors are open, including the late shift.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="loc-grid"></div>
+
+      <!-- Coming soon -->
+      <div class="mt-4 rounded-[22px] p-6 md:p-8 relative overflow-hidden card reveal" style="border-style:dashed;border-width:2px">
+        <div class="relative flex flex-col md:flex-row md:items-center gap-5 justify-between">
+          <div>
+            <span class="chip chip-brand mb-3">Announced</span>
+            <h3 class="display text-[clamp(1.4rem,4.5vw,2.1rem)]">Third Location: Broadway &amp; 35th</h3>
+            <p class="lede mt-2">Astoria, NY. Announced on our own channels. Follow for the opening date.</p>
+          </div>
+          <a href="https://www.instagram.com/hunchos.halalspot/" target="_blank" rel="noopener" class="btn btn-ink shrink-0">
+            Follow for updates
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ WHERE TO BUY ══════════════════ -->
+  <section class="section" id="buy" style="background:var(--bg-sunken)">
+    <div class="wrap">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-9 reveal">
+        <div>
+          <p class="eyebrow mb-3">Every Way to Get It</p>
+          <h2 class="display h-sec">Where to<br><span class="txt-brand">Buy Hunchos</span></h2>
+        </div>
+        <p class="lede max-w-[42ch] text-pretty">
+          Seven ways to get Hunchos in your hands. Ordering <strong style="color:var(--fg)">direct</strong>
+          is always the cheapest. Marketplace apps add their own service fees on top of menu price.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="buy-grid"></div>
+
+      <div class="mt-5 rounded-[22px] overflow-hidden band-orange reveal">
+        <div class="p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-5 justify-between">
+          <div>
+            <p class="eyebrow !text-[rgba(0,0,0,.55)] mb-2">Pro tip</p>
+            <h3 class="display text-[clamp(1.25rem,4vw,1.85rem)] max-w-[30ch]">Order direct and keep the marketplace fee in your pocket.</h3>
+          </div>
+          <button class="btn !bg-[#0B0B0D] !text-[#FFF7EC] btn-lg shrink-0" data-order-open="delivery" data-order-prefer="direct">
+            Order Direct Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ PRESS ══════════════════ -->
+  <section class="section-tight" id="press">
+    <div class="wrap">
+      <p class="eyebrow text-center mb-6 reveal">As Seen On</p>
+      <div class="flex gap-3 overflow-x-auto hide-scroll snap-x-mand pb-2" id="press-row"></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ FEED / GALLERY ══════════════════ -->
+  <section class="section pt-4" id="feed">
+    <div class="wrap">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 reveal">
+        <div>
+          <p class="eyebrow mb-3">Straight From the Kitchen</p>
+          <h2 class="display h-sec">The <span class="txt-brand">Feed</span></h2>
+        </div>
+        <a href="https://www.instagram.com/hunchos.halalspot/" target="_blank" rel="noopener" class="btn btn-outline shrink-0">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+          @hunchos.halalspot · 9.3K
+        </a>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-3" id="feed-grid"></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ FAQ ══════════════════ -->
+  <section class="section" id="faq" style="background:var(--bg-sunken)">
+    <div class="wrap grid grid-cols-1 md:grid-cols-[.8fr_1.2fr] gap-8 md:gap-14 items-start">
+      <div class="md:sticky md:top-[100px] reveal">
+        <p class="eyebrow mb-3">Good to Know</p>
+        <h2 class="display h-sec mb-4">Questions,<br><span class="txt-brand">Answered</span></h2>
+        <p class="lede mb-6">Still stuck? The line picks up fast.</p>
+        <div class="flex flex-col gap-2">
+          <a href="tel:+17182100402" class="btn btn-outline btn-block">Call Astoria · (718) 210-0402</a>
+          <a href="tel:+15166993009" class="btn btn-outline btn-block">Call Uniondale · (516) 699-3009</a>
+        </div>
+      </div>
+      <div id="faq-list" class="reveal"></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ CTA ══════════════════ -->
+  <section class="relative overflow-hidden band-ink cta-cinema">
+    <img src="img/brand/header.webp" alt="" aria-hidden="true" loading="lazy"
+         class="absolute inset-0 w-full h-full object-cover" style="opacity:.38">
+    <div class="cta-cinema__scrim" aria-hidden="true"></div>
+    <div class="wrap-narrow relative text-center" style="padding-block:clamp(4.5rem,11vw,8rem)">
+      <h2 class="display text-[clamp(2.25rem,8vw,4.5rem)] mb-5 text-balance">Hungry yet?</h2>
+      <p class="lede mb-9 max-w-[40ch] mx-auto text-pretty">
+        Pickup or delivery, Astoria or Uniondale. You are two taps from checkout.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button class="btn btn-primary btn-lg" data-order-open="delivery">Order Delivery</button>
+        <button class="btn btn-lg btn-outline-cream" data-order-open="pickup">Order Pickup</button>
+      </div>
+      <p class="text-[.75rem] mt-6" style="color:rgba(255,247,236,.6)" data-status-line>…</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ══════════════════ FOOTER ══════════════════ -->
+<footer style="background:var(--bg-elev);border-top:1px solid var(--line)">
+  <div class="wrap py-12 md:py-16">
+    <div class="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1fr_1.2fr] gap-9 md:gap-8">
+
+      <div>
+        <div class="flex items-center gap-3 mb-4">
+          <img data-img="logo" alt="Hunchos Halal Spot" width="46" height="46" class="w-[46px] h-[46px] rounded-full">
+          <div>
+            <p class="display text-[1.15rem] leading-none">Hunchos</p>
+            <p class="text-[.6875rem] tracking-[.16em] uppercase font-bold" style="color:var(--fg-faint)">Halal Spot</p>
+          </div>
+        </div>
+        <p class="text-[.8125rem] max-w-[34ch]" style="color:var(--fg-muted)">
+          Certified halal American fast food. Smash burgers, loaded platters, gyros, wings and
+          house sauces in Astoria, Queens and Uniondale, Long Island.
+        </p>
+        <div class="flex gap-2 mt-5">
+          <a href="https://www.instagram.com/hunchos.halalspot/" target="_blank" rel="noopener" class="btn btn-outline !p-2.5 rounded-full tap-44" aria-label="Instagram">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+          </a>
+          <a href="https://www.tiktok.com/@hunchos.halalspot" target="_blank" rel="noopener" class="btn btn-outline !p-2.5 rounded-full tap-44" aria-label="TikTok">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 5.8a4.9 4.9 0 0 1-1.1-2.9h-2.8v11.2a2.6 2.6 0 1 1-1.9-2.5V8.7a5.5 5.5 0 1 0 4.7 5.4V8.9a7.6 7.6 0 0 0 4 1.2V7.3a4.8 4.8 0 0 1-2.9-1.5z"/></svg>
+          </a>
+          <a href="https://www.yelp.com/biz/hunchos-halal-spot-new-york" target="_blank" rel="noopener" class="btn btn-outline !p-2.5 rounded-full tap-44" aria-label="Yelp">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M11 3.4v7.2L5.6 7.9c-.7-.4-.8-1.4-.2-2A9.6 9.6 0 0 1 9.6 3c.7-.2 1.4.4 1.4 1.1zM12.9 12.3l5.4 1.4c.7.2 1 1 .6 1.6a9.5 9.5 0 0 1-2.5 2.7c-.6.4-1.4.1-1.6-.6zM11.2 13.6v5.6c0 .7-.6 1.3-1.3 1.2a9.4 9.4 0 0 1-3.4-1c-.6-.4-.7-1.3-.1-1.8zM13 10.9l3.4-4.5c.4-.6 1.3-.6 1.8 0a9.5 9.5 0 0 1 1.6 3.2c.2.7-.3 1.4-1 1.5zM9.4 12.6l-3.9 1.6c-.7.3-1.4-.2-1.5-.9a9.6 9.6 0 0 1 .1-3c.1-.7.9-1.1 1.5-.8z"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <p class="eyebrow mb-4">Explore</p>
+        <nav class="flex flex-col gap-2.5 text-[.8125rem]" aria-label="Footer">
+          <a href="#signature" class="hover:text-[var(--accent)] transition-colors">Signature Lineup</a>
+          <a href="#menu" class="hover:text-[var(--accent)] transition-colors">Full Menu</a>
+          <a href="#sauces" class="hover:text-[var(--accent)] transition-colors">House Sauces</a>
+          <a href="#deals" class="hover:text-[var(--accent)] transition-colors">Live Offers</a>
+          <a href="#locations" class="hover:text-[var(--accent)] transition-colors">Locations</a>
+          <a href="#buy" class="hover:text-[var(--accent)] transition-colors">Where to Buy</a>
+          <a href="#faq" class="hover:text-[var(--accent)] transition-colors">FAQ</a>
+        </nav>
+      </div>
+
+      <div>
+        <p class="eyebrow mb-4">Hours</p>
+        <div class="flex flex-col gap-4 text-[.8125rem]">
+          <div>
+            <p class="font-extrabold">Astoria</p>
+            <p style="color:var(--fg-muted)">Daily 10:00 AM – 1:00 AM</p>
+            <a href="tel:+17182100402" class="txt-brand font-bold hover:underline">(718) 210-0402</a>
+          </div>
+          <div>
+            <p class="font-extrabold">Uniondale</p>
+            <p style="color:var(--fg-muted)">Daily 10:00 AM – 2:30 AM</p>
+            <a href="tel:+15166993009" class="txt-brand font-bold hover:underline">(516) 699-3009</a>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="eyebrow mb-4">Drop Alerts</p>
+        <p class="text-[.8125rem] mb-4" style="color:var(--fg-muted)">
+          New items, late-night specials and the Broadway &amp; 35th opening land on our
+          socials first.
+        </p>
+        <div class="flex flex-col gap-2">
+          <a href="https://www.instagram.com/hunchos.halalspot/" target="_blank" rel="noopener" class="btn btn-primary btn-block">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+            Follow on Instagram
+          </a>
+          <a href="https://www.tiktok.com/@hunchos.halalspot" target="_blank" rel="noopener" class="btn btn-outline btn-block">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.8a4.9 4.9 0 0 1-1.1-2.9h-2.8v11.2a2.6 2.6 0 1 1-1.9-2.5V8.7a5.5 5.5 0 1 0 4.7 5.4V8.9a7.6 7.6 0 0 0 4 1.2V7.3a4.8 4.8 0 0 1-2.9-1.5z"/></svg>
+            Follow on TikTok
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-11 pt-6 flex flex-col md:flex-row gap-3 justify-between items-center text-[.75rem]" style="border-top:1px solid var(--line);color:var(--fg-faint)">
+      <p>&copy; <span id="year">2026</span> Hunchos Halal Spot. All rights reserved.</p>
+      <p class="flex flex-wrap gap-x-4 gap-y-1 justify-center">
+        <span>100% Certified Halal · No alcohol served</span>
+        <span class="hidden md:inline">·</span>
+        <span>Menu &amp; pricing sourced live from our ordering platforms</span>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<!-- ══════════════════ STICKY MOBILE ORDER BAR ══════════════════ -->
+<div class="orderbar" id="orderbar">
+  <div class="flex items-center gap-2">
+    <div class="flex-1 min-w-0">
+      <p class="text-[.8125rem] font-extrabold leading-tight truncate">Hunchos Halal Spot</p>
+      <p class="text-[.6875rem] truncate" style="color:var(--fg-muted)" data-status-line>…</p>
+    </div>
+    <button class="btn btn-outline btn-sm shrink-0" data-order-open="pickup">Pickup</button>
+    <button class="btn btn-primary btn-sm shrink-0" data-order-open="delivery">Delivery</button>
+  </div>
+</div>
+
+<!-- ══════════════════ ORDER MODAL ══════════════════ -->
+<div class="modal" id="order-modal" hidden role="dialog" aria-modal="true" aria-labelledby="order-title">
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__panel">
+    <header class="p-5 pb-4 flex items-start justify-between gap-4 shrink-0" style="border-bottom:1px solid var(--line)">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 mb-2.5" aria-hidden="true">
+          <span class="step-dot is-done" data-step-dot="1"></span>
+          <span class="step-dot" data-step-dot="2"></span>
+          <span class="step-dot" data-step-dot="3"></span>
+        </div>
+        <h2 class="display text-[1.35rem] leading-none" id="order-title">Start Your Order</h2>
+        <p class="text-[.8125rem] mt-1.5" style="color:var(--fg-muted)" id="order-sub">How do you want it?</p>
+      </div>
+      <button class="btn btn-ghost !p-2 rounded-full shrink-0" data-close-modal aria-label="Close">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="p-5 overflow-y-auto grow" id="order-body"></div>
+
+    <footer class="p-4 shrink-0 flex items-center justify-between gap-3" style="border-top:1px solid var(--line);background:var(--bg-sunken)">
+      <button class="btn btn-ghost btn-sm" id="order-back" hidden>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>
+        Back
+      </button>
+      <p class="text-[.6875rem] ml-auto text-right" style="color:var(--fg-faint)">
+        Checkout is handled by our ordering partner.
+      </p>
+    </footer>
+  </div>
+</div>
+
+<!-- ══════════════════ LIGHTBOX ══════════════════ -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <button class="absolute top-4 right-4 btn !text-white !bg-white/10 !p-3 rounded-full z-10" data-lb-close aria-label="Close viewer">
+    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <button class="absolute left-2 md:left-6 btn !text-white !bg-white/10 !p-3 rounded-full z-10" data-lb-prev aria-label="Previous photo">
+    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>
+  </button>
+  <button class="absolute right-2 md:right-6 btn !text-white !bg-white/10 !p-3 rounded-full z-10" data-lb-next aria-label="Next photo">
+    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>
+  </button>
+  <figure class="m-0 px-4 w-full max-w-[560px]">
+    <img id="lb-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" class="w-full rounded-2xl" style="max-height:74dvh;object-fit:contain">
+    <figcaption class="mt-4 text-center text-white/80 text-[.8125rem] max-w-[46ch] mx-auto" id="lb-cap"></figcaption>
+    <div class="mt-3 flex justify-center gap-3">
+      <a id="lb-link" href="#" target="_blank" rel="noopener" class="btn btn-sm !bg-white/12 !text-white">View on Instagram</a>
+      <span class="btn btn-sm !text-white/60" id="lb-index">1 / 1</span>
+    </div>
+  </figure>
+</div>
+
+<div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

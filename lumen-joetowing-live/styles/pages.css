@@ -1,0 +1,139 @@
+/* Service and area pages, added 2026-11-16. Loaded after styles.css by those pages, and by services.html for
+   the link chips. Everything that changes a size is scoped to body.lp, so the older pages keep their look.
+   Phone rules (Lumen Clients CLAUDE.md, Phone first): body copy 15px or more, nothing under 13px, taps 44px. */
+
+/* a row of links drawn like the area chips, each one a 44px tap target */
+.chips--links { margin-bottom: 0; }
+.chips--links li { padding: 0; border: 0; background: none; }
+.chips--links li::before { content: none; }
+.chips--links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 2.75rem;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+  background: var(--c-white);
+  color: var(--c-ink);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  text-decoration: none;
+}
+.chips--links a::before { content: ""; flex: none; width: .4rem; height: .4rem; border-radius: 50%; background: var(--c-accent); }
+.chips--links a:hover, .chips--links a:focus-visible { border-color: var(--c-accent); color: var(--c-accent-ink); }
+.eyebrow.eyebrow--links { font-size: var(--fs-2); }
+
+/* Jeffersontown and Shepherdsville are one word wider than a 320px screen at the full headline size */
+@media (max-width: 22rem) { .lp .page-hero h1 { font-size: 1.9rem; } }
+/* no lone "KY" on the second line of a headline */
+.lp .page-hero h1 { text-wrap: balance; }
+
+/* call and text side by side in the page hero, one full width row each on a phone */
+.lp .page-hero .hero__actions { margin-top: var(--sp-6); }
+.lp .page-hero .hero__actions .btn { margin-top: 0; flex: 1 1 14rem; }
+@media (min-width: 40rem) { .lp .page-hero .hero__actions .btn { flex: 0 0 auto; } }
+
+/* the sizes the phone rules ask for */
+.lp .logo-word i, .lp .eyebrow, .lp .hero-facts dt, .lp .review footer { font-size: var(--fs-2); }
+.lp .hero-facts dd, .lp .feature p, .lp .review p, .lp .faq p { font-size: var(--fs-3); }
+.lp .review p:first-child { margin-top: 0; }
+
+/* ---------- 2026-12-10: the menus, and the pages added that day (about, service areas, what to expect) ----------
+   Every page loads this file since then. Nothing below changes a size on the older pages. */
+
+/* Services, Service areas and About open a list on a computer (hover, or keyboard focus); the top link still goes
+   to its own page. The header is ink, so the list is ink too. */
+.nav__item { position: relative; display: flex; align-items: center; }
+.nav .nav__item > a { padding-right: calc(var(--sp-3) + .85em); }
+.nav .nav__item > a::before {
+  content: ""; position: absolute; right: var(--sp-3); top: 50%;
+  width: .38em; height: .38em;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-75%) rotate(45deg);
+}
+.nav__menu {
+  display: none; position: absolute; top: 100%; left: calc(var(--sp-3) * -1); z-index: 70;
+  min-width: 15rem; max-height: min(72vh, 36rem); overflow-y: auto; padding: var(--sp-2);
+  background: var(--c-ink); border: 1px solid var(--c-line-dk); border-top: var(--rule) solid var(--c-accent);
+  border-radius: var(--radius); box-shadow: var(--shadow-lg);
+}
+.nav__item:hover > .nav__menu, .nav__item:focus-within > .nav__menu { display: grid; }
+.nav__menu--2 { grid-template-columns: repeat(2, max-content); }
+.nav .nav__menu a { display: flex; align-items: center; min-height: 2.75rem; margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius); }
+.nav .nav__menu a::after { content: none; }
+.nav .nav__menu a:hover, .nav .nav__menu a:focus-visible { background: var(--c-glass); color: var(--c-white); }
+.site-header .nav .nav__menu a.nav__all { color: var(--c-accent-lt); }
+/* 1024 to 1279px: the row has no room for a sixth word, so Contact waits in the About list (and the call button is
+   right beside it) */
+@media (min-width: 64rem) and (max-width: 79.9375rem) { .nav .nav__wide { display: none; } }
+/* 1024 to 1159px: "Service areas" reads "Areas", so the name beside the logo keeps its room */
+@media (min-width: 64rem) and (max-width: 72.4375rem) { .nav .nav__long { display: none; } }
+
+/* on a phone the same lists open inside the menu, and the menu scrolls when it is taller than the screen */
+.mobile-nav[data-open="true"] { max-height: calc(100vh - 4.5rem); max-height: calc(100dvh - 4.5rem); overflow-y: auto; overscroll-behavior: contain; }
+.mobile-nav nav { padding-bottom: 5rem; }
+.mnav { align-self: stretch; }
+.mnav > summary {
+  display: flex; align-items: center; justify-content: center; gap: var(--sp-3);
+  min-height: 3rem; padding: var(--sp-3) var(--sp-2);
+  font-size: var(--fs-3); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: .06em;
+  color: var(--c-ink); cursor: pointer; list-style: none;
+}
+.mnav > summary::-webkit-details-marker { display: none; }
+.mnav > summary::after {
+  content: ""; width: .5em; height: .5em;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-.15em) rotate(45deg);
+}
+.mnav[open] > summary::after { transform: translateY(.1em) rotate(-135deg); }
+.mnav > summary:hover { background: var(--c-grey); }
+/* the menu's own links sit centred, so an open list does too, on a tinted band */
+.mnav__list { display: grid; justify-items: center; margin: 0 0 var(--sp-2); padding-block: var(--sp-2); background: var(--c-paper); border-block: 1px solid var(--c-line); }
+.mobile-nav .mnav__list a:not(.btn) { font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+/* two buttons side by side under a paragraph */
+.link-row { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
+.link-row .btn { margin-top: 0; }
+
+/* three facts in one row on a computer, a list down the page below that */
+@media (min-width: 64rem) { .feature-grid--3 { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 40rem) and (max-width: 63.9375rem) { .feature-grid--3 { grid-template-columns: 1fr; } }
+
+/* numbered steps: a list down the page at every width, one step to a row, so no box is ever
+   stretched to match a longer neighbour. The number sits beside the words; on a computer the
+   step's name and its sentence sit side by side */
+.lp .steps { grid-template-columns: 1fr; gap: var(--sp-3); }
+.lp .step { display: grid; grid-template-columns: auto 1fr; column-gap: var(--sp-4); align-items: start; }
+.lp .step b { grid-row: span 2; }
+.lp .step h3 { margin-top: 0; }
+.lp .step p { font-size: var(--fs-3); }
+@media (min-width: 64rem) {
+  .lp .step { grid-template-columns: auto 17rem 1fr; column-gap: var(--sp-5); align-items: center; padding: var(--sp-4) var(--sp-5); }
+  .lp .step b { grid-row: auto; }
+  .lp .step p { margin-top: 0; }
+}
+
+/* the area cards on /service-areas: the whole card is the link */
+.area-cards { display: grid; gap: var(--sp-4); margin: var(--sp-8) 0 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .area-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 64rem) { .area-cards { grid-template-columns: repeat(3, 1fr); } }
+.area-card a {
+  display: block; height: 100%; padding: var(--sp-5) var(--sp-4);
+  background: var(--c-white); border: 1px solid var(--c-line); border-left: var(--rule) solid var(--c-accent);
+  border-radius: var(--radius); color: var(--c-body); text-decoration: none;
+}
+.area-card b {
+  display: block; font-family: var(--font-display); font-size: var(--fs-4); font-weight: var(--fw-black);
+  line-height: var(--lh-snug); text-transform: uppercase; letter-spacing: var(--ls-tight); color: var(--c-ink);
+}
+.area-card span { display: block; margin-top: var(--sp-2); font-size: var(--fs-3); }
+.area-card a:hover, .area-card a:focus-visible { border-color: var(--c-accent); box-shadow: var(--shadow-md); }
+.area-card--call a { background: var(--c-ink); border-color: var(--c-ink); border-left-color: var(--c-accent); color: var(--c-on-dark-soft); }
+.area-card--call b { color: var(--c-white); }
+
+/* words beside their heading (the two columns the questions use): the first line starts level with the heading */
+.prose--lead > p:first-child { margin-top: 0; }
+.lp .prose--lead p { font-size: var(--fs-3); }

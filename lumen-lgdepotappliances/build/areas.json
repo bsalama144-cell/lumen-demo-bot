@@ -1,0 +1,13 @@
+{
+  "areas": [
+    {
+      "slug": "broward-county"
+    },
+    {
+      "slug": "miami-dade-county"
+    },
+    {
+      "slug": "palm-beach-county"
+    }
+  ]
+}
