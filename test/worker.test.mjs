@@ -278,7 +278,8 @@ test("the Worker wakes at 23 past each hour from 14:00 to 18:00 UTC on Mondays, 
   assert.equal(BLOG_CLOCK, BLOG_CLOCK_LINE);
   // Cloudflare runs cron lines on UTC, and its weekdays run 1 = Sunday to 7 = Saturday, so the day is named, not numbered.
   const toml = fs.readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8");
-  assert.match(toml, /\n\[triggers\]\ncrons = \["23 14-18 \* \* mon"\]\n/);
+  // the second line is the watch on demo builds (worker/src/watch.js, test/demo-watch.test.mjs)
+  assert.match(toml, /\n\[triggers\]\ncrons = \["23 14-18 \* \* mon", "\*\/10 \* \* \* \*"\]\n/);
   // Every Monday for three years, in summer time and in winter time: the blog job's own three starts, in their order.
   let mondays = 0;
   for (let t = Date.UTC(2026, 0, 5); t < Date.UTC(2029, 0, 1); t += 7 * 864e5) {

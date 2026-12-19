@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - name: Test the Worker
-        run: node --test test/worker.test.mjs
+        run: node --test test/worker.test.mjs test/demo-watch.test.mjs
       - name: Deploy lumen-demo-hook
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

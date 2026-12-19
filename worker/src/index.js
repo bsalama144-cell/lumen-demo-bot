@@ -2,6 +2,7 @@
 // GoHighLevel cannot send custom headers, so the secret is the last URL segment: POST /hook/<HOOK_SECRET>.
 import { handleClientRoute } from "./client.js";
 import { BLOG_CLOCK, startBlog } from "./blog-clock.js";
+import { WATCH_CLOCK, watchBuild, checkBuilds } from "./watch.js";
 
 const GOOGLE_LINK_FIELD_ID = "5JsaUKD1KXK4pjcFwnX2";
 const DEDUPE_SECONDS = 30 * 60;
@@ -113,6 +114,8 @@ async function run(env, payload) {
       body: JSON.stringify({ event_type: "build-demo", client_payload: { contact_id: contactId, google_link: link, business_name: name, city, state, phone, trade, slug } }),
     });
     if (r.status !== 204) throw new Error(`GitHub dispatch ${r.status} ${(await r.text()).slice(0, 160)}`);
+    // GitHub took the start; the watch (watch.js) speaks up if no demo comes back
+    try { await watchBuild(env, contactId, name); } catch (e2) { console.log("could not watch the build", String((e2 && e2.message) || e2)); }
   } catch (e) {
     console.log("hook failed", String(e));
     await env.SEEN.delete("seen:" + contactId); // a failed start must not block the retry
@@ -144,8 +147,10 @@ export default {
     return new Response(JSON.stringify({ ok: true, accepted: contactId }), { status: 202, headers: { "content-type": "application/json" } });
   },
 
-  // Cloudflare's clock (wrangler.toml [triggers]): Monday's blog start (src/blog-clock.js). Any other line does nothing.
+  // Cloudflare's clock (wrangler.toml [triggers]): Monday's blog start (src/blog-clock.js) and, every 10 minutes, the
+  // watch on the demo builds this Worker started (src/watch.js). Any other line does nothing.
   async scheduled(controller, env) {
     if (controller.cron === BLOG_CLOCK) await startBlog(env, controller.scheduledTime);
+    if (controller.cron === WATCH_CLOCK) await checkBuilds(env, controller.scheduledTime, ghl);
   },
 };
