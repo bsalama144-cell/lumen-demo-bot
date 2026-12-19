@@ -37,6 +37,10 @@
       "mode": "site",
       "project": "lumen-eugenehandyman"
     },
+    "lumen-isimobiledetailing": {
+      "mode": "site",
+      "project": "lumen-isimobiledetailing"
+    },
     "lumen-mckenzieelectric": {
       "mode": "site",
       "project": "lumen-mckenzieelectric"
