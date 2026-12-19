@@ -4352,5 +4352,19 @@
   "file": "home/00babcfe15e7.webp",
   "from": "Slay Tintz",
   "date": "2026-12-19"
+ },
+ {
+  "id": "9845129ebcb0",
+  "family": "electrical",
+  "kind": "svc",
+  "title": "Panel upgrades",
+  "words": [
+   "panel",
+   "upgrade"
+  ],
+  "scene": "a clean electrical breaker panel mounted on a garage wall",
+  "file": "electrical/9845129ebcb0.webp",
+  "from": "Witness Electrical LLC",
+  "date": "2026-12-19"
  }
 ]
