@@ -4468,5 +4468,19 @@
   "file": "auto/f413976bb78d.webp",
   "from": "The rico touch detailing",
   "date": "2026-12-19"
+ },
+ {
+  "id": "3286f4eef6f2",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Soffit painting",
+  "words": [
+   "painting",
+   "soffit"
+  ],
+  "scene": "the painted white soffit under the eaves of a stucco house against a blue sky",
+  "file": "painting/3286f4eef6f2.webp",
+  "from": "Fresh Finish Custom Coatings",
+  "date": "2026-12-19"
  }
 ]
