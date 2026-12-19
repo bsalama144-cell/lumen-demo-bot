@@ -4624,5 +4624,19 @@
   "file": "auto/be0e00b88c8a.webp",
   "from": "Santiago's Wheels & Tires",
   "date": "2026-12-19"
+ },
+ {
+  "id": "1d7d48daa285",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Maintenance and DOT",
+  "words": [
+   "dot",
+   "maintenance"
+  ],
+  "scene": "a semi truck parked inside a clean shop bay",
+  "file": "auto/1d7d48daa285.webp",
+  "from": "Protech Diesel Services",
+  "date": "2026-12-19"
  }
 ]
