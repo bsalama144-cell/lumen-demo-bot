@@ -4497,5 +4497,49 @@
   "file": "auto/d694be8f169d.webp",
   "from": "Blue Diamond Fleet Maintenance Mobile",
   "date": "2026-12-19"
+ },
+ {
+  "id": "60f526ae9224",
+  "family": "home",
+  "kind": "svc",
+  "title": "Home window tint",
+  "words": [
+   "home",
+   "tint",
+   "window"
+  ],
+  "scene": "a bright living room window with tinted film and a sofa",
+  "file": "home/60f526ae9224.webp",
+  "from": "525Tints",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "a5573dec4f27",
+  "family": "home",
+  "kind": "svc",
+  "title": "Tint removal and retint",
+  "words": [
+   "removal",
+   "retint",
+   "tint"
+  ],
+  "scene": "a car side window with fresh dark tint film, parked outside",
+  "file": "home/a5573dec4f27.webp",
+  "from": "525Tints",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "f9fa07152b34",
+  "family": "home",
+  "kind": "svc",
+  "title": "Small wraps",
+  "words": [
+   "small",
+   "wrap"
+  ],
+  "scene": "a car roof with a gloss black vinyl wrap",
+  "file": "home/f9fa07152b34.webp",
+  "from": "525Tints",
+  "date": "2026-12-19"
  }
 ]
