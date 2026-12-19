@@ -4366,5 +4366,33 @@
   "file": "electrical/9845129ebcb0.webp",
   "from": "Witness Electrical LLC",
   "date": "2026-12-19"
+ },
+ {
+  "id": "271ac8271827",
+  "family": "auto",
+  "kind": "svc",
+  "title": "NYS inspections",
+  "words": [
+   "inspection",
+   "nys"
+  ],
+  "scene": "a car parked in a clean service bay with the hood closed",
+  "file": "auto/271ac8271827.webp",
+  "from": "Walden Automotive Center",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "e2b338c39320",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Photo inspections",
+  "words": [
+   "inspection",
+   "photo"
+  ],
+  "scene": "a parked sedan in a lot in daylight, seen from the front corner",
+  "file": "auto/e2b338c39320.webp",
+  "from": "Walden Automotive Center",
+  "date": "2026-12-19"
  }
 ]
