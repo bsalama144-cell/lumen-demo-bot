@@ -4568,5 +4568,34 @@
   "file": "auto/0bb5b7dcdbc2.webp",
   "from": "W & V Auto Repair",
   "date": "2026-12-19"
+ },
+ {
+  "id": "66978fd1d680",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Clay bar treatment",
+  "words": [
+   "bar",
+   "clay",
+   "treatment"
+  ],
+  "scene": "A glossy dark car hood with water beads in a driveway",
+  "file": "auto/66978fd1d680.webp",
+  "from": "ISI Mobile Detailing",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "40142012f133",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Vans and trucks",
+  "words": [
+   "truck",
+   "vans"
+  ],
+  "scene": "A clean white van parked in a driveway",
+  "file": "auto/40142012f133.webp",
+  "from": "ISI Mobile Detailing",
+  "date": "2026-12-19"
  }
 ]
