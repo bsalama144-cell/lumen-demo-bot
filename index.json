@@ -4424,5 +4424,34 @@
   "file": "auto/89e6e1ed140f.webp",
   "from": "Mario's Towing",
   "date": "2026-12-19"
+ },
+ {
+  "id": "7b1be2a7622f",
+  "family": "home",
+  "kind": "svc",
+  "title": "Commercial tint",
+  "words": [
+   "commercial",
+   "tint"
+  ],
+  "scene": "a bright office storefront with tinted glass windows and a glass door",
+  "file": "home/7b1be2a7622f.webp",
+  "from": "Tinted Visionz",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "2444c5eb1d61",
+  "family": "home",
+  "kind": "svc",
+  "title": "Paint protection film",
+  "words": [
+   "film",
+   "paint",
+   "protection"
+  ],
+  "scene": "a glossy dark car hood in a clean garage with soft light",
+  "file": "home/2444c5eb1d61.webp",
+  "from": "Tinted Visionz",
+  "date": "2026-12-19"
  }
 ]
