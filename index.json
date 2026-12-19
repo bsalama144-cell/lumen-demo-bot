@@ -4482,5 +4482,20 @@
   "file": "painting/3286f4eef6f2.webp",
   "from": "Fresh Finish Custom Coatings",
   "date": "2026-12-19"
+ },
+ {
+  "id": "d694be8f169d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "BIT and DOT inspections",
+  "words": [
+   "bit",
+   "dot",
+   "inspection"
+  ],
+  "scene": "a white commercial box truck parked in a gravel fleet yard",
+  "file": "auto/d694be8f169d.webp",
+  "from": "Blue Diamond Fleet Maintenance Mobile",
+  "date": "2026-12-19"
  }
 ]
