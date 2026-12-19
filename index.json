@@ -4597,5 +4597,32 @@
   "file": "auto/40142012f133.webp",
   "from": "ISI Mobile Detailing",
   "date": "2026-12-19"
+ },
+ {
+  "id": "71c360553d59",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Wheels",
+  "words": [
+   "wheel"
+  ],
+  "scene": "a set of shiny alloy wheels stacked on a shop floor",
+  "file": "auto/71c360553d59.webp",
+  "from": "Santiago's Wheels & Tires",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "be0e00b88c8a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Alignments and care",
+  "words": [
+   "alignment",
+   "care"
+  ],
+  "scene": "a car tire and wheel on a shop floor next to an alignment rack",
+  "file": "auto/be0e00b88c8a.webp",
+  "from": "Santiago's Wheels & Tires",
+  "date": "2026-12-19"
  }
 ]
