@@ -7,7 +7,9 @@ run-name: transcribe call ${{ inputs.message_id }}
 # download or pay for (Baraa, 2026-12-07). By default Whisper runs on this machine, so the audio goes nowhere and the
 # call spends none of the free Workers AI allowance the demo logos are drawn from: on 2026-12-15 a batch of 13 calls on
 # Workers AI used all of it and the next demo went out with its name in plain type. The transcript is the run's
-# handoff file, which the thread downloads and deletes, and which is gone after one day either way.
+# handoff file, which the thread downloads and deletes, and which is gone after one day either way. This repository is
+# public (2026-12-19), so anyone can download a run's files: the handoff is sealed to the public key the thread passes
+# as seal_to (scripts/seal.mjs), and a run with no usable key stops before it downloads the call.
 
 on:
   workflow_dispatch:
@@ -16,6 +18,7 @@ on:
       location_id: { description: "Sub-account the call is in; empty is the Lumen sub-account", required: false, default: "" }
       language: { description: "Language code such as en or es; empty lets Whisper tell", required: false, default: "" }
       engine: { description: "local (this machine's Whisper, free) unless one call cannot wait: workers-ai or auto spend the demo logos' free allowance", required: false, default: "local" }
+      seal_to: { description: "The thread's public key from scripts/seal.mjs keys, PEM in base64: the transcript is sealed to it", required: true }
 
 env:
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
@@ -33,6 +36,11 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+
+      - name: Check the seal key
+        env:
+          SEAL_TO: ${{ inputs.seal_to }}
+        run: node scripts/seal.mjs check
 
       - name: Install ffmpeg
         # Ubuntu 24.04 runners can stall for many minutes on apt's man-db trigger
@@ -52,6 +60,11 @@ jobs:
           LANGUAGE: ${{ inputs.language }}
           ENGINE: ${{ inputs.engine }}
         run: node scripts/transcribe-call.mjs "$MESSAGE_ID" out
+
+      - name: Seal the transcript
+        env:
+          SEAL_TO: ${{ inputs.seal_to }}
+        run: node scripts/seal.mjs seal out
 
       - uses: actions/upload-artifact@v4
         with:
