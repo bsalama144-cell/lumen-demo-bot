@@ -4638,5 +4638,19 @@
   "file": "auto/1d7d48daa285.webp",
   "from": "Protech Diesel Services",
   "date": "2026-12-19"
+ },
+ {
+  "id": "639728bee313",
+  "family": "home",
+  "kind": "svc",
+  "title": "BMW diagnostics",
+  "words": [
+   "bmw",
+   "diagnostic"
+  ],
+  "scene": "a BMW engine bay with the hood open in a clean garage",
+  "file": "home/639728bee313.webp",
+  "from": "Sewo Automotive & Electronics LLC",
+  "date": "2026-12-19"
  }
 ]
