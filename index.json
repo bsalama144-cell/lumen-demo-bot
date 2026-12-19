@@ -4394,5 +4394,35 @@
   "file": "auto/e2b338c39320.webp",
   "from": "Walden Automotive Center",
   "date": "2026-12-19"
+ },
+ {
+  "id": "4c79504a47b6",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Emergency car towing",
+  "words": [
+   "car",
+   "emergency",
+   "towing"
+  ],
+  "scene": "a quiet roadside at dusk with an empty shoulder and glowing streetlights",
+  "file": "auto/4c79504a47b6.webp",
+  "from": "Mario's Towing",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "89e6e1ed140f",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Tow to a repair shop",
+  "words": [
+   "repair",
+   "shop",
+   "tow"
+  ],
+  "scene": "an empty auto repair shop bay with a lift and open garage door",
+  "file": "auto/89e6e1ed140f.webp",
+  "from": "Mario's Towing",
+  "date": "2026-12-19"
  }
 ]
