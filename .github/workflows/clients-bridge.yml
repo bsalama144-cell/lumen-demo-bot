@@ -1,0 +1,166 @@
+name: clients bridge
+run-name: clients ${{ inputs.job || 'check' }} ${{ inputs.folder || inputs.domains }}
+
+# Until 1 Jan 2027 GitHub refuses every Actions job in the private repos (the account's free December minutes are used
+# up), and lumen-clients cannot go public (client notes and emails in its history). This public repo runs free, so the
+# client sites go live from here (Baraa, 2026-12-19): bridge/mirror.mjs copies only what is already live on the client
+# sites to the branch client-sites, then starts the deploy job below. Every job runs lumen-clients' own scripts on that
+# copy, the same way lumen-clients' deploy, live check, uptime, site audit and seo checklist workflows do.
+# The tag client-sites-live marks the copy that went live last: the next deploy sends what changed after it.
+# From 1 Jan 2027 lumen-clients runs these itself again: the scheduled checks here stop by themselves then.
+
+on:
+  schedule:
+    - cron: "13 11 * * *" # uptime, every day, as lumen-clients uptime.yml
+    - cron: "23 11 * * 1" # site audit, Mondays, as lumen-clients site-audit.yml
+  workflow_dispatch:
+    inputs:
+      job: { description: "deploy, live-check, uptime, site-audit or seo-checklist", type: choice, options: [deploy, live-check, uptime, site-audit, seo-checklist], default: deploy }
+      folder: { description: "deploy: one folder as it is on client-sites (empty: what changed). live-check: the folder to check", required: false, default: "" }
+      before: { description: "live-check only: a client-sites commit whose page addresses must still answer", required: false, default: "" }
+      chat: { description: "live-check only: page path to ask the chat an hours question from, for example /about/", required: false, default: "" }
+      expect: { description: "live-check only: his hours reply from his lumen-chat facts file", required: false, default: "" }
+      look: { description: "live-check only: page paths, comma separated, to read robots tags from in a real browser", required: false, default: "" }
+      domains: { description: "seo-checklist only: domains, space separated (empty: every client site)", required: false, default: "" }
+
+permissions:
+  contents: read
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
+  CLIENT_DOMAINS: "tintprosukiah.com smctowing.com turciosexoticauto.com theweldingguys.com suncoastfloors.com lgdepothomeservice.com rehnerconstructionoh.com joetowingandrecovery.com eugenehandymanma.com uvprotectwindowtint.com mckenzieelectricservice.com atlanautoglass.com"
+
+jobs:
+  which:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      job: ${{ steps.pick.outputs.job }}
+    steps:
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          JOB: ${{ inputs.job }}
+        run: |
+          if [ "$EVENT" = "schedule" ]; then
+            if [ "$(date -u +%Y%m%d)" -ge 20270101 ]; then echo "1 Jan 2027 or later: lumen-clients runs its own checks again"; echo "job=none" >> "$GITHUB_OUTPUT"; exit 0; fi
+            case "$CRON" in "13 11 * * *") JOB=uptime ;; "23 11 * * 1") JOB=site-audit ;; *) JOB=none ;; esac
+          fi
+          echo "job=$JOB" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: which
+    if: needs.which.outputs.job == 'deploy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: clients-deploy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: client-sites
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: deploy the changed client folders
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ONLY_FOLDER: ${{ inputs.folder }}
+        # deploy-changed.mjs looks for lumen-clients' own last green deploy first; there is none here, so it takes
+        # BEFORE: the copy that went live last. The first copy ever has none and deploys nothing, so it only marks.
+        run: |
+          git fetch -q --no-tags origin "+refs/tags/client-sites-live:refs/tags/client-sites-live" 2>/dev/null || true
+          BEFORE="$(git rev-parse -q --verify 'refs/tags/client-sites-live^{commit}' || true)"
+          export BEFORE
+          echo "last copy that went live: ${BEFORE:-none}"
+          node .github/scripts/deploy-changed.mjs
+      - name: mark this copy as live
+        if: success() && inputs.folder == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:refs/tags/client-sites-live
+
+  live-check:
+    needs: which
+    if: needs.which.outputs.job == 'live-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: client-sites
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: compare the live site with client-sites
+        env:
+          FOLDER: ${{ inputs.folder }}
+          BEFORE: ${{ inputs.before }}
+        run: node .github/scripts/live-check.mjs
+      - name: look at live pages in a real browser
+        if: ${{ always() && (inputs.chat != '' || inputs.look != '') }}
+        env:
+          FOLDER: ${{ inputs.folder }}
+          LOOK: ${{ inputs.look }}
+          CHAT_PATH: ${{ inputs.chat }}
+          EXPECT: ${{ inputs.expect }}
+          PW_DIR: ${{ runner.temp }}/pw
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$PW_DIR" playwright-core
+          node .github/scripts/live-chat.mjs
+
+  uptime:
+    needs: which
+    if: needs.which.outputs.job == 'uptime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bridge
+          persist-credentials: false
+      - name: check every client home page
+        run: bash bridge/uptime.sh
+
+  site-audit:
+    needs: which
+    if: needs.which.outputs.job == 'site-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: client-sites
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test .github/scripts/site-audit.test.mjs
+      - run: node .github/scripts/site-audit.mjs $CLIENT_DOMAINS
+
+  seo-checklist:
+    needs: which
+    if: needs.which.outputs.job == 'seo-checklist'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: client-sites
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g lighthouse
+      - env:
+          DOMAINS: ${{ inputs.domains }}
+        run: node .github/scripts/seo-checklist.mjs ${DOMAINS:-$CLIENT_DOMAINS}
