@@ -4310,5 +4310,47 @@
   "file": "home/ed22858225f9.webp",
   "from": "s10 Motorsport",
   "date": "2026-12-18"
+ },
+ {
+  "id": "89fe30784001",
+  "family": "home",
+  "kind": "svc",
+  "title": "Windshield tint",
+  "words": [
+   "tint",
+   "windshield"
+  ],
+  "scene": "a car windshield with a tinted film strip, parked in a driveway",
+  "file": "home/89fe30784001.webp",
+  "from": "Slay Tintz",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "e94b773af1d1",
+  "family": "home",
+  "kind": "svc",
+  "title": "Taillight tint",
+  "words": [
+   "taillight",
+   "tint"
+  ],
+  "scene": "the rear of a dark car with smoked taillights in a driveway",
+  "file": "home/e94b773af1d1.webp",
+  "from": "Slay Tintz",
+  "date": "2026-12-19"
+ },
+ {
+  "id": "00babcfe15e7",
+  "family": "home",
+  "kind": "svc",
+  "title": "Mobile tinting",
+  "words": [
+   "mobile",
+   "tinting"
+  ],
+  "scene": "a car parked in a quiet residential driveway ready for tinting",
+  "file": "home/00babcfe15e7.webp",
+  "from": "Slay Tintz",
+  "date": "2026-12-19"
  }
 ]
