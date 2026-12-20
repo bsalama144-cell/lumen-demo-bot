@@ -41,6 +41,10 @@
       "mode": "site",
       "project": "lumen-isimobiledetailing"
     },
+    "lumen-contractorcarloscleaning": {
+      "mode": "site",
+      "project": "lumen-contractorcarloscleaning"
+    },
     "lumen-mckenzieelectric": {
       "mode": "site",
       "project": "lumen-mckenzieelectric"

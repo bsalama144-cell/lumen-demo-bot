@@ -1,0 +1,28 @@
+{
+  "areas": [
+    {
+      "slug": "sedalia"
+    },
+    {
+      "slug": "warrensburg"
+    },
+    {
+      "slug": "smithton"
+    },
+    {
+      "slug": "warsaw"
+    },
+    {
+      "slug": "pettis-county"
+    },
+    {
+      "slug": "johnson-county"
+    },
+    {
+      "slug": "saline-county"
+    },
+    {
+      "slug": "morgan-county"
+    }
+  ]
+}
