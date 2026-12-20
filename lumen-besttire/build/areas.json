@@ -1,0 +1,40 @@
+{
+  "areas": [
+    {
+      "slug": "tolleson"
+    },
+    {
+      "slug": "glendale"
+    },
+    {
+      "slug": "tempe"
+    },
+    {
+      "slug": "avondale"
+    },
+    {
+      "slug": "goodyear"
+    },
+    {
+      "slug": "litchfield-park"
+    },
+    {
+      "slug": "peoria"
+    },
+    {
+      "slug": "chandler"
+    },
+    {
+      "slug": "mesa"
+    },
+    {
+      "slug": "surprise"
+    },
+    {
+      "slug": "gilbert"
+    },
+    {
+      "slug": "buckeye"
+    }
+  ]
+}

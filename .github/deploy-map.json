@@ -45,6 +45,10 @@
       "mode": "site",
       "project": "lumen-contractorcarloscleaning"
     },
+    "lumen-besttire": {
+      "mode": "site",
+      "project": "lumen-besttire"
+    },
     "lumen-mckenzieelectric": {
       "mode": "site",
       "project": "lumen-mckenzieelectric"
