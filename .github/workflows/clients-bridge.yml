@@ -28,7 +28,7 @@ permissions:
 
 env:
   CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
-  CLIENT_DOMAINS: "tintprosukiah.com smctowing.com turciosexoticauto.com theweldingguys.com suncoastfloors.com lgdepothomeservice.com rehnerconstructionoh.com joetowingandrecovery.com eugenehandymanma.com uvprotectwindowtint.com mckenzieelectricservice.com atlanautoglass.com isimobiledetailing.com carloscleaningservice.com besttiresaz.com"
+  CLIENT_DOMAINS: "tintprosukiah.com smctowing.com turciosexoticauto.com theweldingguys.com suncoastfloors.com lgdepothomeservice.com rehnerconstructionoh.com joetowingandrecovery.com eugenehandymanma.com uvprotectwindowtint.com mckenzieelectricservice.com atlanautoglass.com isimobiledetailing.com carloscleaningservice.com besttiresaz.com firstandbestmechanicalservices.com"
 
 jobs:
   which:
