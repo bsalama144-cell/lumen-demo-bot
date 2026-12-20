@@ -3,12 +3,17 @@
  "name": "Contractor Carlos Cleaning Services",
  "city": "Sedalia",
  "state": "MO",
- "phoneTel": "+16602217072",
- "domain": "",
+ "phoneTel": "+16606385603",
+ "domain": "carlosmcleaningservices.com",
  "pages": [
   "home-cleaning",
   "deep-cleaning",
-  "office-cleaning",
-  "basement-and-garage"
- ]
+  "office-and-commercial",
+  "floor-shine",
+  "basement-cleaning"
+ ],
+ "forms": {
+  "quote": "gfBdjbNVpAmeo8p5MvDM",
+  "feedback": "gaN9u1THl529s3qwMylT"
+ }
 }
