@@ -49,6 +49,14 @@
       "mode": "site",
       "project": "lumen-besttire"
     },
+    "lumen-firstandbestmechanical": {
+      "mode": "site",
+      "project": "lumen-firstandbestmechanical",
+      "without": [
+        "our-work",
+        "reviews"
+      ]
+    },
     "lumen-mckenzieelectric": {
       "mode": "site",
       "project": "lumen-mckenzieelectric"

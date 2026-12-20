@@ -1,0 +1,64 @@
+{
+  "areas": [
+    {
+      "slug": "lawrenceville"
+    },
+    {
+      "slug": "dacula"
+    },
+    {
+      "slug": "snellville"
+    },
+    {
+      "slug": "duluth"
+    },
+    {
+      "slug": "suwanee"
+    },
+    {
+      "slug": "lilburn"
+    },
+    {
+      "slug": "loganville"
+    },
+    {
+      "slug": "buford"
+    },
+    {
+      "slug": "norcross"
+    },
+    {
+      "slug": "tucker"
+    },
+    {
+      "slug": "stone-mountain"
+    },
+    {
+      "slug": "peachtree-corners"
+    },
+    {
+      "slug": "alpharetta"
+    },
+    {
+      "slug": "conyers"
+    },
+    {
+      "slug": "sandy-springs"
+    },
+    {
+      "slug": "decatur"
+    },
+    {
+      "slug": "roswell"
+    },
+    {
+      "slug": "atlanta"
+    },
+    {
+      "slug": "marietta"
+    },
+    {
+      "slug": "douglasville"
+    }
+  ]
+}
