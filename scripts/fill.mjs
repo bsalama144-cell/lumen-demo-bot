@@ -198,6 +198,14 @@ const look = {
   type: A.look && TYPES[A.look.type] ? A.look.type : "condensed",
   divider: A.look && DIVIDERS.includes(A.look.divider) ? A.look.divider : guessDivider(),
 };
+// the wide type is so wide that one long word ("MASSACHUSETTS") runs past the edge of a small phone. A page whose main
+// headings hold a word that long says so, and styles.css then sets those headings in the type's normal width on a phone
+const LONG_WORD = 12;
+const htmlTag = (...headings) => {
+  const words = [A.hero.h1, A.form.heading, A.services.heading, A.work?.heading, A.about.heading, A.reviews?.heading, A.contact.heading, ...headings]
+    .flatMap((h) => sub(h || "").replace(/[[\]]/g, "").split(/[\s-]+/));
+  return `<html lang="en" data-type="${look.type}"${look.type === "wide" && words.some((w) => [...w].length >= LONG_WORD) ? " data-long-word" : ""}>`;
+};
 
 // ---------- backdrop: the business's own picture, small, blurred and dark, behind the dark sections ----------
 let backdrop = null;
@@ -399,7 +407,7 @@ const quoteForm = (prefix, msgPlaceholder, submit) => GHL.quote ? `${ghlBox(GHL.
 
 // ---------- the page ----------
 const head = `<!DOCTYPE html>
-<html lang="en" data-type="${look.type}">
+${htmlTag()}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -917,7 +925,7 @@ const index = head + header + hero + band + bodyHtml + footer;
 
 // ---------- review page: the link the owner texts after a job ----------
 const reviewPage = `<!DOCTYPE html>
-<html lang="en" data-type="${look.type}">
+${htmlTag()}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -965,7 +973,7 @@ ${funnel("h2", GHL.feedback)}
 // site's own root before anything loads. Its buttons sit in footer-actions because the template hides hero__actions on
 // phones, and it has no skip link because that would leave the page once the links start from the root
 const notFoundPage = !CLIENT ? "" : `<!DOCTYPE html>
-<html lang="en" data-type="${look.type}">
+${htmlTag()}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1047,7 +1055,7 @@ ${it.page_faq.map((f) => `      <details class="faq"><summary>${t(f.q)}</summary
 </section>
 ` : "";
   const page = `<!DOCTYPE html>
-<html lang="en" data-type="${look.type}">
+${htmlTag(it.title, pageTitle)}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -515,6 +515,9 @@ body.is-review { background: var(--c-surface); }
   .pills { order: 5; margin: var(--sp-5) 0 0; }
   /* the wide type runs small at phone size; its headings step up so every type reads from arm's length */
   .head h2, .about h2 { font-size: calc(var(--fs-5) * max(var(--ds), .8)); }
+  /* a word of 12 letters or more in the wide type is wider than a small phone: those pages use its normal width here
+     (fill.mjs sets data-long-word) */
+  html[data-type="wide"][data-long-word] h1, html[data-type="wide"][data-long-word] h2:not(.closer__name) { font-stretch: 100%; }
   /* sections sit closer: 4rem above and below instead of 5.5rem, and the content starts 2rem under its heading */
   .section { padding-block: var(--sp-8); }
   .cards, .gallery, .steps { margin-top: var(--sp-6); }
