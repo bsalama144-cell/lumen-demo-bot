@@ -1,0 +1,130 @@
+{
+  "week": "2026-12-21",
+  "state": "written",
+  "alerted": false,
+  "reason": "",
+  "publishedAt": "",
+  "post": {
+    "keyword": "Auto painting near me",
+    "pattern": "near-me",
+    "title": "Auto painting near me in Waukegan: how to pick a shop",
+    "h1": "Auto painting near me in Waukegan: what to look for in a paint shop",
+    "slug": "auto-painting-near-me-waukegan",
+    "description": "Looking for auto painting near you in Waukegan? Here is what good paint work looks like, what to ask a shop and how to check the car at pickup.",
+    "lead": "The right auto painting shop near you in Waukegan is one that preps the panel properly, matches the color to your actual car and lets you see its work before you hand over the keys. Here is how to tell a careful paint shop from a quick one, and how to check the job when you pick the car up.",
+    "service_url": "/auto-painting/",
+    "service_line": "See our auto painting service in Waukegan, IL",
+    "sections": [
+      {
+        "h2": "Good paint work is mostly prep",
+        "paragraphs": [
+          "The color you see is the last, thin part of the job. Under it the panel has to be straight, sanded, clean and primed, because paint hides nothing. A sanding scratch, a speck of dust or an oily fingerprint shows through the gloss once it dries.",
+          "Masking is the other half. Everything that is not getting paint is covered: glass, rubber, trim, lights and wheels. A shop that rushes this leaves a fine gritty mist on your windows and a hard paint line on the door seals.",
+          "At our shop the car is prepped and masked first, so paint only goes where it should."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "The paint code is only where the match begins",
+        "paragraphs": [
+          "Every car carries a paint code on a tag, and it gives the painter the formula the car left the factory with. Your car has since sat in sun, road salt and car washes, so the color on it has moved away from that formula. A painter matches to the panel beside the repair, not to the tag.",
+          "Metallic and pearl colors are harder. The flakes in the paint lie differently depending on how it is sprayed, so the same mix can look lighter from one side and darker from the other. That is why a painter often fades the new color out into the neighboring panel instead of stopping at the gap. Your eye has no edge to find.",
+          "Silver, pearl white and bright red are the colors to ask about. If your car is one of them, ask how the shop plans to handle the panels next to the repair."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What to ask a paint shop before you leave the car",
+        "paragraphs": [
+          "Ask these at the counter, with the car in front of both of you. A shop that does the work every day answers them without a pause.",
+          "When you call us, tell us what happened and what car it is. Photos help."
+        ],
+        "list": [
+          "Do you match the color to my car, or only to the paint code?",
+          "Will you blend into the panels beside the repair?",
+          "What comes off the car, and what gets masked?",
+          "Is there body work under the paint, and is it in the estimate?",
+          "Who do I talk to while the car is here?",
+          "Can I see a car you have painted?"
+        ],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What to look at when you walk into the shop",
+        "paragraphs": [
+          "Look at the cars that are in the middle of a job. On a masked car the paper and tape should sit tight to every edge, with no gaps around the glass or the wheels. Parts that came off, like handles, lights and trim, should be set aside together and not piled on the floor.",
+          "Then look at a finished car in the lot. Stand at one corner and look down the side. The reflection should run smooth from panel to panel, and the color should not change where one panel ends and the next begins.",
+          "The photos on our site show how we do it: a roof and a hood in fresh paint, with the rest of the car covered."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "One panel or the whole car",
+        "paragraphs": [
+          "Most cars need one panel painted, not a repaint. A scraped door, a chipped hood or a repaired fender is a single panel matched to the rest of the car.",
+          "A full repaint makes sense when the trouble is everywhere. You see it as clear coat peeling in white, flaky patches on the roof, hood and trunk, or as color that has gone dull and chalky on every flat surface. Rub a dull spot with a damp cloth. If the shine comes back only while it is wet, the top coat is worn through.",
+          "We paint a hood, a door, a single panel or the whole body. Paint is also the last step of a body repair, so after a collision repair, a bumper or a dent, we paint the new work to match the rest of the car."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "How to check the paint when you pick the car up",
+        "paragraphs": [
+          "Check the car before you drive off, while you and the painter can both point at the same spot.",
+          "A good paint job is finished after it is sprayed. Buffing out after paint is part of how we finish the job, and the car is washed by hand and polished before it leaves."
+        ],
+        "list": [
+          "Move the car outside into daylight. Shop lights hide a color difference.",
+          "Stand back and compare the painted panel with the ones beside it.",
+          "Walk around and look along the side from a low angle. Metallic paint shows a mismatch from the side first.",
+          "Find the reflection of a straight line, like a roof edge, and follow it across the panel. It should not ripple or look pebbled.",
+          "Run the back of your hand over the paint. Trapped dust feels like grains of sand.",
+          "Look at the glass, rubber seals and trim for paint mist and tape lines.",
+          "Open the door or hood and check that the color wraps cleanly around the edges."
+        ],
+        "list_style": "steps"
+      },
+      {
+        "h2": "Why a shop near you matters for paint",
+        "paragraphs": [
+          "Paint work means more than one trip. You bring the car in to be looked at, you drop it off, you pick it up, and you may want to stop by while it is masked to see how it is going. A shop close to home makes each of those easy.",
+          "A local shop also has a local name. Ask your mechanic where they would send their own car for paint. Three customers wrote that their own mechanic sent them to us.",
+          "Our shop is in Waukegan, open Monday to Saturday."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      }
+    ],
+    "closing": {
+      "h2": "Have your paint looked at in Waukegan",
+      "paragraphs": [
+        "Call or send the form and tell us about the car: what happened, what color it is and which panels are involved. A photo in daylight helps.",
+        "Estimates are free. We look the car over, explain the repair and tell you whether it needs one panel or more before any work begins."
+      ]
+    },
+    "faq": [
+      {
+        "q": "Can you paint a used part I bought myself?",
+        "a": "Yes. A used part may not be your car's color, so we color match it before we install it. One family brought in a used bumper for an older car, and wrote that the car looks perfect now."
+      },
+      {
+        "q": "How long will a paint job take?",
+        "a": "It depends on the damage and the parts. Once we have looked at the car, we explain the repair, and we keep you updated as parts come in."
+      },
+      {
+        "q": "Can paint work go through my insurance?",
+        "a": "We work with insurance companies and talk to them for you. Tell us who yours is when you call. You can also pay out of pocket."
+      },
+      {
+        "q": "¿Hablan español?",
+        "a": "Sí. Se habla Español. Hablamos español en el taller, so call or send the form and tell us about the car in the language you prefer."
+      }
+    ],
+    "caption_facebook": "Looking for auto painting near you in Waukegan? We wrote up what good paint work looks like, what to ask a shop before you leave the car and how to check the match in daylight when you pick it up. Give it a read before you choose a paint shop.",
+    "caption_instagram": "How do you tell a careful paint shop from a quick one? Read the post at turciosexoticauto.com. #Waukegan #AutoPainting #AutoBodyShop #PaintMatch"
+  }
+}
