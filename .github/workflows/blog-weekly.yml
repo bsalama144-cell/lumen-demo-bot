@@ -20,9 +20,13 @@ on:
       timezone: "America/New_York"
     - cron: "23 13 * * 1"
       timezone: "America/New_York"
-  # The same three starts on time, from Cloudflare's clock: the lumen-demo-hook Worker (worker/src/blog-clock.js) sends
-  # this event with the start's line, because GitHub's own schedule can start hours late. Both may start the same Monday:
-  # a later start does only what is still missing.
+    # Tuesday to Friday, one start each morning for what Monday could not finish: a post put off because Claude's weekly
+    # limit was used up, or a message held while a client's card had failed. Everyone else is left alone.
+    - cron: "23 10 * * 2-5"
+      timezone: "America/New_York"
+  # The same starts on time, from Cloudflare's clock: the lumen-demo-hook Worker (worker/src/blog-clock.js) sends this
+  # event with the start's line, because GitHub's own schedule can start hours late. Both may start the same day: a later
+  # start does only what is still missing.
   repository_dispatch:
     types: [blog-weekly]
   workflow_dispatch:

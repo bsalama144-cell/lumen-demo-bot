@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { CRONS, ZONE, TAGS, readClients } from "../blog/config.mjs";
+import { CRONS, LATER, ZONE, TAGS, readClients } from "../blog/config.mjs";
 import { who } from "../blog/run-ship.mjs";
 
 const y = fs.readFileSync(new URL("../.github/workflows/blog-weekly.yml", import.meta.url), "utf8");
@@ -77,16 +77,16 @@ test("the readers of this file see what they should: keys at every level, every 
   for (const name of JOBS) assert.ok(job(name).length > 200, name);
 });
 
-test("it starts three times on Monday in New York time, from GitHub's clock and again from Cloudflare's, or by hand, and never on a push", () => {
+test("it starts three times on Monday and once each morning from Tuesday to Friday in New York time, from GitHub's clock and again from Cloudflare's, or by hand, and never on a push", () => {
   const on = y.slice(y.indexOf("\non:\n"), y.indexOf("\nconcurrency:\n"));
   const starts = [...on.matchAll(/\n    - cron: "([^"]+)"\n      timezone: "([^"]+)"/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(starts, CRONS.map((c) => [c, ZONE]), "the same three lines the job's own list holds, each in New York time");
-  assert.equal((on.match(/cron:/g) || []).length, 3);
-  assert.equal((on.match(/timezone:/g) || []).length, 3);
+  assert.deepEqual(starts, [...CRONS, LATER].map((c) => [c, ZONE]), "the same four lines the job's own lists hold, each in New York time");
+  assert.equal((on.match(/cron:/g) || []).length, 4);
+  assert.equal((on.match(/timezone:/g) || []).length, 4);
   // on the main branch nothing starts it but the clock and the form: no push, no file that asks for a run
   assert.doesNotMatch(on, /\n  push:|branches:|paths:|trigger\.json/);
   assert.doesNotMatch(on, /pull_request|workflow_run|branches-ignore|tags:/);
-  // Cloudflare's clock: the hook Worker (worker/src/blog-clock.js) sends the event blog-weekly at the same three starts,
+  // Cloudflare's clock: the hook Worker (worker/src/blog-clock.js) sends the event blog-weekly at the same starts,
   // because GitHub's own schedule can start hours late. No other event of that kind starts this job.
   assert.match(on, /\n  repository_dispatch:\n    types: \[blog-weekly\]\n/);
   assert.equal((on.match(/repository_dispatch/g) || []).length, 1);

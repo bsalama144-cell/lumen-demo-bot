@@ -5,7 +5,7 @@ import worker from "../worker/src/index.js";
 import * as client from "../worker/src/client.js";
 import { FORM_FIELDS, PHOTOS_FIELD, DRAFT_RE, TAGS, QUOTE_FORM_FIELD, FEEDBACK_FORM_FIELD, SITE_PHONE_FIELD } from "../scripts/client-config.mjs";
 import { slugify } from "../scripts/lib.mjs";
-import { CRONS } from "../blog/config.mjs";
+import { CRONS, LATER } from "../blog/config.mjs";
 
 const ID = "abcDEF1234567890wxyz";
 const DRAFT = "https://d-0123456789abcdef0123.lumen-demos-djs.pages.dev/harborlineplumbingdrain/";
@@ -254,7 +254,7 @@ test("the deploy job tests first, deploys the one Worker, and proves the new cod
 // GitHub's own schedule started the blog's Monday runs of 7 Dec 2026 about 13 hours late. Cloudflare's clock starts them
 // on time: the Worker wakes on Mondays and, at the blog job's own three starts in New York, asks GitHub for the run.
 
-const BLOG_CLOCK_LINE = "23 14-18 * * mon";
+const BLOG_CLOCK_LINE = "23 14-18 * * mon-fri";
 const MON_WINTER = (h, m = 23) => Date.UTC(2026, 11, 14, h, m); // Monday 14 Dec 2026: New York is 5 hours behind UTC
 const MON_SUMMER = (h, m = 23) => Date.UTC(2026, 6, 6, h, m); // Monday 6 Jul 2026: New York is 4 hours behind UTC
 
@@ -273,24 +273,29 @@ function clockWorld(status = 204) {
   return { calls, tick };
 }
 
-test("the Worker wakes at 23 past each hour from 14:00 to 18:00 UTC on Mondays, which holds the blog's three New York starts all year", async () => {
+test("the Worker wakes at 23 past each hour from 14:00 to 18:00 UTC from Monday to Friday, which holds the blog's New York starts all year", async () => {
   const { BLOG_CLOCK, blogStartAt } = await import("../worker/src/blog-clock.js");
   assert.equal(BLOG_CLOCK, BLOG_CLOCK_LINE);
   // Cloudflare runs cron lines on UTC, and its weekdays run 1 = Sunday to 7 = Saturday, so the day is named, not numbered.
   const toml = fs.readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8");
   // the second line is the watch on demo builds (worker/src/watch.js, test/demo-watch.test.mjs)
-  assert.match(toml, /\n\[triggers\]\ncrons = \["23 14-18 \* \* mon", "\*\/10 \* \* \* \*"\]\n/);
+  assert.match(toml, /\n\[triggers\]\ncrons = \["23 14-18 \* \* mon-fri", "\*\/10 \* \* \* \*"\]\n/);
   // Every Monday for three years, in summer time and in winter time: the blog job's own three starts, in their order.
+  // Tuesday to Friday: the one morning start. The weekend: none.
+  const due = (t) => [14, 15, 16, 17, 18].map((h) => blogStartAt(t + h * 36e5 + 23 * 6e4)).filter(Boolean);
   let mondays = 0;
   for (let t = Date.UTC(2026, 0, 5); t < Date.UTC(2029, 0, 1); t += 7 * 864e5) {
-    const starts = [14, 15, 16, 17, 18].map((h) => blogStartAt(t + h * 36e5 + 23 * 6e4)).filter(Boolean);
-    assert.deepEqual(starts, CRONS, new Date(t).toISOString().slice(0, 10));
+    const day = (n) => new Date(t + n * 864e5).toISOString().slice(0, 10);
+    assert.deepEqual(due(t), CRONS, day(0));
+    for (const n of [1, 2, 3, 4]) assert.deepEqual(due(t + n * 864e5), [LATER], day(n));
+    for (const n of [5, 6]) assert.deepEqual(due(t + n * 864e5), [], day(n));
     mondays++;
   }
   assert.equal(mondays, 156);
-  // never on another day, and never at another minute
-  assert.equal(blogStartAt(Date.UTC(2026, 11, 15, 15, 23)), null);
-  assert.equal(blogStartAt(Date.UTC(2026, 11, 13, 15, 23)), null);
+  // the morning start is 10:23 in New York, in winter time and in summer time
+  assert.equal(blogStartAt(Date.UTC(2026, 11, 15, 15, 23)), LATER);
+  assert.equal(blogStartAt(Date.UTC(2026, 6, 14, 14, 23)), LATER);
+  // never at another minute
   assert.equal(blogStartAt(MON_WINTER(15, 0)), null);
   assert.equal(blogStartAt(MON_WINTER(15, 24)), null);
 });
@@ -316,6 +321,10 @@ test("at each start the Worker asks GitHub for one blog run naming that start, a
   await w.tick("0 15 * * *", MON_WINTER(15, 0));
   await w.tick("23 15 * * mon", MON_WINTER(15));
   assert.equal(w.calls.length, 6);
+  // the day after, at 10:23 in New York: one run, naming the weekday start
+  await w.tick(BLOG_CLOCK_LINE, MON_WINTER(15) + 864e5);
+  assert.equal(w.calls.length, 7);
+  assert.deepEqual(w.calls[6].body, { event_type: "blog-weekly", client_payload: { cron: LATER } });
 });
 
 test("a start GitHub refuses fails the Worker's cron run, so Cloudflare's list of past cron runs shows it", async () => {

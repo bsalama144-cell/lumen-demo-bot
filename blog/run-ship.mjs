@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { TAGS, CRONS, PATTERNS, FIELD_IDS, BARAA_CONTACT, PREVIEW_ORIGIN, WORKER, HOLD_TAG, readClients } from "./config.mjs";
+import { TAGS, CRONS, LATER, PATTERNS, FIELD_IDS, BARAA_CONTACT, PREVIEW_ORIGIN, WORKER, HOLD_TAG, readClients } from "./config.mjs";
 import { weekOf, dayOf, isDomain, fileOf, readJson, writeJson, readWeek, writeWeek, listWeeks, makeWeek, advance, livePosts } from "./state.mjs";
 import { readSite } from "./site.mjs";
 import { shellFrom, buildSite, pageProblems } from "./render.mjs";
@@ -124,23 +124,23 @@ function flag(v, name) {
   throw new Error(`${name} must be true or false`);
 }
 
-// A Monday start comes from GitHub's own schedule, or on time from Cloudflare's clock: the hook Worker
+// A start on the clock comes from GitHub's own schedule, or on time from Cloudflare's: the hook Worker
 // (worker/src/blog-clock.js) sends the event blog-weekly with the start's line, because GitHub's schedule can start hours
-// late. Both may start the same Monday: a later start does only what is still missing.
-const MONDAY = ["schedule", "repository_dispatch"];
+// late. Both may start the same day: a later start does only what is still missing.
+const CLOCK = ["schedule", "repository_dispatch"];
 
-// A Monday start is the day's last unless it is one of the earlier ones. GitHub hands the job the cron line that fired:
-// should it ever word that line another way, every run counts as the last, so a reason is never held for a run that is
-// not coming. A run started by hand or by the trigger file has no later run.
-export const lastOf = (event, cron) => !MONDAY.includes(event) || !CRONS.slice(0, -1).includes(String(cron ?? "").trim());
+// A start on the clock is the day's last unless it is one of Monday's earlier ones: Tuesday to Friday has one a day.
+// GitHub hands the job the cron line that fired: should it ever word that line another way, every run counts as the last,
+// so a reason is never held for a run that is not coming. A run started by hand or by the trigger file has no later run.
+export const lastOf = (event, cron) => !CLOCK.includes(event) || !CRONS.slice(0, -1).includes(String(cron ?? "").trim());
 
 // event is GitHub's name for what started the run. A scheduled run is live for every tagged client. A run by hand takes
 // its answers from the form (inputs), and a run asked for by a pushed blog/trigger.json takes them from that file.
 export async function who({ event, cron = "", inputs = {}, trigger = null, clients = [], call = null }) {
   let ask, last = true;
-  // Only the hook Worker sends this event. A line that is not one of the three is a fault, never a live run for everyone.
-  if (event === "repository_dispatch" && !CRONS.includes(String(cron ?? "").trim())) throw new Error("a start from Cloudflare's clock must name one of the three Monday starts");
-  if (MONDAY.includes(event)) { ask = { client: "all", mode: "live", signal: "client" }; last = lastOf(event, cron); }
+  // Only the hook Worker sends this event. A line that is not one of the blog's starts is a fault, never a live run for everyone.
+  if (event === "repository_dispatch" && ![...CRONS, LATER].includes(String(cron ?? "").trim())) throw new Error("a start from Cloudflare's clock must name one of the blog's starts");
+  if (CLOCK.includes(event)) { ask = { client: "all", mode: "live", signal: "client" }; last = lastOf(event, cron); }
   else if (event === "push") {
     if (!trigger || typeof trigger !== "object" || Array.isArray(trigger)) throw new Error("the trigger file (blog/trigger.json) could not be read");
     ask = trigger;
@@ -680,6 +680,8 @@ export async function fail({ dataDir, notesDir, mode, domains = [], last = false
   if (!call) throw new Error("the GoHighLevel key is not set, so no alert can be raised");
 
   const alerts = readJson(fileOf.runAlerts(dataDir), {}) || {};
+  // The week's last start is Friday's: before that day (in New York), another one is still coming.
+  const again = dayOf(now) < new Date(Date.parse(week) + 4 * 864e5).toISOString().slice(0, 10);
   let changed = false;
   for (const raw of domains) {
     const client = clientOf(clients, raw);
@@ -698,7 +700,8 @@ export async function fail({ dataDir, notesDir, mode, domains = [], last = false
       if (w.state !== "failed" && !last) { say(`held until the day's last run, in case a later run fixes it. ${w.reason}`); continue; }
       if (await raise(w.reason)) { writeWeek(dataDir, d, { ...w, alerted: true }); say(`Baraa was alerted. ${w.reason}`); }
     } else if (last && !alerts[`${week} ${d}`]) {
-      const reason = `no post was written this week: ${notesOf(notesDir, d).at(-1) || "the run gave no reason"}`;
+      const why = notesOf(notesDir, d).at(-1) || "the run gave no reason";
+      const reason = again ? `no post yet this week: ${why}. The blog tries again each morning until Friday` : `no post was written this week: ${why}`;
       if (await raise(reason)) { alerts[`${week} ${d}`] = true; changed = true; say(`Baraa was alerted. ${reason}`); }
     }
   }
@@ -736,8 +739,8 @@ async function main() {
   if (!need || !a || (need === 2 && !b)) return usage();
   const event = String(env.BLOG_EVENT || "");
   // The who job says what the run is. Only the alerts step can run when that job stopped before it said anything:
-  // a Monday start is a live run all the same, so its alert is still owed.
-  const mode = norm(env.BLOG_MODE) || (cmd === "fail" && MONDAY.includes(event) ? "live" : "dry");
+  // a start on the clock is a live run all the same, so its alert is still owed.
+  const mode = norm(env.BLOG_MODE) || (cmd === "fail" && CLOCK.includes(event) ? "live" : "dry");
   if (["take", "render", "prove", "signal", "fail"].includes(cmd) && !MODES.includes(mode)) return usage();
   const notesDir = env.BLOG_NOTES || path.join(process.cwd(), "blog-notes");
   const clients = () => readClients(env.BLOG_CLIENTS || undefined);
