@@ -4681,5 +4681,20 @@
   "file": "auto/0d40bd2768c0.webp",
   "from": "Calderon Discount Tires",
   "date": "2026-12-21"
+ },
+ {
+  "id": "faa62fdda11d",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Christmas light installation",
+  "words": [
+   "christma",
+   "installation",
+   "light"
+  ],
+  "scene": "a house roofline with warm white string lights at dusk",
+  "file": "pressure/faa62fdda11d.webp",
+  "from": "Dame’s Wash Away",
+  "date": "2026-12-21"
  }
 ]
