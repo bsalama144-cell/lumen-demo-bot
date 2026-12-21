@@ -4696,5 +4696,19 @@
   "file": "pressure/faa62fdda11d.webp",
   "from": "Dame’s Wash Away",
   "date": "2026-12-21"
+ },
+ {
+  "id": "8e446bddcf24",
+  "family": "home",
+  "kind": "svc",
+  "title": "Electrical issues",
+  "words": [
+   "electrical",
+   "issue"
+  ],
+  "scene": "a clean boat engine bay with neat wiring and a battery, at rest",
+  "file": "home/8e446bddcf24.webp",
+  "from": "alec's mobile marine services",
+  "date": "2026-12-21"
  }
 ]
