@@ -4652,5 +4652,34 @@
   "file": "home/639728bee313.webp",
   "from": "Sewo Automotive & Electronics LLC",
   "date": "2026-12-19"
+ },
+ {
+  "id": "b169f23857f4",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Valve stems and TPMS",
+  "words": [
+   "stem",
+   "tpms",
+   "valve"
+  ],
+  "scene": "a tire valve stem close up on a clean wheel rim",
+  "file": "auto/b169f23857f4.webp",
+  "from": "Calderon Discount Tires",
+  "date": "2026-12-21"
+ },
+ {
+  "id": "0d40bd2768c0",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Mobile tire service",
+  "words": [
+   "mobile",
+   "tire"
+  ],
+  "scene": "a car parked in a quiet driveway with a spare tire leaning on it",
+  "file": "auto/0d40bd2768c0.webp",
+  "from": "Calderon Discount Tires",
+  "date": "2026-12-21"
  }
 ]
