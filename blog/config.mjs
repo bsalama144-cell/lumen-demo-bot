@@ -19,8 +19,13 @@ export const FOOTER_LINK = '<li><a href="/blog/">Guides</a></li>';
 export const INDEX_HEADING = "Guides & Resources";
 export const ZONE = "America/New_York";
 // The Monday starts, in New York time (design 7.4): the second and third pick up what the first could not finish.
-// The workflow file holds the same three lines (a test pins them). The last one is the day's last run.
+// The last one is Monday's last run.
 export const CRONS = ["23 10 * * 1", "23 11 * * 1", "23 13 * * 1"];
+// One start each morning from Tuesday to Friday, for what Monday could not finish: a post put off because Claude's
+// weekly limit was used up (all three starts of 21 Dec 2026), or a message held while a client's card had failed.
+// A client who has this week's post and his message is left alone. The workflow file holds these four lines (a test pins
+// them), and Cloudflare's clock sends the same ones (worker/src/blog-clock.js).
+export const LATER = "23 10 * * 2-5";
 // Where the Worker answers outside any client's domain: the private preview lives here, behind the key.
 export const PREVIEW_ORIGIN = "https://lumen-blog.bsalama144.workers.dev";
 

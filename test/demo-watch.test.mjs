@@ -155,11 +155,11 @@ test("every watch is read, page after page, and each lead gets his own answer", 
   assert.deepEqual([...env.SEEN.m.keys()], [WATCH_PREFIX + "young"]);
 });
 
-test("Cloudflare wakes the Worker every 10 minutes for the watch, and the blog's Monday line stays as it was", async () => {
+test("Cloudflare wakes the Worker every 10 minutes for the watch, and the blog has its own line", async () => {
   assert.equal(WATCH_CLOCK, "*/10 * * * *");
   assert.equal(WATCH_AFTER_MS, 45 * MIN);
   const toml = fs.readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8");
-  assert.match(toml, /\n\[triggers\]\ncrons = \["23 14-18 \* \* mon", "\*\/10 \* \* \* \*"\]\n/);
+  assert.match(toml, /\n\[triggers\]\ncrons = \["23 14-18 \* \* mon-fri", "\*\/10 \* \* \* \*"\]\n/);
   // the watch line reads the watches and starts no blog; the blog's line reads no watch
   const SEEN = kv();
   await watchOne({ SEEN });
@@ -169,7 +169,7 @@ test("Cloudflare wakes the Worker every 10 minutes for the watch, and the blog's
   console.log = () => {};
   try {
     const env = { SEEN, GHL_TOKEN: "t", GITHUB_TOKEN: "g", GITHUB_REPO: "o/r" };
-    await worker.scheduled({ cron: "23 14-18 * * mon", scheduledTime: Date.UTC(2026, 11, 21, 14, 23), type: "scheduled" }, env, { waitUntil() {} });
+    await worker.scheduled({ cron: "23 14-18 * * mon-fri", scheduledTime: Date.UTC(2026, 11, 21, 14, 23), type: "scheduled" }, env, { waitUntil() {} });
     assert.equal(seen.length, 0);
     assert.ok(SEEN.m.has(WATCH_PREFIX + ID));
     await worker.scheduled({ cron: WATCH_CLOCK, scheduledTime: START + 46 * MIN, type: "scheduled" }, env, { waitUntil() {} });

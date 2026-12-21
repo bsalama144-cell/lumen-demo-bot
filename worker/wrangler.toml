@@ -19,8 +19,8 @@ name = "LIMIT"
 namespace_id = "1062"
 simple = { limit = 20, period = 60 }
 
-# Cloudflare's clock, on UTC: Monday's blog start (src/blog-clock.js), and every 10 minutes the watch on the demo builds
-# this Worker started (src/watch.js). Cloudflare numbers weekdays from 1 = Sunday, so the day is named. Changing this
-# line can take up to 15 minutes to reach Cloudflare's network.
+# Cloudflare's clock, on UTC: the blog's starts, Monday to Friday (src/blog-clock.js), and every 10 minutes the watch on
+# the demo builds this Worker started (src/watch.js). Cloudflare numbers weekdays from 1 = Sunday, so the days are named.
+# Changing this line can take up to 15 minutes to reach Cloudflare's network.
 [triggers]
-crons = ["23 14-18 * * mon", "*/10 * * * *"]
+crons = ["23 14-18 * * mon-fri", "*/10 * * * *"]

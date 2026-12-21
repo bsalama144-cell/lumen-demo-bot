@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { who, take, render, prove, signal, fail, rolled, previewKey, cleanPost, lastOf, liveVersion, before } from "../blog/run-ship.mjs";
 import { readSite } from "../blog/site.mjs";
-import { TAGS, CRONS, FOOTER_LINK, FIELD_IDS, BARAA_CONTACT } from "../blog/config.mjs";
+import { TAGS, CRONS, LATER, FOOTER_LINK, FIELD_IDS, BARAA_CONTACT } from "../blog/config.mjs";
 import { fileOf, makeWeek, writeWeek, readWeek, writeJson, readJson } from "../blog/state.mjs";
 import { mergeSitemap, PASS_HEADER } from "../blog-worker/src/logic.js";
 import { goodPost, fakeFetch, siteRoutes } from "./blog-fixtures.mjs";
@@ -131,7 +131,7 @@ test("a scheduled run is for every tagged client, live, with the client told, an
   assert.deepEqual(CRONS, ["23 10 * * 1", "23 11 * * 1", "23 13 * * 1"]);
 });
 
-test("a Monday start is the day's last unless it is one of the earlier ones, so a cron line the job does not know never holds a reason back", async () => {
+test("a start on the clock is the day's last unless it is one of Monday's earlier ones, so a cron line the job does not know never holds a reason back", async () => {
   assert.equal(lastOf("schedule", CRONS[0]), false);
   assert.equal(lastOf("schedule", ` ${CRONS[1]} `), false);
   assert.equal(lastOf("schedule", CRONS[2]), true);
@@ -152,9 +152,19 @@ test("a Monday start from Cloudflare's clock is a Monday start in every way, and
   assert.equal((await who({ event: "repository_dispatch", cron: ` ${CRONS.at(-1)} `, clients: CLIENTS, call: g.call })).last, true);
   assert.equal(lastOf("repository_dispatch", CRONS[0]), false);
   assert.equal(lastOf("repository_dispatch", CRONS.at(-1)), true);
-  // Only the Worker sends this event. A line that is not one of the three is a fault, never a live run for everyone.
+  // Only the Worker sends this event. A line that is not one of the blog's starts is a fault, never a live run for everyone.
   for (const odd of ["", "0 9 * * 1", "23 13 * * 1 America/New_York", undefined]) {
-    await assert.rejects(who({ event: "repository_dispatch", cron: odd, clients: CLIENTS, call: g.call }), /a start from Cloudflare's clock must name one of the three Monday starts/, String(odd));
+    await assert.rejects(who({ event: "repository_dispatch", cron: odd, clients: CLIENTS, call: g.call }), /a start from Cloudflare's clock must name one of the blog's starts/, String(odd));
+  }
+});
+
+test("a start from Tuesday to Friday is a live run for every tagged client too, and it is that day's last", async () => {
+  assert.equal(LATER, "23 10 * * 2-5");
+  const g = ghl({ [CA.contactId]: { tags: ["paying", "Blog-Weekly"] }, [CB.contactId]: { tags: ["paying"] } });
+  for (const event of ["schedule", "repository_dispatch"]) {
+    const run = await who({ event, cron: LATER, inputs: { client: B, mode: "dry", signal: "none" }, clients: CLIENTS, call: g.call });
+    assert.deepEqual(pick(run, "domains", "mode", "rewrite", "adopt", "signal", "last"), { domains: [A], mode: "live", rewrite: false, adopt: false, signal: "client", last: true }, event);
+    assert.equal(lastOf(event, LATER), true, event);
   }
 });
 
@@ -1191,7 +1201,7 @@ test("a client with no contact: in every run for all without a read, never told,
   const none = world();
   fs.writeFileSync(path.join(none.notesDir, `${CN.domain}.txt`), "no search could be pulled (Apify did not answer)\n");
   await none.fail({ call: g.call, clients: [CA, CN], domains: [CN.domain], last: true });
-  assert.deepEqual(g.of(BARAA).notes, ["Blog post failed: nocontact.example: no post was written this week: no search could be pulled (Apify did not answer)"]);
+  assert.deepEqual(g.of(BARAA).notes, ["Blog post failed: nocontact.example: no post yet this week: no search could be pulled (Apify did not answer). The blog tries again each morning until Friday"]);
   assert.ok(g.of(BARAA).tags.has(TAGS.failed));
 });
 
@@ -1202,12 +1212,28 @@ test("the last run raises a client whose week never started, with the reason the
   await w.fail({ call: g.call });
   assert.deepEqual(g.calls, [], "not before the last run");
   await w.fail({ call: g.call, last: true });
-  assert.deepEqual(g.of(CA.contactId).notes, ["Blog post failed: no post was written this week: Claude's usage limit was reached"]);
-  assert.deepEqual(g.of(CB.contactId).notes, ["Blog post failed: no post was written this week: the run gave no reason"]);
+  assert.deepEqual(g.of(CA.contactId).notes, ["Blog post failed: no post yet this week: Claude's usage limit was reached. The blog tries again each morning until Friday"]);
+  assert.deepEqual(g.of(CB.contactId).notes, ["Blog post failed: no post yet this week: the run gave no reason. The blog tries again each morning until Friday"]);
   assert.deepEqual(readJson(fileOf.runAlerts(w.dataDir)), { [`${WEEK} ${A}`]: true, [`${WEEK} ${B}`]: true });
   const n = g.calls.length;
   await w.fail({ call: g.call, last: true });
   assert.equal(g.calls.length, n, "once");
+});
+
+test("an alert says another start is coming until Thursday, and on Friday that the week has no post", async () => {
+  const LIMIT = "Claude's usage limit was reached";
+  const said = async (now) => {
+    const w = world();
+    fs.writeFileSync(path.join(w.notesDir, `${A}.txt`), `${LIMIT}\n`);
+    const g = ghl({ [CA.contactId]: {} });
+    await w.fail({ call: g.call, last: true, domains: [A], now: new Date(now) });
+    return g.of(CA.contactId).notes;
+  };
+  const again = [`Blog post failed: no post yet this week: ${LIMIT}. The blog tries again each morning until Friday`];
+  assert.deepEqual(await said("2026-12-07T18:30:00Z"), again, "Monday's last run");
+  assert.deepEqual(await said("2026-12-10T15:30:00Z"), again, "Thursday");
+  assert.deepEqual(await said("2026-12-11T04:30:00Z"), again, "still Thursday in New York");
+  assert.deepEqual(await said("2026-12-11T15:30:00Z"), [`Blog post failed: no post was written this week: ${LIMIT}`], "Friday, the week's last start");
 });
 
 test("a deploy that was taken back is raised on Baraa's own contact at once; other run trouble waits for the last run; once a week", async () => {

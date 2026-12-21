@@ -147,7 +147,7 @@ export default {
     return new Response(JSON.stringify({ ok: true, accepted: contactId }), { status: 202, headers: { "content-type": "application/json" } });
   },
 
-  // Cloudflare's clock (wrangler.toml [triggers]): Monday's blog start (src/blog-clock.js) and, every 10 minutes, the
+  // Cloudflare's clock (wrangler.toml [triggers]): the blog's starts (src/blog-clock.js) and, every 10 minutes, the
   // watch on the demo builds this Worker started (src/watch.js). Any other line does nothing.
   async scheduled(controller, env) {
     if (controller.cron === BLOG_CLOCK) await startBlog(env, controller.scheduledTime);
