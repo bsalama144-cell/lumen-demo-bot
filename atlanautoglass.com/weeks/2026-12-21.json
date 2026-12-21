@@ -1,9 +1,9 @@
 {
   "week": "2026-12-21",
-  "state": "written",
+  "state": "signalled",
   "alerted": false,
   "reason": "",
-  "publishedAt": "",
+  "publishedAt": "2026-12-21",
   "post": {
     "keyword": "Is mobile windshield replacement as good as in shop?",
     "pattern": "a-or-b",
