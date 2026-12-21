@@ -517,10 +517,12 @@ jobs:
         run: |
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/tools.done" ] && break; sleep 0.5; done
           npm i --no-save playwright@1.49 >/dev/null 2>&1
-          ( node scripts/pics.mjs stage "$SLUG" "stage/$SLUG/pics" > "$RUNNER_TEMP/pics.log" 2>&1; echo $? > "$RUNNER_TEMP/pics.done" ) < /dev/null > /dev/null 2>&1 &
+          # "&& R=0 || R=$?": this shell stops at the first failure, so a check that found something would stop before it
+          # wrote its .done file, and the next step would wait 5 minutes for it while every other demo waits its turn
+          ( node scripts/pics.mjs stage "$SLUG" "stage/$SLUG/pics" > "$RUNNER_TEMP/pics.log" 2>&1 && R=0 || R=$?; echo $R > "$RUNNER_TEMP/pics.done" ) < /dev/null > /dev/null 2>&1 &
           if [ -d incoming/handoff/fast ]; then
             for c in layout phone; do
-              ( node scripts/check-$c.mjs stage "$SLUG" > "$RUNNER_TEMP/$c.out" 2> "$RUNNER_TEMP/$c.err"; echo $? > "$RUNNER_TEMP/$c.done" ) < /dev/null > /dev/null 2>&1 &
+              ( node scripts/check-$c.mjs stage "$SLUG" > "$RUNNER_TEMP/$c.out" 2> "$RUNNER_TEMP/$c.err" && R=0 || R=$?; echo $R > "$RUNNER_TEMP/$c.done" ) < /dev/null > /dev/null 2>&1 &
             done
           fi
           node scripts/check-390.mjs stage "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
