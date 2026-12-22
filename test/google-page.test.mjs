@@ -74,7 +74,7 @@ const PAGE = (place) => `<!doctype html><title>Harborline - Google Maps</title><
 const card=(id,name,stars,body,reply)=>'<div data-review-id="'+id+'" aria-label="'+name+'"><button data-review-id="'+id+'" aria-label="Photo of '+name+'"></button><span role="img" aria-label="'+stars+'"></span>'+body+(reply?'<div><div><span>Response from the owner</span> <span>a day ago</span></div><div lang="en">'+reply+'</div></div>':'')+'</div>';
 const long=(id,cut,all)=>'<div id="'+id+'" lang="en"><span>'+cut+'</span><span><button aria-label="See more" aria-expanded="false" onclick="this.closest(\\'[lang]\\').innerHTML=\\'<span>'+all+'</span>\\'">More</button></span></div>';
 const R=card("1","Maria Lopez","5 stars",long("a","Fixed our water heater and…","Fixed our water heater and<br>cleaned up after."),"Thank you Maria")
-+card("2","Derek Hall","4 stars",'<div lang="en"><span>Cleared the drain.</span></div>')
++card("2","Derek Hall","4 stars",'<div lang="en"><span>Cleared the drain.</span><span> …</span><div><div>Price assessment</div><div>Great price</div></div></div>')
 +card("3","No Words","5 stars","","Thanks for the stars")
 +card("4","Ana Ruiz","5 stars",'<div lang="es"><span>Great work</span></div><div>Translated by Google <button onclick="this.closest(\\'[aria-label]\\').querySelector(\\'[lang]\\').textContent=\\'Muy buen trabajo\\';this.parentElement.remove()">See original (Spanish)</button></div>')
 +card("5","Stuck Open","5 stars",'<div lang="en"><span>This one never opens…</span><span><button aria-label="See more" aria-expanded="false">More</button></span></div>');</script>`;

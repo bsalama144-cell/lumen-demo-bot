@@ -83,7 +83,12 @@ async function reviewsOn(page) {
   return page.evaluate(() => [...document.querySelectorAll("[data-review-id]")].filter((c) => !c.parentElement.closest("[data-review-id]")).map((c) => {
     const words = [...c.querySelectorAll("[lang]")], replied = /Response from the owner/.test(c.innerText);
     const reply = replied ? words[words.length - 1] : null, body = words[0] === reply ? null : words[0];
-    const say = (e) => (e && !e.querySelector('button[aria-expanded="false"]') ? e.innerText.trim() : "");
+    // the words come first in their block; under them can stand Google's own questions ("Price assessment: Great price")
+    const say = (e) => {
+      if (!e || e.querySelector('button[aria-expanded="false"]')) return "";
+      const first = [...e.childNodes].find((n) => n.textContent.trim());
+      return ((first && first.nodeType === 1 ? first : e).innerText || "").trim();
+    };
     const stars = [...c.querySelectorAll('[role="img"]')].map((e) => /^(\d) stars?$/i.exec(e.getAttribute("aria-label") || "")).find(Boolean);
     return { name: c.getAttribute("aria-label") || "", stars: stars ? Number(stars[1]) : 0, text: say(body), responseFromOwnerText: say(reply) };
   }).filter((r) => r.text));
