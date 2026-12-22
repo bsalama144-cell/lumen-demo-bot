@@ -4881,5 +4881,33 @@
   "file": "home/72df8b5ad4f5.webp",
   "from": "DI4Y",
   "date": "2026-12-22"
+ },
+ {
+  "id": "c9ba643ff293",
+  "family": "home",
+  "kind": "svc",
+  "title": "Motorcycle repair",
+  "words": [
+   "motorcycle",
+   "repair"
+  ],
+  "scene": "a motorcycle on a lift in a clean garage workshop",
+  "file": "home/c9ba643ff293.webp",
+  "from": "JT's Custom Cycle & Repair",
+  "date": "2026-12-22"
+ },
+ {
+  "id": "b3f7f4009d16",
+  "family": "home",
+  "kind": "svc",
+  "title": "Fluid changes",
+  "words": [
+   "change",
+   "fluid"
+  ],
+  "scene": "a motorcycle engine with oil filter and fresh oil bottles on a workbench",
+  "file": "home/b3f7f4009d16.webp",
+  "from": "JT's Custom Cycle & Repair",
+  "date": "2026-12-22"
  }
 ]
