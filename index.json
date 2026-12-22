@@ -4923,5 +4923,19 @@
   "file": "painting/f8978e11b005.webp",
   "from": "Exhibit Painters",
   "date": "2026-12-22"
+ },
+ {
+  "id": "c042cf5d1d0e",
+  "family": "home",
+  "kind": "svc",
+  "title": "Phones and electronics",
+  "words": [
+   "electronic",
+   "phone"
+  ],
+  "scene": "a smartphone and small screwdriver on a clean workbench",
+  "file": "home/c042cf5d1d0e.webp",
+  "from": "T&T Small Engine Repair",
+  "date": "2026-12-22"
  }
 ]
