@@ -1,0 +1,50 @@
+{
+  "pulledAt": "2026-12-22T05:38:27.872Z",
+  "refills": 1,
+  "candidates": [
+    {
+      "text": "What should I use to detail my engine bay?",
+      "kind": "question"
+    },
+    {
+      "text": "Is it a good idea to clean the engine bay?",
+      "kind": "question"
+    },
+    {
+      "text": "Engine bay detailing near me",
+      "kind": "related"
+    },
+    {
+      "text": "Engine bay detailing service",
+      "kind": "related"
+    },
+    {
+      "text": "Mobile engine bay detailing wichita",
+      "kind": "related"
+    },
+    {
+      "text": "What does a full exterior detail include?",
+      "kind": "question"
+    },
+    {
+      "text": "Mobile exterior detailing wichita",
+      "kind": "related"
+    },
+    {
+      "text": "Car detailing Wichita, KS",
+      "kind": "related"
+    },
+    {
+      "text": "Interior car detailing Wichita, KS",
+      "kind": "related"
+    },
+    {
+      "text": "What does an exterior detail include?",
+      "kind": "question"
+    },
+    {
+      "text": "Exterior detailing near me",
+      "kind": "related"
+    }
+  ]
+}
