@@ -46,6 +46,8 @@ jobs:
             if node scripts/pics.mjs demos-site "$s" "demos-site/$s/pics"; then echo "$s" >> done.txt; else echo "$s: no pictures"; fi
           done
           echo "with pictures:"; cat done.txt
+          # these demos' texts get the demos site's own address below, so their pictures must be on it (site-files.mjs)
+          while read -r s; do rm -f "demos-site/$s/.pics-own"; done < done.txt
 
       - name: Deploy demos site
         env:
@@ -53,8 +55,9 @@ jobs:
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
           rm -rf out && mkdir out
-          rsync -a --exclude .git --exclude .contact --exclude README.md demos-site/ out/
+          rsync -a --exclude .git --exclude .contact --exclude .pics-own --exclude README.md demos-site/ out/
           cp -R site-root/. out/
+          node scripts/site-files.mjs demos-site out || echo "::warning title=Demos site::scripts/site-files.mjs stopped, so this ship used more files than it needs"
           npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch main
 
       - name: Save demos
