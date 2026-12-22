@@ -225,3 +225,71 @@ test("Atlan Auto Glass is on the list, with every town his site names kept out o
   }
   assert.ok(!c.otherTowns.includes("Portland"), "his own city is in his other towns");
 });
+
+test("McKenzie Electric is on the list, with every place his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "mckenzieelectricservice.com");
+  assert.ok(c, "mckenzieelectricservice.com is not on the list");
+  assert.equal(c.contactId, "4nDicowJXRZyZ8iJ1VIm");
+  // www.mckenzieelectricservice.com answers 301 to mckenzieelectricservice.com (notes.md in lumen-clients), so the bare
+  // name is the only one the blog answers on.
+  assert.deepEqual(c.aliases, []);
+  // Panel upgrades is the first service in his footer. His footer has three lists (Services, Company, Service areas):
+  // the Guides link goes in the second, Company, as on the others.
+  assert.equal(c.shellPath, "/panel-upgrades/");
+  assert.equal(c.footerList, 1);
+  // His site has a page for seven of these towns and names Nashville and the counties they are in. A post is only ever
+  // about his own city, Tullahoma, so a search naming any of them never reaches the writer.
+  for (const t of ["Manchester", "McMinnville", "Smithville", "Murfreesboro", "Lynchburg", "Cookeville", "Woodbury", "Nashville", "Coffee County", "Franklin County", "Franklin", "Warren County", "DeKalb County", "DeKalb", "Rutherford County", "Rutherford", "Moore County", "Putnam County", "Putnam", "Cannon County"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Tullahoma"), "his own city is in his other towns");
+});
+
+test("ISI Mobile Detailing is on the list, with every place his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "isimobiledetailing.com");
+  assert.ok(c, "isimobiledetailing.com is not on the list");
+  assert.equal(c.contactId, "FafA4GFQq2NVnzAJJRWA");
+  // www redirects to the bare name (his zone's rule, notes.md in lumen-clients).
+  assert.deepEqual(c.aliases, []);
+  // Interior detailing is the first service in his footer; the Guides link goes in the second list, Company.
+  assert.equal(c.shellPath, "/interior-detailing/");
+  assert.equal(c.footerList, 1);
+  // His own city is Wichita, the city in his home page's address. His site has a page for each of these two towns and
+  // names the two counties.
+  for (const t of ["Goddard", "Andover", "Sedgwick County", "Butler County"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Wichita"), "his own city is in his other towns");
+});
+
+test("Carlos Cleaning is on the list, with every place his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "carloscleaningservice.com");
+  assert.ok(c, "carloscleaningservice.com is not on the list");
+  assert.equal(c.contactId, "hRtFmIo6qoTyEIWwISQy");
+  // www redirects to the bare name (his zone's rule, notes.md in lumen-clients).
+  assert.deepEqual(c.aliases, []);
+  // Commercial cleaning is the first service in his footer; the Guides link goes in the second list, Company.
+  assert.equal(c.shellPath, "/commercial-cleaning/");
+  assert.equal(c.footerList, 1);
+  // His own city is Sedalia. His site has a page for three of these towns and four of the counties, and names the rest.
+  for (const t of ["Warrensburg", "Smithton", "Warsaw", "Marshall", "Versailles", "Pettis County", "Pettis", "Johnson County", "Saline County", "Saline", "Morgan County", "Benton County", "Lafayette County", "Lafayette", "Lake of the Ozarks"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Sedalia"), "his own city is in his other towns");
+});
+
+test("Best Tire is on the list, with every place his site names kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "besttiresaz.com");
+  assert.ok(c, "besttiresaz.com is not on the list");
+  assert.equal(c.contactId, "LYnda1S3bkOOGcrbtEFM");
+  // www redirects to the bare name (his zone's rule, notes.md in lumen-clients).
+  assert.deepEqual(c.aliases, []);
+  // New commercial tires is the first service in his footer; the Guides link goes in the second list, Company.
+  assert.equal(c.shellPath, "/new-commercial-tires/");
+  assert.equal(c.footerList, 1);
+  // His own city is Phoenix. His site has a page for the first twelve of these towns and names the rest.
+  for (const t of ["Tolleson", "Glendale", "Tempe", "Avondale", "Goodyear", "Litchfield Park", "Peoria", "Chandler", "Mesa", "Surprise", "Gilbert", "Buckeye", "Scottsdale", "El Mirage", "Youngtown", "Guadalupe", "Maricopa County", "Maricopa", "Yavapai"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Phoenix"), "his own city is in his other towns");
+});

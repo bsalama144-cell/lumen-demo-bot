@@ -61,5 +61,41 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": ["Beaverton", "Hillsboro", "Tigard", "Tualatin", "Milwaukie", "Happy Valley", "Oregon City", "Gresham", "Fairview", "Vancouver", "Camas"]
+  },
+  {
+    "domain": "mckenzieelectricservice.com",
+    "aliases": [],
+    "contactId": "4nDicowJXRZyZ8iJ1VIm",
+    "shellPath": "/panel-upgrades/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Manchester", "McMinnville", "Smithville", "Murfreesboro", "Lynchburg", "Cookeville", "Woodbury", "Nashville", "Coffee County", "Franklin County", "Franklin", "Warren County", "DeKalb County", "DeKalb", "Rutherford County", "Rutherford", "Moore County", "Putnam County", "Putnam", "Cannon County"]
+  },
+  {
+    "domain": "isimobiledetailing.com",
+    "aliases": [],
+    "contactId": "FafA4GFQq2NVnzAJJRWA",
+    "shellPath": "/interior-detailing/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Goddard", "Andover", "Sedgwick County", "Butler County"]
+  },
+  {
+    "domain": "carloscleaningservice.com",
+    "aliases": [],
+    "contactId": "hRtFmIo6qoTyEIWwISQy",
+    "shellPath": "/commercial-cleaning/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Warrensburg", "Smithton", "Warsaw", "Marshall", "Versailles", "Pettis County", "Pettis", "Johnson County", "Saline County", "Saline", "Morgan County", "Benton County", "Lafayette County", "Lafayette", "Lake of the Ozarks"]
+  },
+  {
+    "domain": "besttiresaz.com",
+    "aliases": [],
+    "contactId": "LYnda1S3bkOOGcrbtEFM",
+    "shellPath": "/new-commercial-tires/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Tolleson", "Glendale", "Tempe", "Avondale", "Goodyear", "Litchfield Park", "Peoria", "Chandler", "Mesa", "Surprise", "Gilbert", "Buckeye", "Scottsdale", "El Mirage", "Youngtown", "Guadalupe", "Maricopa County", "Maricopa", "Yavapai"]
   }
 ]
