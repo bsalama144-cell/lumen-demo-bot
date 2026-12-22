@@ -4965,5 +4965,32 @@
   "file": "auto/96fc0588bab9.webp",
   "from": "Mobile Mechanic Memphis LLC Always Imitated Never Duplicated",
   "date": "2026-12-22"
+ },
+ {
+  "id": "abb2bb511b75",
+  "family": "home",
+  "kind": "svc",
+  "title": "Diagnostics",
+  "words": [
+   "diagnostic"
+  ],
+  "scene": "a diesel truck engine bay with the hood open in a gravel lot",
+  "file": "home/abb2bb511b75.webp",
+  "from": "ADM Diesel",
+  "date": "2026-12-22"
+ },
+ {
+  "id": "ad69846c0db9",
+  "family": "home",
+  "kind": "svc",
+  "title": "Mobile roadside service",
+  "words": [
+   "mobile",
+   "roadside"
+  ],
+  "scene": "a semi truck parked on a highway shoulder at night",
+  "file": "home/ad69846c0db9.webp",
+  "from": "ADM Diesel",
+  "date": "2026-12-22"
  }
 ]
