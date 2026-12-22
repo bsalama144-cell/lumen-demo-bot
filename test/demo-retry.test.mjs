@@ -119,7 +119,7 @@ test("every step of build and ship is sorted: the ones that only talk to GitHub,
     "Run actions/cache/save@v4"]);
   // a new step is sorted on purpose: renamed or added, it fails here until it is put on one side or the other
   assert.deepEqual(build.filter((n) => !github(n)), ["Start installing the fast build tools", "Validate input",
-    "Apify limits (dry runs only)", "Fetch the Google profile and photos", "Fast build", "Find stock photos", "Pick stock photos",
+    "Fetch the Google profile and photos", "Fast build", "Find stock photos", "Pick stock photos",
     "Make room for the agent build", "Pick the slug", "Build the demo with Claude", "Check for a rate limit",
     "Build the demo with Claude (retry after a rate limit)", "Package only what ship needs"]);
   assert.deepEqual(ship.filter((n) => !github(n)), ["Start installing Playwright and wrangler", "Name the kept demos copy",

@@ -76,7 +76,8 @@ jobs:
 
       # installs run in the background while the profile is fetched: sharp for the photos, Playwright for the photo
       # collector, and the Claude CLI pinned to the version the agent build uses. Then the collector takes the photos
-      # straight from the Google profile page (scripts/gphotos.mjs), beside the scraper, which misses most of them.
+      # straight from the Google profile page (scripts/gphotos.mjs), beside the scraper, which misses most of them, and
+      # the facts and reviews on that page, in case the scraper gives nothing.
       - name: Start installing the fast build tools
         run: |
           ( npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49 > "$RUNNER_TEMP/sharp.log" 2>&1; echo $? > "$RUNNER_TEMP/sharp.done"
@@ -99,27 +100,23 @@ jobs:
           echo "$CONTACT_ID" | grep -Eq '^[A-Za-z0-9]{6,40}$' || bad "bad contact id"
           mkdir -p work
 
-      - name: Apify limits (dry runs only)
-        env:
-          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-        run: |
-          [ "$DRY_RUN" = "true" ] || exit 0
-          node -e '
-            const t = (process.env.APIFY_TOKEN || "").replace(/\s+/g, "");
-            fetch("https://api.apify.com/v2/users/me/limits", { headers: { Authorization: "Bearer " + t } })
-              .then((r) => r.json()).then((j) => { const d = j.data || {}; console.log(JSON.stringify({ limits: d.limits, current: d.current }, null, 1)); })
-              .catch((e) => console.log("limits not read: " + e.message));' || true
-
       - name: Fetch the Google profile and photos
         id: scrape
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: |
+          node scripts/apify-credit.mjs > "$RUNNER_TEMP/credit.log" 2>&1 &
           # only a failed fetch is a reason: ship stops on any text in reason/build.txt, and a good fetch can still print
           # "Apify busy, retrying" on the way
           rc=0; node scripts/scrape.mjs "$GOOGLE_LINK" 2> "$RUNNER_TEMP/scrape.err" || rc=$?
           cat "$RUNNER_TEMP/scrape.err" >&2
-          [ "$rc" = 0 ] || { tail -c 500 "$RUNNER_TEMP/scrape.err" > reason/build.txt; exit 1; }
+          # the paid reader gave nothing (its free credit is used up, or it failed): the demo is built from the facts the
+          # page visit above takes off the business's own Google page. Without those too, the demo stops here
+          if [ "$rc" != 0 ]; then
+            for i in $(seq 1 120); do [ -f "$RUNNER_TEMP/gphotos.done" ] && break; sleep 0.5; done
+            node scripts/gpage.mjs use 2> "$RUNNER_TEMP/gpage.err" || { cat "$RUNNER_TEMP/scrape.err" "$RUNNER_TEMP/gpage.err" | tail -c 500 > reason/build.txt; exit 1; }
+          fi
+          wait; cat "$RUNNER_TEMP/credit.log"
 
       # One Claude request (scripts/ask.mjs: no tools, at most 5 turns, JSON matching scripts/fast-schema.mjs), then the
       # checks. Any failure here only switches this run to the agent build; the reason goes to REPORT.md, never to
