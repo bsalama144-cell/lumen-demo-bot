@@ -4839,5 +4839,47 @@
   "file": "home/f8600a5136d4.webp",
   "from": "Mr new mexico home Improvement and repair",
   "date": "2026-12-22"
+ },
+ {
+  "id": "170feb00ee6b",
+  "family": "home",
+  "kind": "svc",
+  "title": "Chandelier installation",
+  "words": [
+   "chandelier",
+   "installation"
+  ],
+  "scene": "a chandelier hanging in a dining room above a table",
+  "file": "home/170feb00ee6b.webp",
+  "from": "DI4Y",
+  "date": "2026-12-22"
+ },
+ {
+  "id": "58a35615349f",
+  "family": "home",
+  "kind": "svc",
+  "title": "Plumbing repair",
+  "words": [
+   "plumbing",
+   "repair"
+  ],
+  "scene": "a clean kitchen sink cabinet with pipes and a water filter underneath",
+  "file": "home/58a35615349f.webp",
+  "from": "DI4Y",
+  "date": "2026-12-22"
+ },
+ {
+  "id": "72df8b5ad4f5",
+  "family": "home",
+  "kind": "svc",
+  "title": "Patch and paint",
+  "words": [
+   "paint",
+   "patch"
+  ],
+  "scene": "a smooth freshly painted wall with a paint roller tray on the floor",
+  "file": "home/72df8b5ad4f5.webp",
+  "from": "DI4Y",
+  "date": "2026-12-22"
  }
 ]
