@@ -6,7 +6,7 @@
 //         wrote in the answer ("stock"), keeps up to 6 photos a spot, saves their 640px previews and one numbered sheet
 //         a spot. Pixabay asks that search answers be kept for 24 hours (pixabay.com/api/docs, 2026-11-11): they are,
 //         in .pixabay-cache (the workflow carries it from build to build)
-//   pick  (Claude's token only): one Claude request with no tools looks at the sheets and picks one photo a spot, or
+//   pick  (Claude's logins only): one Claude request with no tools looks at the sheets and picks one photo a spot, or
 //         none; the picked photos are then downloaded at 1280px (the image links need no key) and written as WebP with
 //         no metadata to <fastDir>/stock/out, which the ship job checks and writes again (aiart.mjs)
 // The work gallery never gets a stock photo: it shows the business's own jobs. Any failure only means no stock photos.
@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { gapSlots } from "./photo-plan.mjs";
+import { askClaude } from "./claude-login.mjs";
 
 const [mode, dir = "work/fast"] = process.argv.slice(2);
 const SD = path.join(dir, "stock");
@@ -135,26 +136,24 @@ const want = (s) => s.kind === "hero"
   : s.kind === "about" ? `the about section: this trade's tools or equipment, set out neatly, ready for a job`
     : `the service card "${s.title}": this service being done, or its finished result${s.scene ? ` (for example: ${s.scene})` : ""}`;
 
-function ask(content, schema) {
+function ask(content, schema, env) {
   const args = ["-p", "--model", "claude-sonnet-5-5", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
     "--tools", "", "--max-turns", "3", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
     "--system-prompt", "You pick photos for a small local business website. You answer only through the structured output.",
     "--json-schema", JSON.stringify(schema)];
   return new Promise((resolve) => {
-    const env = { ...process.env };
-    if (env.CLAUDE_CODE_OAUTH_TOKEN) env.CLAUDE_CODE_OAUTH_TOKEN = env.CLAUDE_CODE_OAUTH_TOKEN.trim();
     const kid = spawn(process.env.CLAUDE_BIN || "claude", args, { stdio: ["pipe", "pipe", "pipe"], env });
-    let out = "", err = "";
-    const timer = setTimeout(() => kid.kill("SIGKILL"), 150000);
+    let out = "", err = "", timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; kid.kill("SIGKILL"); }, 150000);
     kid.on("error", (e) => { clearTimeout(timer); resolve({ err: String(e.message || e) }); });
     kid.stdout.on("data", (d) => (out += d));
     kid.stderr.on("data", (d) => (err += d));
     kid.on("close", (code) => {
       clearTimeout(timer);
       const msgs = out.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
-      const res = msgs.find((m) => m.type === "result");
+      const result = msgs.find((m) => m.type === "result");
       const limited = msgs.some((m) => m.type === "rate_limit_event" && m.rate_limit_info && m.rate_limit_info.status === "rejected");
-      resolve({ res, limited, err: `exit ${code} ${err.slice(-300)}` });
+      resolve({ result, limited, timedOut, err: `exit ${code} ${err.slice(-300)}` });
     });
     kid.stdin.end(JSON.stringify({ type: "user", message: { role: "user", content } }) + "\n");
   });
@@ -174,10 +173,9 @@ async function pick() {
   const schema = { type: "object", additionalProperties: false, required: ["picks"], properties: { picks: { type: "array", minItems: slots.length, maxItems: slots.length,
     items: { type: "object", additionalProperties: false, required: ["sheet", "photo", "why"], properties: { sheet: int(1, slots.length), photo: int(0, PER), why: { type: "string", maxLength: 200 } } } } } };
   const t0 = Date.now();
-  let r = await ask(content, schema);
-  if (r.limited) { say("Claude hit a rate limit; one more try in 20 seconds"); await new Promise((s) => setTimeout(s, 20000)); r = await ask(content, schema); }
-  const picks = r.res && !r.res.is_error && r.res.structured_output && r.res.structured_output.picks;
-  if (!Array.isArray(picks)) return say(`Claude gave no picks (${r.res ? `${r.res.subtype} ${String(r.res.result || "").slice(0, 160)}` : r.err})`);
+  const { result: res, err } = await askClaude((env) => ask(content, schema, env), say); // scripts/claude-login.mjs picks the login
+  const picks = res && !res.is_error && res.structured_output && res.structured_output.picks;
+  if (!Array.isArray(picks)) return say(`Claude gave no picks (${res ? `${res.subtype} ${String(res.result || "").slice(0, 160)}` : err})`);
   fs.mkdirSync(path.join(SD, "out"), { recursive: true });
   const meta = {}, taken = new Set(), lines = [];
   for (const [i, s] of slots.entries()) {

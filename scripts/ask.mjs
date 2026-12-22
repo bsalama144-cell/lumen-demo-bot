@@ -1,11 +1,12 @@
 // Fast build, step 2 (build job). One Claude request: the contact sheet image plus the brief in, words and choices out.
 // Claude gets no tools at all (--tools ""), so it cannot run commands, write files, reach the network or open any other
 // file; the only thing it sees is this message. At most 5 turns: an answer that breaks the schema is sent back to it. The answer must match scripts/fast-schema.mjs.
-// A refusal for a rate limit is retried once after 20 seconds. Usage: node ask.mjs   (CLAUDE_BIN = path to claude)
+// Which login pays, and what happens on a limit: scripts/claude-login.mjs. Usage: node ask.mjs   (CLAUDE_BIN = path to claude)
 import fs from "node:fs";
 import { spawn } from "node:child_process";
 import { fail } from "./lib.mjs";
 import { SCHEMA, PROMPT } from "./fast-schema.mjs";
+import { askClaude } from "./claude-login.mjs";
 
 const CLIENT = process.env.CLIENT_MODE === "1"; // client build: the client answer shape and prompt (scripts/client-schema.mjs)
 const ASK = CLIENT ? await import("./client-schema.mjs").then((m) => ({ schema: m.CLIENT_SCHEMA, prompt: m.CLIENT_PROMPT })) : { schema: SCHEMA, prompt: PROMPT };
@@ -39,14 +40,12 @@ const args = ["-p", "--model", "claude-sonnet-5-5", "--input-format", "stream-js
   "--system-prompt", "You write the words for a small local business website from its Google profile. You answer only through the structured output.",
   "--json-schema", JSON.stringify(ASK.schema)];
 
-function once() {
+function once(env) {
   return new Promise((resolve) => {
     const t0 = Date.now();
-    const env = { ...process.env };
-    if (env.CLAUDE_CODE_OAUTH_TOKEN) env.CLAUDE_CODE_OAUTH_TOKEN = env.CLAUDE_CODE_OAUTH_TOKEN.trim();
     const kid = spawn(process.env.CLAUDE_BIN || "claude", args, { stdio: ["pipe", "pipe", "pipe"], env });
-    let out = "", err = "";
-    const timer = setTimeout(() => kid.kill("SIGKILL"), 180000);
+    let out = "", err = "", timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; kid.kill("SIGKILL"); }, 180000);
     kid.on("error", (e) => { clearTimeout(timer); resolve({ code: -1, result: null, limited: false, err: String(e.message || e), secs: 0 }); });
     kid.stdout.on("data", (d) => (out += d));
     // each extra round is the answer sent back for breaking the shape; log why, so the prompt can be fixed where it is
@@ -68,21 +67,16 @@ function once() {
         const parts = m.type === "user" && m.message && Array.isArray(m.message.content) ? m.message.content : [];
         for (const c of parts) if (c && c.type === "tool_result" && c.is_error) console.error(`claude round sent back: ${String(Array.isArray(c.content) ? c.content.map((x) => x.text || "").join(" ") : c.content).slice(0, 400)}`);
       }
-      resolve({ code, result, limited, err: err.slice(-400), secs: Math.round((Date.now() - t0) / 1000) });
+      resolve({ code, result, limited, timedOut, err: err.slice(-400), secs: Math.round((Date.now() - t0) / 1000) });
     });
     kid.stdin.end(input);
   });
 }
 
-let r = await once();
-if (r.limited) {
-  console.error("Claude hit a rate limit; one more try in 20 seconds");
-  await new Promise((s) => setTimeout(s, 20000));
-  r = await once();
-}
+const r = await askClaude(once);
 const res = r.result;
 if (!res || res.is_error || !res.structured_output) {
   fail(`fast Claude request failed${r.limited ? " (rate limit)" : ""}: ${res ? `${res.subtype} ${String(res.result || "").slice(0, 200)}` : `exit ${r.code} ${r.err}`}`);
 }
 fs.writeFileSync(`${DIR}/answer.json`, JSON.stringify(res.structured_output, null, 1));
-console.log(`claude ok${REPAIR ? " (repair)" : ""}: ${r.secs}s, ${res.num_turns} turns`);
+console.log(`claude ok${REPAIR ? " (repair)" : ""}: ${r.secs}s, ${res.num_turns} turns${r.login === "plan" ? "" : `, paid by the ${r.login}`}`);
