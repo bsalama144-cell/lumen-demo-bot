@@ -4782,5 +4782,19 @@
   "file": "auto/e473b7c5be0a.webp",
   "from": "Tire Kings",
   "date": "2026-12-22"
+ },
+ {
+  "id": "c6b08e3af58b",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Trailer demolition",
+  "words": [
+   "demolition",
+   "trailer"
+  ],
+  "scene": "a pile of lumber and building debris on a cleared dirt lot",
+  "file": "junk/c6b08e3af58b.webp",
+  "from": "Affordable Cleanouts & Demolition",
+  "date": "2026-12-22"
  }
 ]
