@@ -1,9 +1,9 @@
 {
   "week": "2026-12-21",
-  "state": "written",
+  "state": "signalled",
   "alerted": false,
   "reason": "",
-  "publishedAt": "",
+  "publishedAt": "2026-12-22",
   "post": {
     "keyword": "Is it a good idea to clean the engine bay?",
     "pattern": "risks",
