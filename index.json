@@ -4909,5 +4909,19 @@
   "file": "home/b3f7f4009d16.webp",
   "from": "JT's Custom Cycle & Repair",
   "date": "2026-12-22"
+ },
+ {
+  "id": "f8978e11b005",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Basement painting",
+  "words": [
+   "basement",
+   "painting"
+  ],
+  "scene": "a finished basement room with freshly painted light walls and a ceiling",
+  "file": "painting/f8978e11b005.webp",
+  "from": "Exhibit Painters",
+  "date": "2026-12-22"
  }
 ]
