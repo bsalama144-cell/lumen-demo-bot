@@ -2,9 +2,12 @@
 // uploaded one, is among them). Profile pictures (".../a/..." links) are never taken: on this page they are reviewers'
 // own pictures. The Apify scraper takes only as many images as Google's own photo count, which reads 0 for many profiles that
 // do show photos, so this runs beside it. Never fatal: on any trouble it writes what it has.
-// Usage: node gphotos.mjs <googleLink>   writes work/gphotos/photo-N.jpg and work/gphotos.json
+// In a second tab it reads the facts and the reviews off the same page (gpage.mjs): the backup for a build whose paid
+// reader gives nothing. Neither one waits for the other or is lost with it.
+// Usage: node gphotos.mjs <googleLink>   writes work/gphotos/photo-N.jpg, work/gphotos.json and work/gprofile.json
 import fs from "node:fs";
 import { chromium } from "playwright";
+import { dataFrom, readFacts } from "./gpage.mjs";
 import { UA } from "./lib.mjs";
 
 const link = process.argv[2];
@@ -20,11 +23,23 @@ const base = (u) => String(u).split("=")[0];
 const big = (u) => `${base(u)}=s1600`;
 const PHOTO = /^https:\/\/lh\d\.googleusercontent\.com\/(gps-cs-s|grass-cs|gps-proxy|geougc-cs|p)\//;
 
-let browser;
+async function saveFacts(ctx, url) {
+  const page = await ctx.newPage();
+  await page.route("**/*", (r) => (["image", "font", "media"].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+  const data = dataFrom(page);
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
+  const p = await readFacts(page, data);
+  if (!p) return "facts not read";
+  fs.writeFileSync("work/gprofile.json", JSON.stringify(p, null, 1));
+  return `facts read, ${p.reviews.length} reviews`;
+}
+
+let browser, facts = "facts not read";
 try {
   const url = link.includes("?") ? `${link}&hl=en` : `${link}?hl=en`;
   browser = await chromium.launch({ channel: "chrome" });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US", userAgent: UA });
+  facts = saveFacts(ctx, url).catch((e) => `facts not read, ${String(e.message || e).split("\n")[0].slice(0, 120)}`);
   const page = await ctx.newPage();
   // the photo links sit in the page whether or not the pictures load, so skip pictures, map tiles, fonts and video; the
   // page still asks for every photo it shows, so a blocked request is noted too (some pages never put the link in the DOM)
@@ -44,10 +59,10 @@ try {
   result.title = (await page.title().catch(() => "")).slice(0, 80);
   await page.waitForSelector('button[aria-label^="Photo of"]', { timeout: 12000 });
   await grab();
-  // open the gallery, ask for more, and scroll it until nothing new turns up
+  // open the gallery and scroll it until nothing new turns up. Its "See more photos" button is left alone: it asks
+  // a visitor to sign in (seen 2026-12-22), and the 10 or so photos shown here are all anyone else gets
   await page.click('button[aria-label^="Photo of"]', { timeout: 3000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  await page.getByText("See more photos", { exact: true }).click({ timeout: 1500 }).catch(() => {});
   let still = 0;
   for (let i = 0; i < 10 && seen.size < 30 && still < 2; i++) {
     const before = seen.size;
@@ -61,6 +76,7 @@ try {
 } catch (e) {
   result.error = String(e.message || e).slice(0, 200);
 } finally {
+  facts = await facts;
   if (browser) await browser.close().catch(() => {});
 }
 
@@ -80,4 +96,4 @@ clearTimeout(killer);
 done();
 // with nothing found, the page title tells a consent or "unusual traffic" page from a profile with no photos
 const why = [result.error, !result.photos.length && result.title ? `page: ${result.title}` : ""].filter(Boolean).join("; ");
-console.log(`google photos: ${result.photos.length} found, ${got} downloaded in ${result.seconds}s${why ? ` (${why})` : ""}`);
+console.log(`google photos: ${result.photos.length} found, ${got} downloaded in ${result.seconds}s${why ? ` (${why})` : ""}; ${facts}`);

@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import http from "node:http";
+import { execFile, spawnSync } from "node:child_process";
 import { ROOT, needChrome } from "./helpers/fixture.mjs";
 import { dataFrom, placeIn, profileOf, readFacts } from "../scripts/gpage.mjs";
 import { facts, reviewList } from "../scripts/facts.mjs";
@@ -114,6 +115,36 @@ test("the facts may also come in a file the page asks for, and a page without a 
     assert.deepEqual(p.reviews, []);
     assert.equal(await readFacts(page, [], 300), null);
   } finally { await browser.close(); }
+});
+
+// the whole visit (scripts/gphotos.mjs), as the workflow runs it, against a stand-in page on this machine
+async function visit(html) {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "visit-"));
+  const server = http.createServer((q, r) => { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); r.end(html); });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const out = await new Promise((r) => execFile(process.execPath, [path.join(ROOT, "scripts/gphotos.mjs"), `http://127.0.0.1:${server.address().port}/maps?cid=1`],
+    { cwd, env: { ...process.env, NODE_OPTIONS: `--import=${path.join(ROOT, "test/fixtures/fake-photos.mjs")}` } }, (e, stdout, stderr) => r({ code: e ? e.code : 0, stdout, stderr })));
+  server.close();
+  const read = (f) => (fs.existsSync(path.join(cwd, f)) ? JSON.parse(fs.readFileSync(path.join(cwd, f), "utf8")) : null);
+  return { ...out, profile: read("work/gprofile.json"), photos: read("work/gphotos.json"), files: fs.readdirSync(path.join(cwd, "work/gphotos")) };
+}
+const PHOTOS = ["a", "b"].map((x) => `<button aria-label="Photo of Harborline"><img src="https://lh3.googleusercontent.com/p/${x}=w400"></button>`).join("");
+
+test("one visit saves the photos and the facts, and neither one is lost when the other is not there", async (t) => {
+  if (!needChrome(t)) return;
+  const page = PAGE(listOf(SHOP));
+  const [both, noFacts, noPhotos] = await Promise.all([visit(page + PHOTOS), visit(`<h1>Harborline</h1>${PHOTOS}`), visit(page)]);
+  assert.equal(both.code, 0, both.stderr);
+  assert.equal(both.photos.photos.length, 2);
+  assert.deepEqual(both.files.sort(), ["photo-1.jpg", "photo-2.jpg"]);
+  assert.equal(both.profile.title, "Harborline Plumbing & Drain");
+  assert.equal(both.profile.reviews.length, 3);
+  assert.match(both.stdout.trim().split("\n").pop(), /2 found, 2 downloaded.*facts read, 3 reviews/);
+  assert.equal(noFacts.files.length, 2);
+  assert.equal(noFacts.profile, null);
+  assert.match(noFacts.stdout.trim().split("\n").pop(), /2 found, 2 downloaded.*facts not read/);
+  assert.equal(noPhotos.files.length, 0);
+  assert.equal(noPhotos.profile.title, "Harborline Plumbing & Drain");
 });
 
 const use = (profile) => {
