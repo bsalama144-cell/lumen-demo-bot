@@ -4992,5 +4992,18 @@
   "file": "home/ad69846c0db9.webp",
   "from": "ADM Diesel",
   "date": "2026-12-22"
+ },
+ {
+  "id": "51f58f88e7ab",
+  "family": "lawn",
+  "kind": "svc",
+  "title": "Generators",
+  "words": [
+   "generator"
+  ],
+  "scene": "a portable generator in a garage",
+  "file": "lawn/51f58f88e7ab.webp",
+  "from": "Abra Kadabra mower",
+  "date": "2026-12-22"
  }
 ]
