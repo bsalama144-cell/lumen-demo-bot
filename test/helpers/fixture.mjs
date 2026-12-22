@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { cleanForm } from "../../scripts/client-form.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const BASE_SHA = "9df149f7ec12321484f8ad53f6ba706b1e84d6bc"; // 2026-12-21: long words in wide headlines fit small phones, failed checks write their .done file (moved from 2908010 after proving the fixture demo differs only in styles.css and its ?v= number); merge its PR with a merge commit so this commit stays in main
+export const BASE_SHA = "1d44220d62553c42d0d539dd295739fc51d05085"; // 2026-12-21: the demo text's pictures come from the deployment's own address (moved from 9df149f; scripts/ghl.mjs and build-demo.yml only, the fixture demo is unchanged); merge its PR with a merge commit so this commit stays in main
 export const SLUG = "harborlineplumbingdrain";
 const FAKE_CLAUDE = path.join(ROOT, "test/fixtures/fake-claude.mjs");
 
