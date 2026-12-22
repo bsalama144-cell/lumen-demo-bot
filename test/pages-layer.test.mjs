@@ -578,3 +578,111 @@ test("a service's own picture leaves the home page's photos alone while the serv
   assert.deepEqual(shots(b.page("index.html")), before);
   assert.match(b.page("leak-repair/index.html"), new RegExp(before[0].replace(/[.]/g, "\\.")), "the service page shows its picture");
 });
+
+test("title, h1 and pills in pages.json word a service page's top and the home page's top, and everything left out stays as built", () => {
+  const plain = build("test-layer-top-before", pages());
+  assert.equal(plain.status, 0, plain.stderr);
+  const cfg = pages();
+  cfg.home = { title: "Plumber in Dayton, OH: Drains & Water Heaters | Harborline Plumbing & Drain", h1: "*Plumber* in Dayton, OH", pills: ["Open Mon to Fri", "Drains & water heaters"] };
+  cfg.services["drain-cleaning"] = { ...cfg.services["drain-cleaning"], title: "Clogged Drain Cleaning in Dayton, OH | Harborline Plumbing & Drain", h1: "Clogged Drain *Cleaning* in Dayton, OH", pills: ["Kitchen, bath & basement"] };
+  const b = build("test-layer-top", cfg);
+  assert.equal(b.status, 0, b.stderr);
+  const pick = (h, re) => (re.exec(h) || [])[1];
+  const top = (h) => h.slice(h.search(/<main\b/), h.search(/<\/h1>/));   // the page's own part down to the headline
+  for (const [p, title, h1, pills] of [
+    ["index.html", "Plumber in Dayton, OH: Drains &amp; Water Heaters | Harborline Plumbing &amp; Drain", "<em>Plumber</em> in Dayton, OH", ["Open Mon to Fri", "Drains &amp; water heaters"]],
+    ["drain-cleaning/index.html", "Clogged Drain Cleaning in Dayton, OH | Harborline Plumbing &amp; Drain", "Clogged Drain <em>Cleaning</em> in Dayton, OH", ["Kitchen, bath &amp; basement"]],
+  ]) {
+    const h = b.page(p);
+    assert.equal(pick(h, /<title>([^<]*)<\/title>/), title, `${p} title`);
+    assert.equal(pick(h, /<meta property="og:title" content="([^"]*)"/), title, `${p} share title`);
+    assert.equal(pick(h, /<h1[^>]*>([\s\S]*?)<\/h1>/), h1, `${p} headline`);
+    assert.equal(h.split("<h1").length - 1, 1, `${p} has one headline`);
+    assert.deepEqual([...top(h).matchAll(/<ul class="pills">([\s\S]*?)<\/ul>/g)].map((m) => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => x[1])), [pills], `${p} short lines, once`);
+    assert.ok(top(h).indexOf('<ul class="pills">') < top(h).indexOf('<p class="eyebrow">'), `${p}: the short lines stand above the line over the headline`);
+  }
+  // the page keeps its description, and the menus, the trail and the cards keep the service's own name
+  const drain = b.page("drain-cleaning/index.html");
+  assert.match(drain, /<meta name="description" content="Drain cleaning in Dayton, OH from Harborline Plumbing &amp; Drain\.">/);
+  assert.match(drain, /<a href="\.\.\/drain-cleaning\/">Drain cleaning<\/a>/i);
+  assert.match(b.page("services/index.html"), /<h3>Drain cleaning<\/h3>/i);
+  assert.doesNotMatch(b.page("services/index.html"), /Clogged/);
+  // every page that was given nothing comes out byte for byte as before
+  for (const p of ["leak-repair/index.html", "water-heater-repair/index.html", "services/index.html", "about/index.html", "area/kettering/index.html", "contact/index.html", "sitemap.xml", "404.html"]) assert.equal(b.page(p), plain.page(p), `${p} changed`);
+});
+
+test("short lines replace the ones a page has, and stand above the headline of a page that has none", () => {
+  const src = fresh("test-layer-pills-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const file = path.join(src, "leak-repair/index.html");
+  const was = fs.readFileSync(file, "utf8");
+  const without = was.replace(/<ul class="pills">[\s\S]*?<\/ul>\s*/g, "");
+  const list = (words) => `<ul class="pills"><li>${words}</li></ul>`;
+  const tops = (h) => { const a = h.search(/<main\b/); return h.slice(a, a + h.slice(a).search(/<h1\b/)).split('<ul class="pills">').length - 1; };
+  for (const [name, html] of [["none", without], ["one", without.replace('<p class="eyebrow">', `${list("The old line")}\n<p class="eyebrow">`)]]) {
+    fs.writeFileSync(file, html);
+    const cfg = pages();
+    cfg.services["leak-repair"].pills = ["Copper, PEX & galvanized"];
+    const b = build(`test-layer-pills-${name}`, cfg, src);
+    assert.equal(b.status, 0, b.stderr);
+    const h = b.page("leak-repair/index.html");
+    assert.equal(tops(h), 1, name);
+    assert.match(h, /<ul class="pills"><li>Copper, PEX &amp; galvanized<\/li><\/ul>\s*<p class="eyebrow">/, name);
+    assert.doesNotMatch(h, /The old line/, name);
+  }
+});
+
+test("a service page takes a box with the reviews it asks for, and the layer stops when it already shows one or when two customers share the name", () => {
+  const box = (h) => [...h.matchAll(/<blockquote class="review[^"]*"[^>]*>[\s\S]*?<p>&ldquo;([\s\S]*?)&rdquo;<\/p>[\s\S]*?<b>([^<]*)<\/b>/g)].map((m) => [m[2], m[1]]);
+  // the fixture's service pages may carry a review of their own: this one is given to the layer without
+  const src = fresh("test-layer-svc-review-src");
+  fs.cpSync(base().out, src, { recursive: true });
+  const file = path.join(src, "leak-repair/index.html");
+  const bare = fs.readFileSync(file, "utf8").replace(/<blockquote class="review[\s\S]*?<\/blockquote>/g, "");
+  fs.writeFileSync(file, bare);
+
+  const cfg = pages();
+  cfg.services["leak-repair"].reviews = ["Priya"];
+  const b = build("test-layer-svc-review", cfg, src);
+  assert.equal(b.status, 0, b.stderr);
+  const leak = b.page("leak-repair/index.html");
+  assert.deepEqual(box(leak), [["Priya", REVIEWS[2].text]]);
+  assert.match(leak, /<h2>What customers <em>say<\/em><\/h2>/);
+  assert.ok(leak.indexOf("What customers <em>say</em>") < leak.indexOf("Other <em>services</em>"), "the box stands before the other services");
+  for (const m of leak.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) assert.doesNotMatch(m[1], /review|rating/i);
+
+  // its own heading
+  const named = pages();
+  named.services["leak-repair"].reviews = ["Priya"];
+  named.services["leak-repair"].reviews_h2 = "About a leak we *fixed*";
+  const n = build("test-layer-svc-review-h2", named, src);
+  assert.equal(n.status, 0, n.stderr);
+  assert.match(n.page("leak-repair/index.html"), /<h2>About a leak we <em>fixed<\/em><\/h2>/);
+
+  // a page that already shows a review
+  fs.writeFileSync(file, bare.replace("</main>", '<section class="section section--dark"><div class="wrap"><blockquote class="review s12"><p>&ldquo;Fast and tidy.&rdquo;</p></blockquote></div></section>\n</main>'));
+  const twice = build("test-layer-svc-review-twice", cfg, src);
+  assert.notEqual(twice.status, 0);
+  assert.match(twice.stderr, /leak-repair\/index\.html: pages\.json gives this page "reviews" and it already shows one/);
+  fs.writeFileSync(file, bare);
+
+  // two customers with one first name: the name alone stops, name and month picks the one that is meant
+  const two = pages();
+  two.reviews.items = [...REVIEWS, { by: "Priya", when: "May 2026", text: "They found the leak behind our shower wall and fixed it the same week." }];
+  two.about.reviews = ["Derek"];
+  two.services["leak-repair"].reviews = ["Priya"];
+  const unsure = build("test-layer-svc-review-two", two, src);
+  assert.notEqual(unsure.status, 0);
+  assert.match(unsure.stderr, /2 reviews in reviews\.items go by that name: ask by name and month \("Priya, Mar 2026" or "Priya, May 2026"\)/);
+  two.services["leak-repair"].reviews = ["Priya, May 2026"];
+  const sure = build("test-layer-svc-review-may", two, src);
+  assert.equal(sure.status, 0, sure.stderr);
+  assert.deepEqual(box(sure.page("leak-repair/index.html")), [["Priya", "They found the leak behind our shower wall and fixed it the same week."]]);
+
+  // a name no review carries
+  const gone = pages();
+  gone.services["leak-repair"].reviews = ["Zoe"];
+  const g = build("test-layer-svc-review-gone", gone, src);
+  assert.notEqual(g.status, 0);
+  assert.match(g.stderr, /asks for a review by Zoe that is not in reviews\.items/);
+});

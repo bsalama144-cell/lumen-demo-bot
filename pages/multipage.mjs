@@ -233,6 +233,36 @@ const P = {                                                      // the new page
 const has = { areas: areas.length > 0, work: !!cfg.work, reviews: !!(cfg.reviews && (cfg.reviews.items || []).length), process: !!cfg.process, about: !!cfg.about, contact: !!cfg.contact };
 for (const k of ["about", "contact"]) if (!has[k]) die(`pages.json has no ${k} page`);
 const svcCfg = (s) => (cfg.services && cfg.services[s.slug]) || {};
+const R = cfg.reviews || {};
+// the reviews a page asks for, by first name. Where two customers share a first name the name alone does not say which
+// one is meant, so the page asks by name and month, as the review's "when" has it: "Maria, Jan 2026"
+const pickReviews = (names) => (names || []).map((n) => {
+  const hits = (R.items || []).filter((r) => r.by === n || (r.when && `${r.by}, ${r.when}` === n));
+  if (!hits.length) die(`pages.json asks for a review by ${n} that is not in reviews.items`);
+  if (hits.length > 1) die(`pages.json asks for a review by ${n}, and ${hits.length} reviews in reviews.items go by that name: ask by name and month (${hits.map((r) => `"${r.by}, ${r.when || "no month"}"`).join(" or ")})`);
+  return hits[0];
+});
+// a page's own title, headline and short lines above the headline ("title", "h1" and "pills" on a service, or on
+// "home", in pages.json). Whatever is left out stays as the site it was given has it. The title also goes on the line a
+// shared link shows, and carries the business name as pages.json writes it; menus and cards keep the service's name.
+function ownWords(h, c, file) {
+  const put = (re, to, what) => { if (!re.test(h)) die(`${file}: the page has no ${what}`); h = h.replace(re, to); };
+  if (c.title) {
+    put(/<title>[^<]*<\/title>/, () => `<title>${esc(c.title)}</title>`, "title");
+    put(/(<meta property="og:title" content=")[^"]*"/, (m, a) => `${a}${esc(c.title)}"`, "share title");
+  }
+  if (c.h1) put(/(<h1\b[^>]*>)[\s\S]*?<\/h1>/, (m, a) => `${a}${rich(c.h1)}</h1>`, "headline");
+  if (c.pills) {
+    // only the lines at the top of the page: a list further down is not the one meant
+    const top = h.search(/<h1\b/);
+    if (top < 0) die(`${file}: the page has no headline`);
+    const ul = c.pills.length ? `<ul class="pills">${c.pills.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    const before = h.slice(0, top), had = /<ul class="pills">[\s\S]*?<\/ul>/, eyebrow = /<p class="eyebrow">(?:(?!<p\b)[\s\S])*$/;
+    if (had.test(before)) h = before.replace(had, () => ul) + h.slice(top);
+    else h = (eyebrow.test(before) ? before.replace(eyebrow, (m) => `${ul}\n${m}`) : `${before}${ul}\n`) + h.slice(top);
+  }
+  return h;
+}
 
 // ---------- menus and footer, the same on every page ----------
 const link = (href, label, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${href}">${esc(label)}</a>`;
@@ -510,6 +540,7 @@ for (const s of services) {
     if (/<meta property="og:description" content="/.test(h)) meta(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(c.description)}"`, "share description");
     else meta(/(<meta property="og:title" content="[^"]*">)/, `$1\n<meta property="og:description" content="${esc(c.description)}">`, "share title");
   }
+  h = ownWords(h, c, f);
   const eb = /(<div class="wrap hero__grid">\s*<div(?: class="reveal")?>\s*)(<ul class="pills">|<p class="eyebrow">)/;   // an older build has no reveal class here
   if (!eb.test(h)) die(`${f}: the page top is not laid out the way the template lays it out`);
   h = h.replace(eb, `$1${crumbs(trail)}\n$2`);
@@ -543,6 +574,11 @@ for (const s of services) {
     if (list.test(h)) h = h.replace(list, (m, a, b, z) => `${a}${b.replace(/\s+$/, "")}\n${faqItems(c.faq)}${z}`);
     else newFaq = faqSection(`${s.name} *questions*`, c.faq);
   }
+  // a customer's review that names this service, in a box of its own, when the page shows none yet
+  if (c.reviews && c.reviews.length) {
+    if (/<blockquote class="review/.test(h)) die(`${f}: pages.json gives this page "reviews" and it already shows one: keep one of the two`);
+    h = h.slice(0, pageMainEnd()) + reviewsSection(c.reviews_h2 || "What customers *say*", pickReviews(c.reviews)) + "\n" + h.slice(pageMainEnd());
+  }
   // the questions when the page had none, the towns and the other services. The questions are a dark section: on a page
   // that ends dark (its reviews) they go after the towns, or after the other services when there are no towns
   const lastSec = [...h.slice(0, pageMainEnd()).matchAll(/<section class="([^"]*)"/g)].pop();
@@ -563,7 +599,7 @@ for (const s of services) {
 
 // --- the home page ---
 {
-  let h = existing.get("index.html");
+  let h = ownWords(existing.get("index.html"), cfg.home || {}, "index.html");
   // service cards: a picture each, and they open the service's page
   const sec = need(block(h, /<section class="section[^"]*" id="services"/, "section"), "services section");
   const grid = need(block(sec.html, /<div class="cards g12">/, "div"), "service cards on the home page");
@@ -640,9 +676,6 @@ for (const s of services) {
 for (const [f, h] of existing) put(f, withMenus(h, f));
 
 // --- new pages ---
-const R = cfg.reviews || {};
-const pickReviews = (names) => (names || []).map((n) => (R.items || []).find((r) => r.by === n) || die(`pages.json asks for a review by ${n} that is not in reviews.items`));
-
 { // services/
   const c = cfg.servicesIndex || {};
   const title = c.title || `${trade} services in ${site.city}, ${site.st} | ${site.name}`;

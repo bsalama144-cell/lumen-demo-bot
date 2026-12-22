@@ -91,6 +91,17 @@ page's own service cards alone), `css` (a stylesheet beside pages.json, added af
 `services`: one entry per service page, keyed by its address. `sections` (each `h2`, `p[]`, optional `points`, `facts`,
 `pic`, `link`), `faq` (each `q`, `a`), optional `description`, `pic`, `intro_pic`, `card` (a picture for its card),
 `card_text` (other words for its card on the new pages), `areas_h2`, `areas_line`.
+Its page top, each left as the site has it when the field is not there: `title` (the whole title, business name included;
+the line a shared link shows gets it too), `h1` (the headline, `*word*` for the accent), `pills` (the short lines above the
+headline). The menus, the trail and the cards keep the service's own name. `reviews` (first names, as in `reviews.items`)
+puts a box with those reviews after the page's own words, under `reviews_h2` or "What customers say". Only a review that
+names the service belongs there, and a sentence on the page that quotes the same review comes out. The build stops when
+the page already shows a review.
+
+`home`: `title`, `h1` and `pills` for the home page, the same way.
+
+A review is asked for by first name everywhere (`reviews` on a service and on About, `review` on an area). Where two
+customers share a first name, the build stops until the name comes with the month, as `when` has it: `"Maria, Jan 2026"`.
 
 Pages: `servicesIndex`, `areasIndex`, `about`, `work` (`shots[]` with `src`, `alt`, `cap`, `note`; `more[]` for further
 rows of photos, each with `h2`, `intro[]`, `shots[]`; `page` to keep an address such as `photos`), `reviews` (`items[]` with
