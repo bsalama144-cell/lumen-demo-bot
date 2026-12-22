@@ -27,6 +27,21 @@
     });
   });
 
+  // a shop closed for a while (build/closed.json): the chat's own answers still say both shops are open, so an answer that
+  // names the shops gets the closed line after it until the shop opens again
+  var root = document.documentElement;
+  var closed = root.getAttribute('data-closed');
+  if (closed && !root.classList.contains('reopened') && 'MutationObserver' in window) {
+    new MutationObserver(function (list) {
+      list.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType !== 1 || !n.classList.contains('lmc-msg-bot')) return;
+          if (/both (of our )?shops|Julliard/i.test(n.textContent) && n.textContent.indexOf(closed) < 0) n.appendChild(document.createTextNode(' ' + closed));
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   var toggle = document.getElementById('nav-toggle');
   var menu = document.getElementById('mobile-nav');
   var bar = document.querySelector('.site-header');

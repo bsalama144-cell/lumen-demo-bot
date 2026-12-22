@@ -163,6 +163,16 @@ button { font: inherit; }
   .nav-toggle { display: none; }
 }
 @media (min-width: 1400px) { .nav { gap: 2.1rem; } .header-cta { margin-left: 2rem; } .brand__logo { height: 42px; } }
+/* a shop closed for a while (build/closed.json): a red bar above the header that scrolls away with the page, and a red
+   tag on that shop's cards. Over a page's big picture the header then follows the bar instead of sitting on the top
+   edge, and still lies over the picture. On the day the shop opens again the page hides all of it by itself */
+.notice { display: flex; align-items: center; min-height: 48px; padding: .55rem 0; background: var(--red); color: var(--white); font: 600 16px/1.35 var(--sans); text-align: center; }
+.notice p { margin: 0 auto; }
+.notice a { display: inline-block; margin: -.75rem 0; padding: .75rem 0; color: inherit; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+.has-notice.has-cover .site-header { position: sticky; margin-bottom: calc(-1 * var(--head)); }
+.closed-tag { display: table; margin: .3rem 0 .45rem; padding: .28rem .6rem; background: var(--red); color: var(--white); font: 600 15px/1.2 var(--sans); }
+.hero__shops .closed-tag { display: inline-block; margin: 0 0 0 .6rem; padding: .15rem .5rem; }
+.reopened .closed-note { display: none; }
 .mobile-nav { display: none; background: var(--black); border-top: 1px solid var(--line-dark); max-height: calc(100svh - var(--head)); overflow-y: auto; }
 .mobile-nav[data-open="true"] { display: block; }
 .mobile-nav a:not(.btn) { display: flex; align-items: center; min-height: 58px; border-bottom: 1px solid var(--line-dark); font: 700 italic 1.65rem/1.1 var(--display); text-transform: uppercase; color: var(--white); text-decoration: none; }
