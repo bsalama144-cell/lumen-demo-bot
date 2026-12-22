@@ -51,6 +51,37 @@ export function shownClaims(profileWords) {
   return new Set(CLAIMS.filter((c) => !c.never && (c.re.test(w) || (c.shown && c.shown.test(w)))).map((c) => c.id));
 }
 
+// Every prospect is in the US, so Claude's words are spelled the way he spells them (32 of 395 live demos were not, 2026-12-22).
+// Each line is a British spelling and the US one; capitals stay as they were. Left alone on purpose: "grey" and "moulding",
+// both common in the US, and Centre, Harbour or Armour with a capital, which are names (Rockville Centre, NY).
+const US_SPELLING = [
+  [/(neighb|col|fav|hon|lab|od|vap|behavi|flav)our/, "$1or"],
+  [/\b(special|organ|recogn|custom|personal|sanit|modern|minim|maxim|real|priorit|winter|pressur|galvan|optim|util|final|deodor|author|standard)is(e|es|ed|er|ers|ing|ations?)\b/, "$1iz$2"],
+  [/\bmould(s|y)?\b/, "mold$1"],
+  [/\btyre(s)?\b/, "tire$1"],
+  [/\bkerb(s|side|ing|stones?)?\b/, "curb$1"],
+  [/\baluminium\b/, "aluminum"],
+  [/\bfibre(s|glass)?\b/, "fiber$1"],
+  [/\b(lit|met)re(s)?\b/, "$1er$2"],
+  [/\bstorey\b/, "story"],
+  [/\bstoreys\b/, "stories"],
+  [/\blicence(s|d)?\b/, "license$1"],
+  [/\bplough(s|ed|ing)?\b/, "plow$1"],
+  [/\bdraught(s|y)?\b/, "draft$1"],
+  [/\bcosy\b/, "cozy"],
+  [/\benquir(e|es|ed|er|ers|ing|y|ies)\b/, "inquir$1"],
+  [/\bprogramme(s)?\b/, "program$1"],
+  [/\bcheque(s)?\b/, "check$1"],
+  [/\bjewellery\b/, "jewelry"],
+  [/\btravell(ed|er|ers|ing)\b/, "travel$1"],
+  [/\bwhilst\b/, "while"],
+];
+const likeIt = (was, now) => (was === was.toUpperCase() ? now.toUpperCase() : was[0] === was[0].toUpperCase() ? now[0].toUpperCase() + now.slice(1) : now);
+export function usSpelling(s) {
+  for (const [re, us] of US_SPELLING) s = s.replace(new RegExp(re, "gi"), (m) => likeIt(m, m.toLowerCase().replace(re, us)));
+  return s.replace(/\bcentred\b/g, "centered").replace(/\bcentre(s)?\b/g, "center$1");
+}
+
 // problems with one piece of Claude's text
 export function textProblems(s, names, shown = new Set()) {
   const out = [];

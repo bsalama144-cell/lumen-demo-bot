@@ -38,6 +38,7 @@ Keep Joe's structure, section order, components and code. Change content and col
 - Phone is click to call with the E.164 number. Set PHONE_DISPLAY and PHONE_TEL in scripts/app.js.
 - Forms post to Web3Forms. Leave the literal text __WEB3FORMS_DEMO_KEY__ wherever Joe's build has it (app.js, review/index.html). The workflow swaps it in. Never write a real key.
 - Reviews: verbatim text and first names only. No em dashes or en dashes in any copy.
+- US spelling in every word you write: neighbor, color, center, mold, tire. The reviews stay as the customer wrote them.
 - Use root-absolute paths exactly as Joe's build does (/styles/styles.css, /assets/...). The workflow rewrites them to relative paths because the demo lives under /SLUG/. Do not add any other absolute path, and no link to "/" other than as Joe's build has.
 - Canonical and og:url: https://demo.lumennyc.studio/SLUG/ . og:image: https://demo.lumennyc.studio/SLUG/images/owner-1.webp or leave it out.
 - index.html stays at top level. A demo is the homepage plus /review/. No 404.html.

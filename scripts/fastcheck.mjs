@@ -6,7 +6,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { SCHEMA } from "./fast-schema.mjs";
 import { facts, reviewList, reviewTarget } from "./facts.mjs";
-import { offNames, textProblems, reviewProblems, shownClaims } from "./fast-rules.mjs";
+import { offNames, textProblems, reviewProblems, shownClaims, usSpelling } from "./fast-rules.mjs";
 
 // the subset of JSON Schema that SCHEMA uses
 export function validate(v, s, at = "answer") {
@@ -47,6 +47,15 @@ function words(v, at = "", out = []) {
   return out;
 }
 
+// the same words in US spelling, changed in place
+function respell(v) {
+  for (const k of Object.keys(v)) {
+    if (NOT_COPY.has(k)) continue;
+    if (typeof v[k] === "string") v[k] = usSpelling(v[k]);
+    else if (v[k] && typeof v[k] === "object") respell(v[k]);
+  }
+}
+
 // opts.schema: the shape to validate against (client builds pass CLIENT_SCHEMA); opts.shownWords: more words that count as
 // shown for the claims rules (client builds pass the owner's form answers). Defaults keep the demo check as it was.
 export function check(answer, profile, photoCount, opts = {}) {
@@ -55,6 +64,7 @@ export function check(answer, profile, photoCount, opts = {}) {
   const F = facts(profile);
   const R = reviewList(profile);
   const a = structuredClone(answer);
+  respell(a);
   if (!F.phoneTel) errors.push("the Google profile has no US phone number");
   if (a.logo_photo > photoCount) a.logo_photo = 0;
 
