@@ -4739,5 +4739,19 @@
   "file": "auto/e4ea62ec1f73.webp",
   "from": "MO AUTO CLINIC REBUILDERS",
   "date": "2026-12-22"
+ },
+ {
+  "id": "2680803d6971",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "RVs and boats",
+  "words": [
+   "boat",
+   "rvs"
+  ],
+  "scene": "a clean white RV parked beside a house",
+  "file": "pressure/2680803d6971.webp",
+  "from": "Ponte Vedra Wash Pros",
+  "date": "2026-12-22"
  }
 ]
