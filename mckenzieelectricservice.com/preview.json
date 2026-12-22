@@ -1,0 +1,104 @@
+{
+  "writtenAt": "2026-12-22T05:36:45.214Z",
+  "post": {
+    "keyword": "What is the difference between commercial and industrial electrical?",
+    "pattern": "a-or-b",
+    "title": "Commercial or Industrial Electrical: What's the Difference?",
+    "h1": "Commercial or industrial electrical: what is the difference?",
+    "slug": "commercial-or-industrial-electrical",
+    "description": "Commercial electrical serves buildings where people work and shop. Industrial electrical serves the machines that make things. Here is how to tell.",
+    "lead": "Commercial electrical work powers buildings where people work, shop and rent: offices, stores, restaurants and rental properties. Industrial electrical work powers the equipment that makes or moves a product, so it centers on heavy machines, motors and the large service that feeds them.",
+    "service_url": "/commercial-electrical/",
+    "service_line": "See what our commercial electrical work covers in Tullahoma",
+    "sections": [
+      {
+        "h2": "Commercial electrical: the building and the people in it",
+        "paragraphs": [
+          "Commercial work is the wiring of a place where customers, tenants and staff spend the day. Offices, shops, restaurants, churches, clinics and rental properties all fall here. The job is to light the space, feed the outlets, and power the equipment the business depends on: coolers, kitchen equipment, heating and cooling units, signs and registers.",
+          "The problems look familiar. A row of lights flickers over the sales floor. A breaker trips every time the cooler and the oven run together. An outlet behind the counter is warm to the touch. Business owners and property managers call us for repairs, lighting upgrades, maintenance and equipment connections."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Industrial electrical: the machines and the process",
+        "paragraphs": [
+          "Industrial work is the wiring of a place that makes, processes or moves a product. The building matters less than what runs inside it. The electrician is feeding motors, pumps, compressors, conveyors, welders and the controls that start, stop and protect them.",
+          "A fault here stops production, so the work is built around the equipment. Each machine gets its own disconnect so it can be shut off and worked on safely. Feeders are heavier. Starters and overloads sit between the panel and the motor. When a site adds machines, the service often has to grow with it. We do panel replacements, meter-base upgrades and electrical service improvements for changing demands and new equipment."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "The power coming in is not the same",
+        "paragraphs": [
+          "A small office or shop usually runs on single-phase power, the same kind a house uses. Larger commercial buildings and industrial sites run on three-phase power, which turns big motors smoothly and carries heavy loads on smaller wire. You can spot it at the panel: three-phase breakers for large equipment are three handles wide and tied together.",
+          "This shows up the day you buy equipment. A three-phase machine will not run on a single-phase service without extra gear, and a motor draws a hard surge every time it starts. That surge is why lights dim when a big compressor kicks on, and why industrial circuits are sized around starting load and not only running load."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "The wiring is built for a different environment",
+        "paragraphs": [
+          "Commercial wiring is mostly hidden. It runs above drop ceilings and inside finished walls, and the goal is a clean space with light and power where people need them. Fixtures, switches and outlets are the parts you see.",
+          "Industrial wiring is mostly exposed and built to take abuse. You see metal conduit strapped to walls and steel, sealed boxes, and flexible connections at machines that shake. Dust, oil, moisture, heat and forklifts all go after wiring, so enclosures and fittings are picked for the room they sit in."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Where commercial and industrial overlap",
+        "paragraphs": [
+          "Plenty of businesses are both. A cabinet shop has a showroom up front and a dust collector and saws in the back. An auto shop has office lighting, a lift and an air compressor. A farm supply store has a sales floor and a loading dock with heavy equipment.",
+          "The sign on the door does not decide which kind of work you need. The equipment does. One large motor in a back room brings industrial questions into a commercial building: what phase it needs, what it draws at start-up, where its disconnect goes and whether the panel has room for it."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "How to tell which one your job is",
+        "paragraphs": [
+          "Walk the site before you call and note what the electrician will ask about. A phone photo of the equipment nameplate answers more than a long description.",
+          "Tell us about the site, the equipment and what needs attention, and we talk it through with you from the first call."
+        ],
+        "list": [
+          "What the building is used for day to day",
+          "Whether the trouble is with the building (lights, outlets, panel) or with one machine",
+          "The nameplate on any machine involved: voltage, phase and amps",
+          "What happens and when: a trip at start-up, a hum, a hot smell, dimming lights",
+          "Any new equipment on order",
+          "When power can be shut off without stopping your work"
+        ],
+        "list_style": "ticks"
+      }
+    ],
+    "closing": {
+      "h2": "Talk the job through with an electrician in Tullahoma",
+      "paragraphs": [
+        "McKenzie Electric does residential, commercial and industrial electrical work from its base in Tullahoma. From a single service call to an industrial new build, projects of all sizes are welcome.",
+        "Call or send a request and tell us where the site is, what needs attention and any timing you are working toward. Photos and plans help us understand the work."
+      ]
+    },
+    "faq": [
+      {
+        "q": "Can one electrician handle both commercial and industrial work?",
+        "a": "Yes, if the company does both. Ask before you book, because some electricians stay with houses and light commercial jobs. McKenzie Electric does residential, commercial and industrial electrical work, with more than 40 years of electrical experience behind it."
+      },
+      {
+        "q": "Is a rental property commercial or residential electrical work?",
+        "a": "It depends on the building. A rental house is wired like any other home, while a larger building with a bank of meters and shared hallway lighting is commercial work. Property managers call us for their rentals."
+      },
+      {
+        "q": "Does a new machine mean I need a bigger electrical service?",
+        "a": "Only if the service has no capacity left for it. An electrician compares what the machine draws, taken from its nameplate, with what the panel and service already carry. We do electrical service improvements for changing demands and new equipment."
+      },
+      {
+        "q": "Do you wire new commercial and industrial buildings?",
+        "a": "Yes. We do the electrical work on commercial and industrial new builds. Bring us your plans and we will talk the project through from the ground up."
+      }
+    ],
+    "caption_facebook": "Is your job commercial or industrial electrical work? The answer comes down to the equipment inside, not the sign on the door. Our new post explains the difference and what to note before you call an electrician in Tullahoma.",
+    "caption_instagram": "Commercial or industrial electrical: the equipment decides, not the sign on the door. Read the post at mckenzieelectricservice.com #Electrician #CommercialElectrical #IndustrialElectrical #TullahomaTN"
+  }
+}

@@ -1,0 +1,403 @@
+{
+  "savedAt": "2026-12-22T05:36:45.305Z",
+  "shell": {
+    "htmlAttrs": "lang=\"en\" data-type=\"wide\"",
+    "bodyAttrs": "",
+    "head": "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light only\">\n<meta name=\"theme-color\" content=\"#FFFFFF\">\n<link rel=\"preload\" href=\"/assets/fonts/archivo-var.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel=\"preload\" href=\"/assets/fonts/inter-var.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel=\"stylesheet\" href=\"/styles/tokens.css?v=70e41f2b58\">\n<link rel=\"stylesheet\" href=\"/styles/styles.css?v=7186279354\">\n<link rel=\"stylesheet\" href=\"/styles/pages.css?v=24e45bfa81\">",
+    "top": "\n<a class=\"skip-link\" href=\"#main\">Skip to content</a>\n\n<header class=\"site-header site-header--light\">\n  <div class=\"wrap\">\n    <a class=\"brand\" href=\"/\" aria-label=\"McKenzie Electric, LLC, home\"><img class=\"brand__logo\" src=\"/images/logo.webp?v=0d502d1f9a\" alt=\"McKenzie Electric, LLC\" width=\"640\" height=\"225\" decoding=\"async\"></a>\n    <nav class=\"nav\" aria-label=\"Main\">\n<div class=\"nav__item\"><a href=\"/services/\">Services</a><div class=\"nav__menu nav__menu--2\">\n<a href=\"/panel-upgrades/\">Panel upgrades</a>\n<a href=\"/electrical-repairs/\">Electrical repairs</a>\n<a href=\"/lighting-installs/\">Lighting installs</a>\n<a href=\"/ceiling-fans/\">Ceiling fans</a>\n<a href=\"/new-wiring/\">New wiring</a>\n<a href=\"/commercial-electrical/\">Commercial electrical</a>\n<a href=\"/standby-generators/\">Standby generators</a>\n<a href=\"/new-construction/\">New construction</a>\n<a href=\"/industrial-electrical/\">Industrial electrical</a>\n<a href=\"/starlink-installation/\">Starlink installation</a>\n<a href=\"/permanent-christmas-lights/\">Permanent Christmas lights</a>\n<a class=\"nav__all\" href=\"/services/\">All services</a>\n</div></div>\n<div class=\"nav__item\"><a href=\"/service-areas/\">Service areas</a><div class=\"nav__menu\">\n<a href=\"/area/tullahoma/\">Tullahoma</a>\n<a href=\"/area/manchester/\">Manchester</a>\n<a href=\"/area/mcminnville/\">McMinnville</a>\n<a href=\"/area/smithville/\">Smithville</a>\n<a href=\"/area/murfreesboro/\">Murfreesboro</a>\n<a href=\"/area/lynchburg/\">Lynchburg</a>\n<a href=\"/area/cookeville/\">Cookeville</a>\n<a href=\"/area/woodbury/\">Woodbury</a>\n<a class=\"nav__all\" href=\"/service-areas/\">All service areas</a>\n</div></div>\n<a href=\"/our-work/\">Our work</a>\n<div class=\"nav__item\"><a href=\"/about/\">About</a><div class=\"nav__menu\">\n<a href=\"/about/\">About us</a>\n<a href=\"/what-to-expect/\">What to expect</a>\n<a href=\"/#faq\">FAQ</a>\n</div></div>\n<a href=\"/reviews/\">Reviews</a>\n<a href=\"/contact/\">Contact</a>\n</nav>\n    <div class=\"header-cta\">\n      <a class=\"pill-phone\" href=\"tel:+19314041500\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg><span class=\"nw\">(931) 404-1500</span></a>\n      <a class=\"btn btn--accent\" href=\"/#request\">Get a quote</a>\n      <button class=\"nav-toggle\" id=\"nav-toggle\" type=\"button\" aria-label=\"Open menu\" aria-expanded=\"false\" aria-controls=\"mobile-nav\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h16M4 18h16\"/></svg></button>\n    </div>\n  </div>\n  <div class=\"mobile-nav\" id=\"mobile-nav\" data-open=\"false\">\n    <nav class=\"wrap\" aria-label=\"Mobile\">\n<details class=\"mnav\"><summary>Services</summary><div class=\"mnav__list\">\n<a href=\"/services/\">All services</a>\n<a href=\"/panel-upgrades/\">Panel upgrades</a>\n<a href=\"/electrical-repairs/\">Electrical repairs</a>\n<a href=\"/lighting-installs/\">Lighting installs</a>\n<a href=\"/ceiling-fans/\">Ceiling fans</a>\n<a href=\"/new-wiring/\">New wiring</a>\n<a href=\"/commercial-electrical/\">Commercial electrical</a>\n<a href=\"/standby-generators/\">Standby generators</a>\n<a href=\"/new-construction/\">New construction</a>\n<a href=\"/industrial-electrical/\">Industrial electrical</a>\n<a href=\"/starlink-installation/\">Starlink installation</a>\n<a href=\"/permanent-christmas-lights/\">Permanent Christmas lights</a>\n</div></details>\n<details class=\"mnav\"><summary>Service areas</summary><div class=\"mnav__list\">\n<a href=\"/service-areas/\">All service areas</a>\n<a href=\"/area/tullahoma/\">Tullahoma</a>\n<a href=\"/area/manchester/\">Manchester</a>\n<a href=\"/area/mcminnville/\">McMinnville</a>\n<a href=\"/area/smithville/\">Smithville</a>\n<a href=\"/area/murfreesboro/\">Murfreesboro</a>\n<a href=\"/area/lynchburg/\">Lynchburg</a>\n<a href=\"/area/cookeville/\">Cookeville</a>\n<a href=\"/area/woodbury/\">Woodbury</a>\n</div></details>\n<a href=\"/our-work/\">Our work</a>\n<a href=\"/about/\">About</a>\n<a href=\"/what-to-expect/\">What to expect</a>\n<a href=\"/reviews/\">Reviews</a>\n<a href=\"/contact/\">Contact</a>\n<a class=\"btn btn--accent btn--block\" href=\"tel:+19314041500\">Call <span class=\"nw\">(931) 404-1500</span></a>\n</nav>\n  </div>\n</header>\n\n",
+    "bottom": "\n\n<section class=\"closer\" aria-label=\"Get started\">\n  <div class=\"wrap reveal\">\n    <p class=\"eyebrow\">Ready to get the power sorted</p>\n    <h2 class=\"closer__name\" style=\"--chars: 22; --chars-sm: 13\">McKenzie Electric, LLC</h2>\n    <p>Call <span class=\"nw\">(931) 404-1500</span> or send the form. Tell us what you need and we will take it from there.</p>\n    <div class=\"actions\"><a class=\"btn btn--light\" href=\"/#request\">Get a quote</a><a class=\"btn btn--ghost\" href=\"tel:+19314041500\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg><span class=\"nw\">(931) 404-1500</span></a></div>\n    \n  </div>\n</section>\n\n\n<footer class=\"site-footer\">\n  <div class=\"wrap footer-grid footer-grid--5\">\n    <div>\n      <a class=\"brand\" href=\"/\" aria-label=\"McKenzie Electric, LLC, home\"><span class=\"brand__text\"><span class=\"brand__name\">McKenzie Electric, LLC</span><span class=\"brand__sub\">Residential &amp; commercial electrical</span></span></a>\n      <p class=\"footer-blurb\">Residential and commercial electrical repairs, panel upgrades, lighting and wiring for your area.</p>\n      <a class=\"footer-phone\" href=\"tel:+19314041500\"><span class=\"nw\">(931) 404-1500</span></a>\n      <div class=\"footer-actions\"><a class=\"btn btn--accent\" href=\"/#request\">Get a quote</a></div>\n    </div>\n    <div>\n      <h3 class=\"footer-h\">Services</h3>\n      <ul class=\"footer-list\">\n        <li><a href=\"/panel-upgrades/\">Panel upgrades</a></li>\n        <li><a href=\"/electrical-repairs/\">Electrical repairs</a></li>\n        <li><a href=\"/lighting-installs/\">Lighting installs</a></li>\n        <li><a href=\"/ceiling-fans/\">Ceiling fans</a></li>\n        <li><a href=\"/new-wiring/\">New wiring</a></li>\n        <li><a href=\"/commercial-electrical/\">Commercial electrical</a></li>\n        <li><a href=\"/standby-generators/\">Standby generators</a></li>\n        <li><a href=\"/new-construction/\">New construction</a></li>\n        <li><a href=\"/industrial-electrical/\">Industrial electrical</a></li>\n        <li><a href=\"/starlink-installation/\">Starlink installation</a></li>\n        <li><a href=\"/permanent-christmas-lights/\">Permanent Christmas lights</a></li>\n      </ul>\n    </div>\n    <div>\n      <h3 class=\"footer-h\">Company</h3>\n      <ul class=\"footer-list\">\n<li><a href=\"/about/\">About</a></li>\n<li><a href=\"/our-work/\">Our work</a></li>\n<li><a href=\"/reviews/\">Reviews</a></li>\n<li><a href=\"/what-to-expect/\">What to expect</a></li>\n<li><a href=\"/#faq\">FAQ</a></li>\n<li><a href=\"/contact/\">Contact</a></li>\n<li><a href=\"/blog/\">Guides</a></li>\n</ul>\n    </div>\n<div class=\"footer-areas\">\n<h3 class=\"footer-h\">Service areas</h3>\n<ul class=\"footer-list\">\n<li><a href=\"/area/tullahoma/\">Tullahoma</a></li>\n<li><a href=\"/area/manchester/\">Manchester</a></li>\n<li><a href=\"/area/mcminnville/\">McMinnville</a></li>\n<li><a href=\"/area/smithville/\">Smithville</a></li>\n<li><a href=\"/area/murfreesboro/\">Murfreesboro</a></li>\n<li><a href=\"/area/lynchburg/\">Lynchburg</a></li>\n<li><a href=\"/area/cookeville/\">Cookeville</a></li>\n<li><a href=\"/area/woodbury/\">Woodbury</a></li>\n<li><a href=\"/service-areas/\">All service areas</a></li>\n</ul>\n</div>\n    <div>\n      <h3 class=\"footer-h\">Hours</h3>\n      <table class=\"hours\"><tbody><tr><th scope=\"row\">Mon to Fri</th><td>7 AM to 5 PM</td></tr><tr><th scope=\"row\">Sat to Sun</th><td>Closed</td></tr></tbody></table>\n    </div>\n  </div>\n  <div class=\"wrap footer-bottom\">\n    <p>&copy; <span id=\"year\"></span> McKenzie Electric, LLC. All rights reserved.</p>\n    <p class=\"footer-legal\"><a href=\"/privacy/\">Privacy Policy</a><a href=\"/texting-terms/\">Texting Terms</a></p>\n    <p>Residential &amp; commercial electrical</p>\n  </div>\n</footer>\n\n<div class=\"mobile-bar has-chat\">\n  <a class=\"call\" href=\"tel:+19314041500\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z\"/></svg>Call now</a>\n  <a class=\"msg\" href=\"/#request\">Quote</a>\n  <button class=\"chat js-open-chat\" type=\"button\" aria-label=\"Chat with our automated assistant\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z\"/></svg>Chat</button>\n</div>\n\n<script src=\"/scripts/app.js?v=06281a1c4e\"></script>\n<script src=\"https://lumen-chat.bsalama144.workers.dev/chat.js?v=7\" data-site=\"mckenzieelectric\" data-text-quote=\"1\" data-phone=\"(931) 404-1500\" data-accent=\"#1B2A6B\" defer></script>\n",
+    "siteName": "McKenzie Electric, LLC",
+    "ogImage": "https://mckenzieelectricservice.com/images/owner-3.webp",
+    "phone": {
+      "tel": "+19314041500",
+      "display": "(931) 404-1500"
+    }
+  },
+  "site": {
+    "domain": "mckenzieelectricservice.com",
+    "origin": "https://mckenzieelectricservice.com",
+    "siteName": "McKenzie Electric, LLC",
+    "city": "Tullahoma",
+    "state": "TN",
+    "homeTitle": "Electrician in Tullahoma, TN | McKenzie Electric, LLC",
+    "homeIds": [
+      "nav-toggle",
+      "mobile-nav",
+      "main",
+      "top",
+      "request",
+      "inline-AhVfrMr0aHzKtxu6FQib",
+      "services",
+      "work",
+      "about",
+      "reviews",
+      "feedback",
+      "inline-z6TVMOY8dopVM3IIFPvv",
+      "areas",
+      "faq",
+      "contact",
+      "inline-AhVfrMr0aHzKtxu6FQib",
+      "year"
+    ],
+    "hasSitemap": true,
+    "pages": [
+      {
+        "path": "/",
+        "h1": "Electrician in Tullahoma, TN for Homes and Businesses",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "top",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "services",
+          "work",
+          "about",
+          "reviews",
+          "feedback",
+          "inline-z6TVMOY8dopVM3IIFPvv",
+          "areas",
+          "faq",
+          "contact",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/ceiling-fans/",
+        "h1": "Ceiling fans in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/commercial-electrical/",
+        "h1": "Commercial electrical in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/electrical-repairs/",
+        "h1": "Electrical repairs in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/industrial-electrical/",
+        "h1": "Industrial electrical in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/lighting-installs/",
+        "h1": "Lighting installs in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/new-construction/",
+        "h1": "New construction in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/new-wiring/",
+        "h1": "New wiring in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/panel-upgrades/",
+        "h1": "Panel upgrades in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/permanent-christmas-lights/",
+        "h1": "Permanent Christmas lights in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/standby-generators/",
+        "h1": "Standby generators in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/starlink-installation/",
+        "h1": "Starlink installation in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/privacy/",
+        "h1": "Privacy Policy",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "privacy",
+          "year"
+        ]
+      },
+      {
+        "path": "/texting-terms/",
+        "h1": "Texting Terms",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "texting-terms",
+          "year"
+        ]
+      },
+      {
+        "path": "/services/",
+        "h1": "Our services in Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/service-areas/",
+        "h1": "Areas we serve around Tullahoma, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/about/",
+        "h1": "About McKenzie Electric",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/our-work/",
+        "h1": "Our work",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/reviews/",
+        "h1": "McKenzie Electric reviews",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/what-to-expect/",
+        "h1": "What to expect",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/contact/",
+        "h1": "Contact McKenzie Electric",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/tullahoma/",
+        "h1": "Tullahoma electrician for Coffee and Franklin counties",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/manchester/",
+        "h1": "Electrician in Manchester, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/mcminnville/",
+        "h1": "Electrician in McMinnville, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/smithville/",
+        "h1": "Electrician in Smithville, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/murfreesboro/",
+        "h1": "Electrician in Murfreesboro, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/lynchburg/",
+        "h1": "Electrician in Lynchburg, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/cookeville/",
+        "h1": "Electrician in Cookeville, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      },
+      {
+        "path": "/area/woodbury/",
+        "h1": "Electrician in Woodbury, TN",
+        "ids": [
+          "nav-toggle",
+          "mobile-nav",
+          "main",
+          "request",
+          "inline-AhVfrMr0aHzKtxu6FQib",
+          "year"
+        ]
+      }
+    ]
+  }
+}
