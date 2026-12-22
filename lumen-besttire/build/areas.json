@@ -1,6 +1,9 @@
 {
   "areas": [
     {
+      "slug": "laveen"
+    },
+    {
       "slug": "tolleson"
     },
     {
@@ -8,6 +11,9 @@
     },
     {
       "slug": "tempe"
+    },
+    {
+      "slug": "guadalupe"
     },
     {
       "slug": "avondale"
@@ -26,6 +32,15 @@
     },
     {
       "slug": "mesa"
+    },
+    {
+      "slug": "youngtown"
+    },
+    {
+      "slug": "el-mirage"
+    },
+    {
+      "slug": "scottsdale"
     },
     {
       "slug": "surprise"

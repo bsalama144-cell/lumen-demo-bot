@@ -15,7 +15,7 @@ for f in notes.md CONTENT_PACK.md robots.txt _headers client-assets build; do
 done
 PAGES="new-commercial-tires used-commercial-tires tire-installation-and-balancing tire-repair 24-hour-road-service mobile-tire-service privacy texting-terms review"
 # once the page builder has run (build/pages.json), its pages must be there too
-[ -f "$B/pages.json" ] && PAGES="$PAGES services service-areas area/tolleson area/glendale area/tempe area/avondale area/goodyear area/litchfield-park area/peoria area/chandler area/mesa area/surprise area/gilbert area/buckeye about our-work reviews what-to-expect contact"
+[ -f "$B/pages.json" ] && PAGES="$PAGES services service-areas area/laveen area/tolleson area/glendale area/tempe area/guadalupe area/avondale area/goodyear area/litchfield-park area/peoria area/chandler area/mesa area/youngtown area/el-mirage area/scottsdale area/surprise area/gilbert area/buckeye about our-work reviews what-to-expect contact"
 for p in $PAGES; do
   [ -f "$SITE/$p/index.html" ] || { echo "the $p page is missing"; exit 1; }
 done

@@ -71,7 +71,7 @@ main, .site-footer { position: relative; z-index: 1; }
 .kicker { display: flex; align-items: center; gap: 12px; font: 700 15px/1.3 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: #fff; margin: 0 0 16px; }
 .kicker::before { content: ""; width: 30px; height: 3px; background: var(--red); flex: none; }
 .lead { font-size: 18px; line-height: 1.6; color: var(--soft); max-width: 58ch; margin-top: 18px; }
-.lead a, .prose a, .faq__a a, .qa a, .tip a, .cta p a, .faq-more a, .prose-p a, .qcard__note a, .legal a { color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--red-lt); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.lead a, .prose a, .faq__a a, .qa a, .tip a, .tfact a, .step__p a, .cta p a, .faq-more a, .prose-p a, .qcard__note a, .legal a { color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--red-lt); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .sec--paper .prose a, .sec--paper .faq__a a, .sec--paper .qa a, .tip a, .sec--paper .faq-more a, .sec--paper .prose-p a, .qcard__note a, .legal a { text-decoration-color: var(--red); }
 @media (min-width: 1024px) { .lead { font-size: 19.5px; } }
 .center { text-align: center; }
@@ -474,7 +474,7 @@ a.foot__item:hover span { text-decoration: underline; text-underline-offset: 4px
 .footer-list a, .footer-areas a { display: flex; align-items: center; min-height: 44px; color: #fff; text-decoration: none; font: 500 16px/1.25 var(--body); }
 .footer-list a:hover, .footer-areas a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .footer-areas a { font-weight: 800; }
-.foot__towns { font-size: 15.5px; line-height: 1.6; color: #fff; margin-bottom: 10px; }
+.foot__towns { font: 700 15.5px/1.6 var(--body); color: #fff; }
 .hours { border-collapse: collapse; width: 100%; max-width: 320px; }
 .hours th, .hours td { font: 500 15.5px/1.3 var(--body); color: #fff; text-align: left; padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
 .hours td { text-align: right; font-weight: 700; }
@@ -520,6 +520,37 @@ body:has(.mobile-nav[data-open="true"]) .lmc-root { display: none; }
 
 .rate-after { margin-top: 2rem; }
 .sec--fill { min-height: 100vh; min-height: 100svh; }
+
+/* ---------- town pages (/area/TOWN/) ---------- */
+.tfacts { display: grid; gap: 16px; }
+@media (min-width: 900px) { .tfacts { gap: 22px; } .tfacts--2 { grid-template-columns: 1fr 1fr; } .tfacts--3 { grid-template-columns: repeat(3, 1fr); } }
+.tfact h3 { font-size: 20px; }
+.tfact p { line-height: 1.65; }
+/* his four services as rows: the name, one line, a red arrow */
+.slist { list-style: none; padding: 0; margin: 26px 0 0; border-top: 1px solid var(--line-light); }
+.slist li { border-bottom: 1px solid var(--line-light); }
+.slist a { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 76px; padding: 16px 0; color: var(--text-dark); text-decoration: none; }
+.slist b { display: block; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 25px; line-height: 1.1; }
+.slist span span { display: block; margin-top: 6px; font-size: 16.5px; line-height: 1.5; color: var(--body-dark); }
+.slist i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--red); color: #fff; flex: none; transition: transform 0.2s; }
+.slist i svg { width: 20px; height: 20px; }
+.slist a:hover b { color: var(--red); }
+.slist a:hover i { transform: translateX(4px); }
+/* the towns with their road miles: one row each */
+.towns--miles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 284px), 1fr)); }
+.towns--miles a { display: flex; gap: 6px; }
+.towns--miles i { margin-left: auto; padding-left: 4px; font: 500 14px/1.2 var(--body); color: var(--muted-dark); white-space: nowrap; }
+@media (min-width: 360px) { .towns--miles a { white-space: nowrap; } }
+.towns-note { margin-top: 22px; }
+.others__p { margin-top: 14px; }
+.areas__map--wide { aspect-ratio: 16 / 9; }
+.areas > .textlink { color: var(--text-dark); text-decoration-color: var(--red); margin-top: 14px; }
+/* a phone number stays on one line, and no single word is left alone at the end of a first line or a call line */
+p a[href^="tel:"] { white-space: nowrap; }
+.lead, .cta p { text-wrap: pretty; }
+/* the towns in the footer: two columns of links under each state */
+.footer-areas--towns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-bottom: 10px; }
+.footer-areas--towns a { font-weight: 500; }
 
 /* ---------- the weekly blog (lumen-demo-bot blog/render.mjs and blog/blog.css, served at /blog/ by the lumen-blog
    Worker). Its pages put their own <main> between this site's header and footer: a plain head over his photo

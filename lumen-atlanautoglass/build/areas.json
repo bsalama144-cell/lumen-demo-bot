@@ -1,0 +1,40 @@
+{
+  "areas": [
+    {
+      "slug": "portland"
+    },
+    {
+      "slug": "beaverton"
+    },
+    {
+      "slug": "hillsboro"
+    },
+    {
+      "slug": "tigard"
+    },
+    {
+      "slug": "tualatin"
+    },
+    {
+      "slug": "milwaukie"
+    },
+    {
+      "slug": "happy-valley"
+    },
+    {
+      "slug": "oregon-city"
+    },
+    {
+      "slug": "gresham"
+    },
+    {
+      "slug": "fairview"
+    },
+    {
+      "slug": "vancouver"
+    },
+    {
+      "slug": "camas"
+    }
+  ]
+}

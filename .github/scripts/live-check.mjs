@@ -3,6 +3,8 @@
 // beside it is the same, byte for byte, as the file here, and noindex shows only where it may: the review page and
 // the 404 page (the robots tag in the page and the X-Robots-Tag header). With BEFORE=<commit>, every page address
 // the folder had at that commit must still answer.
+// A _redirects file in the live folder is read by Cloudflare Pages and never served, so it is not asked for as a file:
+// each old address in it is asked for instead, and must answer with the line's code and lead to a page of the folder.
 // Run it by hand: Actions, live check, Run workflow, folder name.
 // Or: FOLDER=lumen-tintpros node .github/scripts/live-check.mjs
 // The address is read from the home page's canonical link. ORIGIN=https://example.com overrides it.
@@ -23,10 +25,10 @@ export const skipTop = (name, exclude) =>
 // The folder that holds the live files, and whether its top level is filtered
 export const siteRoot = (folder, entry) => (entry.mode === "site" ? { dir: join(folder, "site"), filter: false } : { dir: folder, filter: true });
 
-// Whether a path inside the live folder (a/b/c.html) is a file that goes live
+// Whether a path inside the live folder (a/b/c.html) is a file that goes live as a file of its own
 export function goesLive(rel, filter, exclude) {
   const parts = rel.split("/");
-  if (parts.some((p) => p.startsWith(".")) || rel.endsWith(".zip")) return false;
+  if (parts.some((p) => p.startsWith(".")) || rel.endsWith(".zip") || rel === "_redirects") return false;
   return !(filter && skipTop(parts[0], exclude));
 }
 
@@ -48,6 +50,18 @@ export function addressOf(rel) {
   if (rel.endsWith("/index.html")) return `/${rel.slice(0, -"index.html".length)}`;
   if (rel.endsWith(".html")) return `/${rel.slice(0, -".html".length)}`;
   return `/${rel}`;
+}
+
+// The lines of a _redirects file, as Cloudflare Pages reads them: "/old /new/ 301", 302 when the code is left out,
+// blank lines and lines that start with # skipped
+export const redirectsIn = (text) => text.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"))
+  .map((l) => l.split(/\s+/)).map(([from, to, code]) => ({ from, to, code: Number(code || 302) }));
+
+// What is wrong with the answer an old address gave, or "" when it answers with its code and names its new address
+export function redirectFault({ from, to, code }, answer, origin) {
+  if (answer.status !== code) return `answered ${answer.status || answer.error}, wanted ${code} to ${to}`;
+  const at = answer.location ? new URL(answer.location, origin + from) : null;
+  return at && at.href === new URL(to, origin).href ? "" : `sends the visitor to ${answer.location || "no address"}, wanted ${to}`;
 }
 
 // What Cloudflare itself changes in a page on its way out: it adds its own analytics tag, and it takes out the
@@ -160,6 +174,14 @@ async function main() {
     }
   }
 
+  // the old addresses _redirects sends on
+  const sends = existsSync(join(dir, "_redirects")) ? redirectsIn(readFileSync(join(dir, "_redirects"), "utf8")) : [];
+  await each(sends, 6, async (line) => {
+    if (line.to.startsWith("/") && !addresses.has(line.to.split("#")[0])) problems.push(`_redirects: ${line.from} leads to ${line.to}, which is no page in the folder`);
+    const fault = redirectFault(line, await get(origin + line.from), origin);
+    if (fault) problems.push(`_redirects: ${line.from}: ${fault}`);
+  });
+
   // every page address the folder had at BEFORE still answers (200, or a redirect)
   const before = (process.env.BEFORE || "").trim();
   let old = 0;
@@ -183,7 +205,7 @@ async function main() {
   const liveListed = map.status === 200 ? [...map.body.toString("utf8").matchAll(/<loc>/g)].length : 0;
 
   console.log(`${folder} at ${origin}`);
-  console.log(`pages: ${pages.length}; other files: ${files.length - pages.length}; sitemap: ${listed} addresses here, ${liveListed} live${before ? `; page addresses at ${before.slice(0, 7)}: ${old}` : ""}`);
+  console.log(`pages: ${pages.length}; other files: ${files.length - pages.length}; sitemap: ${listed} addresses here, ${liveListed} live${sends.length ? `; old addresses sent on: ${sends.length}` : ""}${before ? `; page addresses at ${before.slice(0, 7)}: ${old}` : ""}`);
   console.log(`noindex: ${noindexed.sort().join(", ") || "none"}`);
   console.log(`links to /blog/ on the home page: ${blogLinks(readFileSync(join(dir, "index.html"), "utf8"))} in the file, ${home.status === 200 ? blogLinks(home.body.toString("utf8")) : `none read (${home.status || home.error})`} for a visitor`);
   if (problems.length) {
