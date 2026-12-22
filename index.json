@@ -4796,5 +4796,34 @@
   "file": "junk/c6b08e3af58b.webp",
   "from": "Affordable Cleanouts & Demolition",
   "date": "2026-12-22"
+ },
+ {
+  "id": "3e894de7af7d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Starlight headliners",
+  "words": [
+   "headliner",
+   "starlight"
+  ],
+  "scene": "a car ceiling lit with small star lights in a dark cabin",
+  "file": "auto/3e894de7af7d.webp",
+  "from": "GlossX NEA Mobile Detailing",
+  "date": "2026-12-22"
+ },
+ {
+  "id": "e1f9629252cd",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Suede headliner conversion",
+  "words": [
+   "conversion",
+   "headliner",
+   "suede"
+  ],
+  "scene": "a tan suede car headliner and pillars inside a clean car",
+  "file": "auto/e1f9629252cd.webp",
+  "from": "GlossX NEA Mobile Detailing",
+  "date": "2026-12-22"
  }
 ]
