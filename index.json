@@ -4753,5 +4753,34 @@
   "file": "pressure/2680803d6971.webp",
   "from": "Ponte Vedra Wash Pros",
   "date": "2026-12-22"
+ },
+ {
+  "id": "9d160fa5feca",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Tire replacement",
+  "words": [
+   "replacement",
+   "tire"
+  ],
+  "scene": "a car wheel with a new tire leaning against a wall",
+  "file": "auto/9d160fa5feca.webp",
+  "from": "Tire Kings",
+  "date": "2026-12-22"
+ },
+ {
+  "id": "e473b7c5be0a",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Old tire disposal",
+  "words": [
+   "disposal",
+   "old",
+   "tire"
+  ],
+  "scene": "old worn tires piled by a shop wall",
+  "file": "auto/e473b7c5be0a.webp",
+  "from": "Tire Kings",
+  "date": "2026-12-22"
  }
 ]
