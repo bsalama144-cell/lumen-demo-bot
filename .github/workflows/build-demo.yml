@@ -580,8 +580,12 @@ jobs:
             echo "PREVIEW_ORIGIN=$PREVIEW" >> "$GITHUB_ENV"
             echo "::notice title=Preview link::$PREVIEW/$SLUG/"
           else
-            npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch main 2> >(tee reason/ship.txt >&2) || exit 1
+            npx --yes wrangler@4 pages deploy out --project-name lumen-demos --branch main > deploy.log 2> >(tee reason/ship.txt >&2) || { cat deploy.log; exit 1; }
+            cat deploy.log
           fi
+          # this deployment's own address, for the pictures on the demo text (scripts/ghl.mjs says why); none, no pictures
+          OWN="$(grep -oE 'https://[0-9a-f]{8}\.[a-z0-9-]+\.pages\.dev' deploy.log | head -1 || true)"
+          echo "PICS_ORIGIN=$OWN" >> "$GITHUB_ENV"
 
       - name: Prove the live page
         if: steps.stop.outputs.said_stop != 'true'
@@ -630,8 +634,9 @@ jobs:
         env:
           GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
         run: |
-          PICS="$([ -f "stage/$SLUG/pics/3.jpg" ] && echo pics)"
+          PICS=""; [ -n "$PICS_ORIGIN" ] && [ -f "stage/$SLUG/pics/3.jpg" ] && PICS="$PICS_ORIGIN/$SLUG/"
           if [ "$DRY_RUN" = "true" ]; then
+            for n in 1 2 3; do [ -n "$PICS" ] && echo "picture $n: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' "${PICS}pics/$n.jpg")"; done
             echo "dry run: GoHighLevel not called. Would run: ghl.mjs ready DRYRUN0000001 https://demo.lumennyc.studio/$SLUG/ $PICS"
             echo "demo-ready point reached at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             exit 0
