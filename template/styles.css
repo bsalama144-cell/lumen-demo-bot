@@ -56,7 +56,7 @@ html[data-type="wide"] .btn, html[data-type="wide"] .more, html[data-type="wide"
 /* ---------- header ---------- */
 .site-header { position: sticky; top: 0; z-index: 50; background: var(--c-header); color: var(--c-on-dark); border-bottom: 1px solid var(--c-dark-line); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); }
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: var(--header-h); }
-.brand { display: inline-flex; align-items: center; gap: var(--sp-3); min-height: 44px; text-decoration: none; color: inherit; min-width: 0; }
+.brand { display: inline-flex; align-items: center; gap: var(--sp-3); min-height: 44px; text-decoration: none; color: inherit; min-width: 44px; }
 .brand__logo { height: var(--logo-h); width: auto; max-width: 15rem; object-fit: contain; }
 .brand__logo.is-boxed { border-radius: var(--radius-sm); }
 .brand__logo.is-art { height: var(--logo-art-h); max-width: 12rem; }
