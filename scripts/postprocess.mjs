@@ -1,4 +1,4 @@
-// Runs after the Claude build. Usage: node postprocess.mjs <folder> <SLUG>
+// Runs after the Claude build. Usage: node postprocess.mjs <folder> <SLUG> [profile.json]
 // 1. root-absolute paths become relative (the demo lives under /SLUG/)
 // 2. demo key swapped in, from env WEB3FORMS_DEMO_KEY
 // 3. hard checks: leftovers from Joe's build, no chat tag, no placeholder key left
@@ -6,12 +6,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fail } from "./lib.mjs";
 
-const [dir, slug] = process.argv.slice(2);
+const [dir, slug, profileFile] = process.argv.slice(2);
 // client build: no Web3Forms key and nothing swapped; lumen-mail and his own domain (env DOMAIN) are allowed hosts, and
 // any trace of the demo (Web3Forms, the demo domain, the demo feedback sender) fails the folder
 const CLIENT = process.env.CLIENT_MODE === "1";
 const key = process.env.WEB3FORMS_DEMO_KEY;
-if (!dir || !slug) fail("usage: postprocess.mjs <folder> <slug>");
+if (!dir || !slug) fail("usage: postprocess.mjs <folder> <slug> [profile.json]");
 if (!key && !CLIENT) fail("WEB3FORMS_DEMO_KEY not set");
 if (!fs.existsSync(path.join(dir, "index.html"))) fail("index.html missing in " + dir);
 
@@ -39,16 +39,18 @@ for (const f of text) {
 
 // hard checks
 const errs = [];
-// Joe's area code and city are leftovers only when the client does not share them
-const clientDigits = (process.env.PHONE || "").replace(/\D/g, "").replace(/^1/, "");
-const clientCity = (process.env.CITY || "").trim().toLowerCase();
+// Words from Joe's build and older ones are leftovers only when they are not this business's own: a Louisville business
+// names its city, and most leads come from GoHighLevel without one. Its own words are its name (also as one word, the way
+// its address has it), city and area code, and everything on its Google profile when the build hands that in.
+const name = process.env.BUSINESS_NAME || "";
+const area = (process.env.PHONE || "").replace(/\D/g, "").replace(/^1/, "").slice(0, 3);
+const own = [name, name.replace(/[^a-z0-9]+/gi, ""), process.env.CITY || "", `(${area})`,
+  profileFile && fs.existsSync(profileFile) ? fs.readFileSync(profileFile, "utf8") : ""].join("\n");
 const LEFT = [
-  /joe\s*towing/i, /joetowing/i, /502[\s.\-)]*702[\s.\-]*6706/,
-  ...(clientDigits.startsWith("502") ? [] : [/\(502\)/]),
-  ...(clientCity === "louisville" ? [] : [/louisville/i]),
+  /joe\s*towing/i, /joetowing/i, /502[\s.\-)]*702[\s.\-]*6706/, /\(502\)/, /louisville/i,
   /ChIJV0HPz7PLiYQRnPdVJg/, /took really good care/i, /came fast and was very helpful/i, /i blew two tires/i,
   /wagner/i, /power house/i, /premium restoration/i,
-];
+].filter((re) => !re.test(own));
 for (const f of text) {
   if (/CONTENT_PACK|REPORT/.test(f)) continue;
   const s = fs.readFileSync(f, "utf8");

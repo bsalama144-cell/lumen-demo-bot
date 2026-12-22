@@ -284,6 +284,8 @@ jobs:
           mkdir -p handoff reason
           # ship starts beside this job, so it reads the agent build's slug here rather than from this job's outputs
           printf '%s' "$SLUG" > handoff/slug.txt
+          # the business's Google profile, for ship's leftover check: its own city and name are never leftovers
+          [ -f work/profile.json ] && cp work/profile.json handoff/profile.json
           if [ "$FAST" = "true" ]; then
             # data only: the checked answer, the profile and the WebP photos. Ship checks them again and fills the template.
             mkdir -p handoff/fast
@@ -508,7 +510,7 @@ jobs:
           fi
           echo "$SLUG" | grep -Eq '^[a-z0-9]{2,30}$' || bad "bad slug"
           echo "SLUG=$SLUG" >> "$GITHUB_ENV"
-          node scripts/postprocess.mjs "stage/$SLUG" "$SLUG" 2> >(tee reason/ship.txt >&2) || exit 1
+          node scripts/postprocess.mjs "stage/$SLUG" "$SLUG" incoming/handoff/profile.json 2> >(tee reason/ship.txt >&2) || exit 1
           if grep -rIlE 'sk-ant|ghp_|github_pat_|pit-[0-9a-f]{8}' "stage/$SLUG"; then bad "a secret-looking string is in the site"; fi
 
       # the 3 site pictures, and on fast builds the layout and phone checks, start beside the 390px check; the next two
