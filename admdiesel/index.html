@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en" data-type="heavy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#0F1318">
+<title>Mobile Diesel Truck Repair | ADM Diesel</title>
+<meta name="description" content="ADM Diesel repairs diesel trucks and trailers on site across Chicagoland, any hour, any day. Diagnostics, engine work and more. Call (630) 215-3984.">
+<meta name="keywords" content="diagnostics, engine repair, mobile roadside service, engine programming, equipment repair">
+
+<!-- TODO at launch: swap the demo URL for the client's domain. -->
+<link rel="canonical" href="https://demo.lumennyc.studio/admdiesel/">
+<meta property="og:url" content="https://demo.lumennyc.studio/admdiesel/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ADM Diesel | Mobile Diesel Truck Repair">
+<meta property="og:description" content="ADM Diesel repairs diesel trucks and trailers on site across Chicagoland, any hour, any day. Diagnostics, engine work and more. Call (630) 215-3984.">
+<!-- TODO: og:image left out. The Google profile has no real photo that fits; add a share image the client approves. -->
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- TODO: no usable logo on the Google profile and none could be drawn, so the header carries the name set as a logo in type (no AI in it). Replace with the client's own logo at launch, or keep it if they like it. -->
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/tokens.css?v=b724dc9834">
+<link rel="stylesheet" href="styles/styles.css?v=3a1672df12">
+<!-- TODO: no street address, city or service area on the Google profile. Add address and areaServed once the client confirms them. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "AutoRepair",
+  "name": "ADM Diesel",
+  "url": "https://demo.lumennyc.studio/admdiesel/",
+  "description": "We repair trucks and trailers where they sit, day or night. Diagnostics, engine work and programming. Call (630) 215-3984 and tell us what is wrong.",
+  "logo": "https://demo.lumennyc.studio/admdiesel/images/logo.webp",
+  "telephone": "+1-630-215-3984",
+  "hasMap": "https://www.google.com/maps/search/?api=1&query=ADM%20Diesel&query_place_id=ChIJH9UkgJM1qIgRUXlHDFTaicw",
+  "openingHoursSpecification": [
+    {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "opens": "00:00",
+      "closes": "23:59"
+    }
+  ]
+}
+</script>
+</head>
+
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="ADM Diesel, home"><img class="brand__logo is-art" src="images/logo.webp?v=86ac86bdea" alt="ADM Diesel" width="300" height="240" decoding="async"></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#services">Services</a>
+      <a href="#work">Our work</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="header-cta">
+      <a class="pill-phone" href="tel:+16302153984"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(630) 215-3984</span></a>
+      <a class="btn btn--accent" href="#request">Get a quote</a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+  <div class="mobile-nav" id="mobile-nav" data-open="false">
+    <nav class="wrap" aria-label="Mobile">
+      <a href="#services">Services</a>
+      <a href="#work">Our work</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+      <a class="btn btn--accent btn--block" href="tel:+16302153984">Call <span class="nw">(630) 215-3984</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<span id="top"></span>
+
+<section class="hero hero--logo">
+  <!-- TODO: no real photo on the Google profile fits the hero, so this is a stock photo of the trade from Pixabay (no faces or logos). Replace it with the client's own photo at launch. -->
+  <img class="hero__media" src="images/hero.webp?v=c8cd118d55" alt="" width="1280" height="640" fetchpriority="high" decoding="async">
+  <span class="hero__scrim" aria-hidden="true"></span>
+  <div class="wrap hero__grid">
+    <div class="reveal">
+      <img class="hero__logo is-art" src="images/logo.webp?v=86ac86bdea" alt="ADM Diesel" width="300" height="240" decoding="async">
+      <ul class="pills"><li>Open 24/7</li><li>Real Google reviews</li></ul>
+      <p class="eyebrow">24/7 mobile diesel repair</p>
+      <h1>Mobile Diesel Repair in <em class="nw">Chicagoland</em></h1>
+      <p class="hero__sub">We repair trucks and trailers where they sit, day or night. Diagnostics, engine work and programming. Call <span class="nw">(630) 215-3984</span> and tell us what is wrong.</p>
+      <div class="hero__actions">
+        <a class="btn btn--accent" href="#request">Get a quote</a>
+        <a class="btn btn--ghost" href="tel:+16302153984"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(630) 215-3984</span></a>
+      </div>
+      
+    </div>
+
+    <div class="quote-card reveal" id="request" style="--i: 2">
+      
+      <h2>Get a quote</h2>
+      <form class="form js-lead-form" novalidate data-kind="quote">
+        <div><label class="field-label" for="lead-name">Full name *</label><input class="field" id="lead-name" name="name" type="text" autocomplete="name" placeholder="John Smith" required></div>
+        <div><label class="field-label" for="lead-phone">Phone *</label><input class="field" id="lead-phone" name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-1234" required></div>
+        <div><label class="field-label" for="lead-where">Where is the truck?</label><input class="field" id="lead-where" name="where" type="text" autocomplete="street-address"></div>
+        <div><label class="field-label" for="lead-message">What is going on with it?</label><textarea class="field" id="lead-message" name="message" rows="3" placeholder="Check engine light, truck derates on the highway"></textarea></div>
+        <label class="consent" for="lead-consent"><input type="checkbox" id="lead-consent" name="consent" value="yes"><span>I agree to receive text messages from ADM Diesel about my request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+        <button class="btn btn--light btn--block" type="submit">Send</button>
+        <p class="form__note">Prefer to talk? Call <a href="tel:+16302153984"><span class="nw">(630) 215-3984</span></a></p>
+        <p class="form__status js-form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-label="Why customers call">
+  <div class="wrap band--4">
+    <div class="hl"><span class="hl__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h3>Open 24/7</h3><p>Call any day, any hour. We dispatch mobile service trucks.</p></div></div>
+    <div class="hl"><span class="hl__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h14v-3h4l1 3v4h-3"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg></span><div><h3>We come to you</h3><p>Our mobile trucks work on your truck or trailer where it sits.</p></div></div>
+    <div class="hl"><span class="hl__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg></span><div><h3>Real diagnostics</h3><p>Customers say we find the problem others could not.</p></div></div>
+    <div class="hl"><span class="hl__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></span><div><h3>Clear talk</h3><p>We explain what is wrong and keep you updated.</p></div></div>
+  </div>
+</section>
+
+<section class="ticker" aria-label="Call us for">
+  <div class="ticker__track">
+    <ul><li>Diesel diagnostics</li><li>Engine repair</li><li>Truck repair</li><li>Trailer repair</li><li>Engine programming</li><li>Roadside service</li><li>Equipment repair</li></ul>
+    <ul aria-hidden="true"><li>Diesel diagnostics</li><li>Engine repair</li><li>Truck repair</li><li>Trailer repair</li><li>Engine programming</li><li>Roadside service</li><li>Equipment repair</li></ul>
+    <ul aria-hidden="true"><li>Diesel diagnostics</li><li>Engine repair</li><li>Truck repair</li><li>Trailer repair</li><li>Engine programming</li><li>Roadside service</li><li>Equipment repair</li></ul>
+    <ul aria-hidden="true"><li>Diesel diagnostics</li><li>Engine repair</li><li>Truck repair</li><li>Trailer repair</li><li>Engine programming</li><li>Roadside service</li><li>Equipment repair</li></ul>
+  </div>
+</section>
+
+<section class="section section--dark" id="services">
+  <img class="backdrop" src="images/backdrop.webp?v=eee4baa8f2" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <div class="wrap">
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">What we do</p><h2>Diesel repair that comes to your <em>truck</em></h2><p>Trucks, trailers and equipment, repaired by a team that works around the clock.</p></div>
+      <div class="actions"><a class="btn btn--accent" href="tel:+16302153984"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call <span class="nw">(630) 215-3984</span></a></div>
+    </div>
+    <div class="cards g12">
+      <article class="card reveal s4" style="--i: 0">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg></span>
+        <h3>Diagnostics</h3><p>We use diagnostic software and tools to find the root of the problem, not guess at it.</p><ul class="ticks"><li>Computer diagnostics</li><li>Injector and fault problems</li><li>Hard to find issues</li></ul>
+        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </article>
+      <article class="card reveal s4" style="--i: 1">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg></span>
+        <h3>Engine repair</h3><p>From small fixes to bigger engine work, we handle the job on your truck or equipment.</p><ul class="ticks"><li>Diesel engine repair</li><li>Top end and valve train</li><li>Maintenance</li></ul>
+        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </article>
+      <article class="card reveal s4" style="--i: 2">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h14v-3h4l1 3v4h-3"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg></span>
+        <h3>Mobile roadside service</h3><p>Broke down on the road? Our mobile trucks come out to you to get you moving again.</p><ul class="ticks"><li>Emergency calls</li><li>Cold weather breakdowns</li><li>Truck and trailer repair</li></ul>
+        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </article>
+      <article class="card reveal s6" style="--i: 3">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></span>
+        <h3>Engine programming</h3><p>We handle programming and tuning work, including extra horsepower, on diesel engines.</p><ul class="ticks"><li>ECM programming</li><li>Horsepower upgrades</li><li>Software and tools</li></ul>
+        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </article>
+      <article class="card reveal s6" style="--i: 0">
+        <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg></span>
+        <h3>Equipment repair</h3><p>Farm and work equipment breaks too. We repair it, John Deere machines included.</p><ul class="ticks"><li>John Deere equipment</li><li>Diesel machines</li><li>On site repair</li></ul>
+        <a class="more" href="#request">Get a quote<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </article>
+    </div>
+    <div class="card card--dark card--band reveal">
+      <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></span>
+      <div class="card--band__text"><h3>Truck down right now?</h3><p>Call <span class="nw">(630) 215-3984</span> and tell us what is going on.</p></div>
+      <a class="btn btn--accent" href="tel:+16302153984"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(630) 215-3984</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-label="How it works">
+  <div class="wrap">
+    <div class="head head--center reveal"><p class="eyebrow">How it works</p><h2>Getting help is <em>simple</em></h2></div>
+    <ol class="steps">
+      <li class="step reveal" style="--i: 0"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></span><span class="step__n">Step 01</span><h3>Call or send a request</h3><p>Call <span class="nw">(630) 215-3984</span> or fill out the form. Tell us the truck and the problem.</p></li>
+      <li class="step reveal" style="--i: 1"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></span><span class="step__n">Step 02</span><h3>We find the problem</h3><p>We run diagnostics and explain what is wrong in plain words.</p></li>
+      <li class="step reveal" style="--i: 2"><span class="step__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><span class="step__n">Step 03</span><h3>We fix it</h3><p>We repair it and tell you what we did and how to avoid it again.</p></li>
+    </ol>
+  </div>
+</section>
+
+<div class="divider divider--road from-surface to-ink" aria-hidden="true"><span class="road__car"><svg viewBox="0 0 200 66" aria-hidden="true" focusable="false"><path class="fill-ink" d="M10 48c0-6 4-10 11-11l31-3c9-10 23-20 44-21h32c16 0 28 9 38 18l17 3c8 1 12 6 12 13v4c0 2-2 4-4 4H13c-2 0-3-2-3-4z"/><path class="fill-accent-lt" d="M63 33c7-8 17-14 33-15h10v15zM112 18h15c11 0 20 6 26 15h-41z" opacity=".9"/><circle class="fill-road" cx="50" cy="54" r="11"/><circle class="fill-road" cx="156" cy="54" r="11"/><circle class="fill-paper" cx="50" cy="54" r="4"/><circle class="fill-paper" cx="156" cy="54" r="4"/></svg></span></div>
+
+<section class="section section--dark" id="work">
+  <img class="backdrop" src="images/backdrop.webp?v=eee4baa8f2" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <div class="wrap">
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">Our work</p><h2>Inside the <em>engine</em></h2><p>A few jobs from our own work on diesel engines.</p></div>
+      <div class="actions"><a class="btn btn--accent" href="#request">Get a quote</a></div>
+    </div>
+    <div class="gallery g12 g12--pairs">
+      <figure class="shot reveal s4" style="--i: 0"><div class="shot__media"><img src="images/owner-1.webp?v=a02d034cda" alt="Close view of a diesel engine rocker arm and valve cover area during repair." width="1200" height="1600" loading="lazy" decoding="async"></div><figcaption><strong>Rocker arm work</strong><span>Diesel engine repair</span></figcaption></figure>
+      <figure class="shot reveal s4" style="--i: 1"><div class="shot__media"><img src="images/owner-2.webp?v=df27f83987" alt="Close view of a diesel engine top end with a rocker arm and wiring." width="1200" height="1600" loading="lazy" decoding="async"></div><figcaption><strong>Engine top end</strong><span>Valve train repair</span></figcaption></figure>
+      <figure class="shot reveal s4" style="--i: 2"><div class="shot__media"><img src="images/owner-3.webp?v=5ddd7dab39" alt="Engine repair" width="642" height="516" loading="lazy" decoding="async"></div><figcaption><strong>Engine repair</strong></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section section--paper" id="about">
+  <div class="wrap about">
+    <div class="reveal collage collage--one">
+      <figure class="collage__main"><img src="images/about.webp?v=20caf45308" alt="" width="768" height="512" loading="lazy" decoding="async"></figure>
+      
+    </div>
+    <div class="reveal" style="--i: 1">
+      <p class="eyebrow">About ADM Diesel</p>
+      <h2>Truck people who take <em class="box">pride</em></h2>
+      <p class="lead">We want to keep your truck running at its best, and our mobile service trucks are ready to dispatch 24/7 in Chicagoland.</p>
+      <p>Our team of certified experts repairs trucks and trailers. No problem is too big or too small for us to handle.</p>
+      <p>Customers tell us we are honest, knowledgeable and take pride in our work. We answer questions and explain the repair.</p>
+      <div class="features">
+        <div class="feature"><strong>Mobile trucks</strong><p>Our service trucks come to your location.</p></div>
+        <div class="feature"><strong>Open 24/7</strong><p>Call any day, any hour.</p></div>
+        <div class="feature"><strong>Honest advice</strong><p>We explain the problem and the fix.</p></div>
+        <div class="feature"><strong>Pride in work</strong><p>Customers say the work speaks for itself.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider divider--road from-paper to-ink" aria-hidden="true"><span class="road__car"><svg viewBox="0 0 200 66" aria-hidden="true" focusable="false"><path class="fill-ink" d="M10 48c0-6 4-10 11-11l31-3c9-10 23-20 44-21h32c16 0 28 9 38 18l17 3c8 1 12 6 12 13v4c0 2-2 4-4 4H13c-2 0-3-2-3-4z"/><path class="fill-accent-lt" d="M63 33c7-8 17-14 33-15h10v15zM112 18h15c11 0 20 6 26 15h-41z" opacity=".9"/><circle class="fill-road" cx="50" cy="54" r="11"/><circle class="fill-road" cx="156" cy="54" r="11"/><circle class="fill-paper" cx="50" cy="54" r="4"/><circle class="fill-paper" cx="156" cy="54" r="4"/></svg></span></div>
+
+<section class="section section--dark" id="reviews">
+  <img class="backdrop" src="images/backdrop.webp?v=eee4baa8f2" alt="" width="720" height="480" loading="lazy" decoding="async">
+  <div class="wrap">
+    <div class="head-row reveal">
+      <div class="head"><p class="eyebrow">Reviews</p><h2>What <em>drivers</em> say</h2><p>Real reviews from Google, in the customers&#39; own words.</p></div>
+      <div class="actions"><a class="btn btn--accent" href="#feedback">Rate your experience</a></div>
+    </div>
+    <ul class="topics" aria-label="What customers mention"><li>Reliability <b>5</b></li><li>Quality work <b>4</b></li><li>Pricing <b>4</b></li><li>Diesel repair <b>3</b></li><li>Problem diagnosis <b>3</b></li><li>Pride in work <b>3</b></li></ul>
+    <div class="quotes g12">
+      <blockquote class="review reveal s8" style="--i: 0">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;At my age, I’ve seen plenty of shops come and go. What matters to me is whether they can diagnose a problem and fix it right. ADM Diesel did exactly that. They have all the software and diagnostic tools needed to get to the root of a problem instead of just guessing. They helped diagnose and fix an issue with my Paccar MX-13 engine that other places couldn’t figure out. They also handled programming extra horsepower, and everything was done correctly the first time. Good communication, fair pricing, and knowledgeable technicians. If you need diesel diagnostics, programming, or engine-related work, I wouldn’t hesitate to recommend ADM Diesel.&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">M</span><span class="review__by"><b>Micheal</b><span>Google review &middot; May 2026</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s4" style="--i: 1">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;Highly recommend very professional. Traveled all the way from Chicago to Michigan to help me with emergency road service. Was able to repair right away and get me back on the road at 2am while nobody else would answer their phone. I will definitely be taking my fleet of trucks to ADM Diesel anytime I am in the Chicago area.&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">M</span><span class="review__by"><b>Mitchell</b><span>Google review &middot; Feb 2026</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s6" style="--i: 0">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;ADM Diesel repaired my John Deere equipment and did an excellent job. The whole process was straightforward, and the quality of the work speaks for itself. It’s hard to find a mobile service that’s honest, knowledgeable, and takes pride in what they do, but these guys definitely do. They can be a little tough to reach at times because they’re extremely busy, but after seeing the results, I completely understand why. It was 100% worth the wait. My machine is running great, and I wouldn’t trust anyone else with my repairs.&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">A</span><span class="review__by"><b>Ashton</b><span>Google review &middot; Jun 2026</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s6" style="--i: 1">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;I just got my vehicle back from ADM Diesel, and I honestly couldn’t be happier with the experience. From the moment I dropped it off, they were straightforward, knowledgeable, and took the time to explain exactly what was wrong and how they’d fix it. The work was done quicker than I expected, and my truck is running better than it has in a long time. You can tell they take real pride in their work and care about doing the job right, not just getting you in and out. I left feeling confident, taken care of, and glad I trusted ADM Diesel with my vehicle.&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">C</span><span class="review__by"><b>Christian</b><span>Google review &middot; Feb 2026</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s6" style="--i: 0">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;Great service every other mechanic i had come out couldnt find the problem adm diesel found it in less than an hour and fixed it at an affordable rate $&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">M</span><span class="review__by"><b>Matt</b><span>Google review &middot; Aug 2023</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+      <blockquote class="review reveal s6" style="--i: 1">
+        <p class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+        <p>&ldquo;Been working with Jason for a year now. He has saved us in extreme cold temp breakdown&#39;s to even just regular maintenance to my truck in order to get loads delivered on time. Thanks ADM!&rdquo;</p>
+        <footer><span class="review__who" aria-hidden="true">M</span><span class="review__by"><b>Mehmedi</b><span>Google review &middot; Sep 2024</span></span><svg class="review__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg></footer>
+      </blockquote>
+    </div>
+    <div class="reviews-cta"><a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=ADM%20Diesel&amp;query_place_id=ChIJH9UkgJM1qIgRUXlHDFTaicw" target="_blank" rel="noopener">Read the reviews on Google<span class="sr-only"> (opens in a new tab)</span></a></div>
+  </div>
+</section>
+
+<section class="section section--paper" id="feedback">
+  <div class="wrap">
+    <div class="head head--center reveal">
+      <p class="eyebrow">Used us before?</p>
+      <h2>How did we do?</h2>
+      <p>Tap a star to rate your experience.</p>
+    </div>
+    <div class="rate js-rate">
+      <div class="rate__stars" role="group" aria-label="Rate ADM Diesel from 1 to 5 stars">
+        <button type="button" class="rate__star" data-rating="1" aria-label="1 star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button type="button" class="rate__star" data-rating="2" aria-label="2 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button type="button" class="rate__star" data-rating="3" aria-label="3 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button type="button" class="rate__star" data-rating="4" aria-label="4 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button type="button" class="rate__star" data-rating="5" aria-label="5 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+      </div>
+      <p class="rate__hint" aria-live="polite">Tap to rate</p>
+
+      <div class="rate__go" data-panel="good" hidden>
+        <a class="btn btn--accent btn--block js-rate-google" href="https://search.google.com/local/writereview?placeid=ChIJH9UkgJM1qIgRUXlHDFTaicw" target="_blank" rel="noopener">Leave your review on Google<span class="sr-only"> (opens in a new tab)</span></a>
+      </div>
+
+      <div class="rate__panel" data-panel="bad" hidden>
+        <h3>We are sorry. What happened?</h3>
+        <p>This goes to the owner privately, not to Google.</p>
+        <form class="form js-lead-form" novalidate data-kind="feedback" data-success="Thank you for telling us. If you would rather talk, call ">
+          <input type="hidden" name="rating" class="js-rate-value" value="">
+          <fieldset class="rate__issues">
+            <legend>What went wrong? Tap any that apply.</legend>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Price"> Price</label>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Communication"> Communication</label>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Repair quality"> Repair quality</label>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Availability"> Availability</label>
+            <label class="rate__chip"><input type="checkbox" name="reason" value="Something else"> Something else</label>
+          </fieldset>
+          <label class="sr-only" for="fb-msg">What could we have done better?</label>
+          <textarea class="field" id="fb-msg" name="message" rows="3" placeholder="What could we have done better?"></textarea>
+          <div><label class="field-label" for="fb-name">Your name</label><input class="field" id="fb-name" name="name" type="text" autocomplete="name" required></div>
+          <div><label class="field-label" for="fb-phone">Phone number</label><input class="field" id="fb-phone" name="phone" type="tel" autocomplete="tel" required></div>
+          <button class="btn btn--accent btn--block" type="submit">Send to the owner</button>
+          <p class="form__status js-form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--dark" id="faq">
+  <div class="wrap faq-layout">
+    <div class="head reveal">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions we get <em>asked</em></h2>
+      <p>Anything not answered here, call us and ask. Day or night.</p>
+      <div class="hero__actions"><a class="btn btn--accent" href="tel:+16302153984"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(630) 215-3984</span></a></div>
+    </div>
+    <div class="faq-list reveal" style="--i: 1">
+      <details class="faq"><summary>Are you really open 24 hours?</summary><p>Yes. ADM Diesel is open 24 hours a day, 7 days a week. Call <span class="nw">(630) 215-3984</span>.</p></details>
+      <details class="faq"><summary>Do you come to my truck?</summary><p>Yes. Our mobile service trucks come to you in the Chicagoland area to repair your truck or trailer.</p></details>
+      <details class="faq"><summary>How much does a job cost?</summary><p>Call <span class="nw">(630) 215-3984</span> for a price. Tell us the truck, the problem and where it is.</p></details>
+      <details class="faq"><summary>What kinds of repairs do you do?</summary><p>Diesel diagnostics, engine repair, programming, and truck, trailer and equipment repair.</p></details>
+      <!-- TODO: no service area on the Google profile, so no "what areas do you cover" answer. Add one when the client confirms it. -->
+    </div>
+  </div>
+</section>
+
+<section class="section" id="contact">
+  <div class="wrap contact">
+    <div class="reveal">
+      <div class="head"><p class="eyebrow">Contact</p><h2>Tell us about the <em>problem</em></h2><p>Call or text <span class="nw">(630) 215-3984</span>, or send the form and we will call you back.</p></div>
+      <dl class="rows-info">
+        <div class="info"><dt>Phone</dt><dd><a class="phone" href="tel:+16302153984"><span class="nw">(630) 215-3984</span></a></dd></div>
+        <div class="info"><dt>Hours</dt><dd>Open 24 hours a day<br>7 days a week</dd></div>
+        <!-- TODO: no email, street address or service area on the Google profile. Add rows if the client supplies them. -->
+      </dl>
+      <div class="area"><strong>ADM Diesel</strong><span>Chicagoland truck and trailer repair</span><a class="btn btn--light" href="https://www.google.com/maps/search/?api=1&amp;query=ADM%20Diesel&amp;query_place_id=ChIJH9UkgJM1qIgRUXlHDFTaicw" target="_blank" rel="noopener">Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a></div>
+    </div>
+    <div class="card-form reveal" style="--i: 1">
+      <h3>Request a callback</h3>
+      <p>Tell us the truck, the trouble and where it is parked.</p>
+      <form class="form js-lead-form" novalidate data-kind="quote">
+        <div><label class="field-label" for="c-name">Full name *</label><input class="field" id="c-name" name="name" type="text" autocomplete="name" placeholder="John Smith" required></div>
+        <div><label class="field-label" for="c-phone">Phone *</label><input class="field" id="c-phone" name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-1234" required></div>
+        <div><label class="field-label" for="c-where">Where is the truck?</label><input class="field" id="c-where" name="where" type="text" autocomplete="street-address"></div>
+        <div><label class="field-label" for="c-message">What is going on with it?</label><textarea class="field" id="c-message" name="message" rows="3" placeholder="Truck loses power on hills, check engine light on"></textarea></div>
+        <label class="consent" for="c-consent"><input type="checkbox" id="c-consent" name="consent" value="yes"><span>I agree to receive text messages from ADM Diesel about my request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+        <button class="btn btn--accent btn--block" type="submit">Request a callback</button>
+        <p class="form__note">Prefer to talk? Call <a href="tel:+16302153984"><span class="nw">(630) 215-3984</span></a></p>
+        <p class="form__status js-form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="divider divider--road from-surface to-accent" aria-hidden="true"><span class="road__car"><svg viewBox="0 0 200 66" aria-hidden="true" focusable="false"><path class="fill-ink" d="M10 48c0-6 4-10 11-11l31-3c9-10 23-20 44-21h32c16 0 28 9 38 18l17 3c8 1 12 6 12 13v4c0 2-2 4-4 4H13c-2 0-3-2-3-4z"/><path class="fill-accent-lt" d="M63 33c7-8 17-14 33-15h10v15zM112 18h15c11 0 20 6 26 15h-41z" opacity=".9"/><circle class="fill-road" cx="50" cy="54" r="11"/><circle class="fill-road" cx="156" cy="54" r="11"/><circle class="fill-paper" cx="50" cy="54" r="4"/><circle class="fill-paper" cx="156" cy="54" r="4"/></svg></span></div>
+
+<section class="closer" aria-label="Get started">
+  <div class="wrap reveal">
+    <p class="eyebrow">Ready when you are</p>
+    <h2 class="closer__name" style="--chars: 10; --chars-sm: 10">ADM Diesel</h2>
+    <p>Call <span class="nw">(630) 215-3984</span> any hour and get a diesel team headed your way.</p>
+    <div class="actions"><a class="btn btn--light" href="#request">Get a quote</a><a class="btn btn--ghost" href="tel:+16302153984"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span class="nw">(630) 215-3984</span></a></div>
+    <blockquote><p>&ldquo;Great service every other mechanic i had come out couldnt find the problem adm diesel found it in less than an hour and fixed it at an affordable rate $&rdquo;</p><footer>Matt &middot; Google review</footer></blockquote>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a class="brand" href="./" aria-label="ADM Diesel, home"><img class="brand__logo is-art" src="images/logo.webp?v=86ac86bdea" alt="ADM Diesel" width="300" height="240" decoding="async"></a>
+      <p class="footer-blurb">Mobile diesel truck, trailer and equipment repair across Chicagoland.</p>
+      <a class="footer-phone" href="tel:+16302153984"><span class="nw">(630) 215-3984</span></a>
+      <div class="footer-actions"><a class="btn btn--accent" href="#request">Get a quote</a></div>
+    </div>
+    <div>
+      <h3 class="footer-h">Services</h3>
+      <ul class="footer-list">
+        <li><a href="#services">Diagnostics</a></li>
+        <li><a href="#services">Engine repair</a></li>
+        <li><a href="#services">Mobile roadside service</a></li>
+        <li><a href="#services">Engine programming</a></li>
+        <li><a href="#services">Equipment repair</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="footer-h">Company</h3>
+      <ul class="footer-list">
+        <li><a href="#work">Our work</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#reviews">Reviews</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="footer-h">Open 24/7</h3>
+      <p>24 hours a day<br>7 days a week</p>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>&copy; <span id="year"></span> ADM Diesel. All rights reserved.</p>
+    <p>24/7 mobile diesel repair</p>
+  </div>
+</footer>
+
+<div class="mobile-bar">
+  <a class="call" href="tel:+16302153984"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>Call now</a>
+  <a class="msg" href="#request">Get a quote</a>
+</div>
+
+<script src="scripts/app.js?v=35c8c3d5f0"></script>
+</body>
+</html>
