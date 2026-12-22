@@ -1,23 +1,35 @@
 // GoHighLevel updates. Usage:
 //   node ghl.mjs stopcheck <contactId>           prints said_stop=true and adds a note if the contact has tag stop-reply, else said_stop=false
-//   node ghl.mjs ready <contactId> <url> [pics]  writes contact.demo_link (and the 3 picture links if "pics"), then adds tag
-//                                                demo-ready, or a note instead if the contact has tag stop-reply
+//   node ghl.mjs ready <contactId> <url> [own]   writes contact.demo_link (and the 3 picture links, on own), then adds tag
+//                                                demo-ready, or a note instead if the contact has tag stop-reply. own is
+//                                                the demo on its deployment's own address (https://HASH.PROJECT.pages.dev/slug/)
 //   node ghl.mjs pics <contactId> <url>          writes only the 3 picture links (backfill for demos built before pictures)
 //   node ghl.mjs failed <contactId> <reason>     adds a note, then tag demo-failed
 //   node ghl.mjs plainlogo <contactId> <why>     adds a note, then tag logo-plain (GoHighLevel alerts Baraa on it); exits 3
 //                                                with no change if the contact has tag stop-reply
-// Picture links are <url>pics/1.jpg to 3.jpg (scripts/pics.mjs). The Send workflow attaches them to the picture texts.
+// Picture links are pics/1.jpg to 3.jpg (scripts/pics.mjs). The Send workflow attaches them to the picture texts seconds
+// after ready. For a while after a deploy some of Cloudflare's servers still answer the demos domain with the site as it
+// was, and one such "not found" makes Twilio drop the whole text, link included (error 11200, seen 2026-12-21). So ready
+// uses the deployment's own address, which has only ever had this one deployment behind it. A deployment that is deleted
+// takes its pictures with it.
 import { fail } from "./lib.mjs";
-const [cmd, id, arg, flag] = process.argv.slice(2);
+const [cmd, id, arg, own] = process.argv.slice(2);
 const T = (process.env.GHL_TOKEN || "").replace(/\s+/g, "");
 const DEMO_LINK_FIELD = "6YaVS8wkSAfYlub88CRm";
 const PIC_FIELDS = ["idkKpqpiWnzK5bveyZSA", "wm5EjUEaaM5FrmueNDjS", "jIApOK4bYctO1aAoNMmw"]; // Demo Pic 1, 2, 3
+const PICS_RETRY_MS = Number(process.env.PICS_RETRY_MS || 2000);
+const isLive = async (pic) => {
+  for (let i = 0; i < 6; i++) { // one missed answer is asked again, for up to 10 seconds
+    if (i) await new Promise((s) => setTimeout(s, PICS_RETRY_MS));
+    const r = await fetch(pic + "?v=" + Date.now()).catch(() => null);
+    if (r && r.status === 200 && (r.headers.get("content-type") || "").startsWith("image/jpeg")) return true;
+    console.log(`${pic} answered ${r ? r.status : "nothing"}`);
+  }
+  return false;
+};
 const picValues = async (url) => {
   const vals = PIC_FIELDS.map((f, i) => ({ id: f, field_value: `${url}pics/${i + 1}.jpg` }));
-  for (const v of vals) { // only point the texts at pictures that are really live
-    const r = await fetch(v.field_value + "?v=" + Date.now()).catch(() => null);
-    if (!r || r.status !== 200 || !(r.headers.get("content-type") || "").startsWith("image/jpeg")) return null;
-  }
+  for (const v of vals) if (!await isLive(v.field_value)) return null; // only point the texts at pictures that are really live
   return vals;
 };
 if (!T) fail("GHL_TOKEN not set");
@@ -43,7 +55,7 @@ if (cmd === "stopcheck") {
 } else if (cmd === "ready") {
   // pictures are extra: if they are not live, the picture fields are emptied (so a text never points at an old or
   // missing picture) and the demo still goes out. An empty field_value clears a field (tested 2026-10-24).
-  const pics = flag === "pics" ? await picValues(arg) : null;
+  const pics = own ? await picValues(own) : null;
   const picFields = pics || PIC_FIELDS.map((f) => ({ id: f, field_value: "" }));
   await call("PUT", `/contacts/${id}`, { customFields: [{ id: DEMO_LINK_FIELD, field_value: arg }, ...picFields] });
   const c = await call("GET", `/contacts/${id}`);
