@@ -91,7 +91,7 @@ async function reviewsOn(page) {
     };
     const stars = [...c.querySelectorAll('[role="img"]')].map((e) => /^(\d) stars?$/i.exec(e.getAttribute("aria-label") || "")).find(Boolean);
     return { name: c.getAttribute("aria-label") || "", stars: stars ? Number(stars[1]) : 0, text: say(body), responseFromOwnerText: say(reply) };
-  }).filter((r) => r.text));
+  }).filter((r) => r.text && !r.text.endsWith("…")));
 }
 
 // some pages come without the facts and ask for them right after; called before the page is opened, this collects the answers

@@ -77,6 +77,7 @@ const R=card("1","Maria Lopez","5 stars",long("a","Fixed our water heater and…
 +card("2","Derek Hall","4 stars",'<div lang="en"><span>Cleared the drain.</span><span> …</span><div><div>Price assessment</div><div>Great price</div></div></div>')
 +card("3","No Words","5 stars","","Thanks for the stars")
 +card("4","Ana Ruiz","5 stars",'<div lang="es"><span>Great work</span></div><div>Translated by Google <button onclick="this.closest(\\'[aria-label]\\').querySelector(\\'[lang]\\').textContent=\\'Muy buen trabajo\\';this.parentElement.remove()">See original (Spanish)</button></div>')
++card("6","Cut Short","5 stars",'<div lang="en"><span>Came out the same day …</span></div>')
 +card("5","Stuck Open","5 stars",'<div lang="en"><span>This one never opens…</span><span><button aria-label="See more" aria-expanded="false">More</button></span></div>');</script>`;
 
 test("the facts and the reviews are read off the page, whole and in the customers' own words", async (t) => {
