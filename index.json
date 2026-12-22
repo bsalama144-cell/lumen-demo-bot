@@ -4825,5 +4825,19 @@
   "file": "auto/e1f9629252cd.webp",
   "from": "GlossX NEA Mobile Detailing",
   "date": "2026-12-22"
+ },
+ {
+  "id": "f8600a5136d4",
+  "family": "home",
+  "kind": "svc",
+  "title": "Window installation",
+  "words": [
+   "installation",
+   "window"
+  ],
+  "scene": "a bright new window in a wood framed wall of a home",
+  "file": "home/f8600a5136d4.webp",
+  "from": "Mr new mexico home Improvement and repair",
+  "date": "2026-12-22"
  }
 ]
