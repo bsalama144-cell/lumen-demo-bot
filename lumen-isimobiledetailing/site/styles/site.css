@@ -161,7 +161,9 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
   .gbtn .gicon { width: 22px; height: 22px; }
   .nav-toggle { display: none; }
 }
-.mobile-nav { display: none; position: fixed; top: var(--hdr); left: 0; right: 0; bottom: 0; overflow-y: auto; background: var(--ink); border-top: 1px solid rgba(255, 255, 255, 0.08); }
+/* the menu's own height, never "bottom: 0": the header has a backdrop-filter once scrolled or open, which makes it the box a
+   fixed menu inside it is measured from, so the menu came out 1px tall (2026-12-23) */
+.mobile-nav { display: none; position: fixed; top: var(--hdr); left: 0; right: 0; height: calc(100vh - var(--hdr)); height: calc(100dvh - var(--hdr)); overflow-y: auto; background: var(--ink); border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .mobile-nav[data-open="true"] { display: block; }
 .mobile-nav__in { max-width: 640px; margin: 0 auto; padding: 10px 20px 120px; }
 .mobile-nav a:not(.btn) { display: flex; align-items: center; min-height: 50px; font: 600 18px/1.2 var(--body); color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
