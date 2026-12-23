@@ -5061,5 +5061,19 @@
   "file": "home/50432344cd97.webp",
   "from": "B&E trailer repair and reefer washout",
   "date": "2026-12-23"
+ },
+ {
+  "id": "f4761395acc9",
+  "family": "home",
+  "kind": "svc",
+  "title": "Electrical and battery",
+  "words": [
+   "battery",
+   "electrical"
+  ],
+  "scene": "RV battery and wiring compartment, tidy and closed",
+  "file": "home/f4761395acc9.webp",
+  "from": "Inland Mobile RV repair",
+  "date": "2026-12-23"
  }
 ]
