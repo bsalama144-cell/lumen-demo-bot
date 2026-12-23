@@ -5104,5 +5104,35 @@
   "file": "lawn/b68c30a1f03f.webp",
   "from": "Brandon's Lawn Equipment Repair",
   "date": "2026-12-23"
+ },
+ {
+  "id": "6ae5480a82b4",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Airbag system repair",
+  "words": [
+   "airbag",
+   "repair",
+   "system"
+  ],
+  "scene": "the steering wheel and dashboard inside a clean modern car",
+  "file": "auto/6ae5480a82b4.webp",
+  "from": "Art's Auto Electric (Airbags Systems)",
+  "date": "2026-12-23"
+ },
+ {
+  "id": "4cf5326e76fe",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Fuel pump replacement",
+  "words": [
+   "fuel",
+   "pump",
+   "replacement"
+  ],
+  "scene": "a new car fuel pump assembly on a clean workbench",
+  "file": "auto/4cf5326e76fe.webp",
+  "from": "Art's Auto Electric (Airbags Systems)",
+  "date": "2026-12-23"
  }
 ]
