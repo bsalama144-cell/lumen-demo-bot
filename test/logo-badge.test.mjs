@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { ROOT, runNode } from "./helpers/fixture.mjs";
+import { PROMPT } from "../scripts/fast-schema.mjs";
 
 const dir = path.join(ROOT, "work/test-logo-badge");
 const svgFile = async (name, svg) => {
@@ -44,4 +45,14 @@ test("a flyer whose logo is its own shapes is still cut to the box", async () =>
     <rect x="60" y="620" width="480" height="40" fill="#222222"/></svg>`);
   const r = cut(src, "0.2,0.05,0.8,0.3");
   assert.ok(r.w / r.h > 1.6 && r.w / r.h < 2.4, `expected only the 300x150 logo block, got ${r.w}x${r.h}`);
+});
+
+// 22 Dec 2026: about 12 of the 62 demos with the business's own picture as their logo showed a business card, a flyer or an
+// ad there, shrunk until nobody could read it. Those are never the logo now: the workflow letters one from the name.
+test("the prompt never takes a business card, a flyer or an ad for the logo", () => {
+  const line = (field) => PROMPT.split("\n").find((l) => l.startsWith(`- ${field}:`));
+  assert.match(line("logo_photo"), /not [^.]*a business card, flyer, ad or price list/);
+  assert.match(line("logo_photo"), /They are all 0/);
+  // the crop line once told it to box the name out of "a busy flyer", and the logo came out with half words in it
+  assert.doesNotMatch(line("logo_crop"), /flyer|card|\bads?\b/);
 });
