@@ -54,15 +54,21 @@ export function load(dir) {
   return { dir, file, index, fresh: index === null, added: 0 };
 }
 
-// a picture from the library for this service, or null; `pick` spreads the matches over demos, `used` keeps one demo
-// from showing the same picture twice
+// drawn pictures that show nothing of their trade, never used again: a machine that does not exist, drawn as the tools of
+// a mobile auto glass shop
+const WRONG = new Set(["82c9e9263614"]);
+
+// a picture from the library for this service (or, at the top of the page and in the about section, for this trade), or
+// null; `pick` spreads the matches over demos, `used` keeps one demo from showing the same picture twice. Every kind goes
+// by the name, never by the family alone: on 2026-12-22 a diesel shop's about section showed buckets of plaster, because
+// "repair" had put it in the family of a drywall picture
 export function match(lib, fam, kind, title, pick, used) {
   const w = words(title);
-  if (!lib.index || (kind === "svc" && !w.length)) return null;
-  const ok = (e) => e.kind === kind && !used.has(e.id) && fs.existsSync(path.join(lib.dir, e.file));
-  let hits = lib.index.filter((e) => ok(e) && e.family === fam && (kind === "hero" || kind === "about" || same(w, e.words)));
-  // a service named the same two or more words is the same picture in any trade ("Gutter cleaning", "Snow removal")
-  if (!hits.length && kind === "svc" && w.length >= 2) hits = lib.index.filter((e) => ok(e) && e.words.join(" ") === w.join(" "));
+  if (!lib.index || !w.length) return null;
+  const ok = (e) => e.kind === kind && !WRONG.has(e.id) && !used.has(e.id) && fs.existsSync(path.join(lib.dir, e.file));
+  let hits = lib.index.filter((e) => ok(e) && e.family === fam && same(w, e.words));
+  // named the same in two or more words, it is the same picture in any family ("Gutter cleaning", "Snow removal")
+  if (!hits.length && w.length >= 2) hits = lib.index.filter((e) => ok(e) && e.words.join(" ") === w.join(" "));
   return hits.length ? hits[pick % hits.length] : null;
 }
 
