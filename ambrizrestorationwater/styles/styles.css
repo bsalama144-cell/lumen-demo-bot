@@ -552,3 +552,4 @@ body.is-review { background: var(--c-surface); }
 .btn:active, .mobile-bar a:active { filter: brightness(.9); }
 /* the call bar clears the home bar on phones that have one */
 .mobile-bar { background: var(--c-ink); padding-bottom: env(safe-area-inset-bottom, 0px); }
+#insurance .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); margin-top: var(--sp-6); }

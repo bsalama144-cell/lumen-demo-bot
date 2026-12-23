@@ -1,17 +1,17 @@
 /* ==========================================================================
    Ambriz Restoration LLC Water Damage Remediation
    Design tokens. Nothing in styles.css may hardcode a colour, size or space.
-   TODO: no logo on the Google profile. The accent is picked from the owner's photos or the trade; resample from the logo once the client has one.
+   Colors sampled from the logo the owner texted on 23 Dec 2026 (#0078B8 blue, #58D0E0 light blue, near black).
    --c-accent carries white text at 5.3:1; --c-accent-ink is 5.3:1 on white; --c-accent-lt is 7.1:1 on ink.
    ========================================================================== */
 :root {
-  --c-accent:      #1F6FB5;
-  --c-accent-dk:   #195991;
-  --c-accent-lt:   #5EA5E3;
-  --c-accent-tint: #E9F1F8;
-  --c-accent-ink:  #1F6FB5;
+  --c-accent:      #0078B8;
+  --c-accent-dk:   #005F92;
+  --c-accent-lt:   #58D0E0;
+  --c-accent-tint: #E5F5FA;
+  --c-accent-ink:  #00699F;
   --c-on-accent:   #FFFFFF;
-  --c-focus:       rgba(31,111,181,.45);
+  --c-focus:       rgba(0,120,184,.45);
   --emblem-filter: none;
 
   --c-ink:          #0F1318;
@@ -28,8 +28,8 @@
   --c-glass-strong: rgba(255,255,255,.14);
   --c-star:         #F5B301;
   --c-star-off:     #8A919C;
-  --c-photo-wash:   rgba(31,111,181,.12);
-  --c-glow:         rgba(31,111,181,.2);   /* the brand light in the corner of a dark section */
+  --c-photo-wash:   rgba(0,120,184,.12);
+  --c-glow:         rgba(0,120,184,.2);   /* the brand light in the corner of a dark section */
   --c-on-dark-muted: rgba(255,255,255,.68);
   --c-dark-surface: rgba(255,255,255,.05);
   --c-dark-surface-2: rgba(255,255,255,.09);
@@ -37,7 +37,7 @@
   --c-road:         #23282F;
   --c-header:       rgba(15,19,24,.88);
 
-  --hero-plain:    radial-gradient(120% 90% at 85% 10%, rgba(31,111,181,.55) 0%, rgba(31,111,181,0) 60%), linear-gradient(135deg, #0F1318 0%, #1A2027 100%);
+  --hero-plain:    radial-gradient(120% 90% at 85% 10%, rgba(0,120,184,.55) 0%, rgba(0,120,184,0) 60%), linear-gradient(135deg, #0F1318 0%, #1A2027 100%);
   --scrim-hero:    linear-gradient(90deg, rgba(15,19,24,.94) 0%, rgba(15,19,24,.86) 38%, rgba(15,19,24,.58) 68%, rgba(15,19,24,.38) 100%);
   --scrim-hero-sm: linear-gradient(180deg, rgba(15,19,24,.88) 0%, rgba(15,19,24,.80) 50%, rgba(15,19,24,.92) 100%);
   --scrim-caption: linear-gradient(to top, rgba(15,19,24,.92), rgba(15,19,24,0));
