@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { cleanForm } from "../../scripts/client-form.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const BASE_SHA = "81288890a4d72333c11bd56d6344495fa5b5897d"; // 2026-12-22: the call bar's words sit in the middle of their button, and the prompt rules cards and flyers out as logos (moved from a89fd2c); merge its PR with a merge commit so this commit stays in main
+export const BASE_SHA = "053361f542ed6f71ab2cc42db7d8486eae3a2bd2"; // 2026-12-22: Claude reads whose name is on each photo first, another company's never shows, and photo numbers go up to 99 (moved from 8128889); merge its PR with a merge commit so this commit stays in main
 export const SLUG = "harborlineplumbingdrain";
 const FAKE_CLAUDE = path.join(ROOT, "test/fixtures/fake-claude.mjs");
 
