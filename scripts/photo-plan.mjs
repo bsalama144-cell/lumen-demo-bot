@@ -45,7 +45,10 @@ export function laterPhotos(A, taken, more = []) {
   const inGallery = (n) => tiles.some((x) => x.photo === n);
   let mine = picks.filter(([n]) => !inGallery(n));
   if (!mine.length && tiles.length >= 3) {
-    const p = picks.find(([n]) => inGallery(n));
+    // no pick of its own: the gallery's last job photo, never a before and after (the gallery is where that reads right).
+    // An answer with no lettering list is from before 2026-12-23: a client site rebuilt from it keeps its photos in place
+    const spare = A.lettering ? tiles.filter((x) => !x.before_after).at(-1) : null;
+    const p = picks.find(([n]) => inGallery(n)) || (spare && [spare.photo, spare.alt]);
     if (p) { mine = [p]; tiles.splice(tiles.findIndex((x) => x.photo === p[0]), 1); }
   }
   const shown = tiles.length >= 2 ? tiles.slice(0, 8) : [];
