@@ -5134,5 +5134,36 @@
   "file": "auto/4cf5326e76fe.webp",
   "from": "Art's Auto Electric (Airbags Systems)",
   "date": "2026-12-23"
+ },
+ {
+  "id": "67e22e799aa2",
+  "family": "general",
+  "kind": "svc",
+  "title": "Car smog check",
+  "words": [
+   "car",
+   "check",
+   "smog"
+  ],
+  "scene": "a parked sedan in a sunny lot beside an auto service building",
+  "file": "general/67e22e799aa2.webp",
+  "from": "Eco Auto Smog Check",
+  "date": "2026-12-23"
+ },
+ {
+  "id": "814f657e922f",
+  "family": "general",
+  "kind": "svc",
+  "title": "Truck and van smog check",
+  "words": [
+   "check",
+   "smog",
+   "truck",
+   "van"
+  ],
+  "scene": "a white pickup truck and a cargo van parked in a lot",
+  "file": "general/814f657e922f.webp",
+  "from": "Eco Auto Smog Check",
+  "date": "2026-12-23"
  }
 ]
