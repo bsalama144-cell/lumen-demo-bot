@@ -34,7 +34,7 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": ["Broward County", "Broward", "Miami-Dade County", "Miami-Dade", "Miami", "Palm Beach County", "Palm Beach", "West Palm Beach", "Fort Lauderdale", "Lauderhill", "Pompano Beach", "Sunrise", "Boca Raton", "Deerfield Beach", "Tamarac", "Plantation", "Hollywood", "Pembroke Pines", "Miami Gardens"],
-    "focus": ["mini split", "ductless air conditioner"]
+    "focus": ["mini split", "ductless air conditioner", "ductless air conditioning", "ductless ac"]
   },
   {
     "domain": "joetowingandrecovery.com",

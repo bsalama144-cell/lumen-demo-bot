@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readClients } from "../blog/config.mjs";
 import { isDomain } from "../blog/state.mjs";
+import { onFocus } from "../blog/keywords.mjs";
 
 const KEYS = ["aliases", "contactId", "domain", "footerList", "otherTowns", "shellPath", "staticDirs"];
 const MAY = ["focus"];                                                   // a field only some entries have
@@ -167,7 +168,10 @@ test("LG Depot is on the list, with every place his site names kept out of his s
   }
   assert.ok(!c.otherTowns.includes("Coral Springs"), "his own city is in his other towns");
   // He sells ductless mini splits from January 2027 and wants posts about them (his call of 22 Dec 2026): every other post.
-  assert.deepEqual(c.focus, ["mini split", "ductless air conditioner"]);
+  assert.deepEqual(c.focus, ["mini split", "ductless air conditioner", "ductless air conditioning", "ductless ac"]);
+  // Google's own words for the same thing, from his first pull. One that no name caught would be offered in the other weeks.
+  for (const t of ["What are the downsides of ductless air conditioning?", "Is ductless AC worth it?"]) assert.ok(onFocus(t, c.focus), `${t} is not about his focus`);
+  assert.ok(!onFocus("ductless dryer repair", c.focus), "a ductless dryer is one of his appliances, not a mini split");
 });
 
 test("Joe Towing is on the list with no contact, and every place his site names kept out of his searches", () => {
