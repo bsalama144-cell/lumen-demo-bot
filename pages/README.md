@@ -41,8 +41,9 @@ fine), the menus differ between pages, or a call link carries a number that is n
 `check-colour.mjs` on every page (words under 4.5 to 1 against the solid colour behind them, such as an outlined
 button drawn for a dark band that landed on a light section; words over a picture are not measured), and
 `check-header.mjs` on the bar at the top (the business name cut short, a part pressed to nothing, words that wrap, the
-bar running past the screen), at a phone, a tablet and three computer widths. A long name beside the longer menu is
-the usual cause: fix it in the client's own stylesheet (`css`).
+bar running past the screen, or a menu button that opens nothing to tap, tried at the top of the page and scrolled
+down it), at a phone, a tablet and three computer widths. A long name beside the longer menu is the usual cause of the
+first four: fix it in the client's own stylesheet (`css`).
 
 The home page's service cards are written again so each opens its service's page. Cards with pictures keep them; cards
 with icons keep their icons on every page the builder writes; a call card that closes the home page's cards (an older
