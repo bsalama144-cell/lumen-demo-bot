@@ -1,5 +1,5 @@
 /* ADM Diesel: colours worked out from his accent #E8582A (design/colors.cjs) */
-:root { --logo-h: 56px; --logo-h-lg: 74px; --acc: #E8582A; --acc-dk: #C34A23; --acc-lt: #E8582A; --acc-deep: #C54015; --acc-ink: #0E0F11; --foot-fg: #0E0F11; --foot-line: rgba(14, 15, 17, 0.28); --foot-name: #0E0F11; --land-1: #6F2A14; --land-2: #94381B; --land-3: #BE4822; }
+:root { --logo-h: 54px; --logo-h-lg: 66px; --acc: #E8582A; --acc-dk: #C34A23; --acc-lt: #E8582A; --acc-deep: #C54015; --acc-ink: #0E0F11; --foot-fg: #0E0F11; --foot-line: rgba(14, 15, 17, 0.28); --foot-name: #0E0F11; --land-1: #6F2A14; --land-2: #94381B; --land-3: #BE4822; }
 /* One stylesheet for every client site drawn by design/engine.cjs (the redo to Alex's client sites, Cyber Tint and
    Orange Coatings, first built for Atlan Auto Glass in lumen-atlanautoglass/build/design). The engine puts the client's
    own colours in a :root block above this: --acc (his accent), --acc-dk, --acc-lt (the accent on dark grounds),
