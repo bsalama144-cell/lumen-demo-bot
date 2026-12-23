@@ -5,6 +5,7 @@
     "mode copy: the folder itself goes live, without the files listed under exclude (notes, content pack, build/, client-assets/ and the like).",
     "mode worker: wrangler deploy inside the folder.",
     "hold: the folder never deploys from here while a hold is set. Take the hold out only on Baraa's word: that push deploys the folder as it is on main.",
+    "preview: the site is up at its pages.dev address to be looked at before its launch, with noindex on every page and nothing sent to IndexNow (mode site only; its build/deploy.sh runs its checks first). To launch, take the word out: that push deploys the folder as a live site.",
     "The standard pages: a folder deploys only when it holds every page a client site has (Services, About, Our work, Reviews, What to expect, Contact), each as page/index.html or page.html. A folder missing one is stopped and the run fails, so a short site never goes live as a client's site. Build what is missing with the page builder (CLAUDE.md, Paid client build, step 5).",
     "without: the standard pages this client's site leaves out because nothing true can fill them (Notion 06_SITE_DESIGN). His notes.md says why. Never a way around a page that is not built yet.",
     "pageAt: where a standard page lives when its address is not the standard one, like { \"our-work\": \"photos\" } on a site built before the standard.",
@@ -48,6 +49,11 @@
     "lumen-besttire": {
       "mode": "site",
       "project": "lumen-besttire"
+    },
+    "lumen-admdiesel": {
+      "mode": "site",
+      "project": "lumen-admdiesel",
+      "preview": "until his launch"
     },
     "lumen-firstandbestmechanical": {
       "mode": "site",

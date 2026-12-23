@@ -2,8 +2,10 @@
 // run (so the push that takes a hold out deploys that folder), the same way it deploys from the Mac. The map is
 // .github/deploy-map.json; a folder that is not in it never deploys from here.
 // A manual run (ONLY_FOLDER) deploys one folder as it is on main.
+// "preview" on a folder's line: the site is there to be looked at before its launch. It goes to its pages.dev address with
+// a noindex header on every page, and IndexNow is told nothing. Taking the word out deploys the folder again without both.
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { INDEXNOW_KEY, KEY_FILE, sitemapEntries, submit, toSubmit } from "./indexnow.mjs";
@@ -98,8 +100,9 @@ if (only) {
   console.log(`changes since ${base.slice(0, 7)}: ${files.length} files`);
   if (notMapped.size) console.log(`changed, not in the deploy map (never deploy from here): ${[...notMapped].join(", ")}`);
   // A folder whose line in the map changed (its hold taken out, a new project or mode, newly listed) deploys as it is
-  // on main, changes pushed while it was held included. Only the hold being set or not counts, not its wording.
-  const shape = (e) => JSON.stringify(e ? [e.mode, e.project, e.worker, Boolean(e.hold)] : null);
+  // on main, changes pushed while it was held included. Only the hold or the preview being set or not counts, not its
+  // wording.
+  const shape = (e) => JSON.stringify(e ? [e.mode, e.project, e.worker, Boolean(e.hold), Boolean(e.preview)] : null);
   let mapBefore = null;
   try {
     mapBefore = JSON.parse(git("show", `${base}:.github/deploy-map.json`)).folders ?? {};
@@ -122,6 +125,7 @@ const keyFile = (dir) => {
   if (DRY) return console.log(`[dry run] ${KEY_FILE} into ${dir}`);
   writeFileSync(join(dir, KEY_FILE), INDEXNOW_KEY);
 };
+const PREVIEW_HEADERS = "/*\n  X-Robots-Tag: noindex\n";
 const sitemapAt = (rel) => {
   if (!base || !isCommit(base)) return null;
   const r = spawnSync("git", ["show", `${base}:${rel}`], { encoding: "utf8" });
@@ -165,7 +169,28 @@ for (const folder of [...todo].sort()) {
   const pages = (dir) => run("npx", ["--yes", "wrangler@4", "pages", "deploy", dir, "--project-name", e.project, "--branch", "main",
     "--commit-hash", sha, "--commit-message", `${folder}: ${subject}`, "--commit-dirty=true"], emptyDir());
   let ok = false;
-  if (e.mode === "site") {
+  if (e.preview && e.mode !== "site") {
+    console.log(`\nSTOPPED ${folder}: "preview" is only for a mode "site" folder`);
+    failed.push(folder);
+    continue;
+  }
+  if (e.preview) {
+    // his deploy.sh checks the folder first and would refuse a _headers file; NO_DEPLOY=1 makes it stop after its checks
+    const sh = join(abs, "build", "deploy.sh");
+    if (!existsSync(sh) || !readFileSync(sh, "utf8").includes("NO_DEPLOY")) {
+      console.log(`\nSTOPPED ${folder}: its build/deploy.sh does not know NO_DEPLOY, so its checks cannot run before a preview`);
+      failed.push(folder);
+      continue;
+    }
+    if (run("env", ["NO_DEPLOY=1", "bash", sh], abs)) {
+      const out = join(emptyDir(), "site");
+      cpSync(join(abs, "site"), out, { recursive: true });
+      writeFileSync(join(out, "_headers"), PREVIEW_HEADERS);
+      ok = pages(out);
+      rmSync(join(out, ".."), { recursive: true, force: true });
+      if (ok) console.log(`preview: ${folder} is at https://${e.project}.pages.dev with noindex on every page, IndexNow not told`);
+    }
+  } else if (e.mode === "site") {
     keyFile(join(abs, "site"));
     ok = existsSync(join(abs, "build", "deploy.sh")) ? run("bash", [join(abs, "build", "deploy.sh")], abs) : pages(join(abs, "site"));
     if (ok) await indexNow(folder, join(abs, "site"), `${folder}/site/sitemap.xml`);
