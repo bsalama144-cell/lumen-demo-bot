@@ -1,6 +1,7 @@
 {
-  "pulledAt": "2026-12-11T19:51:37.866Z",
+  "pulledAt": "2026-12-23T14:04:41.790Z",
   "refills": 1,
+  "focusRefills": 1,
   "candidates": [
     {
       "text": "What is the process of renovating a bathroom?",
@@ -37,6 +38,26 @@
     {
       "text": "AC repair near me",
       "kind": "related"
+    },
+    {
+      "text": "What are the downsides of a mini split?",
+      "kind": "question"
+    },
+    {
+      "text": "Why is my electric bill so high with mini splits?",
+      "kind": "question"
+    },
+    {
+      "text": "Does a mini split use a lot of electricity?",
+      "kind": "question"
+    },
+    {
+      "text": "What are the downsides of ductless air conditioning?",
+      "kind": "question"
+    },
+    {
+      "text": "Do ductless air conditioners really work?",
+      "kind": "question"
     }
   ]
 }
