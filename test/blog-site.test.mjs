@@ -42,6 +42,19 @@ test("readSite keeps the site's own indexable pages and reads the business off t
   assert.ok(!fetchFn.asked.some((u) => u.includes("elsewhere.example") || u.includes("/blog/")), "never leaves the site, never reads the blog");
 });
 
+// LG Depot's site has 37 pages since 23 Dec 2026, and his next towns take it past forty: a page left unread is one the
+// writer cannot link, and whose words it takes for something the site never says.
+test("readSite reads a site of more than forty pages whole, and stops at eighty", async () => {
+  const many = (n) => {
+    const paths = Array.from({ length: n - 1 }, (_, i) => `/page-${i + 1}/`);
+    const routes = { "https://acmetint.example/": SITE.home, "https://acmetint.example/sitemap.xml": `<urlset>${["/", ...paths].map((p) => `<url><loc>https://acmetint.example${p}</loc></url>`).join("")}</urlset>` };
+    for (const p of paths) routes[`https://acmetint.example${p}`] = SITE.service;
+    return routes;
+  };
+  assert.equal((await readSite("acmetint.example", fakeFetch(many(60)))).pages.length, 60);
+  assert.equal((await readSite("acmetint.example", fakeFetch(many(90)))).pages.length, 80);
+});
+
 test("readSite fails in one plain sentence when the home page cannot be read", async () => {
   await assert.rejects(readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": { status: 403, body: "blocked" } })), /the site could not be read \(403\)/);
   await assert.rejects(readSite("acmetint.example", fakeFetch({ "https://acmetint.example/": { status: 200, type: "application/json", body: "{}" } })), /the site could not be read/);

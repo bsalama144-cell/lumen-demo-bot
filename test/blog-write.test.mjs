@@ -9,7 +9,7 @@ import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ask } from "../blog/ask.mjs";
-import { writeForClient, runWrite } from "../blog/run-write.mjs";
+import { writeForClient, runWrite, openSearches } from "../blog/run-write.mjs";
 import { POST_SCHEMA, EDIT_SCHEMA, WRITER_SYSTEM, EDITOR_SYSTEM, RULES } from "../blog/schema.mjs";
 import { LIMITS, MODEL } from "../blog/config.mjs";
 import { fileOf, makeWeek, writeWeek, writeJson, readJson } from "../blog/state.mjs";
@@ -456,6 +456,23 @@ test("no search left means no request and no verdict", async () => {
   assert.equal(r.askFn.calls.length, 0);
 });
 
+// A client's focus (clients.json): of the searches below, A, C and D are about window tint, B and E are not.
+const FOCUS = ["window tint"];
+const turn = (searches, used, client = { ...CLIENT, focus: FOCUS }) => openSearches({ client, site: SITE, pool: pool(...searches), used });
+
+test("a client's focus has the week after a post that was not about it, and the other searches have the week after one that was", () => {
+  assert.deepEqual(turn([A, B, C, D, E], []), [A, C, D], "his first post");
+  assert.deepEqual(turn([A, B, C, D, E], [B]), [A, C, D]);
+  assert.deepEqual(turn([A, B, C, D, E], [A, B]), [E], "used is newest first: his last post was about it");
+  assert.deepEqual(turn([A, B, C, D, E], [B, A]), [C, D]);
+  assert.deepEqual(turn([A, B, C, D, E], [B], CLIENT), [A, C, D, E], "a client with no focus: every open search, as before");
+});
+
+test("when nothing is open for the turn, the other searches are offered, so no week goes without a post", () => {
+  assert.deepEqual(turn([B, E], []), [B, E]);
+  assert.deepEqual(turn([A, C, D], [A]), [C, D]);
+});
+
 test("a site that does not name its city fails the week before any request", async () => {
   const r = await one([GOOD], { site: { ...SITE, city: null } });
   assert.equal(r.weekObj.state, "failed");
@@ -630,6 +647,48 @@ test("the pool is topped up when fewer than four unused searches remain", async 
   assert.equal(handed.refills, 4);
   assert.equal(handed.pulledAt, NOW.toISOString());
   assert.deepEqual(handed.candidates.map((c) => c.text), [A, B, "Why does window tint turn purple?", "How do you clean tinted windows?", "window tinting ukiah"]);
+  assert.equal(w.out(c0.domain).state, "written");
+});
+
+const MORE = ["how to clean car windows", "should you tint a leased car", "can you tint your own car"];   // open, and not about window tint
+const FOCUSED = [{ domain: c0.domain, otherTowns: [], focus: FOCUS }];
+
+test("in the focus's week only searches about it count as open: they are pulled, and the writer is offered nothing else", async () => {
+  const w = world({ askFn: fakeAsk([goodPost({ keyword: "Why does window tint turn purple?" }), PASS]) });
+  w.seed(c0.domain, { ...pool(B, E, ...MORE), refills: 3 });
+  await w.go({ clients: FOCUSED });
+  assert.deepEqual(w.asked.serp, [queriesFor(SITE, 0, FOCUS), queriesFor(SITE, 1, FOCUS)], "five open searches, none about it");
+  assert.deepEqual(offered(w.deps.askFn.calls[0].prompt), ["Why does window tint turn purple?"]);
+  const handed = w.handedPool(c0.domain);
+  assert.deepEqual([handed.refills, handed.focusRefills], [3, 2]);
+  assert.equal(w.out(c0.domain).state, "written");
+});
+
+test("in the other weeks nothing is pulled about the focus, and none of its searches is offered", async () => {
+  const w = world({ askFn: fakeAsk([goodPost({ keyword: B }), PASS]) });
+  w.seed(c0.domain, pool(C, D, B, E, ...MORE));
+  writeWeek(w.dataDir, c0.domain, makeWeek("2026-11-30", { state: "written", post: distinct(3, { keyword: A }) }));
+  await w.go({ clients: FOCUSED });
+  assert.deepEqual(w.asked.serp, []);
+  assert.deepEqual(offered(w.deps.askFn.calls[0].prompt), [B, E, ...MORE]);
+});
+
+test("in the other weeks the focus's open searches do not stand in for the ones his services are short of: those are pulled", async () => {
+  const w = world({ askFn: fakeAsk([goodPost({ keyword: "How do you clean tinted windows?" }), PASS]) });
+  w.seed(c0.domain, pool(C, D, "does window tint fade", "can window tint be repaired", "why does window tint peel"));
+  writeWeek(w.dataDir, c0.domain, makeWeek("2026-11-30", { state: "written", post: distinct(3, { keyword: A }) }));
+  await w.go({ clients: FOCUSED });
+  assert.deepEqual(w.asked.serp, [queriesFor(SITE, 1), queriesFor(SITE, 2)]);
+  assert.deepEqual(offered(w.deps.askFn.calls[0].prompt), ["How do you clean tinted windows?", "window tinting ukiah"]);
+});
+
+test("a focus Google gives nothing for does not cost the client his post: his services are asked about as well", async () => {
+  const pulls = [];
+  const none = [{ peopleAlsoAsk: [], relatedQueries: [] }];
+  const other = [{ peopleAlsoAsk: [{ question: "How do you clean tinted windows?" }], relatedQueries: [] }];
+  const w = world({ askFn: fakeAsk([goodPost({ keyword: "How do you clean tinted windows?" }), PASS]), fetchSerpFn: async (q) => { pulls.push(q); return pulls.length > 2 ? other : none; } });
+  await w.go({ clients: FOCUSED });
+  assert.deepEqual(pulls, [queriesFor(SITE, 0, FOCUS), queriesFor(SITE, 1, FOCUS), queriesFor(SITE, 0), queriesFor(SITE, 1)]);
   assert.equal(w.out(c0.domain).state, "written");
 });
 

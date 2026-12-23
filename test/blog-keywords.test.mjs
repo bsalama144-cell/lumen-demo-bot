@@ -1,7 +1,7 @@
 // The pool of real searches a post is built around (design 7.5): what Google's result pages give, and what is dropped.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromSerp, usable, serviceNames, queriesFor, refill, pick, fetchSerp, emptyPool, siteWordsOf } from "../blog/keywords.mjs";
+import { fromSerp, usable, serviceNames, queriesFor, refill, pick, fetchSerp, emptyPool, siteWordsOf, onFocus } from "../blog/keywords.mjs";
 
 const SITE = {
   domain: "acmetint.example", city: "Springfield", state: "OR",
@@ -92,6 +92,27 @@ test("queriesFor gives four searches a round and no search twice until every ang
   assert.ok(rounds >= 6, `only ${rounds} rounds before a repeat`);
   assert.deepEqual(queriesFor({ ...SITE, pages: [] }, 0), []);
   for (const x of seen) assert.ok(x.split(/\s+/).length <= 32);
+});
+
+test("queriesFor asks about the names it is handed instead of the site's services", () => {
+  const names = ["mini split", "ductless air conditioner"];
+  assert.deepEqual(queriesFor(SITE, 0, names), ["mini split", "mini split springfield", "ductless air conditioner", "ductless air conditioner springfield"]);
+  assert.deepEqual(queriesFor(SITE, 1, names), ["mini split problems", "how to choose mini split", "ductless air conditioner problems", "how to choose ductless air conditioner"]);
+});
+
+test("a search is about a client's focus when it holds one of its names, plural or hyphenated, whatever the case", () => {
+  const focus = ["mini split", "ductless air conditioner"];
+  for (const yes of ["What is the downside of a mini split?", "are mini-splits noisy", "MINI SPLITS near me", "how to clean a ductless air conditioner filter"]) assert.equal(onFocus(yes, focus), true, yes);
+  for (const no of ["how to repair an air conditioner", "how to split a mini blind", "mini splitter box", "ductless range hood", ""]) assert.equal(onFocus(no, focus), false, no);
+  assert.equal(onFocus("are mini splits noisy", undefined), false, "a client with no focus");
+});
+
+test("a pull about the focus is counted on its own, and neither count loses the other", () => {
+  const items = [{ peopleAlsoAsk: [{ question: "Why is my window tint bubbling?" }] }];
+  const now = new Date("2026-12-07T15:23:00Z");
+  const one = refill({ pulledAt: "x", refills: 3, candidates: [] }, items, CTX, now, "focusRefills");
+  assert.deepEqual(one, { pulledAt: "2026-12-07T15:23:00.000Z", refills: 3, focusRefills: 1, candidates: [q("Why is my window tint bubbling?")] });
+  assert.deepEqual(refill(one, [], CTX, now), { ...one, refills: 4 });
 });
 
 test("refill adds the usable new searches and counts the round", () => {
