@@ -7,12 +7,14 @@ import { readClients } from "../blog/config.mjs";
 import { isDomain } from "../blog/state.mjs";
 
 const KEYS = ["aliases", "contactId", "domain", "footerList", "otherTowns", "shellPath", "staticDirs"];
+const MAY = ["focus"];                                                   // a field only some entries have
 const CONTACT = /^[A-Za-z0-9]{6,40}$/;                                   // the same shape blog/ghl-blog.mjs asks for
 // A page address as his sitemap writes it, because the ship job finds the shell page by that exact address: "/",
 // "/car-tinting/" on a site of folders, "/refrigerator-repair" on a site of .html files (LG Depot's, Joe Towing's).
 const PAGE = /^\/(?:[a-z0-9][a-z0-9-]*\/)*(?:[a-z0-9][a-z0-9-]*)?$/;
 const FOLDER = /^\/(?:[a-z0-9][a-z0-9._-]*\/)+\*$/;                      // "/styles/*"
 const TOWN = /^\p{L}[\p{L} .'-]*$/u;
+const NAME = /^[a-z]+(?: [a-z]+){0,3}$/;
 
 // What is wrong with a client list, as plain sentences. None: every job can use it as it stands.
 function problems(list) {
@@ -26,7 +28,7 @@ function problems(list) {
     if (!c || typeof c !== "object" || Array.isArray(c)) { say("is not an entry"); return; }
     const keys = Object.keys(c).sort();
     for (const k of KEYS) if (!keys.includes(k)) say(`${k} is missing`);
-    for (const k of keys) if (!KEYS.includes(k)) say(`${k} is not a field the jobs read`);
+    for (const k of keys) if (![...KEYS, ...MAY].includes(k)) say(`${k} is not a field the jobs read`);
     if (!isDomain(c.domain)) say("domain is not a lower-case host name"); else claim(c.domain, who);
     if (!Array.isArray(c.aliases)) say("aliases is not a list");
     else for (const a of c.aliases) { if (!isDomain(a)) say("an alias is not a lower-case host name"); else claim(a, who); }
@@ -41,6 +43,11 @@ function problems(list) {
     }
     if (!Array.isArray(c.otherTowns)) say("otherTowns is not a list");
     else for (const t of c.otherTowns) if (typeof t !== "string" || !TOWN.test(t)) say("a town is not a plain name");
+    // What every other post is about: names of one service as people type them, such as "mini split".
+    if ("focus" in c) {
+      if (!Array.isArray(c.focus) || !c.focus.length) say("focus is not a list of names");
+      else for (const f of c.focus) if (typeof f !== "string" || !NAME.test(f)) say("a focus is not one to four plain lower-case words");
+    }
   });
   return out;
 }
@@ -75,6 +82,9 @@ test("the check itself: a whole entry passes, and each kind of wrong entry is na
   for (const d of ["/blog/*", "/blog/feed/*"]) bad({ ...GOOD, staticDirs: [d] }, /a static folder covers the blog's own addresses/);
   bad({ ...GOOD, otherTowns: "Santa Rosa" }, /otherTowns is not a list/);
   for (const t of ["", "Santa Rosa, CA 95401", 5, " Willits"]) bad({ ...GOOD, otherTowns: [t] }, /a town is not a plain name/);
+  assert.deepEqual(problems([{ ...GOOD, focus: ["mini split", "ductless air conditioner"] }]), [], "a client whose every other post is about one service");
+  for (const f of ["mini split", [], null]) bad({ ...GOOD, focus: f }, /focus is not a list of names/);
+  for (const f of ["Mini split", "mini-split", "", " mini split", "one two three four five", 7]) bad({ ...GOOD, focus: [f] }, /a focus is not one to four plain lower-case words/);
   // Two clients may not answer on one host name: the Worker could only give it to one of them.
   assert.ok(problems([GOOD, { ...GOOD, aliases: [] }]).some((s) => /acmetint\.example is already acmetint\.example's/.test(s)));
   assert.ok(problems([GOOD, { ...GOOD, domain: "otherco.example" }]).some((s) => /otherco\.example: www\.acmetint\.example is already acmetint\.example's/.test(s)));
@@ -148,13 +158,16 @@ test("LG Depot is on the list, with every place his site names kept out of his s
   // goes in the second, Company, as on the others.
   assert.equal(c.shellPath, "/refrigerator-repair");
   assert.equal(c.footerList, 1);
-  // His site has a page for each of the three counties and names Fort Lauderdale, West Palm Beach and Miami, and
-  // Lauderhill in the company line of its footer. A post is only ever about his own city, Coral Springs, so a search
-  // naming any of them never reaches the writer. The short names catch a search that leaves out "County".
-  for (const t of ["Broward County", "Broward", "Miami-Dade County", "Miami-Dade", "Miami", "Palm Beach County", "Palm Beach", "West Palm Beach", "Fort Lauderdale", "Lauderhill"]) {
+  // His site has a page for each of the three counties and, since 23 Dec 2026, for ten towns. It names West Palm Beach
+  // and Miami too, and Lauderhill in the company line of its footer. A post is only ever about his own city, Coral
+  // Springs, so a search naming any of them never reaches the writer. The short names catch a search without "County".
+  for (const t of ["Broward County", "Broward", "Miami-Dade County", "Miami-Dade", "Miami", "Palm Beach County", "Palm Beach", "West Palm Beach", "Fort Lauderdale", "Lauderhill",
+    "Pompano Beach", "Sunrise", "Boca Raton", "Deerfield Beach", "Tamarac", "Plantation", "Hollywood", "Pembroke Pines", "Miami Gardens"]) {
     assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
   }
   assert.ok(!c.otherTowns.includes("Coral Springs"), "his own city is in his other towns");
+  // He sells ductless mini splits from January 2027 and wants posts about them (his call of 22 Dec 2026): every other post.
+  assert.deepEqual(c.focus, ["mini split", "ductless air conditioner"]);
 });
 
 test("Joe Towing is on the list with no contact, and every place his site names kept out of his searches", () => {

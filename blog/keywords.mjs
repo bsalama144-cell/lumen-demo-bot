@@ -94,8 +94,9 @@ const ANGLES = [
   [(s) => `${s} aftercare`, (s) => `how often ${s}`],
   [(s) => `how to prepare for ${s}`, (s) => `${s} tips`],
 ];
-export function queriesFor(site, round = 0) {
-  const names = serviceNames(site), city = norm(site.city).toLowerCase();
+// names: what to ask about instead of every service on the site (a client's focus).
+export function queriesFor(site, round = 0, names = serviceNames(site)) {
+  const city = norm(site.city).toLowerCase();
   const all = [];
   for (const pair of ANGLES) for (const s of names) for (const f of pair) { const q = f(s, city); if (!all.includes(q)) all.push(q); }
   const out = [];
@@ -103,13 +104,18 @@ export function queriesFor(site, round = 0) {
   return out;
 }
 
+// Is this search about the one service a client wants pushed? focus: its names in clients.json, such as ["mini split"].
+// "Are mini-splits noisy?" is: the plural and a hyphen count as the same name.
+export const onFocus = (text, focus) => (focus || []).some((name) => new RegExp(`(?<![\\p{L}\\p{N}])${norm(name).split(" ").map(escRe).join("[\\s-]+")}s?(?![\\p{L}\\p{N}])`, "iu").test(norm(text)));
+
 export const emptyPool = () => ({ pulledAt: "", refills: 0, candidates: [] });
 
 // The pool plus the usable new searches from one pull. Nothing is flagged in the pool: a search is used when a post carries it.
-export function refill(pool, items, ctx, now) {
+// count: which pulls this one belongs to, refills (his services) or focusRefills (his focus). Each walks its own searches.
+export function refill(pool, items, ctx, now, count = "refills") {
   const have = new Set((pool.candidates || []).map((c) => key(c.text)));
   const add = fromSerp(items).filter((c) => usable(c, ctx) && !have.has(key(c.text)));
-  return { pulledAt: now.toISOString(), refills: (pool.refills || 0) + 1, candidates: [...(pool.candidates || []), ...add] };
+  return { ...pool, pulledAt: now.toISOString(), refills: pool.refills || 0, [count]: (pool[count] || 0) + 1, candidates: [...(pool.candidates || []), ...add] };
 }
 
 // The searches to offer the writer: not used on this site, questions first, and none another client's site used while

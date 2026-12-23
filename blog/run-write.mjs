@@ -18,7 +18,7 @@ import { ask } from "./ask.mjs";
 import { readSite } from "./site.mjs";
 import { postProblems, postText, topScores, ownVoice, unbacked } from "./checks.mjs";
 import { POST_SCHEMA, EDIT_SCHEMA, WRITER_SYSTEM, EDITOR_SYSTEM, writerPrompt, editPrompt } from "./schema.mjs";
-import { usable, siteWordsOf, pick, queriesFor, refill, emptyPool, fetchSerp } from "./keywords.mjs";
+import { usable, siteWordsOf, pick, queriesFor, refill, emptyPool, fetchSerp, onFocus } from "./keywords.mjs";
 import { weekOf, isDomain, fileOf, readJson, writeJson, listWeeks, makeWeek, livePosts } from "./state.mjs";
 import { wordCount, oneLine as plain } from "./text.mjs";
 
@@ -39,10 +39,16 @@ class Halt extends Error { constructor(kind, reason) { super(reason); this.stop 
 class GiveUp extends Error {}                                                                                // the week fails with this sentence
 
 const searchCtx = (client, site) => ({ city: site.city, state: site.state, otherTowns: client.otherTowns || [], siteWords: siteWordsOf(site) });
+// A client may have a focus: one service his blog pushes (clients.json). It has every other post: this week is the focus's
+// when his last post was not about it. used: his posts' searches, newest first.
+const focusWeek = (client, used) => Boolean(client.focus && client.focus.length) && !onFocus(used[0], client.focus);
 // The searches still open for a client, in the order they are offered. Each is checked against today's rules again.
+// With a focus, only the searches of this week's turn are offered: about it, or not about it. None left for the turn: the others.
 export function openSearches({ client, site, pool, used = [], usedElsewhere = [] }) {
-  const ctx = searchCtx(client, site);
-  return pick(pool, used, usedElsewhere, (text, c) => usable(c, ctx));
+  const ctx = searchCtx(client, site), about = focusWeek(client, used);
+  const open = pick(pool, used, usedElsewhere, (text, c) => usable(c, ctx));
+  const turn = open.filter((text) => onFocus(text, client.focus) === about);
+  return turn.length ? turn : open;
 }
 
 // Write one post for one client (design 7.6): write, script checks, edit pass. A miss at either gate sends the reasons
@@ -193,13 +199,21 @@ export async function runWrite({ dataDir, outDir, domains = [], mode = "dry", re
 
     // Top the pool up when it runs low. A pull that fails is forgiven while searches remain.
     let pullSaid = "";
-    for (let p = 0; p < PULLS && open().length < LOW_WATER; p++) {
-      try { pool = refill(pool, await fetchSerpFn(queriesFor(site, pool.refills || 0), apifyToken), searchCtx(client, site), now); } catch (e) {
-        pullSaid = APIFY_SAID.test(String(e && e.message)) ? e.message : "Apify failed";
-        log(`${domain}: no searches were pulled (${pullSaid})`);
-        break;
+    const topUp = async (count, names, short) => {
+      for (let p = 0; p < PULLS && short(); p++) {
+        try { pool = refill(pool, await fetchSerpFn(queriesFor(site, pool[count] || 0, names), apifyToken), searchCtx(client, site), now, count); } catch (e) {
+          pullSaid = APIFY_SAID.test(String(e && e.message)) ? e.message : "Apify failed";
+          log(`${domain}: no searches were pulled (${pullSaid})`);
+          break;
+        }
       }
-    }
+    };
+    // Only the searches of this week's turn count as open: his focus's, or his services'. A focus Google gives nothing
+    // for falls back on his services, so it never costs him a post.
+    const few = (about) => open().filter((text) => onFocus(text, client.focus) === about).length < LOW_WATER;
+    const about = focusWeek(client, [...used, ...extraUsed]);
+    if (about) await topUp("focusRefills", client.focus, () => few(true));
+    if (!about || !open().length) await topUp("refills", undefined, () => few(false));
     writeJson(path.join(outDir, `${domain}.pool.json`), pool);
     if (!open().length) { putOff(domain, pullSaid ? `no search could be pulled (${pullSaid})` : "no usable search was found"); return false; }
 

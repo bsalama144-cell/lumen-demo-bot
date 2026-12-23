@@ -3,7 +3,7 @@ import { UA } from "../scripts/lib.mjs";
 import { PASS_HEADER } from "../blog-worker/src/logic.js";
 import { mainText, stripTags, unesc } from "./text.mjs";
 
-const MAX_PAGES = 40;
+const MAX_PAGES = 80;
 const attr = (tag, name) => { const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i")); return m ? unesc(m[1] ?? m[2]) : null; };
 const metaTags = (html) => html.match(/<meta\b[^>]*>/gi) || [];
 

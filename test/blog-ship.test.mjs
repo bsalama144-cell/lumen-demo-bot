@@ -377,6 +377,14 @@ test("live: a handed-over post becomes this week's post, at written, holding onl
   assert.equal(readWeek(w.dataDir, B, WEEK), null);
 });
 
+test("a pool's count of pulls about the client's focus is kept, and one that is no whole number turns the pool down", () => {
+  const w = world();
+  const hand = (over) => { writeJson(path.join(w.incomingDir, `${A}.pool.json`), { pulledAt: "2026-12-07T15:00:00.000Z", refills: 1, candidates: [], ...over }); w.take(); return readJson(fileOf.pool(w.dataDir, A)); };
+  w.hand(A, { kind: "later", reason: "no usable search was found" });
+  assert.deepEqual(hand({ focusRefills: 2 }), { pulledAt: "2026-12-07T15:00:00.000Z", refills: 1, focusRefills: 2, candidates: [] });
+  for (const bad of ["2", -1, 1.5, 10001]) assert.equal(hand({ focusRefills: bad }).focusRefills, 2, `${bad}: the pool of before stays`);
+});
+
 test("live: a week the writer gave up on lands as failed, its reason in one plain line", () => {
   const w = world();
   w.hand(A, { kind: "week", week: WEEK, state: "failed", reason: "the post did not pass its checks.\nWhat was wrong last: the title is too long", requests: 8 });

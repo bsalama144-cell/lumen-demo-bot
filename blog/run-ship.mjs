@@ -106,12 +106,13 @@ export function cleanPost(post) {
 function cleanPool(obj) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
   if (typeof obj.pulledAt !== "string" || obj.pulledAt.length > 40) return null;
-  if (!Number.isInteger(obj.refills) || obj.refills < 0 || obj.refills > 10000) return null;
+  const count = (n) => Number.isInteger(n) && n >= 0 && n <= 10000;
+  if (!count(obj.refills) || !(obj.focusRefills === undefined || count(obj.focusRefills))) return null;
   if (!Array.isArray(obj.candidates) || obj.candidates.length > 5000) return null;
   const candidates = obj.candidates
     .filter((c) => c && typeof c.text === "string" && c.text.trim() && c.text.length <= 300 && (c.kind === "question" || c.kind === "related"))
     .map((c) => ({ text: c.text, kind: c.kind }));
-  return { pulledAt: obj.pulledAt, refills: obj.refills, candidates };
+  return { pulledAt: obj.pulledAt, refills: obj.refills, ...(obj.focusRefills === undefined ? {} : { focusRefills: obj.focusRefills }), candidates };
 }
 
 // ---------- who ----------
