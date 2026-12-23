@@ -13,7 +13,7 @@ import { facts, reviewList } from "./facts.mjs";
 import { check } from "./fastcheck.mjs";
 import { icon } from "./icons.mjs";
 import { family } from "./library.mjs";
-import { serviceOwn, serviceTiles, laterPhotos, takenAbove } from "./photo-plan.mjs";
+import { serviceOwn, serviceTiles, laterPhotos, takenAbove, offPhotos } from "./photo-plan.mjs";
 import { logoText } from "./logo-text.mjs";
 import { drawWordmark } from "./wordmark.mjs";
 import { webpInfo } from "./webp.mjs";
@@ -125,7 +125,7 @@ const use = (n) => { if (n && !order.includes(n)) order.push(n); };
 // real photo nothing else uses stands in, else an about photo (which then leaves the about section), else the plain hero
 const collage = new Set(A.collages || []);
 if (collage.has(A.hero.photo)) {
-  const off = new Set([...A.skip_photos, ...(A.crooked || []), ...collage, A.logo_photo]);
+  const off = new Set([...offPhotos(A), ...collage]);
   const used = new Set([A.about.photo, A.about.photo2, ...A.services.items.map((it) => it.photo), ...A.work.tiles.map((x) => x.photo)]);
   const wide = [];
   for (let n = 1; n <= photoCount; n++) { const i = !off.has(n) && webpInfo(path.join(imgDir, `owner-${n}.webp`)); if (i && i.w >= i.h) wide.push(n); }

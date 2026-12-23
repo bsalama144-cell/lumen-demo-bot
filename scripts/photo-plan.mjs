@@ -5,6 +5,13 @@
 // it is left out, since a drawn picture there would pass off a job they never did.
 // aiart.mjs and fill.mjs both read the answer through these, so what gets drawn is exactly what the page leaves empty.
 
+// the photos that never show in a photo spot: not real photos of the business or its work, crooked, the logo (it goes in
+// the header), or carrying another company's name. Owners' Google pages often hold other companies' photos: on 2026-12-22
+// two demos of the last 33 had another shop's truck in the about section, its name and phone number readable
+export const ANOTHER_COMPANY = "another company";
+export const othersPhotos = (A) => (A.lettering || []).filter((x) => x.whose === ANOTHER_COMPANY);
+export const offPhotos = (A) => new Set([...A.skip_photos, ...(A.crooked || []), ...othersPhotos(A).map((x) => x.photo), ...(A.logo_photo ? [A.logo_photo] : [])]);
+
 // the hero's real photo, when it keeps one (a before and after collage never heads the page; fill.mjs may then put in a
 // wide photo nothing else uses)
 export const heroPhoto = (A) => (A.hero.photo && !(A.collages || []).includes(A.hero.photo) ? A.hero.photo : 0);

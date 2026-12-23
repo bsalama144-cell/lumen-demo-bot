@@ -5,8 +5,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { SCHEMA } from "./fast-schema.mjs";
+import { offPhotos, othersPhotos } from "./photo-plan.mjs";
 import { facts, reviewList, reviewTarget } from "./facts.mjs";
 import { offNames, textProblems, reviewProblems, shownClaims, usSpelling } from "./fast-rules.mjs";
+
+// asked of Claude on every build, but the answers saved in client folders before 2026-12-23 do not have it
+const ADDED_LATER = new Set(["answer.lettering"]);
 
 // the subset of JSON Schema that SCHEMA uses
 export function validate(v, s, at = "answer") {
@@ -29,7 +33,7 @@ export function validate(v, s, at = "answer") {
     if (s.items) v.forEach((x, i) => e.push(...validate(x, s.items, `${at}[${i}]`)));
   }
   if (t === "object") {
-    for (const k of s.required || []) if (!(k in v)) e.push(`${at}.${k}: missing`);
+    for (const k of s.required || []) if (!(k in v) && !ADDED_LATER.has(`${at}.${k}`)) e.push(`${at}.${k}: missing`);
     if (s.additionalProperties === false) for (const k of Object.keys(v)) if (!(s.properties || {})[k]) e.push(`${at}.${k}: not allowed`);
     for (const [k, sub] of Object.entries(s.properties || {})) if (k in v) e.push(...validate(v[k], sub, `${at}.${k}`));
   }
@@ -37,7 +41,7 @@ export function validate(v, s, at = "answer") {
 }
 
 // every piece of Claude's words that reaches the page, with where it sits
-const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "skip_photos", "crooked", "collages", "scene", "stock", "emblem", "logo_photo", "logo_text", "look", "logo_crop", "address_is_home", "picks", "client"]);
+const NOT_COPY = new Set(["colors", "keep_off_names", "flags", "schema_type", "lettering", "skip_photos", "crooked", "collages", "scene", "stock", "emblem", "logo_photo", "logo_text", "look", "logo_crop", "address_is_home", "picks", "client"]);
 // fields that may be left empty
 const MAY_BE_EMPTY = /^(hero\.alt|hero\.h1_em|form\.where_label|about\.alt|about\.alt2|work\.tiles\[\d+\]\.detail|services\.items\[\d+\]\.alt)$/;
 function words(v, at = "", out = []) {
@@ -114,8 +118,7 @@ export function check(answer, profile, photoCount, opts = {}) {
   }
 
   // photos: real numbers, not skipped, not the logo. A bad photo choice is dropped like a bad review pick, never fatal.
-  const skip = new Set([...a.skip_photos, ...(a.crooked || [])]);
-  if (a.logo_photo) skip.add(a.logo_photo); // the logo goes in the header, never in the photo slots
+  const skip = offPhotos(a);
   const okPhoto = (n) => Number.isInteger(n) && n >= 1 && n <= photoCount && !skip.has(n);
   if (a.hero.photo && !okPhoto(a.hero.photo)) { dropped.push(`hero photo ${a.hero.photo}: not a usable photo`); a.hero.photo = 0; }
   const seen = new Set();
@@ -166,7 +169,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   fs.writeFileSync(path.join(dir, "REPORT.md"), `# ${profile.title}: fast build
 
 What changed: Joe's template filled from the Google profile (facts, hours, reviews by number) and one Claude answer (words, photo and review choices, colours).
-Photos: ${count} distinct on the profile; skipped as not real job photos: ${(answer.skip_photos || []).join(", ") || "none"}; crooked: ${(answer.crooked || []).join(", ") || "none"}.
+Photos: ${count} distinct on the profile; skipped as not real job photos: ${(answer.skip_photos || []).join(", ") || "none"}; crooked: ${(answer.crooked || []).join(", ") || "none"}; another company's name on them: ${othersPhotos(answer).map((x) => `${x.photo} (${x.reads})`).join(", ") || "none"}.
 Reviews shown: ${r.answer.reviews.picks.map((n) => "R" + n).join(", ") || "none"}.
 Dropped by the checks (reviews and photo choices): ${r.dropped.join("; ") || "none"}.
 ${r.ok ? "" : `Checks failed: ${r.errors.join("; ")}\n`}

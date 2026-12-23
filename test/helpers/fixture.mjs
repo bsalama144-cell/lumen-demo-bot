@@ -48,6 +48,7 @@ export const PROFILE = {
 
 // the answer the stand-in for Claude gives, in the shape of scripts/fast-schema.mjs
 export const ANSWER = {
+  lettering: [],
   trade: "Plumbing & drain service",
   descriptor: "Homes and family shops",
   title_lead: "Plumbing & Drain Repair",

@@ -38,7 +38,7 @@ Their real business, already built (Baraa, 2026-11-10). The site exists before L
 - Static HTML, CSS and vanilla JS. No framework, no build step. Hosted on Cloudflare Pages.
 - The Google profile is the only source of facts. Anything it does not show is left out, never guessed: years in business, job counts, response times, licences, warranties, prices, staff names.
 - No review count and no star rating anywhere on a site. Review quotes stay, word for word, first names only.
-- Real photos first. AI pictures only as a fallback when the listing has too few or the wrong kind. Never a crooked, blurry or dark photo. Never a photo on a service it does not show.
+- Real photos first. AI pictures only as a fallback when the listing has too few or the wrong kind. Never a crooked, blurry or dark photo. Never a photo on a service it does not show. Never another company's truck, van or sign.
 - Logo exactly as the business designed it, never recoloured.
 - Forms open the visitor's texting app. Phone numbers are tap to call.
 - No chat assistant on demos.

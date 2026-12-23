@@ -196,6 +196,7 @@ lines.push(`Google category: ${F.categories.join(", ") || "none"}`);
 lines.push(F.serviceArea ? `Service area business (no street address shown).${F.city ? ` Based in ${F.city}, ${F.state}.` : F.state ? ` State: ${F.state}.` : ""}`
   : `Address: ${F.address}`);
 lines.push(`City for the page: ${F.city || "none on Google (do not name a city; say 'your area' or use the state)"}`);
+if (F.phoneDisplay) lines.push(`Phone (only to know their own truck or sign by; in your words it is always {PHONE}): ${F.phoneDisplay}`);
 lines.push(`Hours: ${F.hoursText || "not on Google"}`);
 if (F.description) lines.push(`Owner's description on Google: ${F.description}`);
 if (F.tags.length) lines.push(`Review tags Google shows: ${F.tags.join(", ")}`);
