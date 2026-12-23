@@ -5005,5 +5005,19 @@
   "file": "lawn/51f58f88e7ab.webp",
   "from": "Abra Kadabra mower",
   "date": "2026-12-22"
+ },
+ {
+  "id": "0ea0b2de7975",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "HVAC repair",
+  "words": [
+   "hvac",
+   "repair"
+  ],
+  "scene": "a residential air conditioner condenser beside a house with its service panel open",
+  "file": "hvac/0ea0b2de7975.webp",
+  "from": "Golden Heating and Cooling L.L.C.",
+  "date": "2026-12-23"
  }
 ]
