@@ -5075,5 +5075,34 @@
   "file": "home/f4761395acc9.webp",
   "from": "Inland Mobile RV repair",
   "date": "2026-12-23"
+ },
+ {
+  "id": "e8106a6cb2e0",
+  "family": "lawn",
+  "kind": "svc",
+  "title": "Weed eater repair",
+  "words": [
+   "eater",
+   "repair",
+   "weed"
+  ],
+  "scene": "a gas weed eater lying on a green lawn next to a trimmed edge",
+  "file": "lawn/e8106a6cb2e0.webp",
+  "from": "Brandon's Lawn Equipment Repair",
+  "date": "2026-12-23"
+ },
+ {
+  "id": "b68c30a1f03f",
+  "family": "lawn",
+  "kind": "svc",
+  "title": "Blower repair",
+  "words": [
+   "blower",
+   "repair"
+  ],
+  "scene": "a backpack leaf blower standing on a driveway with a few fallen leaves",
+  "file": "lawn/b68c30a1f03f.webp",
+  "from": "Brandon's Lawn Equipment Repair",
+  "date": "2026-12-23"
  }
 ]
