@@ -5019,5 +5019,33 @@
   "file": "hvac/0ea0b2de7975.webp",
   "from": "Golden Heating and Cooling L.L.C.",
   "date": "2026-12-23"
+ },
+ {
+  "id": "9c2505c491ce",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Furniture and appliances",
+  "words": [
+   "appliance",
+   "furniture"
+  ],
+  "scene": "an old couch and a fridge sitting at the curb in front of a house",
+  "file": "junk/9c2505c491ce.webp",
+  "from": "Pelican Junk Removal",
+  "date": "2026-12-23"
+ },
+ {
+  "id": "e4ea9f6d1ce3",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Light demolition",
+  "words": [
+   "demolition",
+   "light"
+  ],
+  "scene": "an empty room with bare floors and a pile of removed flooring",
+  "file": "junk/e4ea9f6d1ce3.webp",
+  "from": "Pelican Junk Removal",
+  "date": "2026-12-23"
  }
 ]
