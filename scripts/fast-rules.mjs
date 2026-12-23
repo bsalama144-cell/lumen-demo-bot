@@ -26,7 +26,9 @@ const JOE = [/joe\s*towing/i, /joetowing/i, /502[\s.\-)]*702[\s.\-]*6706/, /ChIJ
 
 const DASH = /[‒–—―−]/;
 const LINK = /<\/?[a-z][^>]*>|&[a-z#0-9]+;|https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|us|biz|info)\b/i;
-const EMPTY = /^\s*$|\b(undefined|null|NaN)\b|lorem ipsum|\bTODO\b|\bTBD\b|\[[A-Z _]+\]|\{\{/;
+// a blank nobody filled ([CITY], [BUSINESS NAME]) stops the words. A heading's one bracketed word is its brand color word,
+// and a short one can be capitals by nature ([SUV], [HVAC], [RV]): that is a word, not a blank
+const EMPTY = /^\s*$|\b(undefined|null|NaN)\b|lorem ipsum|\bTODO\b|\bTBD\b|\[([A-Z _]{5,}|CITY|TOWN|NAME|AREA)\]|\{\{/;
 const ECHO = /^\s*(one|two|a|short)( short)? (sentence|line|paragraph)s?\s*:|^\s*e\.g\./i; // the prompt's own wording copied back
 const PHONE = /\(?\b\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/;
 const TOKEN = /\{(?!(NAME|CITY|PLACE|PHONE)\})[A-Z_]+\}/;

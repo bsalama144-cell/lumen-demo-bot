@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { check } from "../scripts/fastcheck.mjs";
 import { PROMPT } from "../scripts/fast-schema.mjs";
-import { shownClaims } from "../scripts/fast-rules.mjs";
+import { shownClaims, textProblems } from "../scripts/fast-rules.mjs";
 import { PROFILE, ANSWER } from "./helpers/fixture.mjs";
 
 const withAnswer = (f) => { const a = structuredClone(ANSWER); f(a); return a; };
@@ -53,4 +53,21 @@ test("the prompt lets claims come only from the owner's description or the revie
   const form = PROMPT.split("\n").find((l) => l.startsWith("- form:"));
   assert.match(form, /only if the owner's description or the review tags say free estimates/);
   assert.doesNotMatch(PROMPT, /logo or photo the owner made|description, logo or photos/);
+});
+
+// 22 Dec 2026, a tire shop: "Tires for your car, truck or [SUV]" was taken for a blank nobody filled, twice, so its fast
+// answer was thrown away. The prompt asks for one bracketed word in a heading, and some of those are capitals by nature.
+test("a heading's bracketed word may be capitals by nature", () => {
+  for (const word of ["SUV", "HVAC", "RV", "AC", "ATV"]) {
+    const a = withAnswer((x) => { x.services.heading = `We look after your [${word}]`; });
+    const r = check(a, PROFILE, 8);
+    assert.equal(r.ok, true, r.errors.join("; "));
+    assert.equal(r.answer.services.heading, `We look after your [${word}]`);
+  }
+});
+
+test("a blank nobody filled still stops the words", () => {
+  for (const s of ["Plumbing in [CITY]", "Call [NAME] today", "[TOWN]", "[AREA] and nearby", "Call [PHONE]", "Ask [BUSINESS NAME]", "In [CITY_NAME]", "Hi {{name}}"]) {
+    assert.deepEqual(textProblems(s, []), ["empty or placeholder"], s);
+  }
 });
