@@ -5252,5 +5252,49 @@
   "file": "auto/bdbb2e241de8.webp",
   "from": "Khals Truck Trailer Tires road service",
   "date": "2026-12-24"
+ },
+ {
+  "id": "f05c5698ff83",
+  "family": "cleaning",
+  "kind": "svc",
+  "title": "Water damage mitigation",
+  "words": [
+   "damage",
+   "mitigation",
+   "water"
+  ],
+  "scene": "a dry, repaired bathroom wall and floor after a water leak",
+  "file": "cleaning/f05c5698ff83.webp",
+  "from": "LAD CLEANING & RESTORATION",
+  "date": "2026-12-24"
+ },
+ {
+  "id": "6da8ffc850d6",
+  "family": "cleaning",
+  "kind": "svc",
+  "title": "Mold remediation",
+  "words": [
+   "mold",
+   "remediation"
+  ],
+  "scene": "a clean, freshly repaired room corner with new white drywall",
+  "file": "cleaning/6da8ffc850d6.webp",
+  "from": "LAD CLEANING & RESTORATION",
+  "date": "2026-12-24"
+ },
+ {
+  "id": "ece4aa406795",
+  "family": "cleaning",
+  "kind": "svc",
+  "title": "Post construction cleanup",
+  "words": [
+   "cleanup",
+   "construction",
+   "post"
+  ],
+  "scene": "an empty newly renovated room with clean floors and windows",
+  "file": "cleaning/ece4aa406795.webp",
+  "from": "LAD CLEANING & RESTORATION",
+  "date": "2026-12-24"
  }
 ]
