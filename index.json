@@ -5194,5 +5194,34 @@
   "file": "cleaning/e60b56aabab5.webp",
   "from": "Amy Professional Services",
   "date": "2026-12-24"
+ },
+ {
+  "id": "10e5ff144747",
+  "family": "moving",
+  "kind": "svc",
+  "title": "Long-distance moving",
+  "words": [
+   "distance",
+   "long",
+   "moving"
+  ],
+  "scene": "a moving truck with its rear door open and neatly stacked boxes inside, parked on a quiet street",
+  "file": "moving/10e5ff144747.webp",
+  "from": "EZmove",
+  "date": "2026-12-24"
+ },
+ {
+  "id": "dc37b8216c6e",
+  "family": "moving",
+  "kind": "svc",
+  "title": "Commercial moving",
+  "words": [
+   "commercial",
+   "moving"
+  ],
+  "scene": "stacked cardboard boxes and an office desk in an empty office room",
+  "file": "moving/dc37b8216c6e.webp",
+  "from": "EZmove",
+  "date": "2026-12-24"
  }
 ]
