@@ -5237,5 +5237,20 @@
   "file": "appliance/e8b1890c186b.webp",
   "from": "Kai Appliance Repair",
   "date": "2026-12-24"
+ },
+ {
+  "id": "bdbb2e241de8",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Trailer hub seals",
+  "words": [
+   "hub",
+   "seal",
+   "trailer"
+  ],
+  "scene": "a trailer wheel hub with the tire removed on a shop floor",
+  "file": "auto/bdbb2e241de8.webp",
+  "from": "Khals Truck Trailer Tires road service",
+  "date": "2026-12-24"
  }
 ]
