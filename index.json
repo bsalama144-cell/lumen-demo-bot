@@ -5223,5 +5223,19 @@
   "file": "moving/dc37b8216c6e.webp",
   "from": "EZmove",
   "date": "2026-12-24"
+ },
+ {
+  "id": "e8b1890c186b",
+  "family": "appliance",
+  "kind": "svc",
+  "title": "Microwave and disposal",
+  "words": [
+   "disposal",
+   "microwave"
+  ],
+  "scene": "a stainless steel over the range microwave above a kitchen stove",
+  "file": "appliance/e8b1890c186b.webp",
+  "from": "Kai Appliance Repair",
+  "date": "2026-12-24"
  }
 ]
