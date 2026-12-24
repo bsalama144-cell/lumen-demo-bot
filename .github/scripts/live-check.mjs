@@ -5,6 +5,7 @@
 // the folder had at that commit must still answer.
 // A _redirects file in the live folder is read by Cloudflare Pages and never served, so it is not asked for as a file:
 // each old address in it is asked for instead, and must answer with the line's code and lead to a page of the folder.
+// A folder with "preview" on its line in the map is not launched: there every page must carry the noindex header.
 // Run it by hand: Actions, live check, Run workflow, folder name.
 // Or: FOLDER=lumen-tintpros node .github/scripts/live-check.mjs
 // The address is read from the home page's canonical link. ORIGIN=https://example.com overrides it.
@@ -83,6 +84,13 @@ export const hasNoindex = (html) => /<meta[^>]+name=["']robots["'][^>]*noindex/i
 // The only pages that may carry noindex on a live client site
 export const mayNoindex = (rel) => rel === "404.html" || rel === "review/index.html" || rel === "review.html";
 
+// What is wrong with a page's X-Robots-Tag header, or "": a live site has noindex only where it may, a preview on every page
+export function robotsFault(rel, robots, preview) {
+  const hidden = /noindex/i.test(robots);
+  if (preview) return hidden ? "" : "the X-Robots-Tag header has no noindex, and the site is still a preview";
+  return hidden && !mayNoindex(rel) ? `the X-Robots-Tag header says "${robots}"` : "";
+}
+
 export function canonicalOrigin(html) {
   const m = html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i);
   return m ? new URL(m[1]).origin : null;
@@ -159,7 +167,8 @@ async function main() {
     const built = hasNoindex(want.toString("utf8"));
     if (built) noindexed.push(path === MISSING ? "the 404 page" : path);
     if (built && !mayNoindex(rel)) problems.push(`${path} (${rel}): the page carries noindex, and only the review page and the 404 page may`);
-    if (/noindex/i.test(r.robots) && !mayNoindex(rel)) problems.push(`${path} (${rel}): the X-Robots-Tag header says "${r.robots}"`);
+    const fault = robotsFault(rel, r.robots, entry.preview);
+    if (fault) problems.push(`${path} (${rel}): ${fault}`);
   });
 
   // every address in the sitemap is a page that was just checked
@@ -206,7 +215,7 @@ async function main() {
 
   console.log(`${folder} at ${origin}`);
   console.log(`pages: ${pages.length}; other files: ${files.length - pages.length}; sitemap: ${listed} addresses here, ${liveListed} live${sends.length ? `; old addresses sent on: ${sends.length}` : ""}${before ? `; page addresses at ${before.slice(0, 7)}: ${old}` : ""}`);
-  console.log(`noindex: ${noindexed.sort().join(", ") || "none"}`);
+  console.log(`noindex: ${noindexed.sort().join(", ") || "none"}${entry.preview ? "; a preview, so the header must hide every page" : ""}`);
   console.log(`links to /blog/ on the home page: ${blogLinks(readFileSync(join(dir, "index.html"), "utf8"))} in the file, ${home.status === 200 ? blogLinks(home.body.toString("utf8")) : `none read (${home.status || home.error})`} for a visitor`);
   if (problems.length) {
     console.log(`\nFAILED: ${problems.length} problem(s)`);
