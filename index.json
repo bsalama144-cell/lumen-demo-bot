@@ -5296,5 +5296,19 @@
   "file": "cleaning/ece4aa406795.webp",
   "from": "LAD CLEANING & RESTORATION",
   "date": "2026-12-24"
+ },
+ {
+  "id": "a91bf27724ba",
+  "family": "pressure",
+  "kind": "svc",
+  "title": "Roof cleaning",
+  "words": [
+   "cleaning",
+   "roof"
+  ],
+  "scene": "a clean red clay tile roof on a Florida house under a blue sky",
+  "file": "pressure/a91bf27724ba.webp",
+  "from": "Cleanix360",
+  "date": "2026-12-24"
  }
 ]
