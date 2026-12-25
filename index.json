@@ -5310,5 +5310,44 @@
   "file": "pressure/a91bf27724ba.webp",
   "from": "Cleanix360",
   "date": "2026-12-24"
+ },
+ {
+  "id": "83d85a5e21a1",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Regular maintenance",
+  "words": [
+   "maintenance",
+   "regular"
+  ],
+  "scene": "a new oil filter and oil jugs on a workshop shelf",
+  "file": "auto/83d85a5e21a1.webp",
+  "from": "Diesel Unlimited LLC",
+  "date": "2026-12-25"
+ },
+ {
+  "id": "28ee0a2453ea",
+  "family": "auto",
+  "kind": "svc",
+  "title": "A/C work",
+  "words": [],
+  "scene": "a pickup truck dashboard air vents in a cab",
+  "file": "auto/28ee0a2453ea.webp",
+  "from": "Diesel Unlimited LLC",
+  "date": "2026-12-25"
+ },
+ {
+  "id": "ef81bf558b4e",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Fleet vehicles",
+  "words": [
+   "fleet",
+   "vehicle"
+  ],
+  "scene": "several work pickup trucks parked in a row",
+  "file": "auto/ef81bf558b4e.webp",
+  "from": "Diesel Unlimited LLC",
+  "date": "2026-12-25"
  }
 ]
