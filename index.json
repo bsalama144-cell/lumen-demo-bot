@@ -5462,5 +5462,20 @@
   "file": "junk/cd6003f52ad4.webp",
   "from": "Evansville Junk Removal LLC",
   "date": "2026-12-26"
+ },
+ {
+  "id": "ebff810660ba",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Dog hair removal",
+  "words": [
+   "dog",
+   "hair",
+   "removal"
+  ],
+  "scene": "a clean back seat of an SUV with a folded blanket",
+  "file": "auto/ebff810660ba.webp",
+  "from": "Excelente Mobile Detailing",
+  "date": "2026-12-26"
  }
 ]
