@@ -5435,5 +5435,19 @@
   "file": "auto/df5ef57816da.webp",
   "from": "PedroFlash Auto Repair & Auto Parts",
   "date": "2026-12-26"
+ },
+ {
+  "id": "1715d4890b41",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Hail damage",
+  "words": [
+   "damage",
+   "hail"
+  ],
+  "scene": "a gray car hood in a garage with a clean smooth finish",
+  "file": "painting/1715d4890b41.webp",
+  "from": "Dent Solutions",
+  "date": "2026-12-26"
  }
 ]
