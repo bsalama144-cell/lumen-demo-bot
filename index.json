@@ -5349,5 +5349,34 @@
   "file": "auto/ef81bf558b4e.webp",
   "from": "Diesel Unlimited LLC",
   "date": "2026-12-25"
+ },
+ {
+  "id": "4f549dceb881",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Chip and glass repair",
+  "words": [
+   "chip",
+   "glass",
+   "repair"
+  ],
+  "scene": "a small chip on a car windshield in daylight",
+  "file": "auto/4f549dceb881.webp",
+  "from": "One Way Auto Glass LLC",
+  "date": "2026-12-26"
+ },
+ {
+  "id": "025a2033d3ae",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Vehicle wraps",
+  "words": [
+   "vehicle",
+   "wrap"
+  ],
+  "scene": "a car with a color vinyl wrap in a shop",
+  "file": "auto/025a2033d3ae.webp",
+  "from": "One Way Auto Glass LLC",
+  "date": "2026-12-26"
  }
 ]
