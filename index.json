@@ -5449,5 +5449,18 @@
   "file": "painting/1715d4890b41.webp",
   "from": "Dent Solutions",
   "date": "2026-12-26"
+ },
+ {
+  "id": "cd6003f52ad4",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Cleanouts",
+  "words": [
+   "cleanout"
+  ],
+  "scene": "an empty, swept garage with a clean concrete floor and an open roll-up door",
+  "file": "junk/cd6003f52ad4.webp",
+  "from": "Evansville Junk Removal LLC",
+  "date": "2026-12-26"
  }
 ]
