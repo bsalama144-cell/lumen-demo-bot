@@ -201,9 +201,13 @@ const look = {
 // the wide type is so wide that one long word ("MASSACHUSETTS") runs past the edge of a small phone. A page whose main
 // headings hold a word that long says so, and styles.css then sets those headings in the type's normal width on a phone
 const LONG_WORD = 12;
+// the marked words of the main headline stay on one line up to this length, so "Manchester, NH" counts as one long word
+const KEPT_WHOLE = 14;
+const keptWhole = (em) => [...sub(em)].length <= KEPT_WHOLE;
 const htmlTag = (...headings) => {
+  const h1Em = A.hero.h1_em && keptWhole(A.hero.h1_em) ? [sub(A.hero.h1_em)] : [];
   const words = [A.hero.h1, A.form.heading, A.services.heading, A.work?.heading, A.about.heading, A.reviews?.heading, A.contact.heading, ...headings]
-    .flatMap((h) => sub(h || "").replace(/[[\]]/g, "").split(/[\s-]+/));
+    .flatMap((h) => sub(h || "").replace(/[[\]]/g, "").split(/[\s-]+/)).concat(h1Em);
   return `<html lang="en" data-type="${look.type}"${look.type === "wide" && words.some((w) => [...w].length >= LONG_WORD) ? " data-long-word" : ""}>`;
 };
 
@@ -472,7 +476,7 @@ const h1 = (() => {
   const full = A.hero.h1, em = A.hero.h1_em;
   if (!em) return t(full);
   const i = full.indexOf(em);
-  return `${t(full.slice(0, i))}<em${[...sub(em)].length <= 14 ? ' class="nw"' : ""}>${t(em)}</em>${t(full.slice(i + em.length))}`;
+  return `${t(full.slice(0, i))}<em${keptWhole(em) ? ' class="nw"' : ""}>${t(em)}</em>${t(full.slice(i + em.length))}`;
 })();
 // the reference sites open on the business's own logo, big; a logo drawn for a white header, or one too small to show
 // big, keeps the plain headline hero

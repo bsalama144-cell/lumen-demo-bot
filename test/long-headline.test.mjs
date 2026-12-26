@@ -9,7 +9,7 @@ import { ROOT, SLUG, ANSWER, makeFixture, demoBuild, runNode, needChrome } from 
 
 const DIR = path.join(ROOT, "work/long-headline");
 let fast;
-async function build(name, type, h1) {
+async function build(name, type, h1, em = "") {
   if (!fast) {
     fs.rmSync(DIR, { recursive: true, force: true });
     await makeFixture(DIR);
@@ -19,7 +19,7 @@ async function build(name, type, h1) {
   fs.cpSync(fast, inputs, { recursive: true });
   const f = path.join(inputs, "answer.json"), a = JSON.parse(fs.readFileSync(f, "utf8"));
   a.look = { ...ANSWER.look, type };
-  a.hero.h1 = h1; a.hero.h1_em = "";
+  a.hero.h1 = h1; a.hero.h1_em = em;
   fs.writeFileSync(f, JSON.stringify(a));
   const r = runNode(path.join(ROOT, "scripts/fill.mjs"), [inputs, path.join(parent, SLUG), SLUG, path.join(parent, "REPORT.md")], { cwd: DIR });
   assert.equal(r.status, 0, r.stderr);
@@ -32,6 +32,22 @@ test("a 13 letter word in a wide headline fits a small phone", async (t) => {
   if (!needChrome(t)) return;
   const r = runNode(path.join(ROOT, "scripts/check-phone.mjs"), [b.parent, SLUG], { cwd: ROOT, env: { ALL: "1" } });
   assert.doesNotMatch(r.stdout, /CUT/);
+});
+
+// 26 Dec 2026: "Used Appliances in Manchester, NH" has no word of 12 letters, but its marked words stay on one line, and
+// "Manchester, NH" in the wide type ran 20px past the edge of a 320px phone
+test("marked words that stay on one line count as one word, so a long town name fits a small phone", async (t) => {
+  const b = await build("town", "wide", "Used Appliances in Manchester, NH", "Manchester, NH");
+  assert.match(b.html, /<html lang="en" data-type="wide" data-long-word>/);
+  assert.match(b.html, /<em class="nw">Manchester, NH<\/em>/);
+  if (!needChrome(t)) return;
+  const r = runNode(path.join(ROOT, "scripts/check-phone.mjs"), [b.parent, SLUG], { cwd: ROOT, env: { ALL: "1" } });
+  assert.doesNotMatch(r.stdout, /CUT/);
+});
+
+test("marked words that may wrap, or are short, leave the wide headings as they were", async () => {
+  assert.match((await build("wraps", "wide", "Drain Repair in West Carrollton, OH", "West Carrollton, OH")).html, /<html lang="en" data-type="wide">/);
+  assert.match((await build("shorttown", "wide", "Drain Repair in Dayton, OH", "Dayton, OH")).html, /<html lang="en" data-type="wide">/);
 });
 
 test("only the wide type with a long word is marked; every other page keeps its headings as they were", async () => {
