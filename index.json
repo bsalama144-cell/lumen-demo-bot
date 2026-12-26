@@ -5421,5 +5421,19 @@
   "file": "tree/f9b300d4264c.webp",
   "from": "Arborology Tree and Stump Removal",
   "date": "2026-12-26"
+ },
+ {
+  "id": "df5ef57816da",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Engine replacement",
+  "words": [
+   "engine",
+   "replacement"
+  ],
+  "scene": "a car engine on a hoist in a garage",
+  "file": "auto/df5ef57816da.webp",
+  "from": "PedroFlash Auto Repair & Auto Parts",
+  "date": "2026-12-26"
  }
 ]
