@@ -5378,5 +5378,48 @@
   "file": "auto/025a2033d3ae.webp",
   "from": "One Way Auto Glass LLC",
   "date": "2026-12-26"
+ },
+ {
+  "id": "dd25e43fad5b",
+  "family": "tree",
+  "kind": "hero",
+  "title": "tree service and stump removal",
+  "words": [
+   "removal",
+   "stump",
+   "tree"
+  ],
+  "scene": "a tall mature tree in a green backyard beside a freshly cut stump and neat wood chip mulch",
+  "file": "tree/dd25e43fad5b.webp",
+  "from": "Arborology Tree and Stump Removal",
+  "date": "2026-12-26"
+ },
+ {
+  "id": "ebe21831d78b",
+  "family": "tree",
+  "kind": "svc",
+  "title": "Tree pruning",
+  "words": [
+   "pruning",
+   "tree"
+  ],
+  "scene": "a neatly pruned tree in a front yard with mulch around the base",
+  "file": "tree/ebe21831d78b.webp",
+  "from": "Arborology Tree and Stump Removal",
+  "date": "2026-12-26"
+ },
+ {
+  "id": "f9b300d4264c",
+  "family": "tree",
+  "kind": "svc",
+  "title": "Tree planting",
+  "words": [
+   "planting",
+   "tree"
+  ],
+  "scene": "a young tree newly planted in a lawn with mulch ring and stake",
+  "file": "tree/f9b300d4264c.webp",
+  "from": "Arborology Tree and Stump Removal",
+  "date": "2026-12-26"
  }
 ]
