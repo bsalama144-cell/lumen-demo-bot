@@ -5477,5 +5477,21 @@
   "file": "auto/ebff810660ba.webp",
   "from": "Excelente Mobile Detailing",
   "date": "2026-12-26"
+ },
+ {
+  "id": "2c0ae1d0d380",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Oil change & tune-up",
+  "words": [
+   "change",
+   "oil",
+   "tune",
+   "up"
+  ],
+  "scene": "an oil filter and a bottle of motor oil on a workshop bench",
+  "file": "auto/2c0ae1d0d380.webp",
+  "from": "Nizztech Automotive",
+  "date": "2026-12-26"
  }
 ]
