@@ -5594,5 +5594,19 @@
   "file": "auto/e87a86185031.webp",
   "from": "Blake's Auto Repair",
   "date": "2026-12-27"
+ },
+ {
+  "id": "42c5e7bcb8df",
+  "family": "auto",
+  "kind": "svc",
+  "title": "EV repair",
+  "words": [
+   "ev",
+   "repair"
+  ],
+  "scene": "an electric car parked at a charging station",
+  "file": "auto/42c5e7bcb8df.webp",
+  "from": "Rood'sAutoClinic",
+  "date": "2026-12-27"
  }
 ]
