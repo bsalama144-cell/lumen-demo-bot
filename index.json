@@ -5696,5 +5696,33 @@
   "file": "auto/ef9d95f9cd7e.webp",
   "from": "Ramtek Automotive & Transmission",
   "date": "2026-12-27"
+ },
+ {
+  "id": "48a32cbd9309",
+  "family": "auto",
+  "kind": "svc",
+  "title": "ATV repair",
+  "words": [
+   "atv",
+   "repair"
+  ],
+  "scene": "a parked ATV on a shop floor with a toolbox beside it",
+  "file": "auto/48a32cbd9309.webp",
+  "from": "Precision Powersports Nepa",
+  "date": "2026-12-27"
+ },
+ {
+  "id": "33746236b106",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Side by side repair",
+  "words": [
+   "repair",
+   "side"
+  ],
+  "scene": "a side by side utility vehicle parked in a garage bay",
+  "file": "auto/33746236b106.webp",
+  "from": "Precision Powersports Nepa",
+  "date": "2026-12-27"
  }
 ]
