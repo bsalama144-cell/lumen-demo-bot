@@ -5608,5 +5608,49 @@
   "file": "auto/42c5e7bcb8df.webp",
   "from": "Rood'sAutoClinic",
   "date": "2026-12-27"
+ },
+ {
+  "id": "66cfe014641a",
+  "family": "home",
+  "kind": "svc",
+  "title": "Wall crack repair",
+  "words": [
+   "crack",
+   "repair",
+   "wall"
+  ],
+  "scene": "a poured concrete basement wall with a sealed vertical repair line",
+  "file": "home/66cfe014641a.webp",
+  "from": "Macs Basement Wall Cracks LLC",
+  "date": "2026-12-27"
+ },
+ {
+  "id": "66b86154b8a5",
+  "family": "home",
+  "kind": "svc",
+  "title": "Sump pump install",
+  "words": [
+   "install",
+   "pump",
+   "sump"
+  ],
+  "scene": "a sump pump sitting in a pit in a basement floor",
+  "file": "home/66b86154b8a5.webp",
+  "from": "Macs Basement Wall Cracks LLC",
+  "date": "2026-12-27"
+ },
+ {
+  "id": "2ef37091db35",
+  "family": "home",
+  "kind": "svc",
+  "title": "Yard drainage",
+  "words": [
+   "drainage",
+   "yard"
+  ],
+  "scene": "a house foundation edge with gravel drainage stone along the wall",
+  "file": "home/2ef37091db35.webp",
+  "from": "Macs Basement Wall Cracks LLC",
+  "date": "2026-12-27"
  }
 ]
