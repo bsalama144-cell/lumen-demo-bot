@@ -5652,5 +5652,20 @@
   "file": "home/2ef37091db35.webp",
   "from": "Macs Basement Wall Cracks LLC",
   "date": "2026-12-27"
+ },
+ {
+  "id": "bf9659ee13cd",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Foreign cars and diesel",
+  "words": [
+   "cars",
+   "diesel",
+   "foreign"
+  ],
+  "scene": "a diesel pickup truck parked outside a garage bay",
+  "file": "auto/bf9659ee13cd.webp",
+  "from": "Chet Auto Diagnostics LLC",
+  "date": "2026-12-27"
  }
 ]
