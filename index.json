@@ -5536,5 +5536,19 @@
   "file": "home/242c4ea047f4.webp",
   "from": "The Elephant Drywall & Plastering",
   "date": "2026-12-27"
+ },
+ {
+  "id": "0a147231b8e0",
+  "family": "home",
+  "kind": "svc",
+  "title": "Windshield protection",
+  "words": [
+   "protection",
+   "windshield"
+  ],
+  "scene": "a clean car windshield on a sunny day in a parking lot",
+  "file": "home/0a147231b8e0.webp",
+  "from": "Eva Car Solutions",
+  "date": "2026-12-27"
  }
 ]
