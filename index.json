@@ -5521,5 +5521,20 @@
   "file": "auto/2a99ad969dd7.webp",
   "from": "Mr spots body and paint",
   "date": "2026-12-27"
+ },
+ {
+  "id": "242c4ea047f4",
+  "family": "home",
+  "kind": "svc",
+  "title": "Basement and attic walls",
+  "words": [
+   "attic",
+   "basement",
+   "wall"
+  ],
+  "scene": "a bare room with smooth freshly finished gray walls and a window",
+  "file": "home/242c4ea047f4.webp",
+  "from": "The Elephant Drywall & Plastering",
+  "date": "2026-12-27"
  }
 ]
