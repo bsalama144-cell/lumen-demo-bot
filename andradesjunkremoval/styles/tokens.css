@@ -1,24 +1,23 @@
 /* ==========================================================================
    Oscar's Washer & Dryer Repair
    Design tokens. Nothing in styles.css may hardcode a colour, size or space.
-   TODO: no logo on the Google profile. The accent is picked from the owner's photos or the trade; resample from the logo once the client has one.
-   --c-accent carries white text at 5.1:1; --c-accent-ink is 5.1:1 on white; --c-accent-lt is 9.8:1 on ink.
+   Washer and water theme: deep blue with a bright water blue (Oscar, 27 Dec).
    ========================================================================== */
 :root {
-  --c-accent:      #2E7D32;
-  --c-accent-dk:   #256428;
-  --c-accent-lt:   #42D749;
-  --c-accent-tint: #EAF2EB;
-  --c-accent-ink:  #2E7D32;
+  --c-accent:      #1463C4;
+  --c-accent-dk:   #0F4F9E;
+  --c-accent-lt:   #5CCBFF;
+  --c-accent-tint: #E8F2FC;
+  --c-accent-ink:  #1463C4;
   --c-on-accent:   #FFFFFF;
-  --c-focus:       rgba(46,125,50,.45);
+  --c-focus:       rgba(20,99,196,.45);
   --emblem-filter: none;
 
-  --c-ink:          #0F1318;
-  --c-ink-2:        #1A2027;
+  --c-ink:          #081A30;
+  --c-ink-2:        #102A49;
   --c-surface:      #FFFFFF;
-  --c-paper:        #F4F5F7;
-  --c-line:         #E2E5EA;
+  --c-paper:        #F1F7FD;
+  --c-line:         #DCE7F2;
   --c-body:         #3A414C;
   --c-muted:        #5A6371;
   --c-on-dark:      rgba(255,255,255,.84);
@@ -28,20 +27,20 @@
   --c-glass-strong: rgba(255,255,255,.14);
   --c-star:         #F5B301;
   --c-star-off:     #8A919C;
-  --c-photo-wash:   rgba(46,125,50,.12);
-  --c-glow:         rgba(46,125,50,.2);   /* the brand light in the corner of a dark section */
+  --c-photo-wash:   rgba(20,99,196,.12);
+  --c-glow:         rgba(20,99,196,.2);   /* the brand light in the corner of a dark section */
   --c-on-dark-muted: rgba(255,255,255,.68);
   --c-dark-surface: rgba(255,255,255,.05);
   --c-dark-surface-2: rgba(255,255,255,.09);
   --c-dark-line:    rgba(255,255,255,.13);
-  --c-road:         #23282F;
-  --c-header:       rgba(15,19,24,.88);
+  --c-road:         #0E2744;
+  --c-header:       rgba(8,26,48,.88);
 
-  --hero-plain:    radial-gradient(120% 90% at 85% 10%, rgba(46,125,50,.55) 0%, rgba(46,125,50,0) 60%), linear-gradient(135deg, #0F1318 0%, #1A2027 100%);
-  --scrim-hero:    linear-gradient(90deg, rgba(15,19,24,.94) 0%, rgba(15,19,24,.86) 38%, rgba(15,19,24,.58) 68%, rgba(15,19,24,.38) 100%);
-  --scrim-hero-sm: linear-gradient(180deg, rgba(15,19,24,.88) 0%, rgba(15,19,24,.80) 50%, rgba(15,19,24,.92) 100%);
-  --scrim-caption: linear-gradient(to top, rgba(15,19,24,.92), rgba(15,19,24,0));
-  --scrim-dark:    linear-gradient(180deg, rgba(15,19,24,.78) 0%, rgba(15,19,24,.9) 100%);
+  --hero-plain:    radial-gradient(120% 90% at 85% 10%, rgba(20,99,196,.55) 0%, rgba(20,99,196,0) 60%), linear-gradient(135deg, #081A30 0%, #102A49 100%);
+  --scrim-hero:    linear-gradient(90deg, rgba(8,26,48,.94) 0%, rgba(8,26,48,.86) 38%, rgba(8,26,48,.58) 68%, rgba(8,26,48,.38) 100%);
+  --scrim-hero-sm: linear-gradient(180deg, rgba(8,26,48,.62) 0%, rgba(8,26,48,.74) 50%, rgba(8,26,48,.92) 100%);
+  --scrim-caption: linear-gradient(to top, rgba(8,26,48,.92), rgba(8,26,48,0));
+  --scrim-dark:    linear-gradient(180deg, rgba(8,26,48,.78) 0%, rgba(8,26,48,.9) 100%);
 
   /* the display type is picked per business (html[data-type], styles.css); these are the defaults (Oswald) */
   --font-display: "Oswald", "Arial Narrow", Impact, sans-serif;
@@ -82,9 +81,9 @@
   --chrome: linear-gradient(180deg, #FFFFFF 0%, #DDE3EA 44%, #9AA6B5 52%, #F1F4F8 100%); /* the name beside a drawn logo picture */
   --badge: 2.75rem;
 
-  --shadow-sm: 0 2px 8px -3px rgba(15,19,24,.18);
-  --shadow-md: 0 14px 30px -18px rgba(15,19,24,.45);
-  --shadow-lg: 0 26px 60px -28px rgba(15,19,24,.6);
+  --shadow-sm: 0 2px 8px -3px rgba(8,26,48,.18);
+  --shadow-md: 0 14px 30px -18px rgba(8,26,48,.45);
+  --shadow-lg: 0 26px 60px -28px rgba(8,26,48,.6);
 
   --t-fast: .18s ease;
   --t-slow: .5s cubic-bezier(.22,.61,.36,1);
