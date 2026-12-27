@@ -5550,5 +5550,20 @@
   "file": "home/0a147231b8e0.webp",
   "from": "Eva Car Solutions",
   "date": "2026-12-27"
+ },
+ {
+  "id": "53acc2789451",
+  "family": "junk",
+  "kind": "svc",
+  "title": "Estate clean outs",
+  "words": [
+   "clean",
+   "estate",
+   "outs"
+  ],
+  "scene": "a living room with boxes and furniture stacked ready to go",
+  "file": "junk/53acc2789451.webp",
+  "from": "Junk in the Trunk",
+  "date": "2026-12-27"
  }
 ]
