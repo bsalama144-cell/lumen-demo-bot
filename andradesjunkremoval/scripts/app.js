@@ -1,4 +1,4 @@
-/* Andrade's junk removal, page behaviour. Vanilla JS, no dependencies, no build step.
+/* Oscar's Washer & Dryer Repair, page behaviour. Vanilla JS, no dependencies, no build step.
    - sections rise in on scroll, current year, mobile menu, one FAQ answer open at a time
    - quote and callback forms open the visitor's texting app with the request written to the business's number; a
      device that cannot text shows the number to call or text. Private feedback is emailed to Lumen (feedback-worker/)
