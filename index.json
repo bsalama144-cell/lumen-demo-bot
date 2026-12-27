@@ -5493,5 +5493,19 @@
   "file": "auto/2c0ae1d0d380.webp",
   "from": "Nizztech Automotive",
   "date": "2026-12-26"
+ },
+ {
+  "id": "81de34c3c10c",
+  "family": "tree",
+  "kind": "svc",
+  "title": "Brush cleanup",
+  "words": [
+   "brush",
+   "cleanup"
+  ],
+  "scene": "a neat pile of cut branches beside a lawn",
+  "file": "tree/81de34c3c10c.webp",
+  "from": "Taggline Treeworks LLC",
+  "date": "2026-12-27"
  }
 ]
