@@ -5667,5 +5667,21 @@
   "file": "auto/bf9659ee13cd.webp",
   "from": "Chet Auto Diagnostics LLC",
   "date": "2026-12-27"
+ },
+ {
+  "id": "d3b9fa943a6f",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Oil changes and tune-ups",
+  "words": [
+   "change",
+   "oil",
+   "tune",
+   "ups"
+  ],
+  "scene": "a clean engine bay with an oil filter and a new oil bottle on a shop bench",
+  "file": "auto/d3b9fa943a6f.webp",
+  "from": "Topshelf Customs",
+  "date": "2026-12-27"
  }
 ]
