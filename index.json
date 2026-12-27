@@ -5565,5 +5565,34 @@
   "file": "junk/53acc2789451.webp",
   "from": "Junk in the Trunk",
   "date": "2026-12-27"
+ },
+ {
+  "id": "3756bd1b4390",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Water pump repair",
+  "words": [
+   "pump",
+   "repair",
+   "water"
+  ],
+  "scene": "a new water pump on a workbench",
+  "file": "auto/3756bd1b4390.webp",
+  "from": "Blake's Auto Repair",
+  "date": "2026-12-27"
+ },
+ {
+  "id": "e87a86185031",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Wheel bearings",
+  "words": [
+   "bearing",
+   "wheel"
+  ],
+  "scene": "a wheel bearing hub assembly on a workbench",
+  "file": "auto/e87a86185031.webp",
+  "from": "Blake's Auto Repair",
+  "date": "2026-12-27"
  }
 ]
