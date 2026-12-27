@@ -5507,5 +5507,19 @@
   "file": "tree/81de34c3c10c.webp",
   "from": "Taggline Treeworks LLC",
   "date": "2026-12-27"
+ },
+ {
+  "id": "2a99ad969dd7",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Frame repair",
+  "words": [
+   "frame",
+   "repair"
+  ],
+  "scene": "a car body on a frame rack inside a clean auto body shop",
+  "file": "auto/2a99ad969dd7.webp",
+  "from": "Mr spots body and paint",
+  "date": "2026-12-27"
  }
 ]
