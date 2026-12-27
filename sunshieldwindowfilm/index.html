@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SunShield Window Film | Film for tint shops</title>
+<style>
+@font-face{font-family:"Archivo";src:url("fonts/archivo-var.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-var.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{--bg:#090909;--panel:#141312;--line:#2e2a26;--text:#f4f1ec;--soft:#b9b2a8;--sun:#ff9a1f;--sun-deep:#e87404;--ink:#160c02;--good:#8fd694;--gut:clamp(1.15rem,4vw,3rem)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:400 1.0625rem/1.55 "Inter",system-ui,sans-serif}
+img{display:block;max-width:100%}
+h1,h2,h3{font-family:"Archivo","Arial Black",sans-serif;font-stretch:118%;font-weight:800;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(2.1rem,5.4vw,4.1rem);letter-spacing:-.015em}
+h2{font-size:clamp(1.6rem,3.4vw,2.5rem);letter-spacing:-.01em}
+h3{font-size:1.2rem}
+.wrap{max-width:76rem;margin:0 auto;padding-inline:var(--gut)}
+.note{background:var(--sun);color:var(--ink);font-weight:600;font-size:.9375rem;line-height:1.35;padding:.6rem var(--gut);text-align:center}
+.top{position:sticky;top:0;z-index:5;background:#090909f2;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:4.25rem}
+.top img{width:clamp(8.5rem,34vw,10.5rem);height:auto}
+.top nav{display:none;gap:1.75rem;margin-left:auto}
+.top nav a{color:var(--soft);text-decoration:none;font-weight:600;padding:.7rem 0}
+.top nav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.7rem 1.35rem;border:0;border-radius:.3rem;background:var(--sun);color:var(--ink);font:800 1rem/1.1 "Archivo",sans-serif;font-stretch:108%;text-decoration:none;cursor:pointer}
+.btn:hover{background:#ffb04d}
+.btn--line{background:none;color:var(--text);box-shadow:inset 0 0 0 1.5px #5a534b}
+.btn--line:hover{background:#221f1c}
+.btn[disabled]{background:#26231f;color:#a39b90;cursor:not-allowed}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* hero: the flyer's own sun, seen through four shades of film */
+.hero{position:relative;overflow:hidden;isolation:isolate}
+.hero__scene{position:absolute;inset:0;z-index:-1;background:url("images/sun.webp") 22% 30%/cover}
+.hero__panes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.hero__panes i{border-right:1px solid #ffffff2e}
+.hero__panes i:nth-child(1){background:#060504f0}.hero__panes i:nth-child(2){background:#060504db}
+.hero__panes i:nth-child(3){background:#060504a6}.hero__panes i:nth-child(4){background:#06050466;border:0}
+.hero .wrap{display:grid;gap:2rem;padding-block:3.25rem 0}
+.hero p{font-size:1.15rem;max-width:33ch;margin:1.1rem 0 1.7rem}
+.hero__acts{display:flex;flex-wrap:wrap;gap:.75rem}
+.hero__box{justify-self:center;width:clamp(4.6rem,8vw,6.6rem);max-height:22rem;object-fit:cover;object-position:top;filter:drop-shadow(0 0 28px #ff8a0066)}
+section{padding-block:4rem}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:.75rem 2rem;margin-bottom:2rem}
+.head p{color:var(--soft);max-width:44ch}
+.films{display:grid;gap:1rem;list-style:none;padding:0}
+.film{background:var(--panel);border:1px solid var(--line);border-radius:.4rem;overflow:hidden;display:flex;flex-direction:column}
+.film__view{position:relative;height:9.5rem;background:url("images/sun.webp") 18% 26%/cover}
+.film__view::after{content:"";position:absolute;inset:0 0 0 34%;background:#050403;opacity:var(--dark);border-left:2px solid #fff9}
+.film__view span{position:absolute;z-index:1;right:.8rem;bottom:.55rem;font:800 1.9rem/1 "Archivo",sans-serif;font-stretch:118%;color:#fff;text-shadow:0 1px 8px #000}
+.film__body{padding:1.1rem 1.15rem 1.2rem;display:grid;gap:.8rem;flex:1;align-content:space-between}
+.film__row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.film__price{color:var(--soft);white-space:nowrap}
+.stock{font-weight:700;font-variant-numeric:tabular-nums;color:var(--good)}
+.stock.low{color:var(--sun)}.stock.out{color:#b3aba0}
+.why{border-block:1px solid var(--line);background:#0f0e0d}
+.why ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:1.5rem 1.25rem}
+.why svg{width:2.1rem;height:2.1rem;stroke:var(--sun);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:.5rem;display:block}
+.why li{font:700 1.08rem/1.25 "Archivo",sans-serif}
+.order .wrap{display:grid;gap:2.5rem;align-items:center}
+.steps{list-style:none;padding:0;margin-top:1.75rem;display:grid;gap:1.4rem}
+.steps li{padding-left:1.15rem;border-left:3px solid var(--sun)}
+.steps p{color:var(--soft);max-width:46ch}
+.order img{width:min(100%,21rem);height:auto;justify-self:center;border-radius:.4rem;border:1px solid var(--line)}
+footer{border-top:1px solid var(--line);padding-block:2.25rem 6.5rem;color:var(--soft)}
+footer img{width:10rem;height:auto;margin-bottom:.9rem}
+dialog{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(26rem,100vw);max-width:none;border:0;border-left:1px solid var(--line);background:var(--panel);color:var(--text);padding:1.35rem}
+dialog::backdrop{background:#000a}
+dialog .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.lines{list-style:none;padding:0;display:grid}
+.lines li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.lines button{min-width:2.75rem;min-height:2.75rem;background:none;border:0;color:var(--soft);font:600 .95rem "Inter",sans-serif;text-decoration:underline;cursor:pointer}
+#pay{width:100%;margin-top:1.25rem}#pay[hidden]{display:none}
+#msg{margin-top:.9rem;color:var(--soft)}
+@media(max-width:55.99rem){.hero__panes i:nth-child(3){background:#060504c4}.hero__panes i:nth-child(4){background:#0605049e}}
+@media(min-width:40rem){.films{grid-template-columns:1fr 1fr}}
+@media(min-width:56rem){.top nav{display:flex}.hero .wrap{grid-template-columns:1.35fr 1fr;padding-block:5rem 0;min-height:33rem;align-items:center}.hero__copy{padding-bottom:5rem}.hero__box{align-self:end;max-height:28rem}.films{grid-template-columns:repeat(3,1fr)}.why ul{grid-template-columns:repeat(4,1fr)}.order .wrap{grid-template-columns:1.2fr 1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<p class="note">Preview. Film names, shades and stock counts are samples until yours go in.</p>
+<header class="top"><div class="wrap">
+  <img src="images/logo.webp" width="1068" height="336" alt="SunShield Window Film">
+  <nav aria-label="Main"><a href="#stock">In stock</a><a href="#order">How to order</a></nav>
+  <button class="btn" type="button" id="open">Cart <span id="n">0</span></button>
+</div></header>
+<main>
+<div class="hero"><div class="hero__scene"><div class="hero__panes" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+  <div class="wrap"><div class="hero__copy">
+    <h1>Window film for tint shops</h1>
+    <p>See what's in stock, order it right here, and it ships from South Carolina.</p>
+    <div class="hero__acts"><a class="btn" href="#stock">See what's in stock</a><a class="btn btn--line" href="#order">How to order</a></div>
+  </div><img class="hero__box" src="images/box.webp" width="288" height="2160" alt="A SunShield Window Film box"></div>
+</div>
+<section id="stock"><div class="wrap">
+  <div class="head"><h2>In stock right now</h2><p>The count drops as shops order. When a film runs out, it says so.</p></div>
+  <ul class="films" id="films"></ul>
+</div></section>
+<section class="why"><div class="wrap"><ul>
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Reduces heat</li>
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg>Blocks UV rays</li>
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.500-6 10-6 10 6 10 6-3.500 6-10 6S2 12 2 12z"/><path d="M4 20L20 4"/></svg>Added privacy</li>
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 6-10 11L2 10z"/><path d="M2 10h20M9 10l3 11 3-11"/></svg>Enhances style</li>
+</ul></div></section>
+<section class="order" id="order"><div class="wrap">
+  <div><h2>Order without the phone call</h2>
+    <ol class="steps">
+      <li><h3>Pick your film</h3><p>Every film shows its shade and how many rolls are left.</p></li>
+      <li><h3>Pay on the site</h3><p>Add what you need to the cart and check out by card.</p></li>
+      <li><h3>It ships to your shop</h3><p>The order comes through with your shop's address on it, ready to pack.</p></li>
+    </ol></div>
+  <img src="images/flyer.webp" width="576" height="1024" loading="lazy" alt="SunShield Window Film ad: block the heat, protect your investment">
+</div></section>
+</main>
+<footer><div class="wrap"><img src="images/logo.webp" width="1068" height="336" alt="SunShield Window Film"><p>Window film for tint shops. Ships from South Carolina.</p></div></footer>
+<dialog id="cart" aria-labelledby="ct"><div class="bar"><h2 id="ct">Your cart</h2><button class="btn btn--line" type="button" id="close">Close</button></div>
+  <ul class="lines" id="lines"></ul><p id="empty">Nothing in here yet. Add a film to see how it works.</p>
+  <button class="btn" type="button" id="pay">Check out</button><p id="msg" role="status"></p></dialog>
+<script>
+const films=[["Ceramic",5,12],["Ceramic",20,8],["Ceramic",35,3],["Carbon",5,9],["Carbon",20,0],["Carbon",35,6]].map(([name,shade,left])=>({name,shade,left,cart:0}));
+const $=id=>document.getElementById(id);
+function draw(){
+  $("films").innerHTML=films.map((f,i)=>`<li class="film"><div class="film__view" style="--dark:${(1-f.shade/100).toFixed(2)*.97}"><span>${f.shade}%</span></div><div class="film__body"><div><div class="film__row"><h3>${f.name} ${f.shade}%</h3><span class="film__price">Your price</span></div><p class="stock ${f.left?f.left<4?"low":"":"out"}">${f.left?f.left<4?`Only ${f.left} left`:`${f.left} rolls in stock`:"Out of stock"}</p></div><button class="btn" type="button" data-i="${i}" ${f.left?"":"disabled"} aria-label="Add ${f.name} ${f.shade}% to cart">${f.left?"Add to cart":"Out of stock"}</button></div></li>`).join("");
+  const c=films.filter(f=>f.cart);
+  $("n").textContent=films.reduce((a,f)=>a+f.cart,0);
+  $("lines").innerHTML=c.map(f=>`<li><span>${f.cart} x ${f.name} ${f.shade}%</span><button type="button" data-x="${films.indexOf(f)}" aria-label="Remove ${f.name} ${f.shade}%">Remove</button></li>`).join("");
+  $("empty").hidden=c.length>0;$("pay").hidden=!c.length;
+}
+$("films").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;const i=b.dataset.i,f=films[i];if(!f.left)return;f.left--;f.cart++;draw();$("films").querySelector(`[data-i="${i}"]`).focus({preventScroll:true})});
+$("lines").addEventListener("click",e=>{const b=e.target.closest("[data-x]");if(!b)return;const f=films[b.dataset.x];f.left+=f.cart;f.cart=0;$("msg").textContent="";draw()});
+$("open").onclick=()=>{$("msg").textContent="";$("cart").showModal()};$("close").onclick=()=>$("cart").close();
+$("pay").onclick=()=>{$("msg").textContent="This is a preview, so nothing was charged. Card checkout turns on when the site goes live."};
+draw();
+</script>
+</body>
+</html>
