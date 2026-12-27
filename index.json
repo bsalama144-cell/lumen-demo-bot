@@ -5683,5 +5683,18 @@
   "file": "auto/d3b9fa943a6f.webp",
   "from": "Topshelf Customs",
   "date": "2026-12-27"
+ },
+ {
+  "id": "ef9d95f9cd7e",
+  "family": "auto",
+  "kind": "svc",
+  "title": "A/C repair",
+  "words": [
+   "repair"
+  ],
+  "scene": "a car air conditioning compressor on a workbench in a garage",
+  "file": "auto/ef9d95f9cd7e.webp",
+  "from": "Ramtek Automotive & Transmission",
+  "date": "2026-12-27"
  }
 ]
