@@ -340,6 +340,8 @@ const provider = site.id ? { "@id": site.id } : { "@type": "LocalBusiness", name
 // a served place in the search data: a city, unless its entry in areas says what it is (ld_type "Place" for a neighborhood or an unincorporated community)
 // an area's search data name carries its own state ("st") when it has one, else the shop's; a whole state is named alone
 const cityLd = (name, type, st) => ({ "@type": type || "City", name: type === "State" ? name : `${name}, ${st || site.st}` });
+// every place served, the shop's own town first; that town is named once when it has an area page too
+const servedLd = () => [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type, a.st))].filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
 // an area as the pages name it: "Kettering, OH", or a whole state alone ("Rhode Island", never "Rhode Island, RI")
 const areaLabel = (a) => (a.ld_type === "State" ? a.name : `${a.name}, ${a.st || site.st}`);
 const crumbs = (trail) => `<nav class="crumbs" aria-label="Breadcrumb">${trail.slice(0, -1).map(([name, href]) => `<a href="${href}">${esc(name)}</a><b aria-hidden="true">/</b>`).join("")}${esc(trail[trail.length - 1][0])}</nav>`;
@@ -591,7 +593,7 @@ for (const s of services) {
   const own = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>\s*/g)];
   const svcLd = own.flatMap((m) => graph(JSON.parse(m[1]))).find((o) => o["@type"] === "Service") || { "@type": "Service", name: s.name, provider, url: site.base + s.href };
   delete svcLd["@context"];
-  svcLd.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type, a.st))];
+  svcLd.areaServed = servedLd();
   for (const m of own) h = h.replace(m[0], "");
   h = h.replace("</head>", `${ld(svcLd)}\n${crumbLd(trail)}\n</head>`);
   existing.set(f, h);
@@ -667,7 +669,7 @@ for (const s of services) {
   const m = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].find((x) => graph(JSON.parse(x[1])).some((o) => o.address || o.telephone));
   const whole = JSON.parse(m[1]);
   const o = graph(whole).find((n) => n.address || n.telephone);
-  o.areaServed = [cityLd(site.city), ...areas.map((a) => cityLd(a.name, a.ld_type, a.st))];
+  o.areaServed = servedLd();
   o.hasOfferCatalog = { "@type": "OfferCatalog", name: `${site.name} services`, itemListElement: services.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s.name, url: site.base + s.href } })) };
   h = h.replace(m[0], `<script type="application/ld+json">\n${JSON.stringify(whole, null, 2)}\n</script>`);
   existing.set("index.html", h);
