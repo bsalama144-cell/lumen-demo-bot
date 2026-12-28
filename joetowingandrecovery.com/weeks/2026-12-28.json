@@ -1,0 +1,109 @@
+{
+  "week": "2026-12-28",
+  "state": "written",
+  "alerted": false,
+  "reason": "",
+  "publishedAt": "",
+  "post": {
+    "keyword": "What is vehicle recovery service?",
+    "pattern": "signs",
+    "title": "What Is Vehicle Recovery Service? Signs You Need One",
+    "h1": "What is vehicle recovery service? Signs you need one in Louisville",
+    "slug": "what-is-vehicle-recovery-service",
+    "description": "Vehicle recovery gets a stuck or off-road vehicle back onto solid ground. Here are the signs you need it in Louisville, and what to say when you call.",
+    "lead": "A vehicle recovery service gets a car, SUV or truck that is stuck, stranded or off the road back onto solid ground, usually with a winch, so it can be driven or towed. You need one when the vehicle cannot move under its own power from where it sits and a tow truck cannot simply back up and load it.",
+    "service_url": "/vehicle-recovery",
+    "service_line": "See vehicle recovery in Louisville, KY",
+    "sections": [
+      {
+        "h2": "What a vehicle recovery service does",
+        "paragraphs": [
+          "A recovery service brings a vehicle back to firm, level ground when it cannot get there itself. The truck parks on solid footing, the operator runs a winch cable out to your vehicle, hooks to a strong point on the frame or a factory recovery point, and pulls it out slowly in a straight line. Slow matters. A steady pull lets the tires climb out the way they went in, without tearing a bumper or bending anything underneath.",
+          "Once the vehicle is back on pavement, the job turns into one of two things: it drives away, or it goes on the truck. Vehicle recovery is one of our services in Louisville, and if the vehicle needs a tow once it is out, that is the same call."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Sign: the wheels spin and the car sinks",
+        "paragraphs": [
+          "Spinning tires that dig down instead of moving you forward mean the ground has given up. You hear the engine rev, the car shudders, and mud or snow sprays past the window. Step out and look. If a tire sits in a hole it dug for itself, with the rim close to the dirt, more throttle only makes the hole deeper.",
+          "A hot rubber smell, or a sharp burnt smell from under the hood, tells you to stop right there. Soft shoulders after rain, wet grass at the edge of a parking lot and unplowed side streets are the usual spots for this around Louisville."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Sign: the car is off the pavement and leaning",
+        "paragraphs": [
+          "A vehicle sitting at an angle in a ditch or on a slope has to be pulled, not driven. You feel it in your seat: your weight rests against the door or the belt, and loose things slide to the low side. The door on the low side may open straight into the bank, and the one on the high side feels heavy when you push it.",
+          "Driving along a slope shifts weight onto the downhill tires, which are the ones on the softest ground. The car slides sideways and settles lower. Leave it in park with the parking brake set."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Sign: the car is hung up underneath",
+        "paragraphs": [
+          "A car resting on its belly cannot move, even on dry ground. This happens on a curb, a parking block, a concrete median, the lip of a steep driveway or a hard-packed snow bank. You hear a scrape, then a thud, and afterward one or two wheels turn freely because they barely touch anything. Crouch down and look under the car. If the frame or the exhaust is sitting on something and daylight shows under a tire, it is hung up.",
+          "Rocking it back and forth drags the underside across whatever it is sitting on. Fuel lines, brake lines and the oil pan all live down there."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Sign: it sits on firm ground but cannot reach the road",
+        "paragraphs": [
+          "A vehicle that left the road and stopped on solid ground can still need recovery. A wheel pushed back into the fender, a tire peeled off the rim, or a steering wheel that turns while the front wheels do not follow all mean it will not drive back up. So does a spot a tow truck cannot back up to: behind a guardrail, between trees, or down a bank below the shoulder.",
+          "In those spots the vehicle is winched to a place where it can be loaded. We tow cars, SUVs, trucks and light commercial vehicles, including flatbed towing."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What to look at before you call",
+        "paragraphs": [
+          "A few details tell the operator what kind of pull this is before the truck heads out. Check these from a safe spot, well away from traffic, with your emergency flashers on.",
+          "When you call, tell us what you can see from where you are standing."
+        ],
+        "list": [
+          "The road you are on and the nearest cross street or exit",
+          "Which side of the road the vehicle left",
+          "What is under the tires: mud, grass, gravel, snow or water",
+          "Whether all the wheels touch the ground",
+          "Whether the vehicle is level or leaning, and which way",
+          "Anything leaking or hanging down underneath",
+          "What you drive"
+        ],
+        "list_style": "ticks"
+      }
+    ],
+    "closing": {
+      "h2": "Stuck in Louisville? Call for vehicle recovery",
+      "paragraphs": [
+        "If any of these signs match what you see, stop trying to drive it out and call or text us. Joe Towing & Recovery is open 24 hours and covers Louisville and nearby communities.",
+        "Tell us where the vehicle is and what happened. Then look for our truck: our name and our number are on the truck door."
+      ]
+    },
+    "faq": [
+      {
+        "q": "Will my vehicle need a tow after it is pulled out?",
+        "a": "That depends on what you find once it is back on pavement. If it starts, steers straight, shows no warning lights and leaves no fresh drips, it can usually be driven. If it needs a tow once it is out, that is the same call."
+      },
+      {
+        "q": "Should I get the car checked after it has been stuck?",
+        "a": "Yes. Mud packed inside the wheels makes the steering wheel shake at speed, and a hard drop off the pavement can knock the alignment out so the car pulls to one side. Look underneath for fresh drips before you drive far, and have a shop look at anything that sounds or feels different."
+      },
+      {
+        "q": "Do you recover trucks and vans too?",
+        "a": "We tow cars, SUVs, trucks and light commercial vehicles, including flatbed towing. Not sure about yours? Ask when you call."
+      },
+      {
+        "q": "Can I text instead of calling when I am stuck?",
+        "a": "Yes, our number takes texts. On a phone, our request forms can open a text to us with your details already written in. Say where the vehicle is and what happened."
+      }
+    ],
+    "caption_facebook": "Wheels spinning, car leaning in a ditch, or hung up on a curb? Our new post explains what a vehicle recovery service does and the signs that you need one instead of more gas pedal. Worth a read before the next rainy week in Louisville.",
+    "caption_instagram": "Stuck, leaning or hung up underneath? Read the signs you need vehicle recovery at joetowingandrecovery.com #LouisvilleKY #VehicleRecovery #TowTruck #RoadsideAssistance"
+  }
+}
