@@ -5738,5 +5738,18 @@
   "file": "auto/759e3a7c759b.webp",
   "from": "Car Doc Automotive INC",
   "date": "2026-12-28"
+ },
+ {
+  "id": "3ef94b16d760",
+  "family": "painting",
+  "kind": "svc",
+  "title": "Ceiling work",
+  "words": [
+   "ceiling"
+  ],
+  "scene": "a clean white painted ceiling with recessed lights in an empty room",
+  "file": "painting/3ef94b16d760.webp",
+  "from": "Finer Edges Master Painting",
+  "date": "2026-12-28"
  }
 ]
