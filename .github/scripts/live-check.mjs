@@ -8,7 +8,8 @@
 // A folder with "preview" on its line in the map is not launched: there every page must carry the noindex header.
 // Run it by hand: Actions, live check, Run workflow, folder name.
 // Or: FOLDER=lumen-tintpros node .github/scripts/live-check.mjs
-// The address is read from the home page's canonical link. ORIGIN=https://example.com overrides it.
+// The address is read from the home page's canonical link; a preview is asked for at its pages.dev address. ORIGIN=https://example.com
+// overrides both.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -139,7 +140,8 @@ async function main() {
   const { dir, filter } = siteRoot(folder, entry);
   if (!existsSync(join(dir, "index.html"))) throw new Error(`${dir}/index.html is missing`);
   const canon = canonicalOrigin(readFileSync(join(dir, "index.html"), "utf8"));
-  const origin = (process.env.ORIGIN || "").trim() || canon;
+  // a preview is up at its pages.dev address: its own web address may not even be bought yet
+  const origin = (process.env.ORIGIN || "").trim() || (entry.preview ? `https://${entry.project}.pages.dev` : canon);
   if (!origin) throw new Error("the home page has no canonical link, and ORIGIN is not set");
 
   const files = siteFiles(dir, filter, EXCLUDE);
