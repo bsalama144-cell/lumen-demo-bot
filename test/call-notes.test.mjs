@@ -144,7 +144,7 @@ test("a Google Meet typed in the wrong time zone is moved on its own calendar, o
   assert.equal(move.endTime, "2027-01-06T17:10:00-05:00", "ten minutes, like every Meet");
   assert.equal(move.toNotify, false);
   assert.equal(move.address, undefined, "the link stays GoHighLevel's own");
-  assert.match(note.body, /on Google Meet\. The booking was at Wed 6 Jan, 2:00 PM your time \(11:00 AM theirs\), so it was moved\.\n/);
+  assert.match(note.body, /on Google Meet\. The booking was at Wed 6 Jan, 2:00 PM your time \(11:00 AM theirs\), so it was moved\.$/);
 });
 
 test("the one booking that is wrong is moved, not the next one on the calendar", async () => {
@@ -242,7 +242,8 @@ test("a Google Meet they agreed on and nobody booked is booked in the video cale
   assert.equal(b.calendarId, CALENDARS.video);
   assert.deepEqual([b.startTime, b.endTime], ["2027-01-06T17:00:00-05:00", "2027-01-06T17:10:00-05:00"]);
   assert.equal(b.toNotify, true);
-  assert.match(w.writes[2].body.body, /Next call: They said Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), on Google Meet\. Booked\.\n/);
+  assert.match(w.writes[2].body.body, /Next call: They said Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), on Google Meet\. Booked\.$/, "no word of a line: the text before a Meet has the link instead");
+  assert.equal(w.writes[1].body.customFields[3].field_value, ANSWER.line, "it waits on the contact for their next phone call");
   // the switch off: only told
   w = world();
   r = await go(w, { transcript: TALK_MEET, answers: [ANSWER_MEET] });
@@ -291,8 +292,9 @@ test("Google invites an address on file to the entry, so then the notes stay off
 
 test("a Google Meet that stays where it is, is left alone: a change right after it was booked swaps the link the person was just sent", async () => {
   const w = world({ events: [{ ...BOOKED, calendarId: CALENDARS.video }] });
-  await go(w);
+  await go(w, { on: ON });
   assert.equal(w.writes.length, 2);
+  assert.doesNotMatch(w.writes[1].body.body, /In their text/);
 });
 
 test("an entry that can't be changed does not undo a call that is written down", async () => {

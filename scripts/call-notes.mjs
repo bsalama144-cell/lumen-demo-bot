@@ -190,7 +190,9 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
   const customFields = Object.values(ALERT_FIELDS).map((field, i) => ({ id: field, field_value: lines[i] }));
   if (on.line && on.lineField) customFields.push({ id: on.lineField, field_value: cleanLine(a.line) });
   await ghl("PUT", `/contacts/${call.contactId}`, { customFields });
-  await ghl("POST", `/contacts/${call.contactId}/notes`, { body: noteText(a, { ...at, next: nextLine({ said, plan, zone, done: booked }), line: on.line && on.lineField ? cleanLine(a.line) : "" }) });
+  // The line stands only in the text before a phone call: the one before a Google Meet has the link instead.
+  const meet = booked ? (moving ? moving.video : plan.video) : coming?.video;
+  await ghl("POST", `/contacts/${call.contactId}/notes`, { body: noteText(a, { ...at, next: nextLine({ said, plan, zone, done: booked }), line: on.line && on.lineField && !meet ? cleanLine(a.line) : "" }) });
   // Last, because the note above says this call is done. Without an hour or a status in it no reminder starts again (tried on
   // a test booking, 27 Dec 2026). A Google Meet is left alone: his alert before the call has the notes, and a change in the
   // seconds after he booked it would swap the link that the person was just sent.

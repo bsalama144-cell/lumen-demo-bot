@@ -35,7 +35,7 @@ export const SYSTEM = "You write down sales calls so that the next call can star
 
 export const PROMPT = `Baraa runs a small web studio. Baraa texts a local business a website already made for them, then calls to sell it. One of those calls is below, turned into text by a machine.
 
-The transcript has no names on it: work out from the words who is speaking. The machine mishears. "Bara", "brah", "Barra" and "brought" are usually Baraa, and names of people, towns and businesses are often wrong: use the names given in <who>.
+The transcript has no names on it: work out from the words who is speaking. The machine mishears. "Bara", "brah", "Barra" and "brought" are usually Baraa, and names of people, towns and businesses are often wrong: use the names given in <who>. "$1.99 a month" is $199 a month.
 
 Baraa reads your notes ten minutes before the next call, on a phone. Write short, plain sentences.
 
@@ -61,7 +61,7 @@ next_call: the next call the two of them agreed on.
 - quote: copy the words exactly as they stand in the transcript, with its mistakes, without the [00:00] marks.
 - sure: true only if anyone listening would put the same day and hour in a calendar. False when two hours came up and it is not clear which one counts.
 
-line: one short sentence that goes at the end of a text Baraa sends an hour before the next call: "hey, it's Baraa. talking in an hour, at 2:00 PM. LINE". It is there so that they pick up. Take the one thing they cared about most on this call (what they asked for, what is broken, what they doubted) and say what they get out of the next call on it: what Baraa shows them, fixes or goes over. When the next step needs one thing from them, name it and what it is for. When all that stopped them is that they had not looked yet, ask them to take a look before the call.
+line: one short sentence that goes at the end of a text Baraa sends an hour before the next call: "hey, it's Baraa. talking in an hour, at 2:00 PM. LINE". It is there so that they pick up. Take the one thing they cared about most on this call (what they asked for, what is broken, what they doubted) and say what they get out of the next call on it: what Baraa shows them, fixes or goes over. When the next step needs one thing from them, name it and what it is for. When all that stopped them is that they had not looked at Baraa's site yet, ask them to take a look before the call. Never send them to look at another company's work.
 - Good: "have your domain login handy and I'll get the site back up", "I'll show you a live one I did for another shop", "I'll go over how it catches the calls you miss", "I'll show you what mine does that your site now doesn't".
 - Too thin, because it could go to anyone: "we can go over the website", "we can pick up where we left off".
 - It sounds like a quick text between two people who spoke before: plain words, "I'll" or "you" early in it, no pitch.
