@@ -3,6 +3,7 @@
 import { handleClientRoute } from "./client.js";
 import { BLOG_CLOCK, startBlog } from "./blog-clock.js";
 import { WATCH_CLOCK, watchBuild, checkBuilds } from "./watch.js";
+import { checkCalls } from "./calls.js";
 
 const GOOGLE_LINK_FIELD_ID = "5JsaUKD1KXK4pjcFwnX2";
 const DEDUPE_SECONDS = 30 * 60;
@@ -148,9 +149,16 @@ export default {
   },
 
   // Cloudflare's clock (wrangler.toml [triggers]): the blog's starts (src/blog-clock.js) and, every 10 minutes, the
-  // watch on the demo builds this Worker started (src/watch.js). Any other line does nothing.
+  // watch on the demo builds this Worker started (src/watch.js) and the sales calls that just ended (src/calls.js).
+  // Any other line does nothing.
   async scheduled(controller, env) {
     if (controller.cron === BLOG_CLOCK) await startBlog(env, controller.scheduledTime);
-    if (controller.cron === WATCH_CLOCK) await checkBuilds(env, controller.scheduledTime, ghl);
+    if (controller.cron === WATCH_CLOCK) {
+      try { await checkBuilds(env, controller.scheduledTime, ghl); }
+      finally {
+        try { await checkCalls(env, controller.scheduledTime, ghl); }
+        catch (e) { console.log(`calls: the tick stopped (${(e && e.name) || "error"})`); }
+      }
+    }
   },
 };
