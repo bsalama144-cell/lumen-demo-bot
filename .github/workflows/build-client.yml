@@ -100,7 +100,12 @@ jobs:
           # "Apify busy, retrying" on the way
           rc=0; node scripts/scrape.mjs "$GOOGLE_LINK" 2> "$RUNNER_TEMP/scrape.err" || rc=$?
           cat "$RUNNER_TEMP/scrape.err" >&2
-          [ "$rc" = 0 ] || { tail -c 500 "$RUNNER_TEMP/scrape.err" > reason/build.txt; exit 1; }
+          # the paid reader gave nothing (its free credit is used up, or it failed): the draft is built from the facts the
+          # page visit above takes off the business's own Google page, as in build-demo.yml. Without those too, it stops here
+          if [ "$rc" != 0 ]; then
+            for i in $(seq 1 120); do [ -f "$RUNNER_TEMP/gphotos.done" ] && break; sleep 0.5; done
+            node scripts/gpage.mjs use 2> "$RUNNER_TEMP/gpage.err" || { cat "$RUNNER_TEMP/scrape.err" "$RUNNER_TEMP/gpage.err" | tail -c 500 > reason/build.txt; exit 1; }
+          fi
 
       # his own uploads, before the Claude step (spec D17); the GoHighLevel key is in this step only
       - name: Fetch his own photos
