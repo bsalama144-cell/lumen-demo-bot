@@ -81,6 +81,30 @@ test("a day with no hour is the same time of day as this call, to the quarter ho
   assert.equal(nextCall(next({ agreed: "day", time: "", quote: "give me a call tomorrow" }), c).at, instant(LA, "2026-12-28", "12:00"));
 });
 
+test("a day with no hour stays a day: any booking on it fits, and nobody is said to have named an hour", () => {
+  const c = call("Just give me a call tomorrow, brother.");
+  const said = nextCall(next({ agreed: "day", time: "", quote: "give me a call tomorrow" }), c);
+  assert.equal(said.day, true);
+  const four = ny("2026-12-28", "16:00"), mine = [{ id: "b1", at: four, end: four + 15 * MIN, made: START - 48 * HOUR }];
+  assert.deepEqual(planFor({ said, mine }), { act: "keep", id: "b1", at: four });
+  assert.equal(nextLine({ said, zone: CHI, plan: { act: "keep", at: four } }), "They said Mon 28 Dec, no hour. The booking says Mon 28 Dec, 4:00 PM your time (3:00 PM theirs).");
+  assert.equal(nextLine({ said, zone: CHI, plan: { act: "book", at: said.at } }), "They said Mon 28 Dec, no hour. Nothing is booked.");
+  assert.match(nextLine({ said, zone: CHI, plan: { act: "book", at: said.at }, done: true }), /no hour\. Booked for Mon 28 Dec, 3:00 PM your time \(2:00 PM theirs\), the same time of day as this call\.$/);
+});
+
+test("an hour that was not clear, or another time zone, is never booked but is told", () => {
+  const c = call("I'll call you Monday at 2 p.m. then."), quote = "Monday at 2 p.m.";
+  const maybe = nextCall(next({ quote, sure: false }), c);
+  assert.deepEqual(maybe, { at: null, why: "not sure", maybe: at2 });
+  const other = nextCall(next({ quote, zone: "other" }), c);
+  assert.deepEqual(other, { at: null, why: "another time zone than the one on the contact" });
+  const mine = [{ id: "b1", at: at2, end: at2 + 15 * MIN, made: END }];
+  assert.deepEqual(planFor({ said: maybe, mine }), { act: "none", why: "not sure", booked: at2 });
+  assert.equal(nextLine({ said: maybe, zone: NY, plan: { act: "none", booked: at2 } }), "Maybe Mon 28 Dec, 3:00 PM, but it was not clear on the call. The booking says Mon 28 Dec, 3:00 PM.");
+  assert.equal(nextLine({ said: maybe, zone: NY, plan: { act: "none" } }), "Maybe Mon 28 Dec, 3:00 PM, but it was not clear on the call. Nothing is booked.");
+  assert.equal(nextLine({ said: other, zone: NY, plan: { act: "none", booked: at2 } }), "They named another time zone than the one on the contact, so check the hour. The booking says Mon 28 Dec, 3:00 PM.");
+});
+
 test("'3 PM, same time' said at 3 PM in New York is the caller's own clock", () => {
   const c = call("Okay, Monday, 3 p.m., same time?", PHX);
   assert.equal(nextCall(next({ time: "15:00", quote: "Monday, 3 p.m., same time" }), c).at, ny("2026-12-28", "15:00"));
@@ -168,7 +192,9 @@ test("good notes pass; long lines, dashes and made-up quotes go back once", () =
   const p = (o) => wordProblems({ ...good, ...o }, T).join(" | ");
   assert.match(p({ start_with: "" }), /start_with is empty/);
   assert.match(p({ told_you: "Broke — badly" }), /told_you has a long dash/);
-  assert.match(p({ told_you: "x".repeat(300) }), /told_you has 300 characters/);
+  assert.match(p({ told_you: "x".repeat(320) }), /told_you has 320 characters/);
+  assert.equal(p({ told_you: "x".repeat(300) }), "", "a few characters over are not worth a second request");
+  assert.equal(p({ line: "x".repeat(96) }).match(/line has/g).length, 1, "the line for a text is held to its limit, and told once");
   assert.match(p({ stopped: 'Said "I will think about it"' }), /stopped quotes words that are not in the call/);
   assert.doesNotMatch(p({ stopped: 'Said "I will think about it"' }), /think/, "a reason never repeats the words of a call");
 });

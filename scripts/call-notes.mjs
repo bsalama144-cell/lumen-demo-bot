@@ -148,15 +148,15 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
   if (!transcript) throw new Error("no transcript");
   const zone = validZone(contact.timezone), end = call.start + call.seconds * 1000;
   const before = notes.filter((n) => /^\s*Call notes, /.test(n.text) && !n.text.includes(title)).sort((a, b) => b.at - a.at)[0];
-  const told = brief({ company: contact.companyName, first: contact.firstName, state: contact.state, zone, ...call, earlier: before && !dry ? clean(before.text) : "", transcript });
+  const told = brief({ company: contact.companyName, first: contact.firstName, zone, ...call, earlier: before && !dry ? clean(before.text) : "", transcript });
   const a = await askNotes({ told, transcript, start: call.start, end, zone, ask });
   if (!a) throw new Error("no answer from Claude");
   log(`answer: ${a.kind}, ${a.sentBack} things sent back, ${a.left} left`);
 
   const said = a.kind === "talk" ? nextCall(a.next_call, { start: call.start, end, zone, transcript }) : { at: null, why: "no talk" };
   let plan = { act: "none", why: said.why };
-  if (said.at) {
-    const q = new URLSearchParams({ locationId: LOCATION, userId: BARAA, startTime: String((dry ? call.start : now) - 12 * HOUR), endTime: String(said.at + 14 * 24 * HOUR) });
+  if (a.kind === "talk" && a.next_call?.agreed && a.next_call.agreed !== "none") {
+    const q = new URLSearchParams({ locationId: LOCATION, userId: BARAA, startTime: String((dry ? call.start : now) - 12 * HOUR), endTime: String((said.at || said.maybe || now) + 14 * 24 * HOUR) });
     const { mine, calls } = splitBookings((await ghl("GET", `/calendars/events?${q}`)).events, call.contactId);
     plan = bookingPlan({ said, mine, calls, zone, start: call.start, now: dry ? end : now });
   }

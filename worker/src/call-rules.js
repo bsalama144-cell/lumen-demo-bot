@@ -131,10 +131,12 @@ export const DAY_STARTS = 8 * 60, DAY_ENDS = 21 * 60; // a call may start betwee
 const quarter = (ms) => Math.round(ms / (15 * MIN)) * 15 * MIN;
 const okHour = (ms, zone) => { const m = wall(ms, zone).minutes; return m >= DAY_STARTS && m < DAY_ENDS; };
 
-// Claude's reading of the next call -> { at } or { at: null, why }.
-//   next: { agreed: "hour" | "day" | "none", date, time, zone: "theirs" | "new_york" | "unsaid", quote, sure }
+// Claude's reading of the next call -> { at }, { at, day: true } when a day was said without an hour, or { at: null, why }.
+//   next: { agreed: "hour" | "day" | "none", date, time, zone: "theirs" | "new_york" | "other" | "unsaid", quote, sure }
 // An hour with no zone said is the prospect's own time. A day with no hour is the same time of day as this call, which is
-// how Baraa books it himself ("I'll put you in for tomorrow at the same time").
+// how Baraa books it himself ("I'll put you in for tomorrow at the same time"). A third time zone can mean that the one on
+// the contact is wrong, so nothing is worked out from it. maybe: an hour that came up without being clear.
+const OTHER_ZONE = "another time zone than the one on the contact";
 export function nextCall(next, { start, end, zone, transcript }) {
   const no = (why) => ({ at: null, why });
   if (!next || next.agreed === "none" || !next.agreed) return no("none agreed");
@@ -143,8 +145,10 @@ export function nextCall(next, { start, end, zone, transcript }) {
   if (!heard(next.quote, transcript)) return no("the quote is not in the call");
   const here = wall(start, zone);
   if (!dayFits(next.quote, next.date, here.date)) return no("the day does not match the quote");
+  if (next.zone === "other") return no(OTHER_ZONE);
   let at;
-  if (next.agreed === "day") {
+  const day = next.agreed === "day";
+  if (day) {
     at = quarter(instant(zone, next.date, here.time));
   } else {
     const t = String(next.time || "").match(/^([01]\d|2[0-3]):([0-5]\d)$/);
@@ -160,11 +164,11 @@ export function nextCall(next, { start, end, zone, transcript }) {
     if (same && next.zone === "unsaid" && near(NY) && !near(zone)) where = NY;
     at = instant(where, next.date, next.time);
   }
-  if (next.sure !== true) return no("not sure");
   if (at < end + 30 * MIN) return no("already past");
   if (at > end + 75 * DAY) return no("too far ahead");
   if (!okHour(at, zone)) return no("outside 8 AM to 9 PM their time");
-  return { at };
+  if (next.sure !== true) return day ? no("not sure") : { ...no("not sure"), maybe: at };
+  return day ? { at, day } : { at };
 }
 
 const overlaps = (at, len, b) => at < b.end && at + len > b.at;
@@ -182,10 +186,12 @@ export function roomNear(at, calls, { zone, now, len = 15 * MIN } = {}) {
 //   said: nextCall()'s answer; mine: this person's bookings still ahead [{ id, at, end, made }], made = when it was last
 //   booked or moved; calls: everyone else's booked calls [{ at, end }]; start: when this call began
 // A booking Baraa typed after the call is his: it is only put right when it is the said hour typed into the wrong zone.
+// A day said without an hour fits any booking on that day.
 export function bookingPlan({ said, mine, calls, zone, start, now }) {
-  if (!said || !said.at) return { act: "none", why: (said && said.why) || "none agreed" };
   const ahead = mine.filter((b) => b.at > now).sort((a, b) => a.at - b.at);
-  const close = ahead.find((b) => Math.abs(b.at - said.at) <= 30 * MIN);
+  if (!said || !said.at) return { act: "none", why: (said && said.why) || "none agreed", ...(ahead.length ? { booked: ahead[0].at } : {}) };
+  const sameDay = (b) => wall(b.at, zone).date === wall(said.at, zone).date;
+  const close = ahead.find((b) => (said.day ? sameDay(b) : Math.abs(b.at - said.at) <= 30 * MIN));
   if (close) return { act: "keep", id: close.id, at: close.at };
   const b = ahead[0];
   const room = roomNear(said.at, calls, { zone, now });
@@ -224,14 +230,16 @@ export const LIMITS = { start_with: 110, told_you: 280, stopped: 140, line: 95 }
 export const clean = (s) => String(s || "").replace(/\s*[—–]\s*/g, ", ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
 const sentence = (s) => { const t = clean(s); return !t || /[.!?]["']?$/.test(t) ? t : t + "."; };
 
-// Reasons to send an answer back to Claude once. The words of the call are never in a reason: the logs are public.
+// Reasons to send an answer back to Claude once. The words of the call are never in a reason: the logs are public. A note a
+// few characters over is fine as it is; the line for a text is held to its own rules.
 export function wordProblems(a, transcript) {
   const out = [];
   for (const [k, max] of Object.entries(LIMITS)) {
+    if (k === "line") continue;
     const v = String(a[k] || "");
-    if (v.length > max) out.push(`${k} has ${v.length} characters, the most is ${max}`);
+    if (v.length > max * 1.1) out.push(`${k} has ${v.length} characters, the most is ${max}`);
     if (/[—–]/.test(v)) out.push(`${k} has a long dash: use a comma or a full stop`);
-    if (k !== "line") for (const q of v.matchAll(/["“]([^"”]+)["”]/g)) if (!heard(q[1].replace(/[.,!?]+$/, ""), transcript)) out.push(`${k} quotes words that are not in the call: quote word for word or drop the quote marks`);
+    for (const q of v.matchAll(/["“]([^"”]+)["”]/g)) if (!heard(q[1].replace(/[.,!?]+$/, ""), transcript)) out.push(`${k} quotes words that are not in the call: quote word for word or drop the quote marks`);
   }
   if (a.kind === "talk" && !clean(a.start_with)) out.push("start_with is empty");
   if (a.kind === "talk" && !clean(a.told_you)) out.push("told_you is empty");
@@ -269,10 +277,16 @@ export function noteText(a, { start, seconds, next = "" }) {
 
 // One line on the next call for the note: what they said, and what the calendar holds.
 export function nextLine({ said, plan, zone, done = false }) {
-  if (!said || !said.at) return "";
-  const both = (ms) => (wall(ms, zone).time === wall(ms, NY).time ? `${saidAt(ms, NY)}` : `${saidAt(ms, NY)} your time (${clock12(wall(ms, zone).time)} theirs)`);
-  const they = `They said ${both(said.at)}.`;
-  if (plan.act === "keep") return Math.abs(plan.at - said.at) < MIN ? `${they} It is booked.` : `${they} The booking says ${both(plan.at)}.`;
+  const both = (ms) => (!zone || wall(ms, zone).time === wall(ms, NY).time ? `${saidAt(ms, NY)}` : `${saidAt(ms, NY)} your time (${clock12(wall(ms, zone).time)} theirs)`);
+  if (!said || !said.at) {
+    const booked = plan.booked ? `The booking says ${both(plan.booked)}.` : "Nothing is booked.";
+    if (said && said.maybe) return `Maybe ${both(said.maybe)}, but it was not clear on the call. ${booked}`;
+    if (said && said.why === OTHER_ZONE) return `They named another time zone than the one on the contact, so check the hour. ${booked}`;
+    return "";
+  }
+  const they = said.day ? `They said ${dayName(wall(said.at, zone).date)}, no hour.` : `They said ${both(said.at)}.`;
+  if (plan.act === "keep") return !said.day && Math.abs(plan.at - said.at) < MIN ? `${they} It is booked.` : `${they} The booking says ${both(plan.at)}.`;
+  if (plan.act === "book" && done && said.day && plan.at === said.at) return `${they} Booked for ${both(plan.at)}, the same time of day as this call.`;
   if (plan.act === "book") return done ? `${they} Booked${plan.at === said.at ? "" : ` for ${both(plan.at)}, the nearest free time`}.` : `${they} Nothing is booked.`;
   if (plan.act === "move") return done ? `${they} The booking was at ${both(plan.from)}, so it was moved${plan.at === said.at ? "" : ` to ${both(plan.at)}, the nearest free time`}.` : `${they} The booking says ${both(plan.from)}.`;
   if (plan.act === "tell") return plan.id ? `${they} The booking says ${both(plan.at)}.` : `${they} Nothing is booked: another call is at that hour.`;

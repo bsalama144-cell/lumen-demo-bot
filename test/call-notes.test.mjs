@@ -147,6 +147,15 @@ test("a test writes nothing and hands back what it would have written", async ()
   assert.match(r.record.field, /^Start with: /);
 });
 
+test("an hour that was not clear is told next to the booking, and nothing is booked", async () => {
+  const at = "2027-01-06T17:00:00-05:00", booked = { id: "b1", contactId: WHO, calendarId: CALENDARS.call, appointmentStatus: "confirmed", startTime: at, endTime: "2027-01-06T17:15:00-05:00", dateAdded: new Date(START + 6 * MIN).toISOString() };
+  const w = world({ events: [booked] });
+  const r = await go(w, { on: ON, answers: [{ ...ANSWER, next_call: { ...ANSWER.next_call, sure: false } }] });
+  assert.equal(r.outcome, "written");
+  assert.deepEqual(w.writes.map((x) => x.method), ["PUT", "POST"], "the field and the note, no booking");
+  assert.match(w.writes[1].body.body, /Next call: Maybe Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), but it was not clear on the call\. The booking says Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\)\.$/);
+});
+
 test("the log never holds a name or a word of the call", async () => {
   const r = await go(world());
   assert.doesNotMatch(r.log.join("\n"), /Sam|Garage|two trucks|calls me back|tomorrow/i);
@@ -184,8 +193,10 @@ test("the prompt and the schema agree, and hold no long dash", () => {
   for (const k of SCHEMA.required) if (k !== "no_recording") assert.match(PROMPT, new RegExp(`(^|\\n)(- )?${k}\\b|${k} to true`), k);
   assert.match(PROMPT, /no_recording to true/);
   assert.doesNotMatch(PROMPT + SYSTEM + JSON.stringify(SCHEMA), /[—–]/);
-  const told = brief({ company: "Sam's Test Garage", first: "", state: "CA", zone: "America/Los_Angeles", start: START, seconds: 300, outbound: true, earlier: "", transcript: TALK });
-  assert.match(told, /First name: not on file/);
+  assert.deepEqual(SCHEMA.properties.next_call.properties.zone.enum, ["theirs", "new_york", "other", "unsaid"]);
+  const told = brief({ company: "Sam's Test Garage", first: "", zone: "America/Los_Angeles", start: START, seconds: 300, outbound: true, earlier: "", transcript: TALK });
+  assert.match(told, /First name: not on file\nTheir time zone: America\/Los_Angeles\n/);
+  assert.doesNotMatch(told, /State:/, "a state on file can be wrong, and the zone is what the hours need");
   assert.match(told, /It began Tue 5 Jan, 12:00 PM their time, Tue 5 Jan, 3:00 PM in New York and took 5 min 0 s/);
   assert.match(told, /2027-01-06 Wednesday \(tomorrow\)/);
 });
