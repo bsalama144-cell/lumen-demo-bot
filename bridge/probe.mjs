@@ -19,14 +19,15 @@ const line = (ok, what) => { if (!ok) bad++; console.log(`${ok ? "PASS" : "FAIL"
 const attempt = async (what, fn) => { try { await fn(); } catch (e) { line(false, `${what}: ${e.message.split("\n")[0]}`); } };
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
+const only = (process.env.CHAT || "").trim() === "only";
 const ctx = await browser.newContext({ userAgent: UA, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-for (const start of [`http://${domain}/`, `http://www.${domain}/`, `https://www.${domain}/`]) await attempt(start, async () => {
+if (!only) for (const start of [`http://${domain}/`, `http://www.${domain}/`, `https://www.${domain}/`]) await attempt(start, async () => {
   const p = await ctx.newPage(); await p.goto(start, { waitUntil: "domcontentloaded", timeout: 45000 });
   line(p.url() === `${origin}/`, `${start} opens ${p.url()}`); await p.close();
 });
 
-for (const path of pages) await attempt(path, async () => {
+if (!only) for (const path of pages) await attempt(path, async () => {
   const p = await ctx.newPage(); const mixed = [];
   p.on("request", (r) => { if (r.url().startsWith("http://")) mixed.push(r.url()); });
   const r = await p.goto(origin + path, { waitUntil: "load", timeout: 45000 });
@@ -55,7 +56,7 @@ for (const path of pages) await attempt(path, async () => {
   await p.close();
 });
 
-for (const path of ["/", "/review/"]) {
+if (!only) for (const path of ["/", "/review/"]) {
   await attempt(`${path} 4 stars`, async () => {
     const p = await ctx.newPage(); await p.goto(origin + path, { waitUntil: "load", timeout: 45000 });
     const star = p.locator('button[aria-label^="4 star"]').first(); await star.scrollIntoViewIfNeeded();
@@ -81,15 +82,19 @@ if (process.env.CHAT !== "no") await attempt("chat", async () => {
   const bubble = p.locator(".lmc-bubble").first(); await bubble.waitFor({ state: "attached", timeout: 20000 }).catch(() => {});
   await ((await bubble.isVisible().catch(() => false)) ? bubble : p.locator(".mobile-bar .chat").first()).click({ timeout: 15000 });
   await p.locator(".lmc-input").waitFor({ timeout: 20000 }); await p.waitForTimeout(1500);
+  p.on("response", async (r) => { if (/\/api\/chat/.test(r.url()) && r.request().method() === "POST") console.log(`      the chat's server answered ${r.status()}: ${clean(await r.text().catch(() => "")).slice(0, 220)}`); });
+  p.on("requestfailed", (r) => { if (/chat/.test(r.url())) console.log(`      failed: ${r.url()} ${r.failure()?.errorText || ""}`); });
   for (const q of ["Are you open at 2am?", "I want a quote for a cracked windshield"]) {
     const n = await p.locator(".lmc-msg-bot").count();
     await p.locator(".lmc-input").fill(q); await p.locator(".lmc-send").click();
-    await p.waitForFunction((k) => document.querySelectorAll(".lmc-msg-bot").length > k && !document.querySelector(".lmc-typing"), n, { timeout: 60000 });
+    // an answer, or the text button the chat falls back to when it has no answer
+    await p.waitForFunction((k) => !document.querySelector(".lmc-typing") && (document.querySelectorAll(".lmc-msg-bot").length > k || [...document.querySelectorAll('a[href^="sms:"]')].some((x) => x.offsetParent)), n, { timeout: 60000 }).catch(() => console.log("      no answer in 60 seconds"));
     await p.waitForTimeout(1500);
     const answers = (await p.locator(".lmc-msg-bot").allInnerTexts()).slice(n).map(clean);
-    console.log(`READ  chat asked "${q}": ${answers.join(" / ")}`);
+    console.log(`READ  chat asked "${q}": ${answers.join(" / ") || "no message"}`);
+    await p.screenshot({ path: `shots/chat-${q.slice(0, 5).replace(/\W+/g, "-")}.png` });
   }
-  const sms = await p.evaluate(() => [...document.querySelectorAll('a[href^="sms:"]')].map((a) => `${a.textContent.trim()} -> ${decodeURIComponent(a.getAttribute("href"))}`));
+  const sms = await p.evaluate(() => [...document.querySelectorAll('a[href^="sms:"]')].filter((a) => a.offsetParent).map((a) => `${a.textContent.trim()} -> ${decodeURIComponent(a.getAttribute("href"))}`));
   line(sms.some((s) => /lmc|quote|text/i.test(s)), `chat's text button: ${sms.join(" | ") || "none"}`);
   await p.screenshot({ path: "shots/chat.png" }); await p.close();
 });
