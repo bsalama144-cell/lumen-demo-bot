@@ -261,17 +261,21 @@ export function lineProblems(line) {
 }
 export const cleanLine = (line) => (lineProblems(line).length ? "" : clean(line).replace(/[.\s]+$/, "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase()).replace(/^i(?=\b)/, "I"));
 
-// The contact field an alert shows. What to start with comes first: a phone shows about four lines.
-export function fieldText(a) {
-  return [["Start with", a.start_with], ["Told you", a.told_you], ["Stopped it", a.stopped]]
-    .filter(([, v]) => clean(v)).map(([k, v]) => `${k}: ${sentence(v)}`).join("\n");
-}
+// The three contact fields under the sentence of the 10 minute alert, in the order it shows them ("Call Start With", "Call
+// Told You", "Call Stopped It"). One line each: GoHighLevel prints a line break inside a field as a tag, so the breaks
+// stand in the alert's own text (seen 27 Dec 2026). What to start with comes first: a phone shows about four lines.
+export const ALERT_FIELDS = { start_with: "1w2g08ky3Ch4ouRNHj0B", told_you: "PZmcZw2T28cmNN8jDIU5", stopped: "otoZRu5dIeD3ks7c5wSl" };
+const LABELS = { start_with: "Start with", told_you: "Told you", stopped: "Stopped it" };
+// Always three, in that order; a part with nothing in it is "", which empties the field.
+export const fieldLines = (a) => Object.keys(ALERT_FIELDS).map((k) => (clean(a[k]) ? `${LABELS[k]}: ${sentence(a[k])}` : ""));
+// The same three as one text, for the description of a booking.
+export const fieldText = (a) => fieldLines(a).filter(Boolean).join("\n");
 
 // The first line of the note on the contact. It names the call, so the same call is never written twice.
 export const noteTitle = (start, seconds) => `Call notes, ${saidAt(start, NY)} (${Math.max(1, Math.round(seconds / 60))} min)`;
 
 export function noteText(a, { start, seconds, next = "" }) {
-  return [noteTitle(start, seconds), ...[["Told you", a.told_you], ["Stopped it", a.stopped], ["Start with", a.start_with], ["Next call", next]]
+  return [noteTitle(start, seconds), ...[[LABELS.told_you, a.told_you], [LABELS.stopped, a.stopped], [LABELS.start_with, a.start_with], ["Next call", next]]
     .filter(([, v]) => clean(v)).map(([k, v]) => `${k}: ${sentence(v)}`)].join("\n");
 }
 

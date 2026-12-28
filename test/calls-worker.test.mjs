@@ -6,6 +6,7 @@ import fs from "node:fs";
 import worker from "../worker/src/index.js";
 import { WATCH_CLOCK } from "../worker/src/watch.js";
 import { CALL_PREFIX, LOOKS, MOST_STARTS, WINDOW_MS, checkCalls, ended } from "../worker/src/calls.js";
+import { ALERT_FIELDS } from "../worker/src/call-rules.js";
 
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 const NOW = Date.UTC(2027, 0, 5, 20, 0, 0); // Tue 5 Jan 2027, 3:00 PM in New York
@@ -33,7 +34,7 @@ const call = (id, { endedAgo = 10, secs = 120, status = "completed", direction =
   ({ id, contactId, direction, status, messageType, dateAdded: new Date(NOW - endedAgo * MIN - secs * 1000).toISOString(), meta: { call: { duration: secs, status } } });
 
 // GoHighLevel and GitHub as this clock sees them.
-function world({ calls = [], tags = {}, runs = [], refuse = 204, exportFails = false, runsFail = false, contactFails = [] } = {}) {
+function world({ calls = [], tags = {}, fields = {}, runs = [], refuse = 204, exportFails = false, runsFail = false, contactFails = [] } = {}) {
   const asked = [], started = [];
   const ghl = async (env, method, path, body) => {
     asked.push({ method, path, body });
@@ -43,7 +44,7 @@ function world({ calls = [], tags = {}, runs = [], refuse = 204, exportFails = f
     }
     const [, id, rest] = path.match(/^\/contacts\/([^/]+)(\/.*)?$/) || [];
     if (contactFails.includes(id)) throw new Error("GoHighLevel GET 503 some words of an answer");
-    if (method === "GET" && !rest) return { contact: { id, tags: tags[id] || [] } };
+    if (method === "GET" && !rest) return { contact: { id, tags: tags[id] || [], customFields: fields[id] } };
     return {};
   };
   const fetcher = async (url, o = {}) => {
@@ -98,6 +99,17 @@ test("a paying client and someone who said stop are left alone, and are not aske
   const before = w.asked.length;
   await quiet(() => checkCalls(e, NOW + 10 * MIN, w.ghl, w.fetcher));
   assert.equal(w.asked.length - before, 1, "only the export is read again");
+});
+
+test("the call on which someone became a client takes the sales notes out of their alert, once", async () => {
+  const old = Object.values(ALERT_FIELDS).map((id) => ({ id, value: "Start with: The payment link." }));
+  const e = env(), w = world({ calls: [call("payingcall", { contactId: "p" }), call("clientcall", { contactId: "q" })], tags: { p: ["paying"], q: ["paying"] },
+    fields: { p: [{ id: "someOtherField", value: "stays" }, ...old], q: [{ id: "someOtherField", value: "stays" }] } });
+  await quiet(() => checkCalls(e, NOW, w.ghl, w.fetcher));
+  const puts = w.asked.filter((a) => a.method === "PUT");
+  assert.deepEqual(puts, [{ method: "PUT", path: "/contacts/p", body: { customFields: Object.values(ALERT_FIELDS).map((id) => ({ id, field_value: "" })) } }]);
+  assert.equal(state(e, "payingcall").s, "skip");
+  assert.equal(w.started.length, 0);
 });
 
 test("a busy hour is spread over the ticks, oldest call first", async () => {

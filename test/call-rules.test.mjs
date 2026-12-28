@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NY, validZone, wall, instant, addDays, dayTable, saidAt, spokenWords, heard, hoursIn, dayFits, nextCall, roomNear,
-  bookingPlan, nextTry, wordProblems, lineProblems, cleanLine, clean, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
+  bookingPlan, nextTry, wordProblems, lineProblems, cleanLine, clean, fieldLines, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
 
 const MIN = 60000, HOUR = 60 * MIN;
 const LA = "America/Los_Angeles", CHI = "America/Chicago", PHX = "America/Phoenix";
@@ -213,6 +213,8 @@ test("the line that may go in a text has no price, link, promise, family or gree
 test("what the alert shows and what the note says", () => {
   assert.equal(fieldText(good), 'Start with: The domain login.\nTold you: The site broke when they quit the last company. Owns the domain.\nStopped it: Wanted to look first, then "I\'ll pay you and you can fix it".');
   assert.equal(fieldText({ ...good, stopped: "" }).split("\n").length, 2);
+  const lines = fieldLines({ ...good, stopped: "", told_you: "One.\nTwo" });
+  assert.deepEqual(lines, ["Start with: The domain login.", "Told you: One. Two.", ""], "always three, each on one line: a break inside a field prints as a tag");
   assert.equal(noteTitle(START, 371), "Call notes, Sun 27 Dec, 3:02 PM (6 min)");
   const n = noteText(good, { start: START, seconds: 371, next: "They said Mon 28 Dec, 3:00 PM. It is booked." });
   assert.equal(n.split("\n")[0], "Call notes, Sun 27 Dec, 3:02 PM (6 min)");

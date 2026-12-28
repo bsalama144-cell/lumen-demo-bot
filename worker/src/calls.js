@@ -3,7 +3,8 @@
 // into text and writes the notes (scripts/call-notes.mjs). The only thing that leaves this Worker is the message id.
 //
 // A call counts when it was answered, took 30 seconds or more, in either direction, and ended between 3 minutes and 3
-// hours ago (the recording needs a moment). A paying client and someone who said stop are left alone.
+// hours ago (the recording needs a moment). A paying client and someone who said stop are left alone, and what the last
+// sales call said comes out of their alert: the next call with a client is about the work, not the sale.
 //
 // Every call gets one key, call:<message id>, whose metadata says where it stands:
 //   sent    a run was started. look: when to look at it. n: how many starts so far
@@ -14,7 +15,7 @@
 //
 // The log shows ids, outcomes and status codes only. A free Worker may make 50 requests and use 10 ms of computing per
 // tick, so a tick starts at most MOST_STARTS runs and leaves the rest to the next one.
-import { NY, saidAt } from "./call-rules.js";
+import { ALERT_FIELDS, NY, saidAt } from "./call-rules.js";
 
 const MIN = 60 * 1000;
 export const CALL_PREFIX = "call:";
@@ -112,8 +113,16 @@ export async function checkCalls(env, now, ghl, fetcher = (...a) => fetch(...a))
   for (const c of list) {
     if (room <= 0) break;
     try {
-      const tags = (((await ghl(env, "GET", `/contacts/${c.contactId}`)).contact || {}).tags || []).map((t) => String(t).trim().toLowerCase());
-      if (LEAVE_ALONE.some((t) => tags.includes(t))) { await put(env, c.id, { s: "skip" }); continue; }
+      const who = (await ghl(env, "GET", `/contacts/${c.contactId}`)).contact || {};
+      const tags = (who.tags || []).map((t) => String(t).trim().toLowerCase());
+      if (LEAVE_ALONE.some((t) => tags.includes(t))) {
+        const ours = Object.values(ALERT_FIELDS);
+        if ((who.customFields || []).some((f) => ours.includes(f.id) && f.value)) {
+          await ghl(env, "PUT", `/contacts/${c.contactId}`, { customFields: ours.map((id) => ({ id, field_value: "" })) });
+        }
+        await put(env, c.id, { s: "skip" });
+        continue;
+      }
       room--;
       if (await start(env, c, 1, now, fetcher)) console.log(`calls: ${c.id} started`);
     } catch (e) { console.log(`calls: ${c.id} left for the next tick (${code(e)})`); }

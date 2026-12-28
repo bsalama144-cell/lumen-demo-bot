@@ -7,9 +7,10 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { BARAA, CALENDARS, FIELD, LOCATION, ghlFrom, leaveAlone, notesFor, splitBookings, stamp } from "../scripts/call-notes.mjs";
+import { BARAA, CALENDARS, LOCATION, ghlFrom, leaveAlone, notesFor, splitBookings, stamp } from "../scripts/call-notes.mjs";
 import { PROMPT, SCHEMA, SYSTEM, brief } from "../scripts/call-prompt.mjs";
 import { SWITCH } from "../worker/src/call-switch.js";
+import { ALERT_FIELDS } from "../worker/src/call-rules.js";
 
 const MIN = 60000, ID = "AbCdEfGhIjKlMnOpQrSt", WHO = "contactcontact000001";
 const START = Date.UTC(2027, 0, 5, 20, 0, 0); // Tue 5 Jan 2027, 3:00 PM in New York, 12:00 PM in Los Angeles
@@ -47,15 +48,24 @@ const go = (w, { answers = [ANSWER], transcript = TALK, on = OFF, dry = false } 
     .then((r) => ({ ...r, asked, log, transcribed: read }));
 };
 
-test("a talk leaves three lines in the alert field and one note, and nothing else is touched while the switch is off", async () => {
+test("a talk leaves one line in each of the three alert fields and one note, and nothing else is touched while the switch is off", async () => {
   const w = world();
   const r = await go(w);
   assert.equal(r.outcome, "written");
   assert.deepEqual(w.writes.map((x) => `${x.method} ${x.where}`), [`PUT /contacts/${WHO}`, `POST /contacts/${WHO}/notes`]);
-  assert.deepEqual(w.writes[0].body, { customFields: [{ id: FIELD, field_value: 'Start with: The site they saw, then who answers when they call for a change.\nTold you: They saw the site and like it. They already pay someone who "never calls me back".\nStopped it: They already pay someone for a site.' }] });
+  assert.deepEqual(w.writes[0].body, { customFields: [
+    { id: ALERT_FIELDS.start_with, field_value: "Start with: The site they saw, then who answers when they call for a change." },
+    { id: ALERT_FIELDS.told_you, field_value: 'Told you: They saw the site and like it. They already pay someone who "never calls me back".' },
+    { id: ALERT_FIELDS.stopped, field_value: "Stopped it: They already pay someone for a site." }] });
   assert.match(w.writes[1].body.body, /^Call notes, Tue 5 Jan, 3:00 PM \(5 min\)\nTold you: /);
   assert.match(w.writes[1].body.body, /Next call: They said Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\)\. Nothing is booked\.$/);
   assert.equal(r.asked.length, 1);
+});
+
+test("a talk with nothing in the way empties that line, so the alert never shows one from an older call", async () => {
+  const w = world();
+  await go(w, { answers: [{ ...ANSWER, stopped: "" }] });
+  assert.deepEqual(w.writes[0].body.customFields[2], { id: ALERT_FIELDS.stopped, field_value: "" });
 });
 
 test("the switch in the code is off: nothing reaches a prospect until Baraa says yes", () => {
@@ -74,7 +84,8 @@ test("with the switch on, the agreed hour is booked in their own time zone and t
   assert.equal(b.body.assignedUserId, BARAA);
   assert.equal(b.body.title, "Sam, Sam's Test Garage");
   assert.equal(b.body.toNotify, true);
-  assert.deepEqual(w.writes[1].body.customFields[1], { id: "lineFieldId", field_value: "I'll show you how quick a change to your site gets done" });
+  assert.equal(b.body.description, w.writes[1].body.customFields.slice(0, 3).map((f) => f.field_value).join("\n"), "the booking holds the same three lines");
+  assert.deepEqual(w.writes[1].body.customFields[3], { id: "lineFieldId", field_value: "I'll show you how quick a change to your site gets done" });
   assert.match(w.writes[2].body.body, /Booked\.$/);
 });
 
@@ -124,7 +135,7 @@ test("an answer that breaks a rule goes back once, with the reasons and without 
   assert.equal(r.asked.length, 2);
   assert.match(r.asked[1][2], /told_you quotes words that are not in the call/);
   assert.match(r.asked[1][2], /next_call: the hour does not match the quote/);
-  assert.match(w.writes[0].body.customFields[0].field_value, /never calls me back/);
+  assert.match(w.writes[0].body.customFields[1].field_value, /never calls me back/);
   w = world();
   r = await go(w, { answers: [bad, bad] });
   assert.equal(r.asked.length, 2);
@@ -144,7 +155,7 @@ test("a test writes nothing and hands back what it would have written", async ()
   const r = await go(w, { dry: true, on: ON });
   assert.equal(w.writes.length, 0);
   assert.equal(r.record.said.at, "2027-01-06T22:00:00.000Z");
-  assert.match(r.record.field, /^Start with: /);
+  assert.deepEqual(r.record.fields.map((l) => l.split(":")[0]), ["Start with", "Told you", "Stopped it"]);
 });
 
 test("an hour that was not clear is told next to the booking, and nothing is booked", async () => {

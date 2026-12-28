@@ -5,7 +5,7 @@
 //   1. reads the call and the contact; a paying client or someone who said stop is left alone
 //   2. turns the recording into text on this machine (scripts/transcribe-call.mjs): free, and the sound goes nowhere
 //   3. asks Claude once (scripts/call-prompt.mjs), and once more if the answer breaks a rule (worker/src/call-rules.js)
-//   4. writes a note on the contact and the field "Call Notes", which the 10 minute alert shows
+//   4. writes a note on the contact and the three contact fields that the 10 minute alert shows
 //   5. compares the hour they agreed on with the calendar. With the switch off (worker/src/call-switch.js) the note says
 //      what it found; with it on, the call is booked or put right, and the line for the hour-before text is saved
 // The log of a run is public. It shows outcomes, sizes and status codes, never a name, a number or a word of the call.
@@ -18,9 +18,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { SCHEMA, SYSTEM, PROMPT, brief } from "./call-prompt.mjs";
 import { SWITCH } from "../worker/src/call-switch.js";
-import { NY, validZone, wall, nextCall, bookingPlan, wordProblems, clean, cleanLine, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
+import { ALERT_FIELDS, NY, validZone, wall, nextCall, bookingPlan, wordProblems, clean, cleanLine, fieldLines, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
 
-export const FIELD = "YW5LWDxuXoKJvnzMmHE8"; // contact field "Call Notes" (contact.call_notes)
 export const CALENDARS = { call: "2BmkJ1KQ1fMc86w4Odtq", video: "KS0ARaPbBiv5VKuidNUn" }; // Call back, Walkthrough
 export const BARAA = "ML6IiS5GL474vtA0Z3Vt";
 export const LOCATION = "bPeNoF2IkR5JPolb6ofW";
@@ -164,7 +163,7 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
   const at = { start: call.start, seconds: call.seconds };
   if (dry) return { outcome: "test, nothing written", record: { id, company: contact.companyName, first: contact.firstName, zone, start: new Date(call.start).toISOString(), seconds: call.seconds,
     answer: a, said: { ...said, at: said.at && new Date(said.at).toISOString() }, plan: { ...plan, at: plan.at && new Date(plan.at).toISOString(), from: plan.from && new Date(plan.from).toISOString() },
-    field: fieldText(a), line: cleanLine(a.line), note: noteText(a, { ...at, next: nextLine({ said, plan, zone }) }), transcript } };
+    fields: fieldLines(a), line: cleanLine(a.line), note: noteText(a, { ...at, next: nextLine({ said, plan, zone }) }), transcript } };
 
   if (a.no_recording) {
     await ghl("POST", `/contacts/${call.contactId}/notes`, { body: `${title}: they said they don't want to be recorded, so nothing from this call was kept.` });
@@ -181,7 +180,8 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
     else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { title: name, description: fieldText(a), toNotify: true, ...when });
     booked = true;
   }
-  const customFields = [{ id: FIELD, field_value: fieldText(a) }];
+  const lines = fieldLines(a);
+  const customFields = Object.values(ALERT_FIELDS).map((field, i) => ({ id: field, field_value: lines[i] }));
   if (on.line && on.lineField) customFields.push({ id: on.lineField, field_value: cleanLine(a.line) });
   await ghl("PUT", `/contacts/${call.contactId}`, { customFields });
   await ghl("POST", `/contacts/${call.contactId}/notes`, { body: noteText(a, { ...at, next: nextLine({ said, plan, zone, done: booked }) }) });
