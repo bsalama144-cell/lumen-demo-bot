@@ -258,7 +258,8 @@ export function nextTry(missedAt, { zone, busy, now, len = 15 * MIN }) {
 // ---------------------------------------------------------------- what the notes may say
 
 export const LIMITS = { start_with: 110, told_you: 280, stopped: 140, line: 95 };
-export const clean = (s) => String(s || "").replace(/\s*[—–]\s*/g, ", ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+// (the backslashes: Claude sometimes writes a quote mark the way code does, \" for ", seen 28 Dec 2026)
+export const clean = (s) => String(s || "").replace(/\\+(?=["'“”‘’])/g, "").replace(/\s*[—–]\s*/g, ", ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
 const sentence = (s) => { const t = clean(s); return !t || /[.!?]["']?$/.test(t) ? t : t + "."; };
 
 // Reasons to send an answer back to Claude once. The words of the call are never in a reason: the logs are public. A note a

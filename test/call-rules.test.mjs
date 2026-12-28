@@ -292,6 +292,7 @@ test("what the alert shows and what the note says", () => {
   assert.equal(n.split("\n")[0], "Call notes, Sun 27 Dec, 3:02 PM (6 min)");
   assert.match(n, /\nStart with: The domain login\.\nNext call: They said Mon 28 Dec, 3:00 PM\. It is booked\.$/);
   assert.equal(clean("wait – what’s “that”"), "wait, what's \"that\"");
+  assert.equal(clean('Says it is \\"pretty good\\" now'), 'Says it is "pretty good" now'); // a quote mark written the way code does
 });
 
 test("the line on the next call says what they said and what the calendar holds", () => {

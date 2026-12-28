@@ -39,13 +39,8 @@ jobs:
         run: node scripts/seal.mjs check
 
       - name: Install ffmpeg and the Claude command
-        # the man-db file: Ubuntu 24.04 runners can stall for many minutes on it (github.com/actions/runner/issues/4030)
         run: |
-          if ! command -v ffmpeg >/dev/null; then
-            sudo rm -f /var/lib/man-db/auto-update
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
-          fi
+          bash scripts/install-ffmpeg.sh
           npm i -g --prefix "$RUNNER_TEMP/cc" --cache "$RUNNER_TEMP/cc-cache" --no-audit --no-fund @anthropic-ai/claude-code@2.1.358 > "$RUNNER_TEMP/cc.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/cc.log"; exit 1; }
 
       - name: Write the notes
