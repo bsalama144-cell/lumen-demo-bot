@@ -1,9 +1,9 @@
 {
   "week": "2026-12-28",
-  "state": "written",
+  "state": "signalled",
   "alerted": false,
   "reason": "",
-  "publishedAt": "",
+  "publishedAt": "2026-12-28",
   "post": {
     "keyword": "How do you beat a car salesman at his own game?",
     "pattern": "prepare",
