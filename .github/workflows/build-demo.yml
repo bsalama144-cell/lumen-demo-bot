@@ -7,7 +7,7 @@ name: build-demo
 # Three jobs, so the model never sits next to a deploy token:
 #   build   (read-only): a script fetches the profile. Fast build: scripts convert the photos and write a brief, then one
 #           Claude request with no tools returns words and choices as JSON, and scripts check it. If anything in the fast
-#           build fails, today's agent build (Claude with CLAUDE.md) runs instead.
+#           build fails, today's agent build (Claude with AGENT_BUILD.md) runs instead.
 #           Claude holds no key except its own.
 #   ship    (write): first skips a contact who said stop while the run waited. Then trusted scripts from main validate and
 #           deploy what build produced; for a fast build they pick the slug and fill the template in template/ from the
@@ -224,7 +224,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
-            Read CLAUDE.md in the repo root and follow it exactly. Build the demo for this prospect. Nobody can answer questions.
+            Read AGENT_BUILD.md in the repo root and follow it exactly. Build the demo for this prospect. Nobody can answer questions.
             SLUG=${{ steps.slug.outputs.slug }}
             BUSINESS_NAME=${{ env.BUSINESS_NAME }}
             CITY=${{ env.CITY }}  STATE=${{ env.STATE }}  PHONE=${{ env.PHONE }}  TRADE=${{ env.TRADE }}
@@ -262,7 +262,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
-            Read CLAUDE.md in the repo root and follow it exactly. Build the demo for this prospect. Nobody can answer questions.
+            Read AGENT_BUILD.md in the repo root and follow it exactly. Build the demo for this prospect. Nobody can answer questions.
             SLUG=${{ steps.slug.outputs.slug }}
             BUSINESS_NAME=${{ env.BUSINESS_NAME }}
             CITY=${{ env.CITY }}  STATE=${{ env.STATE }}  PHONE=${{ env.PHONE }}  TRADE=${{ env.TRADE }}
