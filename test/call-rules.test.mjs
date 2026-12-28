@@ -39,6 +39,10 @@ test("a quote has to be in the call, word for word, and pieces may sit apart", (
   assert.ok(!heard("call me on Tuesday", t));
   assert.ok(!heard("", t));
   assert.ok(!heard("me", t), "one small word proves nothing");
+  assert.ok(heard("call me on Monday ... Yeah.", t), "a one word yes may stand beside the words that settle it");
+  assert.ok(!heard("Yeah", t) && !heard("Yeah ... Say", t), "a yes to nothing is no quote");
+  assert.ok(!heard("call me on Monday ... Yep", t), "that yes has to be in the call too");
+  assert.ok(!heard("call me on Monday ... two", t), "and an hour never stands alone");
 });
 
 test("the hours a piece of speech can mean", () => {
@@ -293,6 +297,8 @@ test("what the alert shows and what the note says", () => {
   assert.match(n, /\nStart with: The domain login\.\nNext call: They said Mon 28 Dec, 3:00 PM\. It is booked\.$/);
   assert.equal(clean("wait – what’s “that”"), "wait, what's \"that\"");
   assert.equal(clean('Says it is \\"pretty good\\" now'), 'Says it is "pretty good" now'); // a quote mark written the way code does
+  assert.equal(clean('You said $1.99 a month. "I can\'t do the $1.99"'), 'You said $199 a month. "I can\'t do the $199"');
+  assert.equal(clean("$1.995 and $11.99"), "$1.995 and $11.99", "no other price is touched");
 });
 
 test("the line on the next call says what they said and what the calendar holds", () => {

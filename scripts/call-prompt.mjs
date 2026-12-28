@@ -35,7 +35,7 @@ export const SYSTEM = "You write down sales calls so that the next call can star
 
 export const PROMPT = `Baraa runs a small web studio. Baraa texts a local business a website already made for them, then calls to sell it. One of those calls is below, turned into text by a machine.
 
-The transcript has no names on it: work out from the words who is speaking. The machine mishears. "Bara", "brah", "Barra" and "brought" are usually Baraa, and names of people, towns and businesses are often wrong: use the names given in <who>.
+The transcript has no names on it: work out from the words who is speaking. The machine mishears. "Bara", "brah", "Barra" and "brought" are usually Baraa, and names of people, towns and businesses are often wrong: use the names given in <who>. "$1.99 a month" is $199 a month.
 
 Baraa reads your notes ten minutes before the next call, on a phone. Write short, plain sentences.
 

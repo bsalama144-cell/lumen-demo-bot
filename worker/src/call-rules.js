@@ -87,11 +87,14 @@ export const plain = (s) => String(s || "").toLowerCase().replace(/[‘’]/g, "
 // The transcript as one line of plain words, without the [mm:ss] marks.
 export const spokenWords = (transcript) => plain(String(transcript || "").replace(/^\[\d+:\d+\]\s*/gm, " "));
 
-// Is this quote really in the call? Pieces joined with "..." may sit apart; each piece needs two words or a number.
+// Is this quote really in the call? Pieces joined with "..." may sit apart; each piece needs two words or a number. The
+// other person's one word answer may stand beside such a piece: "I'll put you in for Monday at 3 ... Yep".
+const YES = ["yes", "yeah", "yep", "yup", "ok", "okay", "sure", "perfect", "cool", "fine", "great", "good", "right", "correct", "alright", "absolutely", "definitely", "exactly", "deal", "bet"];
 export function heard(quote, transcript) {
   const all = ` ${spokenWords(transcript)} `;
   const pieces = String(quote || "").split(/\.{3}|…/).map(plain).filter(Boolean);
-  return pieces.length > 0 && pieces.every((p) => (p.includes(" ") || /\d/.test(p) || p === "noon" || p === "tomorrow" || WEEKDAYS.includes(p)) && all.includes(` ${p} `));
+  const solid = (p) => p.includes(" ") || /\d/.test(p) || p === "noon" || p === "tomorrow" || WEEKDAYS.includes(p);
+  return pieces.some(solid) && pieces.every((p) => (solid(p) || YES.includes(p)) && all.includes(` ${p} `));
 }
 
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
@@ -258,8 +261,9 @@ export function nextTry(missedAt, { zone, busy, now, len = 15 * MIN }) {
 // ---------------------------------------------------------------- what the notes may say
 
 export const LIMITS = { start_with: 110, told_you: 280, stopped: 140, line: 95 };
-// (the backslashes: Claude sometimes writes a quote mark the way code does, \" for ", seen 28 Dec 2026)
-export const clean = (s) => String(s || "").replace(/\\+(?=["'“”‘’])/g, "").replace(/\s*[—–]\s*/g, ", ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+// Two slips seen on 28 Dec 2026: a quote mark written the way code does, \" for ", and "one ninety nine a month", which the
+// transcript writes as $1.99.
+export const clean = (s) => String(s || "").replace(/\\+(?=["'“”‘’])/g, "").replace(/\$1\.99\b/g, "$$199").replace(/\s*[—–]\s*/g, ", ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
 const sentence = (s) => { const t = clean(s); return !t || /[.!?]["']?$/.test(t) ? t : t + "."; };
 
 // Reasons to send an answer back to Claude once. The words of the call are never in a reason: the logs are public. A note a
