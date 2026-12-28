@@ -16,6 +16,7 @@
 // The log shows ids, outcomes and status codes only. A free Worker may make 50 requests and use 10 ms of computing per
 // tick, so a tick starts at most MOST_STARTS runs and leaves the rest to the next one.
 import { ALERT_FIELDS, NY, saidAt } from "./call-rules.js";
+import { SWITCH } from "./call-switch.js";
 
 const MIN = 60 * 1000;
 export const CALL_PREFIX = "call:";
@@ -37,7 +38,8 @@ export function ended(messages, now) {
     .sort((a, b) => a.end - b.end);
 }
 
-const code = (e) => (String((e && e.message) || e).match(/\b[1-5]\d\d\b/) || ["no answer"])[0];
+// The status in an error of ours ("GoHighLevel GET /contacts/ID 503 ..."), never a number from the address or the answer.
+export const code = (e) => (String((e && e.message) || e).match(/^(?:GoHighLevel [A-Z]+(?: \/\S*)?|GitHub runs) ([1-5]\d\d)\b/) || [])[1] || "no answer";
 const put = (env, id, metadata) => env.SEEN.put(CALL_PREFIX + id, metadata.s, { expirationTtl: KEEP_SECONDS, metadata });
 
 async function startRun(env, id, fetcher) {
@@ -70,7 +72,7 @@ async function runsSince(env, since, fetcher) {
   return out;
 }
 
-export async function checkCalls(env, now, ghl, fetcher = (...a) => fetch(...a)) {
+export async function checkCalls(env, now, ghl, fetcher = (...a) => fetch(...a), on = SWITCH) {
   const known = new Map();
   let cursor;
   do {
@@ -116,7 +118,7 @@ export async function checkCalls(env, now, ghl, fetcher = (...a) => fetch(...a))
       const who = (await ghl(env, "GET", `/contacts/${c.contactId}`)).contact || {};
       const tags = (who.tags || []).map((t) => String(t).trim().toLowerCase());
       if (LEAVE_ALONE.some((t) => tags.includes(t))) {
-        const ours = Object.values(ALERT_FIELDS);
+        const ours = [...Object.values(ALERT_FIELDS), ...(on.lineField ? [on.lineField] : [])];
         if ((who.customFields || []).some((f) => ours.includes(f.id) && f.value)) {
           await ghl(env, "PUT", `/contacts/${c.contactId}`, { customFields: ours.map((id) => ({ id, field_value: "" })) });
         }

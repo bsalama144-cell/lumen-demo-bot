@@ -174,10 +174,11 @@ test("Cloudflare wakes the Worker every 10 minutes for the watch, and the blog h
     assert.ok(SEEN.m.has(WATCH_PREFIX + ID));
     await worker.scheduled({ cron: WATCH_CLOCK, scheduledTime: START + 46 * MIN, type: "scheduled" }, env, { waitUntil() {} });
   } finally { globalThis.fetch = f; console.log = l; }
-  // since 27 Dec 2026 the same tick then asks for the calls that just ended (src/calls.js)
+  // since 27 Dec 2026 the same tick then asks for the calls that just ended (src/calls.js) and for the bookings (src/missed.js)
   assert.equal(seen[0], `GET https://services.leadconnectorhq.com/contacts/${ID}`);
-  assert.equal(seen.length, 2);
+  assert.equal(seen.length, 3);
   assert.match(seen[1], /^GET https:\/\/services\.leadconnectorhq\.com\/conversations\/messages\/export\?.*channel=Call/);
+  assert.match(seen[2], /^GET https:\/\/services\.leadconnectorhq\.com\/calendars\/events\?/);
   assert.equal(SEEN.m.has(WATCH_PREFIX + ID), false);
 });
 

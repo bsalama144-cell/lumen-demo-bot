@@ -203,12 +203,13 @@ test("good notes pass; long lines, dashes and made-up quotes go back once", () =
 test("the line that may go in a text has no price, link, promise, family or greeting in it", () => {
   assert.deepEqual(lineProblems("I'll show you a live one I did for a shop like yours"), []);
   assert.deepEqual(lineProblems(""), []);
-  for (const bad of ["it's $199", "look at example.com", "I guarantee it works", "after you talk to your wife", "hey it's me", "I read my notes", "2 for 1 on 12 pages", "see you — soon ✅"]) {
+  for (const bad of ["it's $199", "look at example.com", "I guarantee it works", "after you talk to your wife", "hey it's me", "I read my notes", "2 for 1 on 12 pages", "see you — soon ✅", "I'll show you the site on a short Google Meet", "we can go over it on the phone"]) {
     assert.ok(lineProblems(bad).length, bad);
     assert.equal(cleanLine(bad), "", bad);
   }
   assert.equal(cleanLine("Have the login handy and I'll get it back up."), "have the login handy and I'll get it back up");
   assert.equal(cleanLine("I'll have the link ready"), "I'll have the link ready");
+  assert.deepEqual(lineProblems("I'll go over the business phone number you asked about"), []);
 });
 
 test("what the alert shows and what the note says", () => {
