@@ -79,6 +79,23 @@
       "mode": "site",
       "project": "lumen-uvprotectauto"
     },
+    "lumen-blackoutwindowtinting": {
+      "mode": "site",
+      "project": "lumen-blackoutwindowtinting",
+      "preview": "until his launch"
+    },
+    "lumen-sunshieldwindowfilm": {
+      "mode": "site",
+      "project": "lumen-sunshieldwindowfilm",
+      "preview": "until his launch",
+      "without": [
+        "services",
+        "about",
+        "our-work",
+        "reviews",
+        "what-to-expect"
+      ]
+    },
     "lumen-theweldingguys": {
       "mode": "site",
       "project": "lumen-theweldingguys"
