@@ -7,6 +7,7 @@ import worker from "../worker/src/index.js";
 import { WATCH_CLOCK } from "../worker/src/watch.js";
 import { CALL_PREFIX, LOOKS, MOST_STARTS, WINDOW_MS, checkCalls, ended } from "../worker/src/calls.js";
 import { ALERT_FIELDS } from "../worker/src/call-rules.js";
+import { SWITCH } from "../worker/src/call-switch.js";
 
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 const NOW = Date.UTC(2027, 0, 5, 20, 0, 0); // Tue 5 Jan 2027, 3:00 PM in New York
@@ -107,10 +108,10 @@ test("the call on which someone became a client takes the sales notes out of the
     fields: { p: [{ id: "someOtherField", value: "stays" }, ...old], q: [{ id: "someOtherField", value: "stays" }] } });
   await quiet(() => checkCalls(e, NOW, w.ghl, w.fetcher));
   const puts = w.asked.filter((a) => a.method === "PUT");
-  assert.deepEqual(puts, [{ method: "PUT", path: "/contacts/p", body: { customFields: Object.values(ALERT_FIELDS).map((id) => ({ id, field_value: "" })) } }]);
+  assert.deepEqual(puts, [{ method: "PUT", path: "/contacts/p", body: { customFields: [...Object.values(ALERT_FIELDS), SWITCH.lineField].map((id) => ({ id, field_value: "" })) } }]);
   assert.equal(state(e, "payingcall").s, "skip");
   assert.equal(w.started.length, 0);
-  // and the sentence for the text an hour before, once there is one
+  // the sentence for the text an hour before goes too, also when it stands there alone
   const e2 = env(), w2 = world({ calls: [call("payingcall", { contactId: "p" })], tags: { p: ["paying"] }, fields: { p: [{ id: "lineFieldId", value: "I'll show you the page" }] } });
   await quiet(() => checkCalls(e2, NOW, w2.ghl, w2.fetcher, { lineField: "lineFieldId" }));
   assert.deepEqual(w2.asked.filter((a) => a.method === "PUT").map((a) => a.body.customFields.at(-1)), [{ id: "lineFieldId", field_value: "" }]);

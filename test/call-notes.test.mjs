@@ -68,8 +68,9 @@ test("a talk with nothing in the way empties that line, so the alert never shows
   assert.deepEqual(w.writes[0].body.customFields[2], { id: ALERT_FIELDS.stopped, field_value: "" });
 });
 
-test("the switch in the code is off: nothing reaches a prospect until Baraa says yes", () => {
-  assert.deepEqual(SWITCH, OFF);
+test("the switch in the code is what Baraa said yes to on 27 Dec 2026, and the line has a field of its own", () => {
+  assert.deepEqual(SWITCH, { bookings: true, retry: true, line: true, lineField: "qGK4imR3IUg3RTPAIbrz" });
+  assert.ok(!Object.values(ALERT_FIELDS).includes(SWITCH.lineField), "the line would overwrite one of the three lines in the alert");
 });
 
 test("with the switch on, the agreed hour is booked in their own time zone and the line for the text is saved", async () => {
