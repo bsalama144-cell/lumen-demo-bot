@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { cleanForm } from "../../scripts/client-form.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const BASE_SHA = "81288890a4d72333c11bd56d6344495fa5b5897d"; // 2026-12-22: the call bar's words sit in the middle of their button, and the prompt rules cards and flyers out as logos (moved from a89fd2c); merge its PR with a merge commit so this commit stays in main
+export const BASE_SHA = "ca8711daf86c7cc439935ae389b0669b316b0479"; // 2026-12-27: the agent build reads AGENT_BUILD.md, and CLAUDE.md is a map of the repo (moved from 8128889; the fixture demo does not change); merge its PR with a merge commit so this commit stays in main
 export const SLUG = "harborlineplumbingdrain";
 const FAKE_CLAUDE = path.join(ROOT, "test/fixtures/fake-claude.mjs");
 
