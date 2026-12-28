@@ -5724,5 +5724,19 @@
   "file": "auto/33746236b106.webp",
   "from": "Precision Powersports Nepa",
   "date": "2026-12-27"
+ },
+ {
+  "id": "759e3a7c759b",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Frame straightening",
+  "words": [
+   "frame",
+   "straightening"
+  ],
+  "scene": "a car chassis on a frame rack in an empty body shop",
+  "file": "auto/759e3a7c759b.webp",
+  "from": "Car Doc Automotive INC",
+  "date": "2026-12-28"
  }
 ]
