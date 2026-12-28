@@ -171,8 +171,19 @@ jobs:
         with:
           sparse-checkout: bridge
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: check every client home page
+        env:
+          CHATS: ${{ runner.temp }}/chats.txt
         run: bash bridge/uptime.sh
+      - name: ask five of their chats a question only the AI model can answer
+        if: always()
+        env:
+          SITES_FILE: ${{ runner.temp }}/chats.txt
+          PICK: "5"
+        run: node bridge/chat-ask.mjs
 
   site-audit:
     needs: which
