@@ -559,6 +559,17 @@ test("an area in another state carries that state's letters, and a whole state i
   assert.deepEqual(names, ["Kettering, IN", "Rhode Island"]);
 });
 
+test("the shop's own town with a page of its own is named once in the search data", () => {
+  const cfg = pages();
+  cfg.areas.unshift(town("Dayton", "dayton", 2, "Main Street", "Priya"));
+  const b = build("test-layer-own-town", cfg);
+  assert.equal(b.status, 0, b.stderr);
+  const lds = (p) => [...b.page(p).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => { const o = JSON.parse(m[1]); return o["@graph"] || [o]; });
+  const names = (o) => o.areaServed.map((a) => a.name);
+  assert.deepEqual(names(lds("index.html").find((o) => o.telephone)), ["Dayton, OH", "Kettering, OH", "Oakwood, OH"]);
+  assert.deepEqual(names(lds("drain-cleaning/index.html").find((o) => o["@type"] === "Service")), ["Dayton, OH", "Kettering, OH", "Oakwood, OH"]);
+});
+
 test("a service's own picture leaves the home page's photos alone while the service cards show icons, not pictures", () => {
   const src = fresh("test-layer-one-pic-src");
   fs.cpSync(base().out, src, { recursive: true });
