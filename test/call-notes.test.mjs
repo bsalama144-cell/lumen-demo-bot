@@ -82,7 +82,7 @@ test("with the switch on, the agreed hour is booked in their own time zone and t
   assert.equal(b.body.endTime, "2027-01-06T17:15:00-05:00");
   assert.equal(b.body.calendarId, CALENDARS.call);
   assert.equal(b.body.assignedUserId, BARAA);
-  assert.equal(b.body.title, "Sam, Sam's Test Garage");
+  assert.equal(b.body.title, "Sam (Sam's Test Garage)");
   assert.equal(b.body.toNotify, true);
   assert.equal(b.body.description, w.writes[1].body.customFields.slice(0, 3).map((f) => f.field_value).join("\n"), "the booking holds the same three lines");
   assert.deepEqual(w.writes[1].body.customFields[3], { id: "lineFieldId", field_value: "I'll show you how quick a change to your site gets done" });
@@ -93,13 +93,15 @@ test("an hour typed in the wrong time zone right after the call is moved, only w
   const typed = { id: "booking1", contactId: WHO, calendarId: CALENDARS.call, appointmentStatus: "confirmed", startTime: "2027-01-06T14:00:00-05:00", endTime: "2027-01-06T14:15:00-05:00", dateAdded: new Date(START + 6 * MIN).toISOString() };
   const off = world({ events: [typed] });
   await go(off);
-  assert.equal(off.writes.length, 2);
+  assert.equal(off.writes.length, 3);
   assert.match(off.writes[1].body.body, /The booking says Wed 6 Jan, 2:00 PM your time \(11:00 AM theirs\)\.$/);
+  assert.equal(off.writes[2].body.startTime, undefined, "it is not moved");
   const on = world({ events: [typed] });
   assert.equal((await go(on, { on: ON })).outcome, "written, call moved");
   assert.equal(on.writes[0].method + " " + on.writes[0].where, "PUT /calendars/events/appointments/booking1");
   assert.equal(on.writes[0].body.startTime, "2027-01-06T17:00:00-05:00");
   assert.equal(on.writes[0].body.calendarId, undefined, "it stays on its calendar");
+  assert.equal(on.writes.length, 3, "the move carries the notes, so the entry is not written twice");
 });
 
 test("a client, someone who said stop, and a call already written are left alone before anything is transcribed", async () => {
@@ -151,9 +153,10 @@ test("the notes from the call before go to Claude, the booking on the calendar d
 });
 
 test("a test writes nothing and hands back what it would have written", async () => {
-  const w = world({ tags: ["paying"] });
+  const w = world({ tags: ["paying"], events: [BOOKED] });
   const r = await go(w, { dry: true, on: ON });
   assert.equal(w.writes.length, 0);
+  assert.deepEqual(r.record.entry, { title: "Sam (Sam's Test Garage)", description: LINES });
   assert.equal(r.record.said.at, "2027-01-06T22:00:00.000Z");
   assert.deepEqual(r.record.fields.map((l) => l.split(":")[0]), ["Start with", "Told you", "Stopped it"]);
 });
@@ -163,8 +166,57 @@ test("an hour that was not clear is told next to the booking, and nothing is boo
   const w = world({ events: [booked] });
   const r = await go(w, { on: ON, answers: [{ ...ANSWER, next_call: { ...ANSWER.next_call, sure: false } }] });
   assert.equal(r.outcome, "written");
-  assert.deepEqual(w.writes.map((x) => x.method), ["PUT", "POST"], "the field and the note, no booking");
+  assert.deepEqual(w.writes.map((x) => x.method), ["PUT", "POST", "PUT"], "the fields, the note and the notes on the entry");
+  assert.deepEqual(Object.keys(w.writes[2].body).sort(), ["description", "title", "toNotify"], "no booking and no move");
   assert.match(w.writes[1].body.body, /Next call: Maybe Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), but it was not clear on the call\. The booking says Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\)\.$/);
+});
+
+const BOOKED = { id: "booking1", contactId: WHO, calendarId: CALENDARS.call, appointmentStatus: "confirmed", title: "Sam ", startTime: "2027-01-06T17:00:00-05:00", endTime: "2027-01-06T17:15:00-05:00", dateAdded: new Date(START + 6 * MIN).toISOString() };
+const LINES = `Start with: The site they saw, then who answers when they call for a change.
+Told you: They saw the site and like it. They already pay someone who "never calls me back".
+Stopped it: They already pay someone for a site.`;
+
+test("the booking on the calendar says who it is and holds the three lines, and that change is a quiet one", async () => {
+  const w = world({ events: [BOOKED, { ...BOOKED, id: "later", startTime: "2027-01-08T17:00:00-05:00", endTime: "2027-01-08T17:15:00-05:00" }, { ...BOOKED, id: "past", startTime: "2027-01-05T15:00:00-05:00", endTime: "2027-01-05T15:15:00-05:00" }] });
+  const r = await go(w);
+  assert.equal(r.outcome, "written");
+  assert.equal(w.writes.length, 3);
+  assert.equal(`${w.writes[2].method} ${w.writes[2].where}`, "PUT /calendars/events/appointments/booking1", "the next one, once");
+  assert.deepEqual(w.writes[2].body, { title: "Sam (Sam's Test Garage)", description: LINES, toNotify: false }, "no hour and no status, so no reminder starts again");
+});
+
+test("a booking with a title or words somebody wrote keeps them; the lines of an older call are replaced", async () => {
+  const change = async (extra) => (await (async () => { const w = world({ events: [{ ...BOOKED, ...extra }] }); await go(w); return w; })()).writes[2]?.body;
+  assert.deepEqual(await change({ title: "Sam: setup call", description: "Bring the payment link." }), undefined);
+  assert.deepEqual(await change({ title: "Sam: setup call" }), { description: LINES, toNotify: false });
+  assert.deepEqual(await change({ description: "Start with: the price.\nBaraa: call the shop line" }), { title: "Sam (Sam's Test Garage)", toNotify: false });
+  assert.deepEqual(await change({ title: "Sam (Sam's Test Garage)", description: "Start with: The price.\nTold you: They have two trucks." }), { description: LINES, toNotify: false });
+  assert.deepEqual(await change({ title: "Sam (Sam's Test Garage)", description: LINES }), undefined, "nothing to change");
+});
+
+test("Google invites an address on file to the entry, so then the notes stay off it, also on one made here", async () => {
+  let w = world({ events: [BOOKED], contact: { email: "sam@example.com" } });
+  await go(w);
+  assert.equal(w.writes.length, 2);
+  w = world({ contact: { additionalEmails: [{ email: "sam@example.com" }] } });
+  await go(w, { on: ON });
+  assert.equal(w.writes[0].where, "/calendars/events/appointments");
+  assert.equal(w.writes[0].body.description, undefined);
+  assert.equal(w.writes[0].body.title, "Sam (Sam's Test Garage)");
+});
+
+test("a video call's entry is left alone: a change could swap the link the person already has", async () => {
+  const w = world({ events: [{ ...BOOKED, calendarId: CALENDARS.video }] });
+  await go(w);
+  assert.equal(w.writes.length, 2);
+});
+
+test("an entry that can't be changed does not undo a call that is written down", async () => {
+  const w = world({ events: [BOOKED] }), quiet = w.ghl;
+  w.ghl = async (method, where, body) => { if (method === "PUT" && where.startsWith("/calendars/")) throw Object.assign(new Error("GoHighLevel PUT /calendars/events/appointments/ID 422"), { status: 422 }); return quiet(method, where, body); };
+  const r = await go(w);
+  assert.equal(r.outcome, "written");
+  assert.match(r.log.join("\n"), /calendar entry: GoHighLevel PUT \/calendars\/events\/appointments\/ID 422/);
 });
 
 test("the log never holds a name or a word of the call", async () => {

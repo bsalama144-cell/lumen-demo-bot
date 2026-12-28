@@ -3,7 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NY, validZone, wall, instant, addDays, dayTable, saidAt, spokenWords, heard, hoursIn, dayFits, nextCall, roomNear,
-  bookingPlan, nextTry, wordProblems, lineProblems, cleanLine, clean, fieldLines, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
+  bookingPlan, nextTry, wordProblems, lineProblems, cleanLine, clean, fieldLines, fieldText, noteTitle, noteText, nextLine,
+  entryTitle, entryChange } from "../worker/src/call-rules.js";
 
 const MIN = 60000, HOUR = 60 * MIN;
 const LA = "America/Los_Angeles", CHI = "America/Chicago", PHX = "America/Phoenix";
@@ -232,4 +233,26 @@ test("the line on the next call says what they said and what the calendar holds"
   assert.match(nextLine({ said, zone: CHI, plan: { act: "book", at: at2 }, done: true }), /Booked\.$/);
   assert.equal(nextLine({ said: { at: null }, zone: CHI, plan: { act: "none" } }), "");
   assert.equal(nextLine({ said: { at: typed }, zone: NY, plan: { act: "keep", at: typed } }), "They said Mon 28 Dec, 2:00 PM. It is booked.");
+});
+
+test("the title of a calendar entry is the person and the business, and a slip of the shift key is put right", () => {
+  assert.equal(entryTitle({ firstName: "DAna", companyName: "Dana's Test Garage" }), "Dana (Dana's Test Garage)");
+  assert.equal(entryTitle({ firstName: " dana ", companyName: "" }), "Dana");
+  assert.equal(entryTitle({ firstName: "", companyName: "Dana's Test Garage" }), "Dana's Test Garage");
+  assert.equal(entryTitle({}), "");
+  for (const same of ["CJ", "McKay", "LeAnn", "Jo-Ann"]) assert.equal(entryTitle({ firstName: same }), same);
+});
+
+test("what changes on a calendar entry: only what nobody wrote by hand", () => {
+  const who = { firstName: "DAna", lastName: "Reed", companyName: "Dana's Test Garage" };
+  const lines = fieldText(good), all = { title: "Dana (Dana's Test Garage)", description: lines };
+  for (const title of ["", " ", "DAna ", "dana reed", "Reed", undefined]) assert.deepEqual(entryChange({ title }, who, good), all, String(title));
+  assert.deepEqual(entryChange({ title: "Dana: setup call", description: "" }, who, good), { description: lines });
+  assert.deepEqual(entryChange({ title: "Dana (Dana's Test Garage)", description: "Told you: Old news.\n\nStopped it: Old too." }, who, good), { description: lines });
+  assert.equal(entryChange({ title: "Dana: setup call", description: "Card for the call: https://example.com" }, who, good), null);
+  assert.equal(entryChange({ title: "Dana (Dana's Test Garage)", description: lines }, who, good), null);
+  assert.deepEqual(entryChange({ title: "" }, { firstName: "", companyName: "" }, good), { description: lines });
+  assert.equal(entryChange({ title: "" }, { ...who, email: "dana@example.com" }, good), null, "Google would show it to them");
+  assert.equal(entryChange({ title: "" }, { ...who, additionalEmails: [{ email: "dana@example.com" }] }, good), null);
+  assert.equal(entryChange(undefined, who, good), null);
 });
