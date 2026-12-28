@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Every client site's home page: answers 200 over HTTPS, links to his business number, no noindex, robots.txt lets
-# Googlebot and Bingbot in. A copy of lumen-clients .github/workflows/uptime.yml, run by "clients bridge" until
-# 1 Jan 2027 (bridge/mirror.mjs says why). A new client site: add his domain and number here and in lumen-clients.
+# Googlebot and Bingbot in. Run by "clients bridge" until
+# 1 Jan 2027 (bridge/mirror.mjs says why), and by lumen-clients itself from then on. A new client site: add his domain
+# and number here, nowhere else.
 # CHATS: a file to write each site's chat to (slug=https://domain, from the chat tag on his home page) for the daily
 # question in bridge/chat-ask.mjs. A site with no chat gets a note, not a failure.
 set -u
