@@ -59,7 +59,13 @@ next_call: the next call the two of them agreed on.
 - quote: copy the words exactly as they stand in the transcript, with its mistakes, without the [00:00] marks.
 - sure: true only if anyone listening would put the same day and hour in a calendar. False when two hours came up and it is not clear which one counts.
 
-line: one short sentence that goes at the end of a text Baraa sends an hour before the next call: "hey, it's Baraa. talking in an hour, at 2:00 PM. LINE". It names one concrete thing they get on that call, or one thing to have ready, taken from what they said. It has to sound like a quick text between two people who spoke before: plain words, no pitch. Like "have your domain login handy and I'll get the site back up", "I'll show you a live one I did for another shop", "I'll go over how it catches the calls you miss". Never a price, a number, a link, a promise of results, the word free, their family, their money, their health, or anything that shows the call was written down. Nothing Baraa did not offer or agree to on the call. Leave it empty when nothing fits.
+line: one short sentence that goes at the end of a text Baraa sends an hour before the next call: "hey, it's Baraa. talking in an hour, at 2:00 PM. LINE". It is there so that they pick up. Take the one thing they cared about most on this call (what they asked for, what is broken, what they doubted) and say what they get out of the next call on it: what Baraa shows them, fixes or goes over. When the next step needs one thing from them, name it and what it is for. When all that stopped them is that they had not looked yet, ask them to take a look before the call.
+- Good: "have your domain login handy and I'll get the site back up", "I'll show you a live one I did for another shop", "I'll go over how it catches the calls you miss", "I'll show you what mine does that your site now doesn't".
+- Too thin, because it could go to anyone: "we can go over the website", "we can pick up where we left off".
+- It sounds like a quick text between two people who spoke before: plain words, "I'll" or "you" early in it, no pitch.
+- Never a price, a number, a link, a promise of results, the word free, their family, their money, their health, how the call takes place (phone, Google Meet), or anything that shows the call was written down.
+- Nothing new: only what Baraa offered or agreed to on the call, or can plainly show or go over on the next one.
+- Leave it empty when nothing fits.
 
 For all of it:
 - Call the person by the first name in <who>, or "they". Never he or she for the person on the phone.

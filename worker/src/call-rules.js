@@ -256,6 +256,7 @@ export function lineProblems(line) {
   if (/\b\d{2,}\b/.test(t)) out.push("line has a number in it");
   if (/[^\x20-\x7e]/.test(t)) out.push("line has a character outside plain text");
   if (/\b(guarantee\w*|promise\w*|free|discount|deal|ai|bot|record\w*|transcript|notes?|wife|husband|dad|mom|son|daughter)\b/i.test(t)) out.push("line has a word that never goes in a text (a promise, a price word, family, or how the call was written down)");
+  if (/\b(google meets?|zoom|facetime|video call|(?:on|over) the phone)\b/i.test(t)) out.push("line says how the call takes place: leave that out");
   if (/^(hey|hi|hello)\b/i.test(t)) out.push("line starts with a greeting: the text already has one");
   return out;
 }
