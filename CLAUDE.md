@@ -13,7 +13,8 @@ Anyone can read the files, branches, commit messages, pull requests and run logs
 - build-client.yml, client-go-live.yml: a paying client's draft and his go-live. pages/ then makes it a multi-page site (pages/README.md).
 - scripts/check-phone.mjs, scripts/check-layout.mjs, pages/check-pages.mjs: the phone, layout and page checks.
 - blog/, blog-worker/, blog-weekly.yml: the weekly client blog.
-- worker/: lumen-demo-hook, the Worker GoHighLevel calls to start a build.
+- worker/: lumen-demo-hook, the Worker GoHighLevel calls to start a build. Its 10 minute clock watches those builds and starts the call notes.
+- call-notes.yml, scripts/call-notes.mjs, scripts/call-prompt.mjs, worker/src/calls.js, worker/src/call-rules.js: three lines on the contact after every sales call. worker/src/call-switch.js holds everything that would reach a prospect, off until Baraa says yes to it.
 - bridge/, clients-bridge.yml: how client sites go live until 1 Jan 2027, while the private repos' Actions are off.
 - transcribe-call.yml: turns a recorded call into text for the thread that asked.
 - reference/: Joe Towing's site as it was. Don't edit it.
