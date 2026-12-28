@@ -15,13 +15,13 @@ on:
     - cron: "23 11 * * 1" # site audit, Mondays, as lumen-clients site-audit.yml
   workflow_dispatch:
     inputs:
-      job: { description: "deploy, live-check, uptime, site-audit or seo-checklist", type: choice, options: [deploy, live-check, uptime, site-audit, seo-checklist], default: deploy }
+      job: { description: "deploy, live-check, probe, chat-ask, uptime, site-audit or seo-checklist", type: choice, options: [deploy, live-check, probe, chat-ask, uptime, site-audit, seo-checklist], default: deploy }
       folder: { description: "deploy: one folder as it is on client-sites (empty: what changed). live-check: the folder to check", required: false, default: "" }
       before: { description: "live-check only: a client-sites commit whose page addresses must still answer", required: false, default: "" }
-      chat: { description: "live-check only: page path to ask the chat an hours question from, for example /about/", required: false, default: "" }
-      expect: { description: "live-check only: his hours reply from his lumen-chat facts file", required: false, default: "" }
-      look: { description: "live-check only: page paths, comma separated, to read robots tags from in a real browser", required: false, default: "" }
-      domains: { description: "seo-checklist only: domains, space separated (empty: every client site)", required: false, default: "" }
+      chat: { description: "chat-ask: the chat server to ask (empty: the live one). live-check: page path to ask the chat an hours question from, for example /about/", required: false, default: "" }
+      expect: { description: "chat-ask: the questions, split by | (empty: price, today, real person). live-check: his hours reply from his lumen-chat facts file", required: false, default: "" }
+      look: { description: "live-check only: page paths, comma separated, to read robots tags from in a real browser. probe: the pages to open", required: false, default: "" }
+      domains: { description: "chat-ask: slug=https://domain, comma separated. probe: the one domain. seo-checklist: domains, space separated (empty: every client site)", required: false, default: "" }
 
 permissions:
   contents: read
@@ -117,6 +117,55 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$PW_DIR" playwright-core
           node .github/scripts/live-chat.mjs
+
+  probe:
+    needs: which
+    if: needs.which.outputs.job == 'probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bridge
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: tap through the live site in a real browser
+        env:
+          DOMAIN: ${{ inputs.domains }}
+          PAGES: ${{ inputs.look }}
+          CHAT: ${{ inputs.chat }}
+          PW_DIR: ${{ runner.temp }}/pw
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$PW_DIR" playwright-core
+          node bridge/probe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 3
+
+  chat-ask:
+    needs: which
+    if: needs.which.outputs.job == 'chat-ask'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bridge
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: ask each chat what only its AI model can answer
+        env:
+          BASE: ${{ inputs.chat }}
+          SITES: ${{ inputs.domains }}
+          QUESTIONS: ${{ inputs.expect }}
+        run: node bridge/chat-ask.mjs
 
   uptime:
     needs: which
