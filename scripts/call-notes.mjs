@@ -53,13 +53,13 @@ export function readCall(answer) {
     outbound: m.direction !== "inbound", ok: m.messageType === "TYPE_CALL" && m.locationId === LOCATION && Boolean(m.contactId) && Number.isFinite(Date.parse(m.dateAdded)) };
 }
 
-// Bookings split into this person's (a call back or a video call) and everyone else's. Cancelled and missed ones do not
-// count. made: when the booking was last made or moved.
+// Bookings split into this person's (a call back or a Google Meet, video) and everyone else's. Cancelled and missed ones
+// do not count. made: when the booking was last made or moved.
 export function splitBookings(events, contactId) {
   const mine = [], calls = [];
   for (const e of events || []) {
     if (e.deleted || /cancel|noshow|invalid/i.test(e.appointmentStatus || "")) continue;
-    const b = { id: e.id, at: Date.parse(e.startTime), end: Date.parse(e.endTime), made: Math.max(Date.parse(e.dateAdded) || 0, Date.parse(e.rescheduledAt) || 0), calendarId: e.calendarId, title: e.title || "", description: e.description || "" };
+    const b = { id: e.id, at: Date.parse(e.startTime), end: Date.parse(e.endTime), made: Math.max(Date.parse(e.dateAdded) || 0, Date.parse(e.rescheduledAt) || 0), video: e.calendarId === CALENDARS.video, title: e.title || "", description: e.description || "" };
     if (e.contactId === contactId && Object.values(CALENDARS).includes(e.calendarId)) mine.push(b); else calls.push(b);
   }
   return { mine, calls };
@@ -146,16 +146,15 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
   log(`answer: ${a.kind}, ${a.sentBack} things sent back, ${a.left} left`);
 
   const said = a.kind === "talk" ? nextCall(a.next_call, { start: call.start, end, zone, transcript }) : { at: null, why: "no talk" };
-  let plan = { act: "none", why: said.why }, coming;
+  let plan = { act: "none", why: said.why }, coming, moving;
   if (a.kind === "talk") {
     const q = new URLSearchParams({ locationId: LOCATION, userId: BARAA, startTime: String((dry ? call.start : now) - 12 * HOUR), endTime: String((said.at || said.maybe || now) + 14 * 24 * HOUR) });
     const { mine, calls } = splitBookings((await ghl("GET", `/calendars/events?${q}`)).events, call.contactId);
     coming = mine.filter((b) => b.at > (dry ? end : now)).sort((x, y) => x.at - y.at)[0];
     if (a.next_call?.agreed && a.next_call.agreed !== "none") plan = bookingPlan({ said, mine, calls, zone, start: call.start, now: dry ? end : now });
-    // a video call keeps its hour: the person already has the link that hangs on it
-    if (plan.act === "move" && coming?.calendarId !== CALENDARS.call) plan = { act: "tell", id: plan.id, at: plan.from, why: "a video call" };
+    if (plan.act === "move") moving = mine.find((b) => b.id === plan.id);
   }
-  log(`next call: ${said.at ? "an hour was agreed" : said.why}; calendar: ${plan.act}${plan.why && said.at ? `, ${plan.why}` : ""}`);
+  log(`next call: ${said.at ? "an hour was agreed" : said.why}; calendar: ${plan.act}${plan.why && plan.why !== said.why ? `, ${plan.why}` : ""}`);
   const at = { start: call.start, seconds: call.seconds };
   if (dry) return { outcome: "test, nothing written", record: { id, company: contact.companyName, first: contact.firstName, zone, start: new Date(call.start).toISOString(), seconds: call.seconds,
     answer: a, said: { ...said, at: said.at && new Date(said.at).toISOString() }, plan: { ...plan, at: plan.at && new Date(plan.at).toISOString(), from: plan.from && new Date(plan.from).toISOString() },
@@ -169,12 +168,16 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
 
   let booked = false;
   if (on.bookings && (plan.act === "book" || plan.act === "move")) {
-    const when = { calendarId: CALENDARS.call, startTime: stamp(plan.at), endTime: stamp(plan.at + 15 * MIN), assignedUserId: BARAA, ignoreFreeSlotValidation: true, ignoreDateRange: true };
+    // A booking that moves stays what it is, a phone call of 15 minutes or a Google Meet of 10.
+    const video = moving ? moving.video : Boolean(plan.video);
+    const when = { calendarId: video ? CALENDARS.video : CALENDARS.call, startTime: stamp(plan.at), endTime: stamp(plan.at + (video ? 10 : 15) * MIN), assignedUserId: BARAA, ignoreFreeSlotValidation: true, ignoreDateRange: true };
     // GoHighLevel's own reminders text the hour, as they do for a booking made by hand. A move texts it by itself, seconds
-    // later, with toNotify false too (seen on five moves in December 2026).
+    // later, with toNotify false too (seen on five moves in December 2026). A Google Meet gets its link from GoHighLevel and
+    // keeps it when it moves; only a booking less than half a minute old gets a new one. The text carries the right link
+    // either way (tried on eight test bookings, 28 Dec 2026).
     try {
-      if (plan.act === "book") await ghl("POST", "/calendars/events/appointments", { locationId: LOCATION, contactId: call.contactId, title: entryTitle(contact) || "Call back", ...(entryIsSeen(contact) ? {} : { description: fieldText(a) }), appointmentStatus: "confirmed", toNotify: true, ...when });
-      else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { ...entryChange(coming, contact, a), toNotify: false, ...when });
+      if (plan.act === "book") await ghl("POST", "/calendars/events/appointments", { locationId: LOCATION, contactId: call.contactId, title: entryTitle(contact) || (video ? "Google Meet" : "Call back"), ...(entryIsSeen(contact) ? {} : { description: fieldText(a) }), appointmentStatus: "confirmed", toNotify: true, ...when });
+      else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { ...entryChange(moving, contact, a), toNotify: false, ...when });
       booked = true;
     } catch (e) {
       // Refused, so nothing changed: the notes still go out, with the hour that was agreed. After a rate limit or a lost
@@ -189,8 +192,9 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
   await ghl("PUT", `/contacts/${call.contactId}`, { customFields });
   await ghl("POST", `/contacts/${call.contactId}/notes`, { body: noteText(a, { ...at, next: nextLine({ said, plan, zone, done: booked }), line: on.line && on.lineField ? cleanLine(a.line) : "" }) });
   // Last, because the note above says this call is done. Without an hour or a status in it no reminder starts again (tried on
-  // a test booking, 27 Dec 2026). A video call is left alone: its entry carries the link the person already has.
-  const entry = !booked && coming?.calendarId === CALENDARS.call && entryChange(coming, contact, a);
+  // a test booking, 27 Dec 2026). A Google Meet is left alone: his alert before the call has the notes, and a change in the
+  // seconds after he booked it would swap the link that the person was just sent.
+  const entry = !booked && coming && !coming.video && entryChange(coming, contact, a);
   if (entry) {
     try { await ghl("PUT", `/calendars/events/appointments/${coming.id}`, { ...entry, toNotify: false }); log("calendar entry: written"); }
     catch (e) { log(`calendar entry: ${/^GoHighLevel /.test(e.message) ? e.message : e.name}`); }
