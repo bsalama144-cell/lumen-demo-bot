@@ -2,7 +2,10 @@
 # Every client site's home page: answers 200 over HTTPS, links to his business number, no noindex, robots.txt lets
 # Googlebot and Bingbot in. A copy of lumen-clients .github/workflows/uptime.yml, run by "clients bridge" until
 # 1 Jan 2027 (bridge/mirror.mjs says why). A new client site: add his domain and number here and in lumen-clients.
+# CHATS: a file to write each site's chat to (slug=https://domain, from the chat tag on his home page) for the daily
+# question in bridge/chat-ask.mjs. A site with no chat gets a note, not a failure.
 set -u
+CHATS="${CHATS:-/dev/null}"
 cd "$(mktemp -d)"
 cat > search_check.py <<'PY'
 import os, re, sys, urllib.robotparser
@@ -41,6 +44,8 @@ while read -r domain digits; do
   rcode=$(curl -sS -L --max-time 20 -A "$UA" -o robots.txt -w "%{http_code}" "https://$domain/robots.txt" 2>/dev/null) || rcode="000"
   [ "$rcode" = "200" ] || rm -f robots.txt
   if ! search=$(python3 search_check.py "$domain"); then echo "FAILED: $domain $search"; fail=1; continue; fi
+  chat=$(grep -o '<script[^>]*/chat\.js[^>]*>' page.html | grep -o 'data-site="[a-z0-9-]*"' | head -1 | cut -d'"' -f2)
+  if [ -n "$chat" ]; then echo "$chat=https://$domain" >> "$CHATS"; else search="${search:+$search; }no chat on the home page"; fi
   if [ -n "$search" ]; then echo "ok: $domain (note: $search)"; else echo "ok: $domain"; fi
 done <<'EOF'
 tintprosukiah.com 7073135363

@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { mirrorTree, refuseSecrets, SCRIPTS } from "../bridge/mirror.mjs";
+import { pickForDay } from "../bridge/chat-pick.mjs";
 
 function write(root, rel, body = "x") {
   const p = path.join(root, rel);
@@ -121,4 +123,97 @@ test("the bridge workflow runs only by hand or on its two clocks, on the copy, a
   assert.match(y, /-ge 20270101/);
   assert.equal((y.match(/contents: write/g) || []).length, 1);
   assert.doesNotMatch(y, /upload-artifact|GHL_TOKEN|CLAUDE_CODE|APIFY/);
+});
+
+// The daily uptime run also asks five chats a question. From 17 to 27 Dec 2026 every chat gave an error to all but its
+// fixed answers, and no check saw it: the hours question the live check asks has a fixed answer.
+const CHATS = Array.from({ length: 15 }, (_, i) => `shop${i}=https://shop${i}.com`);
+
+test("the daily question goes to five chats a day, and to every one of them in three days", () => {
+  const day = (n) => pickForDay(CHATS, 5, new Date(Date.UTC(2026, 11, 28 + n, 11, 13)));
+  assert.equal(day(0).length, 5);
+  assert.deepEqual([...day(0), ...day(1), ...day(2)].sort(), [...CHATS].sort());
+  assert.deepEqual(day(3), day(0));
+  assert.deepEqual(pickForDay(CHATS.slice(0, 3), 5, new Date()), CHATS.slice(0, 3));
+  const sixteen = [...CHATS, "new=https://new.com"];
+  const seen = new Set([0, 1, 2, 3].flatMap((n) => pickForDay(sixteen, 5, new Date(Date.UTC(2026, 11, 28 + n)))));
+  assert.equal(seen.size, 16);
+  assert.deepEqual(pickForDay([], 5, new Date()), []);
+});
+
+function ask(env, answer) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ask-"));
+  fs.writeFileSync(path.join(dir, "stub.mjs"), `globalThis.setTimeout = (f) => { queueMicrotask(f); };
+globalThis.fetch = async (url, o = {}) => {
+  if (!String(url).includes("/api/chat")) return { ok: true, status: 200, text: async () => "x" };
+  const a = ${answer};
+  return { ok: a.status === 200, status: a.status, json: async () => a.body };
+};`);
+  if (env.CHATS_LIST) fs.writeFileSync(path.join(dir, "chats.txt"), env.CHATS_LIST.join("\n") + "\n");
+  const { CHATS_LIST, ...rest } = env;
+  const r = spawnSync(process.execPath, ["--import", path.join(dir, "stub.mjs"), new URL("../bridge/chat-ask.mjs", import.meta.url).pathname],
+    { env: { PATH: process.env.PATH, ...(CHATS_LIST ? { SITES_FILE: path.join(dir, "chats.txt") } : {}), ...rest }, encoding: "utf8" });
+  return { code: r.status, out: r.stdout + r.stderr };
+}
+
+test("the daily question passes only on an answer the AI model itself wrote", () => {
+  const model = `{ status: 200, body: { reply: "We fix cars.", model: "@cf/google/gemma-4-26b-a4b-it" } }`;
+  const good = ask({ CHATS_LIST: CHATS, PICK: "5" }, model);
+  assert.equal(good.code, 0, good.out);
+  assert.equal((good.out.match(/^PASS {2}shop/gm) || []).length, 5);
+  assert.match(good.out, /5 of 15 chats today/);
+  const fixed = ask({ CHATS_LIST: CHATS, PICK: "5" }, `{ status: 200, body: { reply: "We are open.", model: "scripted" } }`);
+  assert.equal(fixed.code, 1);
+  assert.match(fixed.out, /FAILED: shop\d+\.com chat: a fixed answer/);
+  const broken = ask({ CHATS_LIST: CHATS, PICK: "5" }, `{ status: 502, body: { error: "upstream" } }`);
+  assert.equal(broken.code, 1);
+  assert.match(broken.out, /FAILED: shop\d+\.com chat answered 502 upstream/);
+  const spent = ask({ CHATS_LIST: CHATS, PICK: "5" }, `{ status: 503, body: { error: "quota" } }`);
+  assert.equal(spent.code, 1);
+  assert.match(spent.out, /free AI allowance is used up/);
+});
+
+test("the backup model answering is said, and does not fail the day", () => {
+  const r = ask({ CHATS_LIST: CHATS.slice(0, 2), PICK: "5" }, `{ status: 200, body: { reply: "We fix cars.", model: "@cf/zai-org/glm-4.7-flash" } }`);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /note: glm-4\.7-flash answered/);
+});
+
+test("no chat on any site fails the daily question", () => {
+  const r = ask({ CHATS_LIST: [], PICK: "5" }, `{ status: 200, body: {} }`);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /no site has a chat/);
+});
+
+test("asked by hand, a fixed answer is still an answer", () => {
+  const r = ask({ SITES: CHATS[0], QUESTIONS: "What are your hours?" }, `{ status: 200, body: { reply: "We are open.", model: "scripted" } }`);
+  assert.equal(r.code, 0, r.out);
+});
+
+test("the uptime check writes down each site's chat, and says which site has none", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "up-"));
+  // a stand-in for curl: every site answers, and only suncoastfloors.com has no chat tag
+  fs.writeFileSync(path.join(dir, "curl"), `#!/usr/bin/env bash
+out=""; heads=""; url="\${@: -1}"
+while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift ;; -D) heads="$2"; shift ;; esac; shift; done
+[ -n "$heads" ] && : > "$heads"
+case "$url" in
+  */robots.txt) echo "User-agent: *" > "$out" ;;
+  *) d="\${url#https://}"; d="\${d%/}"
+     n=$(grep "^$d " "$NUMBERS" | cut -d' ' -f2)
+     { echo "<a href=\\"tel:+1$n\\">Call</a>"
+       [ "$d" = suncoastfloors.com ] || echo "<script src=\\"https://lumen-chat.bsalama144.workers.dev/chat.js?v=7\\" data-site=\\"slug-\${d%.com}\\" defer></script>"; } > "$out" ;;
+esac
+printf 200
+`, { mode: 0o755 });
+  const script = new URL("../bridge/uptime.sh", import.meta.url).pathname;
+  const list = fs.readFileSync(script, "utf8").match(/<<'EOF'\n([\s\S]*?)\nEOF/)[1];
+  fs.writeFileSync(path.join(dir, "numbers"), list + "\n");
+  const r = spawnSync("bash", [script], { env: { PATH: `${dir}:${process.env.PATH}`, NUMBERS: path.join(dir, "numbers"), CHATS: path.join(dir, "chats.txt") }, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /ok: suncoastfloors\.com \(note: no chat on the home page\)/);
+  assert.match(r.stdout, /^ok: smctowing\.com$/m);
+  const chats = fs.readFileSync(path.join(dir, "chats.txt"), "utf8").trim().split("\n");
+  assert.equal(chats.length, list.split("\n").length - 1);
+  assert.ok(chats.includes("slug-smctowing=https://smctowing.com"));
 });
