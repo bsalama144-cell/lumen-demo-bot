@@ -55,6 +55,10 @@
       "project": "lumen-admdiesel",
       "preview": "until his launch"
     },
+    "lumen-inlandmobilerv": {
+      "mode": "site",
+      "project": "lumen-inlandmobilerv"
+    },
     "lumen-firstandbestmechanical": {
       "mode": "site",
       "project": "lumen-firstandbestmechanical",

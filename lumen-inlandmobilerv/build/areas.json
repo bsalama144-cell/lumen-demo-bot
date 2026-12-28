@@ -1,0 +1,25 @@
+{
+  "areas": [
+    {
+      "slug": "nampa"
+    },
+    {
+      "slug": "boise"
+    },
+    {
+      "slug": "meridian"
+    },
+    {
+      "slug": "caldwell"
+    },
+    {
+      "slug": "kuna"
+    },
+    {
+      "slug": "mountain-home"
+    },
+    {
+      "slug": "ontario"
+    }
+  ]
+}
