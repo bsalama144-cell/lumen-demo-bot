@@ -9,6 +9,17 @@ export function wireMenu() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
 }
 
+// A field reports its change while the finger is already down on the next button. Redraw that button then and the press is lost: in Safari
+// the first tap on Pay, right after the ZIP code, did nothing. So drawing that follows a change waits until the press is over.
+let pressed = false; const later = [];
+const lift = () => { pressed = false; for (const f of later.splice(0)) f(); };
+if (globalThis.document) {
+  addEventListener('mousedown', () => { pressed = true; }, true);
+  addEventListener('mouseup', () => { setTimeout(lift); }, true);
+  addEventListener('click', () => { pressed = false; setTimeout(lift); }, true);
+}
+export const calm = (f) => { if (pressed) { later.push(f); setTimeout(lift, 700); } else f(); };
+
 export const dollars = (c) => `$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const rolls = (n) => `${n} roll${n === 1 ? '' : 's'}`;

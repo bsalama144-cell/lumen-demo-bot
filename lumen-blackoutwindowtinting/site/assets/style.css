@@ -9,7 +9,9 @@ html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:cal
 body{margin:0;background:#fff;color:var(--body);font:400 18px/1.55 "Instrument Sans",system-ui,sans-serif}
 img,svg{display:block;max-width:100%;height:auto}
 a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1.5px}
-p{margin:0 0 1em;text-wrap:pretty}
+p{margin:0 0 1em}
+/* no last word alone on a line. Safari breaks one line too many with it in a box that hugs its text, so Safari goes without */
+@supports (text-wrap:pretty) and (not (-webkit-hyphens:none)){p{text-wrap:pretty}}
 h1,h2,h3{margin:0;color:var(--ink);font-family:"Blackout Letters","Arial Black",Impact,sans-serif;font-weight:400;line-height:1;letter-spacing:-.012em;text-wrap:balance}
 .in{width:min(100% - 40px,1320px);margin-inline:auto}
 section{padding:112px 0}

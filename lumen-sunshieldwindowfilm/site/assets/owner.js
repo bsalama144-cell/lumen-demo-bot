@@ -1,5 +1,5 @@
 // Blake's side of the store: orders to ship, what is on the shelf, and the settings. Made for his phone first.
-import { STATES, api, dollars, esc, rolls, smsLink, trackLink } from './shared.js?v=d68017ea';
+import { STATES, api, dollars, esc, rolls, smsLink, trackLink } from './shared.js?v=5b4f0218';
 
 const root = document.querySelector('[data-desk]'), $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
 let data = null, tab = location.hash.slice(1) || 'orders', openForm = '', toastTimer;
@@ -25,6 +25,27 @@ async function load(quiet = false) {
   if (!r.ok) { if (quiet) return; if (!data) root.innerHTML = `<div class="login"><h1>Store desk</h1><p class="err">${esc(r.data.error)}</p><button class="btn sun" data-act="retry">Try again</button></div>`; else say(r.data.error, true); return; }
   data = r.data; draw();
 }
+
+// ---------------------------------------------------------------- this phone buzzes when an order comes in
+// On an iPhone that works only from the Home Screen (Apple's rule), so in Safari the page tells him how to put it there.
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const HERE = matchMedia('(pointer: coarse)').matches ? 'phone' : 'computer', BUZZES = HERE === 'phone' ? 'buzz' : 'show an alert';
+const canBuzz = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const worker = canBuzz ? navigator.serviceWorker.register('/owner/sw.js').then(() => navigator.serviceWorker.ready).catch(() => null) : Promise.resolve(null);
+let buzz = '', known = false;      // on, off, blocked, home (an iPhone that has to add it first), or nothing where there are no alerts
+async function lookBuzz() {
+  if (!data) return;
+  const reg = await worker, sub = await reg?.pushManager.getSubscription();
+  buzz = sub ? 'on' : !reg ? (iPhone && !canBuzz ? 'home' : '') : Notification.permission === 'denied' ? 'blocked' : 'off';
+  if (sub && !known) known = (await act('phone', { sub: sub.toJSON() })).ok;      // the store drops every phone when the password changes
+  if (data && !openForm && !waits.size) draw();
+}
+const BUZZ = {
+  on: `<p><b>This ${HERE} ${HERE === 'phone' ? 'buzzes' : 'shows an alert'} when an order comes in,</b> even when this page is closed.</p><div class="acts"><button class="btn line" data-act="hush">Turn it off</button></div>`,
+  off: `<p><b>Want this ${HERE} to ${BUZZES} when an order comes in?</b> It works even when this page is closed.</p><div class="acts"><button class="btn dark" data-act="buzz">Turn it on</button></div>`,
+  home: '<p><b>Want your iPhone to buzz when an order comes in?</b> Open the Share menu, tap <b>Add to Home Screen</b>, then open Store desk from there and sign in.</p>',
+  blocked: `<p><b>Order alerts are blocked on this ${HERE}.</b> Allow notifications for Store desk in ${HERE === 'phone' ? 'the phone’s' : 'the browser’s'} settings, then come back here.</p>`,
+};
 
 // ---------------------------------------------------------------- the page
 const toShip = () => data.orders.filter((o) => o.status === 'paid');
@@ -66,6 +87,7 @@ ${form || back ? '' : `<div class="acts">${o.status === 'paid' ? `<button class=
 function orders() {
   const ship = toShip(), wait = data.orders.filter((o) => o.status === 'pending'), done = data.orders.filter((o) => o.status === 'shipped'), gone = data.orders.filter((o) => o.status === 'refunded');
   return `<h1>${ship.length ? `${ship.length} to ship` : 'Nothing to ship'}</h1>
+${buzz && buzz !== 'on' ? `<section class="buzz">${BUZZ[buzz]}</section>` : ''}
 ${ship.length ? ship.map(card).join('') : `<p class="empty">New orders show up here by themselves.${data.square ? ' Square also emails you each time one is paid.' : ''}</p>`}
 ${wait.length ? `<h2>Paying right now</h2><p class="fine">These rolls are held for up to 30 minutes. If the shop doesn’t pay, they go back on the shelf by themselves.</p><ul class="plain">${wait.map((o) => `<li><b>${esc(o.shop)}</b><span>${rolls(o.items.reduce((n, i) => n + i.qty, 0))}, ${dollars(o.total)}</span></li>`).join('')}</ul>` : ''}
 ${done.length ? `<details class="more"${openForm === 'done' ? ' open' : ''}><summary>Shipped (${done.length})</summary>${done.map(card).join('')}</details>` : ''}
@@ -113,6 +135,7 @@ const money = (c) => (c / 100).toFixed(c % 100 ? 2 : 0);
 function settings() {
   const s = data.ship, all = data.allStates, same = (list) => list.length === s.states.length, area = !s.states.length ? 'none' : same(data.lower48) && !s.states.includes('AK') && !s.states.includes('HI') ? 'lower48' : same(all) ? 'all' : 'some';
   return `<h1>Settings</h1>
+${buzz ? `<section class="block"><h2>Order alerts</h2>${BUZZ[buzz]}</section>` : ''}
 <form class="block" data-do="save-ship"><h2>Shipping</h2>
 <div class="pair"><div><label for="shipFirst">First roll</label><input id="shipFirst" name="shipFirst" inputmode="decimal" value="${money(s.shipFirst)}"></div><div><label for="shipExtra">Each roll after</label><input id="shipExtra" name="shipExtra" inputmode="decimal" value="${money(s.shipExtra)}"></div></div>
 <label for="freeFrom">Free shipping from this many rolls (0 for never)</label><input id="freeFrom" name="freeFrom" inputmode="numeric" value="${s.freeFrom}">
@@ -140,7 +163,7 @@ async function done(r, text) {
 const forms = {
   async login(f) {
     const r = await act('login', { password: f.password.value });
-    if (r.ok) { root.innerHTML = '<p class="note">Loading.</p>'; await load(); return; }
+    if (r.ok) { root.innerHTML = '<p class="note">Loading.</p>'; await load(); lookBuzz(); return; }
     const err = $('.err'); err.textContent = r.data.error; err.hidden = false; f.password.select();
   },
   async ship(f) {
@@ -156,7 +179,7 @@ const forms = {
     await done(await act('ship', { shipFirst: cents(f.shipFirst.value), shipExtra: cents(f.shipExtra.value), freeFrom: Number(f.freeFrom.value || 0), pickup: f.pickup.checked, pickupAt: f.pickupAt.value, states, taxBp: Math.round(Number(f.tax.value || 0) * 100) }), 'Saved.');
   },
   async square(f) { const r = await act('square', { token: f.token.value }); if (await done(r)) say(`Connected to ${r.data.name}.`); },
-  async password(f) { const r = await act('password', { old: f.old.value, new: f.new.value }); if (r.ok) { f.reset(); say('Password changed. Other phones are signed out.'); } else say(r.data.error, true); },
+  async password(f) { const r = await act('password', { old: f.old.value, new: f.new.value }); if (r.ok) { f.reset(); say('Password changed. Other phones are signed out.'); known = false; lookBuzz(); } else say(r.data.error, true); },
 };
 root.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, b = $('[type=submit]', f); if (b.disabled) return;
@@ -164,6 +187,15 @@ root.addEventListener('submit', async (e) => {
 });
 const buttons = {
   retry: () => load(), close: () => { openForm = ''; draw(); },
+  async buzz() {
+    let sub; try { sub = await (await worker).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: data.push }); } catch { await lookBuzz(); if (buzz === 'off') say(`This ${HERE} didn’t turn it on. Try once more.`, true); return; }
+    const r = await act('phone', { sub: sub.toJSON(), test: true }); if (!r.ok) { await sub.unsubscribe(); say(r.data.error, true); return; }
+    known = true; await lookBuzz(); say(`It’s on. We just sent this ${HERE} a test.`);
+  },
+  async hush() {
+    const sub = await (await worker)?.pushManager.getSubscription(); if (sub) { await act('phoneoff', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    known = false; await lookBuzz(); say(`Off. This ${HERE} stays quiet.`);
+  },
   ship: (b) => open(`ship-${b.closest('[data-order]').dataset.order}`, '#tracking'), refund: (b) => open(`refund-${b.closest('[data-order]').dataset.order}`),
   price: (b) => open(`price-${b.closest('[data-series]').dataset.series}`, '#price'), add: (b) => open(`add-${b.closest('[data-series]').dataset.series}`, '#vlt'),
   async told(b) { const el = b.closest('[data-phone]'); await done(await act('told', { shade: el.dataset.shade, phone: el.dataset.phone })); },
@@ -195,4 +227,4 @@ root.addEventListener('focusin', (e) => { if (e.target.matches('.step input')) e
 const idle = () => data && !document.hidden && !openForm && tab === 'orders' && !waits.size;
 setInterval(() => { if (idle()) load(true); }, 45000);
 document.addEventListener('visibilitychange', () => { if (idle()) load(true); });
-load();
+load().then(lookBuzz);

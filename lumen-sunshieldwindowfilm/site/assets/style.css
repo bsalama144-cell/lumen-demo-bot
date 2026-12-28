@@ -10,7 +10,8 @@ html{scroll-behavior:smooth;scroll-padding-top:96px;-webkit-text-size-adjust:100
 body{margin:0;background:#fff;color:var(--text);font:450 17px/1.55 Archivo,Arial,sans-serif;font-stretch:100%;-webkit-font-smoothing:antialiased}
 img{display:block;max-width:100%;height:auto}
 h1,h2,h3,p,ul,ol,fieldset,table{margin:0;padding:0}
-p{text-wrap:pretty}
+/* no last word alone on a line. Safari breaks one line too many with it in a box that hugs its text, so Safari goes without */
+@supports (text-wrap:pretty) and (not (-webkit-hyphens:none)){p{text-wrap:pretty}}
 ul,ol{list-style:none}
 fieldset{border:0;min-width:0}
 legend{padding:0}

@@ -1,5 +1,5 @@
 // The practice copy's stand-in for Square's card page. It has no card fields on purpose and only works while practice is on.
-import { api, dollars, dropOpen, esc, rolls, wireMenu } from './shared.js?v=d68017ea';
+import { api, dollars, dropOpen, esc, rolls, wireMenu } from './shared.js?v=5b4f0218';
 
 wireMenu();
 const root = document.querySelector('[data-pay]'), k = new URLSearchParams(location.search).get('k') || '', order = `/order/?k=${encodeURIComponent(k)}`;

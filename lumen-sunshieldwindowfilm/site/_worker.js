@@ -63,6 +63,75 @@ async function unseal(env, sealed) {
 const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(18))).replace(/\+/g, '-').replace(/\//g, '_');
 const whoIs = async (request, env) => (await hmac(env.STORE_SECRET, `who:${request.headers.get('CF-Connecting-IP') || 'local'}`)).slice(0, 16);
 
+// ---------------------------------------------------------------- his phone buzzes when an order comes in
+// Web Push, which every browser has: the store signs the message (RFC 8292) and locks it for that one phone (RFC 8291), and Apple's or
+// Google's own service carries it there. Nothing to pay and no app to install.
+
+const url64 = (buf) => b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unurl64 = (s) => unb64(s.replace(/-/g, '+').replace(/_/g, '/'));
+const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
+const ECDH = { name: 'ECDH', namedCurve: 'P-256' }, ECDSA = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
+function join(...parts) {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.byteLength, 0)); let at = 0;
+  for (const p of parts) { out.set(new Uint8Array(p), at); at += p.byteLength; }
+  return out;
+}
+async function hkdf(salt, from, info, bytes) {
+  return crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', from, 'HKDF', false, ['deriveBits']), bytes * 8);
+}
+// The store's own signing key: it makes the pair the first time, and keeps the private half sealed.
+async function pushKeys(env) {
+  for (;;) {
+    const had = await env.DB.prepare("SELECT value FROM settings WHERE key = 'push'").first('value');
+    if (had) { const k = JSON.parse(had); return { pub: k.pub, sign: async () => crypto.subtle.importKey('jwk', JSON.parse(await unseal(env, k.key)), ECDSA, false, ['sign']) }; }
+    const pair = await crypto.subtle.generateKey(ECDSA, true, ['sign', 'verify']);
+    const value = JSON.stringify({ pub: url64(await crypto.subtle.exportKey('raw', pair.publicKey)), key: await seal(env, JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey))) });
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('push', ?) ON CONFLICT (key) DO NOTHING").bind(value).run();
+  }
+}
+const passes = new Map();      // the signed pass for each push service, used for half a day (Apple asks not to make one for every message)
+async function passFor(env, keys, service) {
+  const id = `${keys.pub} ${service}`, had = passes.get(id); if (had?.until > now() + 3600) return had.jwt;
+  const until = now() + 43200, part = (o) => url64(enc.encode(JSON.stringify(o)));
+  const text = `${part({ typ: 'JWT', alg: 'ES256' })}.${part({ aud: service, exp: until, sub: env.origin })}`;
+  const jwt = `${text}.${url64(await crypto.subtle.sign(ECDSA, await keys.sign(), enc.encode(text)))}`;
+  passes.set(id, { jwt, until });
+  return jwt;
+}
+async function lockFor(phone, text) {
+  const theirs = unurl64(phone.p256dh), pair = await crypto.subtle.generateKey(ECDH, true, ['deriveBits']), ours = await crypto.subtle.exportKey('raw', pair.publicKey);
+  const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', theirs, ECDH, false, []) }, pair.privateKey, 256);
+  const from = await hkdf(unurl64(phone.auth), shared, join(enc.encode('WebPush: info\0'), theirs, ours), 32), salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', await hkdf(salt, from, enc.encode('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, ['encrypt']);
+  const iv = await hkdf(salt, from, enc.encode('Content-Encoding: nonce\0'), 12);
+  return join(salt, new Uint8Array([0, 0, 16, 0, 65]), ours, await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, join(enc.encode(text), new Uint8Array([2]))));
+}
+// Sends one message to these phones. A phone that turned alerts off answers 404 or 410 and comes off the list.
+async function buzz(env, phones, message) {
+  if (!phones.length) return 0;
+  const keys = await pushKeys(env), text = JSON.stringify(message);
+  const sent = await Promise.all(phones.map(async (p) => {
+    try {
+      const service = new URL(p.endpoint).origin, r = await fetch(p.endpoint, {
+        method: 'POST', body: await lockFor(p, text), signal: AbortSignal.timeout(8000),
+        headers: { Authorization: `vapid t=${await passFor(env, keys, service)}, k=${keys.pub}`, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' },
+      });
+      if (r.status === 404 || r.status === 410) await env.DB.prepare('DELETE FROM phones WHERE endpoint = ?').bind(p.endpoint).run();
+      else if (!r.ok) console.log(`alert to ${service}: ${r.status} ${(await r.text()).slice(0, 200)}`);
+      return r.ok;
+    } catch (e) { console.log(`alert: ${e.message}`); return false; }
+  }));
+  return sent.filter(Boolean).length;
+}
+// Runs after the answer has gone out, so a slow or broken alert never holds up or loses an order.
+async function orderAlert(env, id) {
+  try {
+    const phones = (await env.DB.prepare('SELECT endpoint, p256dh, auth FROM phones').all()).results; if (!phones.length) return;
+    const o = await getOrder(env, 'id', id), n = (await getItems(env, id)).reduce((sum, i) => sum + i.qty, 0);
+    await buzz(env, phones, { title: `${o.practice ? 'Practice order' : 'New order'}, ${dollars(o.total_cents)}`, body: `${n} roll${n === 1 ? '' : 's'} for ${o.shop}, ${o.method === 'pickup' ? 'pickup' : `${o.city}, ${o.state}`}`, tag: number(o.id) });
+  } catch (e) { console.log(`alert for order ${id}: ${e.message}`); }
+}
+
 // ---------------------------------------------------------------- what is in the store
 
 async function readStore(env) {
@@ -124,7 +193,7 @@ async function markPaid(env, order, paymentId = '') {
   const t = now();
   const r = await env.DB.prepare("UPDATE orders SET status = 'paid', paid_at = ?2, square_payment_id = ?3 WHERE id = ?1 AND status = 'pending'")
     .bind(order.id, t, paymentId).run();
-  if (r.meta.changes === 1) return;
+  if (r.meta.changes === 1) { env.after(orderAlert(env, order.id)); return; }
   // The money came in after the hold ended and the rolls went back: take them again, or flag the order when they are gone.
   const late = await getOrder(env, 'id', order.id);
   if (!late || !['expired', 'canceled'].includes(late.status)) return;
@@ -140,6 +209,7 @@ async function markPaid(env, order, paymentId = '') {
   } catch {
     await paid(1).run();
   }
+  env.after(orderAlert(env, order.id));
 }
 
 // ---------------------------------------------------------------- Square
@@ -468,7 +538,7 @@ async function ownerState(env) {
   ]);
   return json({
     waits: waits.results.map((w) => ({ shade: w.shade_id, phone: w.phone, at: w.created_at })), sold: Object.fromEntries(sold.results.map((r) => [r.shade_id, r.n])),
-    practice: isPractice(env, store), square: store.square ? { name: store.square.name, env: store.square.env } : null,
+    push: (await pushKeys(env)).pub, practice: isPractice(env, store), square: store.square ? { name: store.square.name, env: store.square.env } : null,
     ship: store.ship, allStates: ALL_STATES, lower48: LOWER_48,
     series: store.series.map((s) => ({ id: s.id, name: s.name, price: s.price_cents,
       shades: store.shades.filter((v) => v.series_id === s.id).map((v) => ({ id: v.id, vlt: v.vlt, left: v.stock, on: Boolean(v.active) })) })),
@@ -553,11 +623,21 @@ const owner = {
     await saveSetting(env, 'store', JSON.stringify(s));
     return {};
   },
+  // This phone wants to hear about new orders. "test" sends it one right away, so he sees that it works.
+  async phone(b, env) {
+    const endpoint = String(b.sub?.endpoint ?? ''), p256dh = String(b.sub?.keys?.p256dh ?? ''), auth = String(b.sub?.keys?.auth ?? ''), url = URL.canParse(endpoint) ? new URL(endpoint) : null;
+    if (url?.protocol !== 'https:' || !PUSH_HOSTS.test(url.hostname) || endpoint.length > 1000 || !/^[\w-]{87}=?$/.test(p256dh) || !/^[\w-]{22}(==)?$/.test(auth)) throw new Refuse(400, 'This browser can\'t get alerts from the store.');
+    await env.DB.prepare('INSERT INTO phones (endpoint, p256dh, auth, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (endpoint) DO UPDATE SET p256dh = ?2, auth = ?3').bind(endpoint, p256dh, auth, now()).run();
+    if (b.test && !await buzz(env, [{ endpoint, p256dh, auth }], { title: 'Order alerts are on', body: 'This is how a new order shows up on this phone.', tag: 'test' })) throw new Refuse(502, 'The test alert didn\'t go out. Turn it off and on again.');
+    return {};
+  },
+  async phoneoff(b, env) { await env.DB.prepare('DELETE FROM phones WHERE endpoint = ?').bind(String(b.endpoint ?? '')).run(); return {}; },
   async password(b, env, store) {
     if (!same(await hashPassword(env, String(b.old ?? '')), await currentPassword(env, store))) throw new Refuse(401, 'The password you have now is not right.');
     if (String(b.new ?? '').length < 10) throw new Refuse(400, 'Use at least 10 characters.');
     const hash = await hashPassword(env, String(b.new));
     await saveSetting(env, 'password', hash);
+    await env.DB.prepare('DELETE FROM phones').run();      // the other phones are signed out, so they stop buzzing too
     return { cookie: await sessionCookie(env, { ...store, password: hash }) };
   },
   // He pastes his Square access token. It is checked, his location is read, Square is told where to report payments,
@@ -667,8 +747,8 @@ const GET = { '/api/stock': async (r, env) => json(publicStore(env, await freshS
 const POST = { '/api/checkout': checkout, '/api/wait': askBack, '/api/order/cancel': buyerCancels, '/api/practice/pay': practicePay, '/api/square': squareWebhook };
 
 export default {
-  async fetch(request, env) {
-    const url = new URL(request.url), path = url.pathname.replace(/\/+$/, '') || '/';
+  async fetch(request, bound, ctx) {
+    const url = new URL(request.url), env = { ...bound, origin: url.origin, after: (job) => ctx.waitUntil(job) }, path = url.pathname.replace(/\/+$/, '') || '/';
     if (!path.startsWith('/api')) return page(request, env);
     try {
       if (request.method === 'GET' && Object.hasOwn(GET, path)) return await GET[path](request, env);

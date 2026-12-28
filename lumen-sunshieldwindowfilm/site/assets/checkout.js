@@ -1,5 +1,5 @@
 // Check out: the shop's details on the left, its order on the right, then the card page.
-import { api, buyerDetails, cartLines, dollars, dropOpen, esc, openOrder, orderText, pallet, readCart, rolls, saveBuyer, saveCart, sendOrder, setOpen, smsLink, STATES, totals, waiting, wireMenu } from './shared.js?v=d68017ea';
+import { STATES, api, buyerDetails, calm, cartLines, dollars, dropOpen, esc, openOrder, orderText, pallet, readCart, rolls, saveBuyer, saveCart, sendOrder, setOpen, smsLink, totals, waiting, wireMenu } from './shared.js?v=5b4f0218';
 
 const TEL = '+18037074058', PHONE = '(803) 707-4058';
 const root = document.querySelector('[data-checkout]'), $ = (s, el = root) => el.querySelector(s);
@@ -40,7 +40,7 @@ ${field('zip', 'ZIP code', { auto: 'postal-code', mode: 'numeric', max: 10, valu
   const form = $('form');
   form.addEventListener('submit', send);
   $('[data-sum]').addEventListener('click', (e) => { const b = e.target.closest('[data-send]'); if (b) sendOrder(cart, b); });
-  form.addEventListener('change', () => { sum(); });
+  form.addEventListener('change', () => { calm(sum); });
   form.addEventListener('input', (e) => { const f = e.target.closest('[data-f]'); if (f) wrong(f.dataset.f, ''); });
   sum();
 }
@@ -50,7 +50,7 @@ function sum() {
   $('[data-address]').hidden = m === 'pickup'; $('[data-pickup]').hidden = m !== 'pickup';
   $('[data-sum]').innerHTML = `${pallet(lines)}<ul class="lines">${lines.map((l) => `<li><span><b>${l.qty}</b> x ${esc(l.name)} ${l.vlt}%</span><span>${dollars(l.qty * l.price)}</span></li>`).join('')}</ul>
 <dl class="sums"><dt>${rolls(t.rolls)}</dt><dd>${dollars(t.subtotal)}</dd><dt>${m === 'pickup' ? 'Pickup' : 'Shipping'}</dt><dd>${t.shipping ? dollars(t.shipping) : 'Free'}</dd>${t.tax ? `<dt>Sales tax</dt><dd>${dollars(t.tax)}</dd>` : ''}<dt class="all">Total</dt><dd class="all">${dollars(t.total)}</dd></dl><p class="edit"><a href="/#order">Change the order</a><button class="send" type="button" data-send>Send this order to someone</button></p>`;
-  $('.pay').textContent = store.canPay ? `Pay ${dollars(t.total)}` : 'Text us this order';
+  if (!busy) $('.pay').textContent = store.canPay ? `Pay ${dollars(t.total)}` : 'Text us this order';
 }
 function wrong(name, text) {
   const f = $(`[data-f="${CSS.escape(name)}"]`); if (!f) return false;
@@ -74,14 +74,14 @@ async function send(e) {
     if (input && !first && input.getAttribute('aria-invalid') === 'true') first = input;
   }
   if (first) { first.focus(); return; }
-  const lines = cartLines(cart, store), top = $('.top-err'), button = $('.pay'), label = button.textContent;
+  const lines = cartLines(cart, store), top = $('.top-err'), button = $('.pay');
   const { note, ...keep } = buyer; saveBuyer(keep);
   const text = `${orderText(lines)}${buyer.shop}\n${buyer.contact}, ${buyer.phone}\n${buyer.method === 'pickup' ? 'Pickup' : `Ship to ${[buyer.address1, buyer.address2, buyer.city, buyer.state, buyer.zip].filter(Boolean).join(', ')}`}${note ? `\n${note}` : ''}`;
   if (!store.canPay) { location.href = smsLink(TEL, text); return; }
   busy = true; button.disabled = true; button.textContent = 'One moment'; top.hidden = true;
   const r = await api('/api/checkout', { attempt, items: lines.map((l) => ({ id: l.id, qty: l.qty })), buyer });
   if (r.ok) { setOpen(r.data.k); location.href = r.data.url; return; }
-  busy = false; button.disabled = false; button.textContent = label; if (r.status) attempt = crypto.randomUUID();
+  busy = false; button.disabled = false; sum(); if (r.status) attempt = crypto.randomUUID();
   if (r.data.short) {
     for (const s of r.data.short) cart = { ...cart, [s.id]: s.left };
     cart = saveCart(cart); message = esc(r.data.error);

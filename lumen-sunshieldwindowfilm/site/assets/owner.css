@@ -17,6 +17,7 @@
 .desk .fine+input{margin-top:10px}.desk input+.fine{margin-top:10px}
 .desk label+.fine{margin-top:-2px}
 .empty{font-size:18px}
+.buzz{background:#ffefcf;padding:16px 18px 18px;margin:0 0 20px}.buzz p{margin:0;font-size:18px}.buzz .acts{margin-top:12px}
 .login{max-width:400px;margin:0 auto;padding:44px 20px}
 .login img{height:auto;aspect-ratio:auto;object-fit:contain;background:var(--ink);border-radius:4px;padding:14px 10px;width:100%}
 .login h1{font-size:38px;margin:26px 0 18px}

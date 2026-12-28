@@ -1,5 +1,5 @@
 // The pages a shop looks at: the menu, the film over the sun, the shelf, and the order that comes off it.
-import { across, api, boxes, cartLines, closest, doneOrders, dollars, dropOpen, esc, glow, hasOpen, openOrder, orderText, pallet, readCart, readSent, readTyped, rolls, saveCart, saveWaits, sendOrder, seriesBlock, smsLink, stepper, totals, waiting, waitsFor, wireMenu } from './shared.js?v=d68017ea';
+import { across, api, boxes, calm, cartLines, closest, doneOrders, dollars, dropOpen, esc, glow, hasOpen, openOrder, orderText, pallet, readCart, readSent, readTyped, rolls, saveCart, saveWaits, sendOrder, seriesBlock, smsLink, stepper, totals, waiting, waitsFor, wireMenu } from './shared.js?v=5b4f0218';
 
 const TEL = '+18037074058';
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -60,9 +60,8 @@ async function set(id, to) {
   const was = cart[id] || 0, qty = Math.max(0, Math.min(f.v.left, Math.floor(to(was)) || 0)), el = sheet && cell(id);
   if (qty === was + 1 && el) carry(el);
   cart = saveCart({ ...cart, [id]: qty });
-  if (el) paint(el);
-  if (more.id === id) showMore();
-  tally();
+  for (const a of $$('[data-go]')) a.href = goes();      // a number typed and then straight to this link: it carries the new order
+  calm(() => { if (el) paint(el); if (more.id === id) showMore(); tally(); });
   return qty;
 }
 // the roll you took, on its way to your order
@@ -178,23 +177,24 @@ document.addEventListener('click', async (e) => {
 
 // ---- what the shop has so far: the pallet beside the shelf, the header, the phone's bottom bar
 const bar = $('[data-bar]'), barStart = bar?.innerHTML, slip = $('[data-slip]'), badge = $('[data-cart]');
+const goes = () => (store.canPay ? '/checkout/' : smsLink(TEL, orderText(cartLines(cart, store))));
 function tally() {
-  const lines = cartLines(cart, store), t = totals(lines, store.ship), text = smsLink(TEL, orderText(lines));
+  const lines = cartLines(cart, store), t = totals(lines, store.ship);
   $('.counter [data-waiting]')?.remove();
   if (open && sheet) sheet.insertAdjacentHTML('afterbegin', waiting(open));
   if (badge) { badge.hidden = !t.rolls; badge.textContent = t.rolls; }
-  const go = store.canPay ? ['/checkout/', 'Check out'] : [text, 'Text us this order'];
+  const go = [goes(), store.canPay ? 'Check out' : 'Text us this order'];
   if (slip) {
     const past = doneOrders().slice(0, 4).map((o) => `<a href="/order/?k=${encodeURIComponent(o.k)}">${esc(o.number)}</a>`).join(', ');
     slip.innerHTML = `${pallet(lines)}${!lines.length ? '<p class="none">Nothing on the pallet yet. Tap a stack to take a roll.</p>'
       : `<ul class="lines">${lines.map((l) => `<li><span><b>${l.qty}</b> x ${esc(l.name)} ${l.vlt}%</span><span>${dollars(l.qty * l.price)}</span></li>`).join('')}</ul>
 <dl class="sums"><dt>${rolls(t.rolls)}</dt><dd>${dollars(t.subtotal)}</dd><dt>Shipping</dt><dd>${t.shipping ? dollars(t.shipping) : 'Free'}</dd><dt class="all">Total</dt><dd class="all">${dollars(t.total)}</dd></dl>
-${open ? '' : `<a class="btn sun" href="${esc(go[0])}">${go[1]}</a>${store.canPay ? `<small>We hold your rolls for ${store.holdMinutes} minutes while you pay.</small>` : ''}<button class="send" type="button" data-send>Send this order to someone</button>`}`}${past ? `<small>Orders from this device: ${past}</small>` : ''}`;
+${open ? '' : `<a class="btn sun" data-go href="${esc(go[0])}">${go[1]}</a>${store.canPay ? `<small>We hold your rolls for ${store.holdMinutes} minutes while you pay.</small>` : ''}<button class="send" type="button" data-send>Send this order to someone</button>`}`}${past ? `<small>Orders from this device: ${past}</small>` : ''}`;
   }
   if (bar) {
     const [href, word] = open ? [open.payUrl, `Pay ${dollars(open.total)}`] : go;
     bar.classList.toggle('has', t.rolls > 0);
-    bar.innerHTML = t.rolls ? `<a class="bar-a" href="/checkout/"><span>${rolls(t.rolls)}<br>${dollars(t.subtotal)}</span></a><a class="bar-b" href="${esc(href)}">${word}</a>` : barStart;
+    bar.innerHTML = t.rolls ? `<a class="bar-a" href="/checkout/"><span>${rolls(t.rolls)}<br>${dollars(t.subtotal)}</span></a><a class="bar-b"${open ? '' : ' data-go'} href="${esc(href)}">${word}</a>` : barStart;
   }
   hints();
 }
