@@ -172,9 +172,16 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
     const when = { calendarId: CALENDARS.call, startTime: stamp(plan.at), endTime: stamp(plan.at + 15 * MIN), assignedUserId: BARAA, ignoreFreeSlotValidation: true, ignoreDateRange: true };
     // GoHighLevel's own reminders text the hour, as they do for a booking made by hand. A move texts it by itself, seconds
     // later, with toNotify false too (seen on five moves in December 2026).
-    if (plan.act === "book") await ghl("POST", "/calendars/events/appointments", { locationId: LOCATION, contactId: call.contactId, title: entryTitle(contact) || "Call back", ...(entryIsSeen(contact) ? {} : { description: fieldText(a) }), appointmentStatus: "confirmed", toNotify: true, ...when });
-    else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { ...entryChange(coming, contact, a), toNotify: false, ...when });
-    booked = true;
+    try {
+      if (plan.act === "book") await ghl("POST", "/calendars/events/appointments", { locationId: LOCATION, contactId: call.contactId, title: entryTitle(contact) || "Call back", ...(entryIsSeen(contact) ? {} : { description: fieldText(a) }), appointmentStatus: "confirmed", toNotify: true, ...when });
+      else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { ...entryChange(coming, contact, a), toNotify: false, ...when });
+      booked = true;
+    } catch (e) {
+      // Refused, so nothing changed: the notes still go out, with the hour that was agreed. After a rate limit or a lost
+      // answer the whole run goes again later, and it reads the calendar first.
+      if (!(e.status >= 400 && e.status < 500 && e.status !== 429)) throw e;
+      log(`booking: refused, ${e.message}`);
+    }
   }
   const lines = fieldLines(a);
   const customFields = Object.values(ALERT_FIELDS).map((field, i) => ({ id: field, field_value: lines[i] }));

@@ -93,6 +93,24 @@ test("with the switch on, the agreed hour is booked in their own time zone and t
   assert.match(none.writes[2].body.body, /Booked\.$/);
 });
 
+test("a booking GoHighLevel refuses costs the booking, never the notes; anything else goes again with the next run", async () => {
+  const refuse = (w, status) => { const quiet = w.ghl; w.ghl = async (method, where, body) => {
+    if (method === "POST" && where === "/calendars/events/appointments") throw Object.assign(new Error(`GoHighLevel POST /calendars/events/appointments ${status}`), { status });
+    return quiet(method, where, body); }; return w; };
+  const w = refuse(world(), 401);
+  const r = await go(w, { on: ON });
+  assert.equal(r.outcome, "written");
+  assert.deepEqual(w.writes.map((x) => `${x.method} ${x.where}`), [`PUT /contacts/${WHO}`, `POST /contacts/${WHO}/notes`]);
+  assert.match(w.writes[1].body.body, /Next call: They said Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\)\. Nothing is booked\./);
+  assert.ok(r.log.some((l) => /booking: refused, GoHighLevel POST \/calendars\/events\/appointments 401/.test(l)), "the log says why");
+  // a timeout can hide a booking that was made, and a rate limit passes: the next run reads the calendar first
+  for (const status of [429, 503, undefined]) {
+    const x = refuse(world(), status);
+    await assert.rejects(go(x, { on: ON }));
+    assert.equal(x.writes.length, 0, "no note yet, or the next run would think this call is done");
+  }
+});
+
 test("an hour typed in the wrong time zone right after the call is moved, only with the switch on", async () => {
   const typed = { id: "booking1", contactId: WHO, calendarId: CALENDARS.call, appointmentStatus: "confirmed", startTime: "2027-01-06T14:00:00-05:00", endTime: "2027-01-06T14:15:00-05:00", dateAdded: new Date(START + 6 * MIN).toISOString() };
   const off = world({ events: [typed] });
