@@ -141,7 +141,9 @@ const quarter = (ms) => Math.round(ms / (15 * MIN)) * 15 * MIN;
 const okHour = (ms, zone) => { const m = wall(ms, zone).minutes; return m >= DAY_STARTS && m < DAY_ENDS; };
 
 // Claude's reading of the next call -> { at }, { at, day: true } when a day was said without an hour, or { at: null, why }.
-//   next: { agreed: "hour" | "day" | "none", date, time, zone: "theirs" | "new_york" | "other" | "unsaid", quote, sure }
+// video: true comes with it when they agreed on a Google Meet.
+//   next: { agreed: "hour" | "day" | "none", date, time, zone: "theirs" | "new_york" | "other" | "unsaid", how: "phone" |
+//   "video", quote, sure }
 // An hour with no zone said is the prospect's own time. A day with no hour is the same time of day as this call, which is
 // how Baraa books it himself ("I'll put you in for tomorrow at the same time"). A third time zone can mean that the one on
 // the contact is wrong, so nothing is worked out from it. maybe: an hour that came up without being clear.
@@ -177,7 +179,7 @@ export function nextCall(next, { start, end, zone, transcript }) {
   if (at > end + 75 * DAY) return no("too far ahead");
   if (!okHour(at, zone)) return no("outside 8 AM to 9 PM their time");
   if (next.sure !== true) return day ? no("not sure") : { ...no("not sure"), maybe: at };
-  return day ? { at, day } : { at };
+  return { at, ...(day ? { day } : {}), ...(next.how === "video" ? { video: true } : {}) };
 }
 
 const overlaps = (at, len, b) => at < b.end && at + len > b.at;
@@ -203,6 +205,8 @@ export function bookingPlan({ said, mine, calls, zone, start, now }) {
   const close = ahead.find((b) => (said.day ? sameDay(b) : Math.abs(b.at - said.at) <= 30 * MIN));
   if (close) return { act: "keep", id: close.id, at: close.at };
   const b = ahead[0];
+  // A booking made here is a phone call. A Google Meet has its own calendar and a link, so that one is his to book.
+  if (said.video) return { act: "tell", ...(b ? { id: b.id, at: b.at } : {}), why: "a Google Meet" };
   const room = roomNear(said.at, calls, { zone, now });
   if (!b) return room ? { act: "book", at: room } : { act: "tell", why: "another call is at that hour" };
   if (b.made >= start - 2 * MIN) {
@@ -322,11 +326,11 @@ export function nextLine({ said, plan, zone, done = false }) {
     if (said && said.why === OTHER_ZONE) return `They named another time zone than the one on the contact, so check the hour. ${booked}`;
     return "";
   }
-  const they = said.day ? `They said ${dayName(wall(said.at, zone).date)}, no hour.` : `They said ${both(said.at)}.`;
+  const they = `They said ${said.day ? `${dayName(wall(said.at, zone).date)}, no hour` : both(said.at)}${said.video ? ", on Google Meet" : ""}.`;
   if (plan.act === "keep") return !said.day && Math.abs(plan.at - said.at) < MIN ? `${they} It is booked.` : `${they} The booking says ${both(plan.at)}.`;
   if (plan.act === "book" && done && said.day && plan.at === said.at) return `${they} Booked for ${both(plan.at)}, the same time of day as this call.`;
   if (plan.act === "book") return done ? `${they} Booked${plan.at === said.at ? "" : ` for ${both(plan.at)}, the nearest free time`}.` : `${they} Nothing is booked.`;
   if (plan.act === "move") return done ? `${they} The booking was at ${both(plan.from)}, so it was moved${plan.at === said.at ? "" : ` to ${both(plan.at)}, the nearest free time`}.` : `${they} The booking says ${both(plan.from)}.`;
-  if (plan.act === "tell") return plan.id ? `${they} The booking says ${both(plan.at)}.` : `${they} Nothing is booked: another call is at that hour.`;
+  if (plan.act === "tell") return plan.id ? `${they} The booking says ${both(plan.at)}.` : `${they} Nothing is booked: ${said.video ? "book the Meet" : "another call is at that hour"}.`;
   return they;
 }
