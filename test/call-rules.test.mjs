@@ -1,0 +1,207 @@
+// The rules behind the notes after a sales call (worker/src/call-rules.js). Every name and sentence here is made up:
+// this repository is public, so no real call is ever quoted in it.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { NY, validZone, wall, instant, addDays, dayTable, saidAt, spokenWords, heard, hoursIn, dayFits, nextCall, roomNear,
+  bookingPlan, nextTry, wordProblems, lineProblems, cleanLine, clean, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
+
+const MIN = 60000, HOUR = 60 * MIN;
+const LA = "America/Los_Angeles", CHI = "America/Chicago", PHX = "America/Phoenix";
+const ny = (date, time) => instant(NY, date, time);
+const START = ny("2026-12-27", "15:02"), END = START + 6 * MIN; // Sunday 27 Dec 2026, 3:02 PM New York, noon in Los Angeles
+const call = (words, zone = CHI) => ({ start: START, end: END, zone, transcript: `[00:01] Hello?\n[00:04] ${words}\n[00:20] All right, bye` });
+const next = (o) => ({ agreed: "hour", date: "2026-12-28", time: "14:00", zone: "unsaid", quote: "", sure: true, ...o });
+
+test("a wall clock in a zone and back, across the clock changes", () => {
+  assert.deepEqual(wall(START, LA), { date: "2026-12-27", time: "12:02", weekday: "Sun", minutes: 722 });
+  assert.equal(instant(NY, "2026-12-28", "14:00"), Date.parse("2026-12-28T19:00:00Z"));
+  assert.equal(instant(NY, "2027-07-01", "14:00"), Date.parse("2027-07-01T18:00:00Z"));
+  assert.equal(instant(LA, "2027-03-14", "09:00"), Date.parse("2027-03-14T16:00:00Z")); // the morning the clocks go forward
+  assert.equal(instant("Asia/Kolkata", "2026-12-28", "00:30"), Date.parse("2026-12-27T19:00:00Z"));
+  assert.equal(validZone("US/Eastern"), "US/Eastern");
+  assert.equal(validZone("Not/AZone"), "");
+  assert.equal(validZone(""), "");
+  assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+  assert.equal(saidAt(START, NY), "Sun 27 Dec, 3:02 PM");
+});
+
+test("Claude gets the days ahead by name, in the prospect's own date", () => {
+  const late = ny("2026-12-28", "00:30"); // still Sunday evening in Los Angeles
+  assert.deepEqual(dayTable(late, LA, 3).split("\n"), ["2026-12-27 Sunday (the day of the call)", "2026-12-28 Monday (tomorrow)", "2026-12-29 Tuesday"]);
+});
+
+test("a quote has to be in the call, word for word, and pieces may sit apart", () => {
+  const t = "[00:01] Yeah, call me on Monday.\n[00:09] Say, two o’clock? Two p.m. works.";
+  assert.equal(spokenWords(t), "yeah call me on monday say two o'clock two pm works");
+  assert.ok(heard("call me on Monday ... two o'clock", t));
+  assert.ok(heard("Monday. Say, two o'clock", t), "a quote may run over a line break");
+  assert.ok(!heard("call me on Tuesday", t));
+  assert.ok(!heard("", t));
+  assert.ok(!heard("me", t), "one small word proves nothing");
+});
+
+test("the hours a piece of speech can mean", () => {
+  const h = (s) => hoursIn(s).map((x) => `${x.h}:${String(x.m).padStart(2, "0")}${x.half}`);
+  assert.deepEqual(h("Monday at 2 p.m."), ["2:00pm"]);
+  assert.deepEqual(h("2:30 works"), ["2:30"]);
+  assert.deepEqual(h("let's say 1230"), ["12:30"]);
+  assert.deepEqual(h("ten thirty a.m. is good"), ["10:30am"]);
+  assert.deepEqual(h("around noon"), ["12:00pm"]);
+  assert.deepEqual(h("half past two"), ["2:00", "2:30"]);
+  assert.deepEqual(h("on the 4th, for 3 months, $199"), []);
+  assert.ok(h("four o'clock").includes("4:00"));
+});
+
+test("the day words of a quote have to fit the date", () => {
+  assert.ok(dayFits("Monday at 2", "2026-12-28", "2026-12-27"));
+  assert.ok(!dayFits("Monday at 2", "2026-12-29", "2026-12-27"));
+  assert.ok(dayFits("tomorrow at 2", "2026-12-28", "2026-12-27"));
+  assert.ok(!dayFits("tomorrow at 2", "2026-12-29", "2026-12-27"));
+  assert.ok(dayFits("January 4th at noon", "2027-01-04", "2026-12-27"));
+  assert.ok(!dayFits("January 4th at noon", "2027-01-05", "2026-12-27"));
+  assert.ok(dayFits("not Monday, let's do Tuesday", "2026-12-29", "2026-12-27"));
+  assert.ok(dayFits("two o'clock then", "2026-12-29", "2026-12-27"), "no day word: nothing to check");
+});
+
+test("an hour with no zone said is the prospect's own time", () => {
+  const c = call("Perfect, I'll call you Monday at 2 p.m. then.");
+  const r = nextCall(next({ quote: "I'll call you Monday at 2 p.m." }), c);
+  assert.equal(r.at, instant(CHI, "2026-12-28", "14:00"));
+  assert.equal(wall(r.at, NY).time, "15:00");
+});
+
+test("an hour said as New York time is New York time", () => {
+  const c = call("Monday at 2 my time, so 1 yours.");
+  assert.equal(nextCall(next({ quote: "Monday at 2 my time", zone: "new_york" }), c).at, ny("2026-12-28", "14:00"));
+  assert.equal(nextCall(next({ quote: "so 1 yours", time: "13:00", zone: "theirs" }), c).at, ny("2026-12-28", "14:00"));
+});
+
+test("a day with no hour is the same time of day as this call, to the quarter hour", () => {
+  const c = call("Just give me a call tomorrow, brother.", LA);
+  assert.equal(nextCall(next({ agreed: "day", time: "", quote: "give me a call tomorrow" }), c).at, instant(LA, "2026-12-28", "12:00"));
+});
+
+test("'3 PM, same time' said at 3 PM in New York is the caller's own clock", () => {
+  const c = call("Okay, Monday, 3 p.m., same time?", PHX);
+  assert.equal(nextCall(next({ time: "15:00", quote: "Monday, 3 p.m., same time" }), c).at, ny("2026-12-28", "15:00"));
+  // the same hour with no "same time" stays the prospect's
+  const d = call("Okay, Monday, 3 p.m. works.", PHX);
+  assert.equal(nextCall(next({ time: "15:00", quote: "Monday, 3 p.m. works" }), d).at, instant(PHX, "2026-12-28", "15:00"));
+});
+
+test("nothing is taken as agreed unless the words back it", () => {
+  const c = call("I'll call you Monday at 2 p.m. then.");
+  const why = (o, d = c) => { const r = nextCall(next({ quote: "Monday at 2 p.m.", ...o }), d); assert.equal(r.at, null); return r.why; };
+  assert.equal(why({ quote: "Monday at 3 p.m.", time: "15:00" }), "the quote is not in the call");
+  assert.equal(why({ time: "15:00" }), "the hour does not match the quote");
+  assert.equal(why({ time: "02:00" }), "morning or evening does not match the quote");
+  assert.equal(why({ date: "2026-12-29" }), "the day does not match the quote");
+  assert.equal(why({ sure: false }), "not sure");
+  assert.equal(why({ date: "someday" }), "no date");
+  assert.equal(why({ time: "" }), "no hour");
+  assert.equal(why({ agreed: "none" }), "none agreed");
+  assert.equal(why({}, { ...c, zone: "" }), "no time zone on the contact");
+  assert.equal(why({ quote: "Sunday at 2", date: "2026-12-27" }, call("call me Sunday at 2")), "already past", "2 PM in Chicago is 3 PM in New York");
+  assert.equal(why({ quote: "Monday at 7", time: "07:00" }, call("yeah Monday at 7")), "outside 8 AM to 9 PM their time");
+  assert.equal(why({ quote: "March 28th at 2", date: "2027-03-28" }, call("call me March 28th at 2")), "too far ahead");
+});
+
+const at2 = instant(CHI, "2026-12-28", "14:00"); // 3 PM New York
+const slot = (at, len = 15) => ({ at, end: at + len * MIN });
+const planFor = (o) => bookingPlan({ said: { at: at2 }, mine: [], calls: [], zone: CHI, start: START, now: END + 10 * MIN, ...o });
+
+test("nothing booked: the call is booked at the hour they said, never on top of another call", () => {
+  assert.deepEqual(planFor({}), { act: "book", at: at2 });
+  assert.deepEqual(planFor({ calls: [slot(at2)] }), { act: "book", at: at2 + 15 * MIN });
+  assert.deepEqual(planFor({ calls: [slot(at2, 30)] }), { act: "book", at: at2 - 15 * MIN });
+  const full = slot(at2 - HOUR, 150);
+  assert.deepEqual(planFor({ calls: [full] }), { act: "tell", why: "another call is at that hour" });
+  assert.deepEqual(planFor({ said: { at: null, why: "not sure" } }), { act: "none", why: "not sure" });
+});
+
+test("a booking within half an hour of what they said is left alone", () => {
+  assert.deepEqual(planFor({ mine: [{ id: "b1", ...slot(at2 + 30 * MIN), made: END }] }), { act: "keep", id: "b1", at: at2 + 30 * MIN });
+});
+
+test("the said hour typed as New York time is moved to their time", () => {
+  const typed = ny("2026-12-28", "14:00");
+  const p = planFor({ mine: [{ id: "b1", ...slot(typed), made: END + MIN }] });
+  assert.deepEqual(p, { act: "move", id: "b1", at: at2, from: typed, why: "typed in the wrong time zone" });
+});
+
+test("another hour typed by hand after the call is Baraa's own choice: it is told, never moved", () => {
+  const typed = ny("2026-12-28", "18:00");
+  assert.deepEqual(planFor({ mine: [{ id: "b1", ...slot(typed), made: END + MIN }] }), { act: "tell", id: "b1", at: typed, why: "booked at another hour by hand" });
+});
+
+test("a booking from before the call moves to the new time they agreed", () => {
+  const old = ny("2026-12-30", "11:00");
+  assert.deepEqual(planFor({ mine: [{ id: "b1", ...slot(old), made: START - 48 * HOUR }] }), { act: "move", id: "b1", at: at2, from: old, why: "a new time was agreed" });
+  // a booking that is over does not count
+  assert.deepEqual(planFor({ mine: [{ id: "b0", ...slot(START - HOUR), made: START - 48 * HOUR }] }), { act: "book", at: at2 });
+});
+
+test("the nearest free quarter hour stays inside the calling day and never lands in the past", () => {
+  const nine = instant(CHI, "2026-12-28", "20:45");
+  assert.equal(roomNear(nine, [slot(nine)], { zone: CHI, now: END }), nine - 15 * MIN, "9 PM is already too late");
+  assert.equal(roomNear(at2, [slot(at2)], { zone: CHI, now: at2 - 25 * MIN }), at2 + 15 * MIN);
+});
+
+test("a missed morning call goes to 5 PM the next day, a missed afternoon call to 10 AM", () => {
+  const go = (missed, zone = CHI, busy = []) => nextTry(missed, { zone, busy, now: missed + 110 * MIN });
+  assert.equal(go(instant(CHI, "2026-12-28", "10:00")), instant(CHI, "2026-12-29", "17:00"));
+  assert.equal(go(instant(CHI, "2026-12-28", "15:00")), instant(CHI, "2026-12-29", "10:00"));
+  const five = instant(CHI, "2026-12-29", "17:00");
+  assert.equal(go(instant(CHI, "2026-12-28", "10:00"), CHI, [slot(five, 30)]), five + 30 * MIN);
+  // 5 PM in Los Angeles is 8 PM in New York and fits; in Hawaii it is 10 PM, so the earliest hour that fits is used
+  assert.equal(go(instant(LA, "2026-12-28", "10:00"), LA), instant(LA, "2026-12-29", "17:00"));
+  assert.equal(go(instant("Pacific/Honolulu", "2026-12-28", "10:00"), "Pacific/Honolulu"), null);
+  // New Year's Day is skipped
+  assert.equal(go(instant(CHI, "2026-12-31", "15:00")), instant(CHI, "2027-01-02", "10:00"));
+});
+
+const T = "[00:01] My site broke when I quit the last guy.\n[00:09] I own the domain. I'll pay you and you can fix it.";
+const good = { kind: "talk", start_with: "The domain login", told_you: "The site broke when they quit the last company. Owns the domain", stopped: 'Wanted to look first, then "I\'ll pay you and you can fix it"', line: "Have your domain login handy and I'll get the site back up" };
+
+test("good notes pass; long lines, dashes and made-up quotes go back once", () => {
+  assert.deepEqual(wordProblems(good, T), []);
+  const p = (o) => wordProblems({ ...good, ...o }, T).join(" | ");
+  assert.match(p({ start_with: "" }), /start_with is empty/);
+  assert.match(p({ told_you: "Broke — badly" }), /told_you has a long dash/);
+  assert.match(p({ told_you: "x".repeat(300) }), /told_you has 300 characters/);
+  assert.match(p({ stopped: 'Said "I will think about it"' }), /stopped quotes words that are not in the call/);
+  assert.doesNotMatch(p({ stopped: 'Said "I will think about it"' }), /think/, "a reason never repeats the words of a call");
+});
+
+test("the line that may go in a text has no price, link, promise, family or greeting in it", () => {
+  assert.deepEqual(lineProblems("I'll show you a live one I did for a shop like yours"), []);
+  assert.deepEqual(lineProblems(""), []);
+  for (const bad of ["it's $199", "look at example.com", "I guarantee it works", "after you talk to your wife", "hey it's me", "I read my notes", "2 for 1 on 12 pages", "see you — soon ✅"]) {
+    assert.ok(lineProblems(bad).length, bad);
+    assert.equal(cleanLine(bad), "", bad);
+  }
+  assert.equal(cleanLine("Have the login handy and I'll get it back up."), "have the login handy and I'll get it back up");
+  assert.equal(cleanLine("I'll have the link ready"), "I'll have the link ready");
+});
+
+test("what the alert shows and what the note says", () => {
+  assert.equal(fieldText(good), 'Start with: The domain login.\nTold you: The site broke when they quit the last company. Owns the domain.\nStopped it: Wanted to look first, then "I\'ll pay you and you can fix it".');
+  assert.equal(fieldText({ ...good, stopped: "" }).split("\n").length, 2);
+  assert.equal(noteTitle(START, 371), "Call notes, Sun 27 Dec, 3:02 PM (6 min)");
+  const n = noteText(good, { start: START, seconds: 371, next: "They said Mon 28 Dec, 3:00 PM. It is booked." });
+  assert.equal(n.split("\n")[0], "Call notes, Sun 27 Dec, 3:02 PM (6 min)");
+  assert.match(n, /\nStart with: The domain login\.\nNext call: They said Mon 28 Dec, 3:00 PM\. It is booked\.$/);
+  assert.equal(clean("wait – what’s “that”"), "wait, what's \"that\"");
+});
+
+test("the line on the next call says what they said and what the calendar holds", () => {
+  const said = { at: at2 };
+  const typed = ny("2026-12-28", "14:00");
+  assert.equal(nextLine({ said, zone: CHI, plan: { act: "keep", at: at2 } }), "They said Mon 28 Dec, 3:00 PM your time (2:00 PM theirs). It is booked.");
+  assert.equal(nextLine({ said, zone: CHI, plan: { act: "move", at: at2, from: typed } }), "They said Mon 28 Dec, 3:00 PM your time (2:00 PM theirs). The booking says Mon 28 Dec, 2:00 PM your time (1:00 PM theirs).");
+  assert.match(nextLine({ said, zone: CHI, plan: { act: "move", at: at2, from: typed }, done: true }), /The booking was at Mon 28 Dec, 2:00 PM your time \(1:00 PM theirs\), so it was moved\.$/);
+  assert.match(nextLine({ said, zone: CHI, plan: { act: "book", at: at2 } }), /Nothing is booked\.$/);
+  assert.match(nextLine({ said, zone: CHI, plan: { act: "book", at: at2 }, done: true }), /Booked\.$/);
+  assert.equal(nextLine({ said: { at: null }, zone: CHI, plan: { act: "none" } }), "");
+  assert.equal(nextLine({ said: { at: typed }, zone: NY, plan: { act: "keep", at: typed } }), "They said Mon 28 Dec, 2:00 PM. It is booked.");
+});

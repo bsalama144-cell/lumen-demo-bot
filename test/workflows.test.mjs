@@ -160,6 +160,7 @@ test("the upload parser sees block and flow style, so the next tests mean someth
     "blog-weekly.yml:evidence", "blog-weekly.yml:handoff", "blog-weekly.yml:pictures",
     "build-client.yml:evidence", "build-client.yml:handoff",
     "build-demo.yml:evidence", "build-demo.yml:handoff", "build-demo.yml:stock-sheets",
+    "call-notes.yml:handoff",
     "client-go-live.yml:evidence",
     "transcribe-call.yml:handoff",
   ]);
@@ -181,4 +182,23 @@ test("a failed evidence or pictures upload never fails the run; a failed handoff
       }
     }
   }
+});
+
+test("the call notes run: one per call, named so the Worker can find it, and it hands out a file only sealed, only in a test", () => {
+  const y = wf("call-notes.yml");
+  assert.match(y, /repository_dispatch:\n\s+types: \[call-notes\]/);
+  // worker/src/calls.js reads this name to see whether a call's run was green
+  assert.match(y, /\nrun-name: call notes \$\{\{ github\.event\.client_payload\.message_id \|\| inputs\.message_id \}\}\n/);
+  assert.match(y, /group: call-notes-\$\{\{ github\.event\.client_payload\.message_id \|\| inputs\.message_id \}\}/);
+  for (const r of runBlocks(y)) {
+    assert.doesNotMatch(r, /\$\{\{/, "a run block holds ${{");
+    assert.doesNotMatch(r, /set -[a-wyz]*x|set -o xtrace/);
+  }
+  const seal = y.indexOf("node scripts/seal.mjs seal out"), upload = y.indexOf("actions/upload-artifact@v4");
+  assert.ok(seal > 0 && seal < upload);
+  assert.match(y.slice(upload), /^actions\/upload-artifact@v4\n\s+if: \$\{\{ inputs\.seal_to != '' \}\}/);
+  assert.ok(y.indexOf("node scripts/seal.mjs check") < y.indexOf("node scripts/call-notes.mjs"));
+  assert.doesNotMatch(y, /CLOUDFLARE_API_TOKEN|CF_AI_TOKEN|contents: write/);
+  // the scripts read the token's two uses from the same place: nothing else in this run may hold it
+  assert.equal(y.match(/secrets\.GHL_TOKEN/g).length, 1);
 });

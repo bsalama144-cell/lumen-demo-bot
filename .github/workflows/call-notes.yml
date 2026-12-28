@@ -1,0 +1,72 @@
+name: call-notes
+run-name: call notes ${{ github.event.client_payload.message_id || inputs.message_id }}
+
+# Notes after a sales call (Baraa, 2026-12-27). The Worker's clock (worker/src/calls.js) starts one run for every sales
+# call that just ended and looks for this run's name to see whether it was green, so the name keeps its shape. The run
+# turns the recording into text on this machine, asks Claude once, and writes three lines on the contact in GoHighLevel
+# (scripts/call-notes.mjs). This repository is public: the log shows outcomes and sizes, never a name or a word.
+# By hand (workflow dispatch) with seal_to it is a test: nothing is written to GoHighLevel, and what would have been
+# written comes back sealed to the public key the thread passes (scripts/seal.mjs). Without seal_to it is the real thing.
+
+on:
+  repository_dispatch:
+    types: [call-notes]
+  workflow_dispatch:
+    inputs:
+      message_id: { description: "GoHighLevel message id of the call", required: true }
+      seal_to: { description: "Only for a test: the thread's public key from scripts/seal.mjs keys, PEM in base64", required: false, default: "" }
+
+concurrency:
+  group: call-notes-${{ github.event.client_payload.message_id || inputs.message_id }}
+
+jobs:
+  notes:
+    runs-on: ubuntu-24.04
+    # a 54 minute call took 15 minutes to turn into text (2026-12-16), most calls take 5
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Check the seal key
+        if: ${{ inputs.seal_to != '' }}
+        env:
+          SEAL_TO: ${{ inputs.seal_to }}
+        run: node scripts/seal.mjs check
+
+      - name: Install ffmpeg and the Claude command
+        # the man-db file: Ubuntu 24.04 runners can stall for many minutes on it (github.com/actions/runner/issues/4030)
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo rm -f /var/lib/man-db/auto-update
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          fi
+          npm i -g --prefix "$RUNNER_TEMP/cc" --cache "$RUNNER_TEMP/cc-cache" --no-audit --no-fund @anthropic-ai/claude-code@2.1.358 > "$RUNNER_TEMP/cc.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/cc.log"; exit 1; }
+
+      - name: Write the notes
+        env:
+          GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
+          # the API credit of the Claude plan first, when its key is set, then the plan login (scripts/claude-login.mjs)
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          MESSAGE_ID: ${{ github.event.client_payload.message_id || inputs.message_id }}
+          TEST_DIR: ${{ inputs.seal_to != '' && 'out' || '' }}
+        run: CLAUDE_BIN="$RUNNER_TEMP/cc/bin/claude" node scripts/call-notes.mjs "$MESSAGE_ID" $TEST_DIR
+
+      - name: Seal the test's result
+        if: ${{ inputs.seal_to != '' }}
+        env:
+          SEAL_TO: ${{ inputs.seal_to }}
+        run: node scripts/seal.mjs seal out
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.seal_to != '' }}
+        with:
+          name: handoff
+          path: out/
+          retention-days: 1
