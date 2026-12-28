@@ -4,6 +4,7 @@ import { handleClientRoute } from "./client.js";
 import { BLOG_CLOCK, startBlog } from "./blog-clock.js";
 import { WATCH_CLOCK, watchBuild, checkBuilds } from "./watch.js";
 import { checkCalls } from "./calls.js";
+import { checkMissed } from "./missed.js";
 
 const GOOGLE_LINK_FIELD_ID = "5JsaUKD1KXK4pjcFwnX2";
 const DEDUPE_SECONDS = 30 * 60;
@@ -50,7 +51,7 @@ function pick(p, names) {
 async function ghl(env, method, path, body) {
   const r = await fetch("https://services.leadconnectorhq.com" + path, {
     method,
-    headers: { Authorization: "Bearer " + env.GHL_TOKEN, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" },
+    headers: { Authorization: "Bearer " + env.GHL_TOKEN, Version: path.startsWith("/calendars") ? "2021-04-15" : "2021-07-28", "Content-Type": "application/json", Accept: "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
   const t = await r.text();
@@ -149,15 +150,17 @@ export default {
   },
 
   // Cloudflare's clock (wrangler.toml [triggers]): the blog's starts (src/blog-clock.js) and, every 10 minutes, the
-  // watch on the demo builds this Worker started (src/watch.js) and the sales calls that just ended (src/calls.js).
-  // Any other line does nothing.
+  // watch on the demo builds this Worker started (src/watch.js), the sales calls that just ended (src/calls.js) and the
+  // booked calls nobody answered (src/missed.js). Any other line does nothing.
   async scheduled(controller, env) {
     if (controller.cron === BLOG_CLOCK) await startBlog(env, controller.scheduledTime);
     if (controller.cron === WATCH_CLOCK) {
       try { await checkBuilds(env, controller.scheduledTime, ghl); }
       finally {
-        try { await checkCalls(env, controller.scheduledTime, ghl); }
-        catch (e) { console.log(`calls: the tick stopped (${(e && e.name) || "error"})`); }
+        for (const [name, check] of [["calls", checkCalls], ["missed", checkMissed]]) {
+          try { await check(env, controller.scheduledTime, ghl); }
+          catch (e) { console.log(`${name}: the tick stopped (${(e && e.name) || "error"})`); }
+        }
       }
     }
   },

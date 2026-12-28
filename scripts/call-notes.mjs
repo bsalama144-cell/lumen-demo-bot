@@ -19,10 +19,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { SCHEMA, SYSTEM, PROMPT, brief } from "./call-prompt.mjs";
 import { SWITCH } from "../worker/src/call-switch.js";
-import { ALERT_FIELDS, NY, validZone, wall, nextCall, bookingPlan, wordProblems, clean, cleanLine, entryChange, entryIsSeen, entryTitle, fieldLines, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
+import { ALERT_FIELDS, BARAA, CALENDARS, validZone, nextCall, bookingPlan, wordProblems, clean, cleanLine, entryChange, entryIsSeen, entryTitle, fieldLines, fieldText, noteTitle, noteText, nextLine, stamp } from "../worker/src/call-rules.js";
 
-export const CALENDARS = { call: "2BmkJ1KQ1fMc86w4Odtq", video: "KS0ARaPbBiv5VKuidNUn" }; // Call back, Walkthrough
-export const BARAA = "ML6IiS5GL474vtA0Z3Vt";
 export const LOCATION = "bPeNoF2IkR5JPolb6ofW";
 const MODEL = "claude-sonnet-5-6";
 const MIN = 60000, HOUR = 60 * MIN;
@@ -65,12 +63,6 @@ export function splitBookings(events, contactId) {
     if (e.contactId === contactId && Object.values(CALENDARS).includes(e.calendarId)) mine.push(b); else calls.push(b);
   }
   return { mine, calls };
-}
-
-// GoHighLevel wants the offset inside the time: 2026-12-28T14:00:00-05:00
-export function stamp(ms) {
-  const w = wall(ms, NY), off = Math.round((Date.parse(`${w.date}T${w.time}:00Z`) - Math.floor(ms / MIN) * MIN) / MIN), a = Math.abs(off);
-  return `${w.date}T${w.time}:00${off < 0 ? "-" : "+"}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`;
 }
 
 // ---------------------------------------------------------------- Claude
@@ -160,6 +152,8 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
     const { mine, calls } = splitBookings((await ghl("GET", `/calendars/events?${q}`)).events, call.contactId);
     coming = mine.filter((b) => b.at > (dry ? end : now)).sort((x, y) => x.at - y.at)[0];
     if (a.next_call?.agreed && a.next_call.agreed !== "none") plan = bookingPlan({ said, mine, calls, zone, start: call.start, now: dry ? end : now });
+    // a video call keeps its hour: the person already has the link that hangs on it
+    if (plan.act === "move" && coming?.calendarId !== CALENDARS.call) plan = { act: "tell", id: plan.id, at: plan.from, why: "a video call" };
   }
   log(`next call: ${said.at ? "an hour was agreed" : said.why}; calendar: ${plan.act}${plan.why && said.at ? `, ${plan.why}` : ""}`);
   const at = { start: call.start, seconds: call.seconds };
@@ -175,17 +169,18 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
 
   let booked = false;
   if (on.bookings && (plan.act === "book" || plan.act === "move")) {
-    const when = { startTime: stamp(plan.at), endTime: stamp(plan.at + 15 * MIN), assignedUserId: BARAA, appointmentStatus: "confirmed", ignoreFreeSlotValidation: true, ignoreDateRange: true };
-    // GoHighLevel's own reminders text the hour, as they do for a booking made by hand
-    if (plan.act === "book") await ghl("POST", "/calendars/events/appointments", { calendarId: CALENDARS.call, locationId: LOCATION, contactId: call.contactId, title: entryTitle(contact) || "Call back", ...(entryIsSeen(contact) ? {} : { description: fieldText(a) }), toNotify: true, ...when });
-    else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { ...entryChange(coming, contact, a), toNotify: true, ...when });
+    const when = { calendarId: CALENDARS.call, startTime: stamp(plan.at), endTime: stamp(plan.at + 15 * MIN), assignedUserId: BARAA, ignoreFreeSlotValidation: true, ignoreDateRange: true };
+    // GoHighLevel's own reminders text the hour, as they do for a booking made by hand. A move texts it by itself, seconds
+    // later, with toNotify false too (seen on five moves in December 2026).
+    if (plan.act === "book") await ghl("POST", "/calendars/events/appointments", { locationId: LOCATION, contactId: call.contactId, title: entryTitle(contact) || "Call back", ...(entryIsSeen(contact) ? {} : { description: fieldText(a) }), appointmentStatus: "confirmed", toNotify: true, ...when });
+    else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { ...entryChange(coming, contact, a), toNotify: false, ...when });
     booked = true;
   }
   const lines = fieldLines(a);
   const customFields = Object.values(ALERT_FIELDS).map((field, i) => ({ id: field, field_value: lines[i] }));
   if (on.line && on.lineField) customFields.push({ id: on.lineField, field_value: cleanLine(a.line) });
   await ghl("PUT", `/contacts/${call.contactId}`, { customFields });
-  await ghl("POST", `/contacts/${call.contactId}/notes`, { body: noteText(a, { ...at, next: nextLine({ said, plan, zone, done: booked }) }) });
+  await ghl("POST", `/contacts/${call.contactId}/notes`, { body: noteText(a, { ...at, next: nextLine({ said, plan, zone, done: booked }), line: on.line && on.lineField ? cleanLine(a.line) : "" }) });
   // Last, because the note above says this call is done. Without an hour or a status in it no reminder starts again (tried on
   // a test booking, 27 Dec 2026). A video call is left alone: its entry carries the link the person already has.
   const entry = !booked && coming?.calendarId === CALENDARS.call && entryChange(coming, contact, a);

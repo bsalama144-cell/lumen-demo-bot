@@ -7,6 +7,8 @@
 // calendar as New York time, and then the reminder texts name an hour nobody agreed on.
 export const NY = "America/New_York";
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+export const CALENDARS = { call: "2BmkJ1KQ1fMc86w4Odtq", video: "KS0ARaPbBiv5VKuidNUn" }; // Call back, Walkthrough
+export const BARAA = "ML6IiS5GL474vtA0Z3Vt";
 
 // ---------------------------------------------------------------- clocks
 
@@ -61,6 +63,13 @@ export const dayName = (date) => {
   return `${cap(WEEKDAYS[weekdayOf(date)])} ${d} ${cap(MONTHS[m - 1])}`;
 };
 export const saidAt = (ms, zone) => { const w = wall(ms, zone); return `${dayName(w.date)}, ${clock12(w.time)}`; };
+// "Mon 28 Dec, 3:00 PM your time (2:00 PM theirs)", or just the hour when both clocks agree
+export const bothTimes = (ms, zone) => (!zone || wall(ms, zone).time === wall(ms, NY).time ? saidAt(ms, NY) : `${saidAt(ms, NY)} your time (${clock12(wall(ms, zone).time)} theirs)`);
+// GoHighLevel wants the offset inside the time: 2026-12-28T14:00:00-05:00
+export function stamp(ms) {
+  const w = wall(ms, NY), off = Math.round((Date.parse(`${w.date}T${w.time}:00Z`) - Math.floor(ms / MIN) * MIN) / MIN), a = Math.abs(off);
+  return `${w.date}T${w.time}:00${off < 0 ? "-" : "+"}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`;
+}
 
 // The days ahead as Claude gets them, so it never has to work out a date: "2026-12-28 Monday (tomorrow)"
 export function dayTable(ms, zone, days = 35) {
@@ -298,14 +307,15 @@ export function entryChange(booking, contact, a) {
 // The first line of the note on the contact. It names the call, so the same call is never written twice.
 export const noteTitle = (start, seconds) => `Call notes, ${saidAt(start, NY)} (${Math.max(1, Math.round(seconds / 60))} min)`;
 
-export function noteText(a, { start, seconds, next = "" }) {
-  return [noteTitle(start, seconds), ...[[LABELS.told_you, a.told_you], [LABELS.stopped, a.stopped], [LABELS.start_with, a.start_with], ["Next call", next]]
+// line: the sentence that goes into their text an hour before the next call, when it is on. He can change it on the contact.
+export function noteText(a, { start, seconds, next = "", line = "" }) {
+  return [noteTitle(start, seconds), ...[[LABELS.told_you, a.told_you], [LABELS.stopped, a.stopped], [LABELS.start_with, a.start_with], ["Next call", next], ["In their text an hour before", line]]
     .filter(([, v]) => clean(v)).map(([k, v]) => `${k}: ${sentence(v)}`)].join("\n");
 }
 
 // One line on the next call for the note: what they said, and what the calendar holds.
 export function nextLine({ said, plan, zone, done = false }) {
-  const both = (ms) => (!zone || wall(ms, zone).time === wall(ms, NY).time ? `${saidAt(ms, NY)}` : `${saidAt(ms, NY)} your time (${clock12(wall(ms, zone).time)} theirs)`);
+  const both = (ms) => bothTimes(ms, zone);
   if (!said || !said.at) {
     const booked = plan.booked ? `The booking says ${both(plan.booked)}.` : "Nothing is booked.";
     if (said && said.maybe) return `Maybe ${both(said.maybe)}, but it was not clear on the call. ${booked}`;

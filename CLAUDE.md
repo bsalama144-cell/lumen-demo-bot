@@ -15,6 +15,7 @@ Anyone can read the files, branches, commit messages, pull requests and run logs
 - blog/, blog-worker/, blog-weekly.yml: the weekly client blog.
 - worker/: lumen-demo-hook, the Worker GoHighLevel calls to start a build. Its 10 minute clock watches those builds and starts the call notes.
 - call-notes.yml, scripts/call-notes.mjs, scripts/call-prompt.mjs, worker/src/calls.js, worker/src/call-rules.js: three lines on the contact after every sales call, and on the calendar entry of the next one. worker/src/call-switch.js holds everything that would reach a prospect, off until Baraa says yes to it.
+- worker/src/missed.js: moves a booked call nobody answered to another day, once. While its switch is off it only looks: the Worker's KV keys miss:* say what it would have done.
 - bridge/, clients-bridge.yml: how client sites go live until 1 Jan 2027, while the private repos' Actions are off.
 - transcribe-call.yml: turns a recorded call into text for the thread that asked.
 - reference/: Joe Towing's site as it was. Don't edit it.
