@@ -129,12 +129,32 @@ test("an hour typed in the wrong time zone right after the call is moved, only w
   assert.equal(on.writes.length, 3, "the move carries the notes, so the entry is not written twice");
 });
 
-test("a video call is never moved: its entry holds the link they already have, so the note tells it", async () => {
-  const video = { id: "booking1", contactId: WHO, calendarId: CALENDARS.video, appointmentStatus: "confirmed", startTime: "2027-01-06T14:00:00-05:00", endTime: "2027-01-06T14:10:00-05:00", dateAdded: new Date(START + 6 * MIN).toISOString() };
-  const w = world({ events: [video] });
-  assert.equal((await go(w, { on: ON })).outcome, "written");
-  assert.deepEqual(w.writes.map((x) => `${x.method} ${x.where}`), [`PUT /contacts/${WHO}`, `POST /contacts/${WHO}/notes`]);
-  assert.match(w.writes[1].body.body, /They said Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\)\. The booking says Wed 6 Jan, 2:00 PM your time \(11:00 AM theirs\)\./);
+const MEET = { id: "booking1", contactId: WHO, calendarId: CALENDARS.video, appointmentStatus: "confirmed", title: "Sam ", startTime: "2027-01-06T14:00:00-05:00", endTime: "2027-01-06T14:10:00-05:00", dateAdded: new Date(START + 6 * MIN).toISOString() };
+const TALK_MEET = TALK.replace("Tomorrow at two works. Talk then.", "Tomorrow at two works. I'll send you the Google Meet link.");
+const ANSWER_MEET = { ...ANSWER, next_call: { ...ANSWER.next_call, how: "video" } };
+
+test("a Google Meet typed in the wrong time zone is moved on its own calendar, once", async () => {
+  const w = world({ events: [MEET] });
+  const r = await go(w, { on: ON, transcript: TALK_MEET, answers: [ANSWER_MEET] });
+  assert.equal(r.outcome, "written, call moved");
+  assert.deepEqual(w.writes.map((x) => `${x.method} ${x.where}`), ["PUT /calendars/events/appointments/booking1", `PUT /contacts/${WHO}`, `POST /contacts/${WHO}/notes`]);
+  const [move, , note] = w.writes.map((x) => x.body);
+  assert.equal(move.calendarId, CALENDARS.video);
+  assert.equal(move.startTime, "2027-01-06T17:00:00-05:00");
+  assert.equal(move.endTime, "2027-01-06T17:10:00-05:00", "ten minutes, like every Meet");
+  assert.equal(move.toNotify, false);
+  assert.equal(move.address, undefined, "the link stays GoHighLevel's own");
+  assert.match(note.body, /on Google Meet\. The booking was at Wed 6 Jan, 2:00 PM your time \(11:00 AM theirs\), so it was moved\.\n/);
+});
+
+test("the one booking that is wrong is moved, not the next one on the calendar", async () => {
+  const older = { ...MEET, id: "older", calendarId: CALENDARS.call, title: "Sam: setup call", startTime: "2027-01-06T11:00:00-05:00", endTime: "2027-01-06T11:15:00-05:00", dateAdded: new Date(START - 48 * 60 * MIN).toISOString() };
+  const w = world({ events: [older, { ...MEET, calendarId: CALENDARS.call }] });
+  await go(w, { on: ON });
+  assert.equal(w.writes[0].where, "/calendars/events/appointments/booking1");
+  assert.equal(w.writes[0].body.title, "Sam (Sam's Test Garage)", "its own title, not the older one's");
+  assert.equal(w.writes[0].body.endTime, "2027-01-06T17:15:00-05:00");
+  assert.equal(w.writes.length, 3);
 });
 
 test("a client, someone who said stop, and a call already written are left alone before anything is transcribed", async () => {
@@ -204,12 +224,35 @@ test("an hour that was not clear is told next to the booking, and nothing is boo
   assert.match(w.writes[1].body.body, /Next call: Maybe Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), but it was not clear on the call\. The booking says Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\)\.\nIn their text /);
 });
 
-test("a Google Meet they agreed on is told in the note, never booked as a phone call", async () => {
-  const w = world();
-  const r = await go(w, { on: ON, answers: [{ ...ANSWER, next_call: { ...ANSWER.next_call, how: "video" } }] });
+test("an hour that was not clear is put right when he typed that same clock time after the call", async () => {
+  const w = world({ events: [{ ...MEET, calendarId: CALENDARS.call }] });
+  const r = await go(w, { on: ON, answers: [{ ...ANSWER, next_call: { ...ANSWER.next_call, sure: false } }] });
+  assert.equal(r.outcome, "written, call moved");
+  assert.equal(w.writes[0].body.startTime, "2027-01-06T17:00:00-05:00");
+  assert.match(w.writes[2].body.body, /Next call: It sounded like Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\)\. The booking was at Wed 6 Jan, 2:00 PM your time \(11:00 AM theirs\), so it was moved\.\n/);
+  assert.ok(r.log.includes("next call: not sure; calendar: move, typed in the wrong time zone"), r.log.join("\n"));
+});
+
+test("a Google Meet they agreed on and nobody booked is booked in the video calendar, never as a phone call", async () => {
+  let w = world();
+  let r = await go(w, { on: ON, transcript: TALK_MEET, answers: [ANSWER_MEET] });
+  assert.equal(r.outcome, "written, call booked");
+  assert.equal(`${w.writes[0].method} ${w.writes[0].where}`, "POST /calendars/events/appointments");
+  const b = w.writes[0].body;
+  assert.equal(b.calendarId, CALENDARS.video);
+  assert.deepEqual([b.startTime, b.endTime], ["2027-01-06T17:00:00-05:00", "2027-01-06T17:10:00-05:00"]);
+  assert.equal(b.toNotify, true);
+  assert.match(w.writes[2].body.body, /Next call: They said Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), on Google Meet\. Booked\.\n/);
+  // the switch off: only told
+  w = world();
+  r = await go(w, { transcript: TALK_MEET, answers: [ANSWER_MEET] });
   assert.equal(r.outcome, "written");
-  assert.deepEqual(w.writes.map((x) => x.method), ["PUT", "POST"], "the fields and the note, no booking");
-  assert.match(w.writes[1].body.body, /Next call: They said Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), on Google Meet\. Nothing is booked: book the Meet\.\n/);
+  assert.match(w.writes[1].body.body, /on Google Meet\. Nothing is booked: book the Meet\.$/);
+  // no video call in the words: nothing is booked, and the note says it was not clear
+  w = world();
+  r = await go(w, { on: ON, answers: [ANSWER_MEET] });
+  assert.equal(r.outcome, "written");
+  assert.match(w.writes[1].body.body, /Next call: Maybe Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), but it was not clear on the call\. Nothing is booked\.\n/);
 });
 
 const BOOKED = { id: "booking1", contactId: WHO, calendarId: CALENDARS.call, appointmentStatus: "confirmed", title: "Sam ", startTime: "2027-01-06T17:00:00-05:00", endTime: "2027-01-06T17:15:00-05:00", dateAdded: new Date(START + 6 * MIN).toISOString() };
@@ -246,7 +289,7 @@ test("Google invites an address on file to the entry, so then the notes stay off
   assert.equal(w.writes[0].body.title, "Sam (Sam's Test Garage)");
 });
 
-test("a video call's entry is left alone: a change could swap the link the person already has", async () => {
+test("a Google Meet that stays where it is, is left alone: a change right after it was booked swaps the link the person was just sent", async () => {
   const w = world({ events: [{ ...BOOKED, calendarId: CALENDARS.video }] });
   await go(w);
   assert.equal(w.writes.length, 2);

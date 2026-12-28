@@ -100,25 +100,80 @@ test("an hour that was not clear, or another time zone, is never booked but is t
   const other = nextCall(next({ quote, zone: "other" }), c);
   assert.deepEqual(other, { at: null, why: "another time zone than the one on the contact" });
   const mine = [{ id: "b1", at: at2, end: at2 + 15 * MIN, made: END }];
+  assert.deepEqual(planFor({ said: maybe }), { act: "none", why: "not sure" });
   assert.deepEqual(planFor({ said: maybe, mine }), { act: "none", why: "not sure", booked: at2 });
   assert.equal(nextLine({ said: maybe, zone: NY, plan: { act: "none", booked: at2 } }), "Maybe Mon 28 Dec, 3:00 PM, but it was not clear on the call. The booking says Mon 28 Dec, 3:00 PM.");
   assert.equal(nextLine({ said: maybe, zone: NY, plan: { act: "none" } }), "Maybe Mon 28 Dec, 3:00 PM, but it was not clear on the call. Nothing is booked.");
   assert.equal(nextLine({ said: other, zone: NY, plan: { act: "none", booked: at2 } }), "They named another time zone than the one on the contact, so check the hour. The booking says Mon 28 Dec, 3:00 PM.");
 });
 
-test("a Google Meet is never booked as a phone call: the note says it is still to book", () => {
+test("an hour that was not clear is put right when the same clock time was typed by hand: then two things say it", () => {
+  const c = call("I'll call you Monday at 2 p.m. or 3 p.m. then."), quote = "Monday at 2 p.m. or 3 p.m.";
+  const maybe = nextCall(next({ quote, sure: false }), c);
+  assert.equal(maybe.maybe, at2);
+  const typed = ny("2026-12-28", "14:00"), mine = [{ id: "b1", ...slot(typed), made: END + MIN }];
+  const plan = planFor({ said: maybe, mine });
+  assert.deepEqual(plan, { act: "move", id: "b1", at: at2, from: typed, why: "typed in the wrong time zone" });
+  assert.equal(nextLine({ said: maybe, zone: CHI, plan, done: true }), "It sounded like Mon 28 Dec, 3:00 PM your time (2:00 PM theirs). The booking was at Mon 28 Dec, 2:00 PM your time (1:00 PM theirs), so it was moved.");
+  assert.equal(nextLine({ said: maybe, zone: CHI, plan }), "Maybe Mon 28 Dec, 3:00 PM your time (2:00 PM theirs), but it was not clear on the call. The booking says Mon 28 Dec, 2:00 PM your time (1:00 PM theirs).");
+  // two clocks came up in the words ("4 my time, so 1 yours"): then the hour he typed may be the right one
+  const clocks = nextCall(next({ quote, sure: false }), call("I'll call you Monday at 2 p.m. or 3 p.m. then, my time."));
+  assert.equal(clocks.maybe, at2);
+  assert.deepEqual(planFor({ said: clocks, mine }), { act: "none", why: "not sure", booked: typed });
+  // on top of another call it goes to the nearest free time, and with no room it is told
+  assert.match(nextLine({ said: maybe, zone: CHI, plan: planFor({ said: maybe, mine, calls: [slot(at2)] }), done: true }), /so it was moved to Mon 28 Dec, 3:15 PM your time \(2:15 PM theirs\), the nearest free time\.$/);
+  const full = planFor({ said: maybe, mine, calls: [slot(at2 - HOUR, 150)] });
+  assert.deepEqual(full, { act: "tell", id: "b1", at: typed, why: "typed in the wrong time zone" });
+  assert.match(nextLine({ said: maybe, zone: CHI, plan: full }), /^Maybe Mon 28 Dec, 3:00 PM your time .* The booking says Mon 28 Dec, 2:00 PM your time \(1:00 PM theirs\)\.$/);
+  // another clock time, or a booking from before the call, says nothing about this one
+  const five = ny("2026-12-28", "17:00");
+  assert.deepEqual(planFor({ said: maybe, mine: [{ id: "b1", ...slot(five), made: END + MIN }] }), { act: "none", why: "not sure", booked: five });
+  assert.deepEqual(planFor({ said: maybe, mine: [{ id: "b1", ...slot(typed), made: START - 48 * HOUR }] }), { act: "none", why: "not sure", booked: typed });
+});
+
+test("a Google Meet they agreed on is booked as one, unless something else is on the calendar for them", () => {
   const quote = "a Google Meet on Monday at 2 p.m.", c = call(`I'll put you in for ${quote} then.`);
   const said = nextCall(next({ quote, how: "video" }), c);
   assert.deepEqual(said, { at: at2, video: true });
   assert.deepEqual(nextCall(next({ quote, how: "phone" }), c), { at: at2 });
-  assert.deepEqual(planFor({ said }), { act: "tell", why: "a Google Meet" });
+  assert.deepEqual(planFor({ said }), { act: "book", at: at2, video: true });
+  assert.equal(nextLine({ said, zone: CHI, plan: planFor({ said }), done: true }), "They said Mon 28 Dec, 3:00 PM your time (2:00 PM theirs), on Google Meet. Booked.");
   assert.equal(nextLine({ said, zone: CHI, plan: planFor({ said }) }), "They said Mon 28 Dec, 3:00 PM your time (2:00 PM theirs), on Google Meet. Nothing is booked: book the Meet.");
-  // a phone call booked for another hour before this talk is not moved, he sorts that out
+  const none = planFor({ said, calls: [slot(at2 - HOUR, 150)] });
+  assert.deepEqual(none, { act: "tell", why: "another call is at that hour" });
+  assert.match(nextLine({ said, zone: CHI, plan: none }), /on Google Meet\. Nothing is booked: another call is at that hour\.$/);
+  // a phone call booked for another hour before this talk is not turned into a Meet, he sorts that out; nor the other way round
   const four = at2 + HOUR, mine = [{ id: "b1", at: four, end: four + 15 * MIN, made: START - 48 * HOUR }];
-  assert.deepEqual(planFor({ said, mine }), { act: "tell", id: "b1", at: four, why: "a Google Meet" });
+  assert.deepEqual(planFor({ said, mine }), { act: "tell", id: "b1", at: four, why: "a phone call is booked" });
   assert.equal(nextLine({ said, zone: CHI, plan: planFor({ said, mine }) }), "They said Mon 28 Dec, 3:00 PM your time (2:00 PM theirs), on Google Meet. The booking says Mon 28 Dec, 4:00 PM your time (3:00 PM theirs).");
+  assert.deepEqual(planFor({ mine: [{ ...mine[0], video: true }] }), { act: "tell", id: "b1", at: four, why: "a Google Meet is booked" });
   // he booked it himself while they talked
-  assert.deepEqual(planFor({ said, mine: [{ id: "b2", at: at2, end: at2 + 10 * MIN, made: END }] }), { act: "keep", id: "b2", at: at2 });
+  assert.deepEqual(planFor({ said, mine: [{ id: "b2", at: at2, end: at2 + 10 * MIN, made: END, video: true }] }), { act: "keep", id: "b2", at: at2 });
+});
+
+test("a Google Meet typed in the wrong time zone, or agreed on for a new hour, moves like a phone call", () => {
+  const said = { at: at2, video: true }, typed = ny("2026-12-28", "14:00"), old = ny("2026-12-30", "11:00");
+  const slip = planFor({ said, mine: [{ id: "b1", ...slot(typed, 10), made: END + MIN, video: true }] });
+  assert.deepEqual(slip, { act: "move", id: "b1", at: at2, from: typed, why: "typed in the wrong time zone" });
+  assert.deepEqual(planFor({ said, mine: [{ id: "b1", ...slot(old, 10), made: START - 48 * HOUR, video: true }] }), { act: "move", id: "b1", at: at2, from: old, why: "a new time was agreed" });
+  assert.deepEqual(planFor({ said, mine: [{ id: "b1", ...slot(ny("2026-12-28", "18:00"), 10), made: END + MIN, video: true }] }).act, "tell", "another hour by hand is his own choice");
+});
+
+test("what he typed after the call counts before an older booking", () => {
+  const typed = ny("2026-12-28", "14:00"), older = { id: "old", ...slot(ny("2026-12-28", "11:00")), made: START - 48 * HOUR };
+  assert.deepEqual(planFor({ mine: [older, { id: "new", ...slot(typed), made: END + MIN }] }), { act: "move", id: "new", at: at2, from: typed, why: "typed in the wrong time zone" });
+  const six = ny("2026-12-28", "18:00");
+  assert.deepEqual(planFor({ mine: [older, { id: "new", ...slot(six), made: END + MIN }] }), { act: "tell", id: "new", at: six, why: "booked at another hour by hand" });
+});
+
+test("a video call counts only when the words of the call name one", () => {
+  const quote = "Monday at 2 p.m.", said = (words) => nextCall(next({ quote, how: "video" }), call(words));
+  for (const words of ["I'll send the Google Meet link for Monday at 2 p.m.", "Monday at 2 p.m., on a Google meeting", "a video call, Monday at 2 p.m.", "a Zoom, Monday at 2 p.m.", "We can FaceTime Monday at 2 p.m."]) {
+    assert.deepEqual(said(words), { at: at2, video: true }, words);
+  }
+  for (const words of ["I'll call you Monday at 2 p.m.", "Did you watch the video? Monday at 2 p.m. then", "your Google page, Monday at 2 p.m."]) {
+    assert.deepEqual(said(words), { at: null, why: "a video call is not in the words", maybe: at2 }, words);
+  }
 });
 
 test("'3 PM, same time' said at 3 PM in New York is the caller's own clock", () => {
