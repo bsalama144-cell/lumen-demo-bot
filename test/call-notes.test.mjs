@@ -204,6 +204,14 @@ test("an hour that was not clear is told next to the booking, and nothing is boo
   assert.match(w.writes[1].body.body, /Next call: Maybe Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), but it was not clear on the call\. The booking says Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\)\.\nIn their text /);
 });
 
+test("a Google Meet they agreed on is told in the note, never booked as a phone call", async () => {
+  const w = world();
+  const r = await go(w, { on: ON, answers: [{ ...ANSWER, next_call: { ...ANSWER.next_call, how: "video" } }] });
+  assert.equal(r.outcome, "written");
+  assert.deepEqual(w.writes.map((x) => x.method), ["PUT", "POST"], "the fields and the note, no booking");
+  assert.match(w.writes[1].body.body, /Next call: They said Wed 6 Jan, 5:00 PM your time \(2:00 PM theirs\), on Google Meet\. Nothing is booked: book the Meet\.\n/);
+});
+
 const BOOKED = { id: "booking1", contactId: WHO, calendarId: CALENDARS.call, appointmentStatus: "confirmed", title: "Sam ", startTime: "2027-01-06T17:00:00-05:00", endTime: "2027-01-06T17:15:00-05:00", dateAdded: new Date(START + 6 * MIN).toISOString() };
 const LINES = `Start with: The site they saw, then who answers when they call for a change.
 Told you: They saw the site and like it. They already pay someone who "never calls me back".
@@ -290,6 +298,8 @@ test("the prompt and the schema agree, and hold no long dash", () => {
   assert.match(PROMPT, /no_recording to true/);
   assert.doesNotMatch(PROMPT + SYSTEM + JSON.stringify(SCHEMA), /[—–]/);
   assert.deepEqual(SCHEMA.properties.next_call.properties.zone.enum, ["theirs", "new_york", "other", "unsaid"]);
+  assert.deepEqual(SCHEMA.properties.next_call.properties.how.enum, ["phone", "video"]);
+  for (const k of SCHEMA.properties.next_call.required) assert.match(PROMPT, new RegExp(`\\n- ${k}\\b`), k);
   const told = brief({ company: "Sam's Test Garage", first: "", zone: "America/Los_Angeles", start: START, seconds: 300, outbound: true, earlier: "", transcript: TALK });
   assert.match(told, /First name: not on file\nTheir time zone: America\/Los_Angeles\n/);
   assert.doesNotMatch(told, /State:/, "a state on file can be wrong, and the zone is what the hours need");

@@ -16,13 +16,14 @@ export const SCHEMA = {
     next_call: {
       type: "object",
       additionalProperties: false,
-      required: ["quote", "agreed", "date", "time", "zone", "sure"],
+      required: ["quote", "agreed", "date", "time", "zone", "how", "sure"],
       properties: {
         quote: text("The exact words of the transcript that settle the day and the hour, pieces joined with ' ... '. Empty when none was agreed"),
         agreed: { type: "string", enum: ["hour", "day", "none"] },
         date: text("YYYY-MM-DD from the list of days, or empty"),
         time: text("24 hour clock as it was said, like 14:00 for two in the afternoon, or empty"),
         zone: { type: "string", enum: ["theirs", "new_york", "other", "unsaid"] },
+        how: { type: "string", enum: ["phone", "video"] },
         sure: { type: "boolean" },
       },
     },
@@ -56,6 +57,7 @@ next_call: the next call the two of them agreed on.
 - date: take it from the list of days. If they changed their mind, the last one counts.
 - time: the hour as it was said. Business hours: "at 2" is 14:00, "at 9" is 09:00 unless they said evening. Empty when no hour was said, also for "same time".
 - zone: "theirs" when the words say it is the other person's time, or name the time zone in <who>, like "2 p.m. California" for America/Los_Angeles. "new_york" when the words say it is New York, Eastern or Baraa's own time. "other" when they name a time zone that is neither of the two. Otherwise "unsaid".
+- how: "video" when that next call is on Google Meet or any other video call, also when Baraa speaks of calling and of a Google Meet for the same hour. Otherwise "phone".
 - quote: copy the words exactly as they stand in the transcript, with its mistakes, without the [00:00] marks.
 - sure: true only if anyone listening would put the same day and hour in a calendar. False when two hours came up and it is not clear which one counts.
 
