@@ -271,6 +271,29 @@ export const fieldLines = (a) => Object.keys(ALERT_FIELDS).map((k) => (clean(a[k
 // The same three as one text, for the description of a booking.
 export const fieldText = (a) => fieldLines(a).filter(Boolean).join("\n");
 
+// The entry on the calendar: "Dana (Dana's Garage)". GoHighLevel puts only the contact's name there, and nothing at all when
+// there is none. Two capitals in front of a small letter are a slip of the shift key ("DAna"); "CJ" and "McKay" are not.
+const same = (x, y) => clean(x).toLowerCase() === clean(y).toLowerCase();
+export function entryTitle({ firstName, companyName } = {}) {
+  const name = clean(firstName).replace(/^[A-Z]{2}(?=[a-z])/, (m) => m[0] + m[1].toLowerCase()).replace(/^[a-z]/, (m) => m.toUpperCase());
+  const shop = clean(companyName);
+  return name && shop ? `${name} (${shop})` : name || shop;
+}
+// Google invites an address on file to the entry, so whatever stands there would be read by the person it is about.
+export const entryIsSeen = (contact) => Boolean(clean(contact.email) || (contact.additionalEmails || []).length);
+// What to change on a booking after a talk: { title, description }, only the parts nobody wrote by hand, or null.
+export function entryChange(booking, contact, a) {
+  if (!booking || entryIsSeen(contact)) return null;
+  const title = entryTitle(contact), text = fieldText(a), had = String(booking.description || "").trim();
+  const names = ["", contact.firstName, contact.lastName, `${clean(contact.firstName)} ${clean(contact.lastName)}`, contact.companyName];
+  const ours = had.split("\n").every((l) => !l.trim() || Object.values(LABELS).some((k) => l.trim().startsWith(`${k}: `)));
+  const out = {
+    ...(title && clean(booking.title) !== title && names.some((n) => same(n, booking.title)) ? { title } : {}),
+    ...(text && ours && had !== text ? { description: text } : {}),
+  };
+  return Object.keys(out).length ? out : null;
+}
+
 // The first line of the note on the contact. It names the call, so the same call is never written twice.
 export const noteTitle = (start, seconds) => `Call notes, ${saidAt(start, NY)} (${Math.max(1, Math.round(seconds / 60))} min)`;
 

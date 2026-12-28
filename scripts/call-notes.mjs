@@ -6,7 +6,8 @@
 //   2. turns the recording into text on this machine (scripts/transcribe-call.mjs): free, and the sound goes nowhere
 //   3. asks Claude once (scripts/call-prompt.mjs), and once more if the answer breaks a rule (worker/src/call-rules.js)
 //   4. writes a note on the contact and the three contact fields that the 10 minute alert shows
-//   5. compares the hour they agreed on with the calendar. With the switch off (worker/src/call-switch.js) the note says
+//   5. puts the business and the same three lines on this person's next call on the calendar, unless somebody wrote there
+//   6. compares the hour they agreed on with the calendar. With the switch off (worker/src/call-switch.js) the note says
 //      what it found; with it on, the call is booked or put right, and the line for the hour-before text is saved
 // The log of a run is public. It shows outcomes, sizes and status codes, never a name, a number or a word of the call.
 // With an outDir nothing is written to GoHighLevel: what would have been written goes into outDir, for a test. The
@@ -18,7 +19,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { SCHEMA, SYSTEM, PROMPT, brief } from "./call-prompt.mjs";
 import { SWITCH } from "../worker/src/call-switch.js";
-import { ALERT_FIELDS, NY, validZone, wall, nextCall, bookingPlan, wordProblems, clean, cleanLine, fieldLines, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
+import { ALERT_FIELDS, NY, validZone, wall, nextCall, bookingPlan, wordProblems, clean, cleanLine, entryChange, entryIsSeen, entryTitle, fieldLines, fieldText, noteTitle, noteText, nextLine } from "../worker/src/call-rules.js";
 
 export const CALENDARS = { call: "2BmkJ1KQ1fMc86w4Odtq", video: "KS0ARaPbBiv5VKuidNUn" }; // Call back, Walkthrough
 export const BARAA = "ML6IiS5GL474vtA0Z3Vt";
@@ -60,7 +61,7 @@ export function splitBookings(events, contactId) {
   const mine = [], calls = [];
   for (const e of events || []) {
     if (e.deleted || /cancel|noshow|invalid/i.test(e.appointmentStatus || "")) continue;
-    const b = { id: e.id, at: Date.parse(e.startTime), end: Date.parse(e.endTime), made: Math.max(Date.parse(e.dateAdded) || 0, Date.parse(e.rescheduledAt) || 0), calendarId: e.calendarId };
+    const b = { id: e.id, at: Date.parse(e.startTime), end: Date.parse(e.endTime), made: Math.max(Date.parse(e.dateAdded) || 0, Date.parse(e.rescheduledAt) || 0), calendarId: e.calendarId, title: e.title || "", description: e.description || "" };
     if (e.contactId === contactId && Object.values(CALENDARS).includes(e.calendarId)) mine.push(b); else calls.push(b);
   }
   return { mine, calls };
@@ -153,17 +154,18 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
   log(`answer: ${a.kind}, ${a.sentBack} things sent back, ${a.left} left`);
 
   const said = a.kind === "talk" ? nextCall(a.next_call, { start: call.start, end, zone, transcript }) : { at: null, why: "no talk" };
-  let plan = { act: "none", why: said.why };
-  if (a.kind === "talk" && a.next_call?.agreed && a.next_call.agreed !== "none") {
+  let plan = { act: "none", why: said.why }, coming;
+  if (a.kind === "talk") {
     const q = new URLSearchParams({ locationId: LOCATION, userId: BARAA, startTime: String((dry ? call.start : now) - 12 * HOUR), endTime: String((said.at || said.maybe || now) + 14 * 24 * HOUR) });
     const { mine, calls } = splitBookings((await ghl("GET", `/calendars/events?${q}`)).events, call.contactId);
-    plan = bookingPlan({ said, mine, calls, zone, start: call.start, now: dry ? end : now });
+    coming = mine.filter((b) => b.at > (dry ? end : now)).sort((x, y) => x.at - y.at)[0];
+    if (a.next_call?.agreed && a.next_call.agreed !== "none") plan = bookingPlan({ said, mine, calls, zone, start: call.start, now: dry ? end : now });
   }
   log(`next call: ${said.at ? "an hour was agreed" : said.why}; calendar: ${plan.act}${plan.why && said.at ? `, ${plan.why}` : ""}`);
   const at = { start: call.start, seconds: call.seconds };
   if (dry) return { outcome: "test, nothing written", record: { id, company: contact.companyName, first: contact.firstName, zone, start: new Date(call.start).toISOString(), seconds: call.seconds,
     answer: a, said: { ...said, at: said.at && new Date(said.at).toISOString() }, plan: { ...plan, at: plan.at && new Date(plan.at).toISOString(), from: plan.from && new Date(plan.from).toISOString() },
-    fields: fieldLines(a), line: cleanLine(a.line), note: noteText(a, { ...at, next: nextLine({ said, plan, zone }) }), transcript } };
+    fields: fieldLines(a), entry: coming ? entryChange(coming, contact, a) : null, line: cleanLine(a.line), note: noteText(a, { ...at, next: nextLine({ said, plan, zone }) }), transcript } };
 
   if (a.no_recording) {
     await ghl("POST", `/contacts/${call.contactId}/notes`, { body: `${title}: they said they don't want to be recorded, so nothing from this call was kept.` });
@@ -174,10 +176,9 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
   let booked = false;
   if (on.bookings && (plan.act === "book" || plan.act === "move")) {
     const when = { startTime: stamp(plan.at), endTime: stamp(plan.at + 15 * MIN), assignedUserId: BARAA, appointmentStatus: "confirmed", ignoreFreeSlotValidation: true, ignoreDateRange: true };
-    const name = [clean(contact.firstName), clean(contact.companyName)].filter(Boolean).join(", ") || "Call back";
     // GoHighLevel's own reminders text the hour, as they do for a booking made by hand
-    if (plan.act === "book") await ghl("POST", "/calendars/events/appointments", { calendarId: CALENDARS.call, locationId: LOCATION, contactId: call.contactId, title: name, description: fieldText(a), toNotify: true, ...when });
-    else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { title: name, description: fieldText(a), toNotify: true, ...when });
+    if (plan.act === "book") await ghl("POST", "/calendars/events/appointments", { calendarId: CALENDARS.call, locationId: LOCATION, contactId: call.contactId, title: entryTitle(contact) || "Call back", ...(entryIsSeen(contact) ? {} : { description: fieldText(a) }), toNotify: true, ...when });
+    else await ghl("PUT", `/calendars/events/appointments/${plan.id}`, { ...entryChange(coming, contact, a), toNotify: true, ...when });
     booked = true;
   }
   const lines = fieldLines(a);
@@ -185,6 +186,13 @@ export async function notesFor(id, { ghl, read, ask, now = Date.now(), dry = fal
   if (on.line && on.lineField) customFields.push({ id: on.lineField, field_value: cleanLine(a.line) });
   await ghl("PUT", `/contacts/${call.contactId}`, { customFields });
   await ghl("POST", `/contacts/${call.contactId}/notes`, { body: noteText(a, { ...at, next: nextLine({ said, plan, zone, done: booked }) }) });
+  // Last, because the note above says this call is done. Without an hour or a status in it no reminder starts again (tried on
+  // a test booking, 27 Dec 2026). A video call is left alone: its entry carries the link the person already has.
+  const entry = !booked && coming?.calendarId === CALENDARS.call && entryChange(coming, contact, a);
+  if (entry) {
+    try { await ghl("PUT", `/calendars/events/appointments/${coming.id}`, { ...entry, toNotify: false }); log("calendar entry: written"); }
+    catch (e) { log(`calendar entry: ${/^GoHighLevel /.test(e.message) ? e.message : e.name}`); }
+  }
   return { outcome: `written${booked ? `, call ${plan.act === "book" ? "booked" : "moved"}` : ""}` };
 }
 
