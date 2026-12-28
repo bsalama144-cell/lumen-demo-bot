@@ -1,5 +1,5 @@
 // One order, for the shop that placed it. The link is the key: whoever has it can see the order.
-import { api, dollars, dropOpen, esc, finished, rolls, saveCart, trackLink, wireMenu } from './shared.js?v=cfa277e6';
+import { api, dollars, dropOpen, esc, finished, pallet, rolls, saveCart, trackLink, wireMenu } from './shared.js?v=d68017ea';
 
 const TEL = '+18037074058', PHONE = '(803) 707-4058';
 const root = document.querySelector('[data-order]'), k = new URLSearchParams(location.search).get('k') || '';
@@ -24,6 +24,7 @@ ${o.short ? '<p class="warn">Your payment came in after another shop bought the 
 ${o.status === 'shipped' && (o.carrier || o.tracking) ? `<p class="track"><span>${esc(o.carrier)}</span> <b>${esc(o.tracking)}</b>${track ? ` <a class="btn dark" href="${esc(track)}" target="_blank" rel="noopener">Track it</a>` : ''}</p>` : ''}
 ${o.status === 'pending' ? `<p class="row"><a class="btn sun" href="${esc(o.payUrl)}">Pay ${dollars(o.total)}</a><button class="btn line" type="button" data-drop>Cancel the order</button></p>` : ''}
 <div class="paper"><div class="paper-top"><b>${esc(o.number)}</b><span>${esc(o.shop)}</span></div>
+${pallet(o.items)}
 <ul class="lines">${o.items.map((i) => `<li><span><b>${i.qty}</b> x ${esc(i.name)} ${i.vlt}%</span><span>${dollars(i.qty * i.price)}</span></li>`).join('')}</ul>
 <dl class="sums"><dt>${rolls(o.items.reduce((n, i) => n + i.qty, 0))}</dt><dd>${dollars(o.subtotal)}</dd><dt>${o.method === 'pickup' ? 'Pickup' : 'Shipping'}</dt><dd>${o.shipping ? dollars(o.shipping) : 'Free'}</dd>${o.tax ? `<dt>Sales tax</dt><dd>${dollars(o.tax)}</dd>` : ''}<dt class="all">Total</dt><dd class="all">${dollars(o.total)}</dd></dl>
 ${o.to.length ? `<p class="to"><b>Ship to</b><br>${esc(o.contact)}<br>${o.to.map(esc).join('<br>')}</p>` : ''}</div>

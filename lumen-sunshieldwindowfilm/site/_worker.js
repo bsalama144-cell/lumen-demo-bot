@@ -232,6 +232,12 @@ async function freshStore(env) {
 
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
+function readPhone(text) {
+  const digits = String(text ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  if (digits.length !== 10) throw new Refuse(400, 'Type a 10 digit phone number.', { field: 'phone' });
+  return `+1${digits}`;
+}
+
 function readBuyer(b, ship) {
   const need = (v, field, message) => { if (!v) throw new Refuse(400, message, { field }); return v; };
   const o = {
@@ -240,9 +246,7 @@ function readBuyer(b, ship) {
     email: clean(b.email, 120), resale: clean(b.resale, 40), note: clean(b.note, 240),
     method: b.method === 'pickup' ? 'pickup' : 'ship', address1: '', address2: '', city: '', state: '', zip: '',
   };
-  const digits = String(b.phone ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-  if (digits.length !== 10) throw new Refuse(400, 'Type a 10 digit phone number.', { field: 'phone' });
-  o.phone = `+1${digits}`;
+  o.phone = readPhone(b.phone);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email)) throw new Refuse(400, 'Type an email address. Square sends your receipt there.', { field: 'email' });
   if (o.method === 'pickup') {
     if (!ship.pickup) throw new Refuse(400, 'Pickup is off right now. Choose shipping.', { field: 'method' });
@@ -339,6 +343,22 @@ async function checkout(request, env) {
   }
   await env.DB.prepare('UPDATE orders SET pay_url = ? WHERE id = ?').bind(payUrl, order.id).run();
   return json({ url: payUrl, k: token });
+}
+
+// A shop asks to hear when a sold out shade is back. Blake texts them from his own page, and that takes the number off the list.
+async function askBack(request, env) {
+  const b = await request.json().catch(() => ({})), store = await freshStore(env), v = store.shades.find((x) => x.id === b.shade && x.active);
+  if (!v) throw new Refuse(404, 'That shade is gone. Reload the page.');
+  if (v.stock > 0) throw new Refuse(409, `It just came back: ${v.stock} in stock.`, { left: v.stock });
+  const phone = readPhone(b.phone), who = await whoIs(request, env), t = now();
+  const [mine, all] = await env.DB.batch([
+    env.DB.prepare('SELECT COUNT(*) AS n FROM waits WHERE who = ? AND created_at > ?').bind(who, t - 86400),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM waits'),
+  ]);
+  if (mine.results[0].n >= 10 || all.results[0].n >= 3000) throw new Refuse(429, 'The list is full right now. Call or text us instead.');
+  await env.DB.prepare('INSERT INTO waits (shade_id, phone, practice, created_at, who) VALUES (?, ?, ?, ?, ?) ON CONFLICT (shade_id, phone) DO NOTHING')
+    .bind(v.id, phone, isPractice(env, store) ? 1 : 0, t, who).run();
+  return json({ ok: true });
 }
 
 // what the buyer's own order page shows
@@ -442,7 +462,12 @@ async function ownerState(env) {
     ? (await env.DB.prepare(`SELECT order_id, name, vlt, qty, price_cents FROM order_items WHERE order_id IN (${orders.map(() => '?').join(',')}) ORDER BY name, vlt`)
       .bind(...orders.map((o) => o.id)).all()).results
     : [];
+  const [waits, sold] = await env.DB.batch([
+    env.DB.prepare('SELECT shade_id, phone, created_at FROM waits ORDER BY created_at LIMIT 500'),
+    env.DB.prepare(`SELECT i.shade_id, SUM(i.qty) AS n FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.status IN ('paid', 'shipped') AND o.paid_at > ? GROUP BY i.shade_id`).bind(now() - 30 * 86400),
+  ]);
   return json({
+    waits: waits.results.map((w) => ({ shade: w.shade_id, phone: w.phone, at: w.created_at })), sold: Object.fromEntries(sold.results.map((r) => [r.shade_id, r.n])),
     practice: isPractice(env, store), square: store.square ? { name: store.square.name, env: store.square.env } : null,
     ship: store.ship, allStates: ALL_STATES, lower48: LOWER_48,
     series: store.series.map((s) => ({ id: s.id, name: s.name, price: s.price_cents,
@@ -475,6 +500,8 @@ const owner = {
     if (r.meta.changes !== 1) throw new Refuse(409, `The count changed while you were typing. It is ${real} now.`, { left: real });
     return { left: real };
   },
+  // he has texted a shop that its shade is back, or takes it off the list
+  async told(b, env) { await env.DB.prepare('DELETE FROM waits WHERE shade_id = ? AND phone = ?').bind(String(b.shade), String(b.phone)).run(); return {}; },
   async shade(b, env, store) {
     if (b.id) {
       const r = await env.DB.prepare('UPDATE shades SET active = ? WHERE id = ?').bind(b.on ? 1 : 0, String(b.id)).run();
@@ -561,6 +588,7 @@ const owner = {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE practice = 1)'),
       env.DB.prepare('DELETE FROM orders WHERE practice = 1'),
+      env.DB.prepare('DELETE FROM waits WHERE practice = 1'),
     ]);
     return { cleared: results.length };
   },
@@ -618,6 +646,8 @@ async function page(request, env) {
     } })
     .on('[data-n]', { element(el) { const n = left.get(el.getAttribute('data-n')); if (n !== undefined) el.setInnerContent(String(n)); } })
     .on('[data-price]', { element(el) { const p = price.get(el.getAttribute('data-price')); if (p) el.setInnerContent(dollars(p)); } })
+    .on('[data-foot]', { element(el) { const p = price.get(el.getAttribute('data-foot')); if (p) el.setInnerContent(dollars(Math.round(p / 100))); } })
+    .on('[data-car]', { element(el) { const p = price.get(el.getAttribute('data-car')); if (p) el.setInnerContent(dollars(Math.round((p * Number(el.getAttribute('data-ft'))) / 100))); } })
     .on('[data-shipline]', { element(el) { el.setInnerContent(shipLine(pub.ship)); } })
     .on('[data-shipstates]', { element(el) { el.setInnerContent(shipStates(pub.ship)); } })
     .on('[data-pickup]', { element(el) { if (pub.ship.pickup) el.removeAttribute('hidden'); else el.remove(); } })
@@ -634,7 +664,7 @@ async function page(request, env) {
 // ---------------------------------------------------------------- the front door
 
 const GET = { '/api/stock': async (r, env) => json(publicStore(env, await freshStore(env))), '/api/order': orderFor };
-const POST = { '/api/checkout': checkout, '/api/order/cancel': buyerCancels, '/api/practice/pay': practicePay, '/api/square': squareWebhook };
+const POST = { '/api/checkout': checkout, '/api/wait': askBack, '/api/order/cancel': buyerCancels, '/api/practice/pay': practicePay, '/api/square': squareWebhook };
 
 export default {
   async fetch(request, env) {

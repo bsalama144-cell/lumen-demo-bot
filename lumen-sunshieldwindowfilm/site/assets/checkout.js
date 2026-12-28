@@ -1,5 +1,5 @@
 // Check out: the shop's details on the left, its order on the right, then the card page.
-import { STATES, api, buyerDetails, cartLines, dollars, dropOpen, esc, openOrder, orderText, readCart, rolls, saveBuyer, saveCart, setOpen, smsLink, totals, waiting, wireMenu } from './shared.js?v=cfa277e6';
+import { api, buyerDetails, cartLines, dollars, dropOpen, esc, openOrder, orderText, pallet, readCart, rolls, saveBuyer, saveCart, sendOrder, setOpen, smsLink, STATES, totals, waiting, wireMenu } from './shared.js?v=d68017ea';
 
 const TEL = '+18037074058', PHONE = '(803) 707-4058';
 const root = document.querySelector('[data-checkout]'), $ = (s, el = root) => el.querySelector(s);
@@ -39,6 +39,7 @@ ${field('zip', 'ZIP code', { auto: 'postal-code', mode: 'numeric', max: 10, valu
 <aside class="slip show" aria-label="Your order"><h3>Your order</h3><div data-sum></div></aside></div>`;
   const form = $('form');
   form.addEventListener('submit', send);
+  $('[data-sum]').addEventListener('click', (e) => { const b = e.target.closest('[data-send]'); if (b) sendOrder(cart, b); });
   form.addEventListener('change', () => { sum(); });
   form.addEventListener('input', (e) => { const f = e.target.closest('[data-f]'); if (f) wrong(f.dataset.f, ''); });
   sum();
@@ -47,8 +48,8 @@ const method = () => (store.ship.states.length ? $('[name=method]:checked')?.val
 function sum() {
   const lines = cartLines(cart, store), m = method(), t = totals(lines, store.ship, m, $('#state')?.value, $('#resale')?.value.trim());
   $('[data-address]').hidden = m === 'pickup'; $('[data-pickup]').hidden = m !== 'pickup';
-  $('[data-sum]').innerHTML = `<ul class="lines">${lines.map((l) => `<li><span><b>${l.qty}</b> x ${esc(l.name)} ${l.vlt}%</span><span>${dollars(l.qty * l.price)}</span></li>`).join('')}</ul>
-<dl class="sums"><dt>${rolls(t.rolls)}</dt><dd>${dollars(t.subtotal)}</dd><dt>${m === 'pickup' ? 'Pickup' : 'Shipping'}</dt><dd>${t.shipping ? dollars(t.shipping) : 'Free'}</dd>${t.tax ? `<dt>Sales tax</dt><dd>${dollars(t.tax)}</dd>` : ''}<dt class="all">Total</dt><dd class="all">${dollars(t.total)}</dd></dl><p class="edit"><a href="/#order">Change the order</a></p>`;
+  $('[data-sum]').innerHTML = `${pallet(lines)}<ul class="lines">${lines.map((l) => `<li><span><b>${l.qty}</b> x ${esc(l.name)} ${l.vlt}%</span><span>${dollars(l.qty * l.price)}</span></li>`).join('')}</ul>
+<dl class="sums"><dt>${rolls(t.rolls)}</dt><dd>${dollars(t.subtotal)}</dd><dt>${m === 'pickup' ? 'Pickup' : 'Shipping'}</dt><dd>${t.shipping ? dollars(t.shipping) : 'Free'}</dd>${t.tax ? `<dt>Sales tax</dt><dd>${dollars(t.tax)}</dd>` : ''}<dt class="all">Total</dt><dd class="all">${dollars(t.total)}</dd></dl><p class="edit"><a href="/#order">Change the order</a><button class="send" type="button" data-send>Send this order to someone</button></p>`;
   $('.pay').textContent = store.canPay ? `Pay ${dollars(t.total)}` : 'Text us this order';
 }
 function wrong(name, text) {

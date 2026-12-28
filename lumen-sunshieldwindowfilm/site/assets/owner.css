@@ -55,6 +55,10 @@
 .shelf header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px;margin-bottom:6px}
 .shelf h2{margin:0}
 .shelf li{display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.shelf li>small{grid-column:2/-1;margin-top:-6px;font-size:15px;color:var(--soft)}
+.shelf .want{display:block;background:#fff0d2;padding:12px 14px;margin-bottom:8px}
+.want div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}.want span{margin-right:auto;font-weight:650;font-variant-numeric:tabular-nums}.want .btn{min-height:46px;padding:6px 18px}
+.low{background:#f4f0eb;padding:14px 16px 16px;margin-top:20px}.low h2{font-size:21px;margin:0 0 8px}.low p{display:flex;flex-wrap:wrap;gap:6px 22px}.low b{color:var(--ember)}
 .shelf li>b{font-size:23px;font-stretch:125%;font-weight:820;letter-spacing:-.02em}
 .desk .step{max-width:250px;height:54px;grid-template-columns:58px minmax(0,1fr) 58px}
 .desk .step input{border:0;height:100%;padding:0;font-size:22px;outline:0;border-radius:0}

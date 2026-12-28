@@ -2,6 +2,9 @@
 //  - the phone menu, the year, today's line in the hours
 //  - the quote form: on a phone it opens the visitor's own texting app with the request written out to his number. A computer can't
 //    send texts, so there it is emailed to him by lumen-mail; if that can't be reached, the page shows the written request to text or copy
+//  - the slider in the hero: tints the glass of his Escalade and the windows in the headline
+//  - set your windows: a car, an SUV or a pickup, a film for the front doors and one for behind the driver, what South Carolina says
+//    about it, and the choice written out to Blake: on a phone as a text, on a computer in the form
 //  - how did we do: 4 or 5 stars open Google's review box in a new tab, 1 to 3 stars open a private note that lumen-mail emails to him
 (function () {
   'use strict';
@@ -97,6 +100,89 @@
         .then(function () { button.disabled = false; button.textContent = label; });
     });
   });
+
+  // the slider under his Escalade. 0 is bare glass, 100 is his photo; in between, the light that gets through a film twice
+  var FILMS = [[100, 'No film'], [70, 'Nearly clear'], [50, 'Light'], [35, 'Medium'], [20, 'Dark'], [15, 'Darker'], [5, 'Close to black']];
+  var through = function (vlt) { return Math.pow(vlt / 100, 2 / 2.2); };
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var tint = $('[data-tint]');
+  if (tint) {
+    var pull = $('input', tint), reads = $('output', tint), hero = tint.closest('.hero'), frame = 0;
+    var setTint = function (p) {
+      var i = p / 100 * (FILMS.length - 1), k = Math.min(FILMS.length - 2, Math.floor(i)), a = FILMS[k][0], b = FILMS[k + 1][0];
+      var bare = (through(a * Math.pow(b / a, i - k)) - through(5)) / (1 - through(5)), near = FILMS[Math.round(i)];
+      hero.style.setProperty('--clear', Math.max(0, bare).toFixed(3));
+      reads.textContent = near[0] === 100 ? 'None' : near[0] + '%';
+      pull.setAttribute('aria-valuetext', near[0] === 100 ? 'No film' : near[0] + '%, ' + near[1].toLowerCase());
+    };
+    var stop = function () { cancelAnimationFrame(frame); frame = -1; };
+    pull.addEventListener('input', function () { stop(); setTint(Number(pull.value)); });
+    ['pointerdown', 'keydown'].forEach(function (ev) { pull.addEventListener(ev, stop); });
+    setTint(Number(pull.value));
+    // once, when the page opens: the film goes on by itself, so the car shows what the slider does
+    var bareGlass = $('.clear', tint);
+    if (!calm && !location.hash && window.scrollY < 40 && bareGlass && bareGlass.decode) bareGlass.decode().then(function () {
+      if (frame < 0) return;
+      var t0 = 0, run = function (t) {
+        if (frame < 0) return;
+        if (!t0) t0 = t;
+        var s = (t - t0) / 1000, off = Math.min(1, s / .35), on = Math.min(1, Math.max(0, (s - .75) / 1.7));
+        var p = on ? 100 * (on < .5 ? 4 * on * on * on : 1 - Math.pow(-2 * on + 2, 3) / 2) : 100 - 100 * off;
+        pull.value = p; setTint(p);
+        if (on < 1) frame = requestAnimationFrame(run); else frame = 0;
+      };
+      frame = requestAnimationFrame(run);
+    }, function () {});
+  }
+
+  // set your windows
+  var set = $('[data-set]'), KEEP = 'blackout-windows';
+  if (set) {
+    var pick = function (n) { return $('input[name="' + n + '"]:checked', set).value; };
+    var NAME = { car: 'a car', suv: 'an SUV', pickup: 'a pickup' };
+    var ride = function () { $$('[data-rig]', set).forEach(function (r) { r.toggleAttribute('hidden', r.getAttribute('data-rig') !== pick('ride')); }); };
+    // the new film slides in and pushes the old one off, on all three vehicles
+    var lay = function (side, still) {
+      var vlt = Number(pick(side)), a = (1 - through(vlt)).toFixed(3);
+      $$('[data-pane="' + side + '"]', set).forEach(function (g) {
+        var strip = $('.strip', g), fresh = $('.new', strip), old = $('.old', strip);
+        var end = function () { old.setAttribute('fill-opacity', a); strip.classList.remove('go'); };
+        $('.shine', g).style.opacity = (.03 + .05 * (1 - vlt / 100)).toFixed(3);
+        clearTimeout(strip.timer);
+        if (strip.classList.contains('go')) { old.setAttribute('fill-opacity', fresh.getAttribute('fill-opacity')); strip.classList.remove('go'); }
+        fresh.setAttribute('fill-opacity', a);
+        if (still || calm) { end(); return; }
+        strip.getBoundingClientRect(); strip.classList.add('go'); strip.timer = setTimeout(end, 640);
+      });
+    };
+    var law = function () {
+      ['front', 'back'].forEach(function (side) {
+        var v = Number(pick(side)), p = $('[data-law="' + side + '"]', set), head = document.createElement('b'), is, say;
+        if (side === 'back' && pick('ride') === 'suv') { is = 'ok'; head.textContent = 'Legal on most SUVs.'; say = ' The state sets no limit behind the driver.'; }
+        else if (v >= 50) { is = 'ok'; head.textContent = 'Inside the limit on clear glass.'; say = ' South Carolina stops at 27%, film and factory glass together.'; }
+        else if (v === 35) { is = 'edge'; head.textContent = 'Right on the line.'; say = ' The limit is 27% with the factory glass counted in. Ask Blake how yours measures.'; }
+        else { is = 'no'; head.textContent = side === 'front' ? 'Too dark for the front doors.' : 'Too dark behind the driver on ' + NAME[pick('ride')] + '.'; say = ' South Carolina stops at 27%.'; }
+        p.setAttribute('data-is', is); p.textContent = ''; p.appendChild(head); p.appendChild(document.createTextNode(say));
+      });
+    };
+    var toBlake = $('[data-send]', set), mine = $('#price textarea[name="need"]');
+    var words = function () { return 'Front doors ' + pick('front') + '%, behind the driver ' + pick('back') + '%'; };
+    var ready = function () { if (canText) toBlake.href = smsLink('Hi Blake, I want a price on window tint.\nI drive ' + NAME[pick('ride')] + '.\n' + words() + '.\nYear, make and model: '); };
+    if (canText) toBlake.textContent = 'Text this to Blake';
+    set.addEventListener('change', function (e) { if (e.target.name === 'ride') ride(); else lay(e.target.name); law(); ready(); });
+    // on a computer the choice goes into the form: the one on this page, or the one on the home page
+    toBlake.addEventListener('click', function (e) {
+      if (canText) return;
+      if (!mine) { try { sessionStorage.setItem(KEEP, words()); } catch (x) {} return; }
+      e.preventDefault(); mine.value = words(); mine.dispatchEvent(new Event('input'));
+      $('#price').scrollIntoView({ block: 'center' }); mine.form.elements.name.focus({ preventScroll: true });
+    });
+    ride(); lay('front', true); lay('back', true); law(); ready();      // also what a browser kept from the last visit
+  }
+  try {
+    var kept = sessionStorage.getItem(KEEP), box = $('#price textarea[name="need"]');
+    if (kept && box && !box.value) { box.value = kept; sessionStorage.removeItem(KEEP); }
+  } catch (e) {}
 
   // the stars
   var rate = $('[data-rate]');

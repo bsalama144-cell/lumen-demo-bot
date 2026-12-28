@@ -1,5 +1,5 @@
 // Blake's side of the store: orders to ship, what is on the shelf, and the settings. Made for his phone first.
-import { STATES, api, dollars, esc, rolls, smsLink, trackLink } from './shared.js?v=cfa277e6';
+import { STATES, api, dollars, esc, rolls, smsLink, trackLink } from './shared.js?v=d68017ea';
 
 const root = document.querySelector('[data-desk]'), $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
 let data = null, tab = location.hash.slice(1) || 'orders', openForm = '', toastTimer;
@@ -34,7 +34,7 @@ function draw() {
   if (!['orders', 'stock', 'settings'].includes(tab)) tab = 'orders';
   root.innerHTML = `${data.practice ? '<p class="practice">Practice copy. Try anything here: orders, counts and prices are examples.</p>' : ''}
 <header class="desk-top"><div class="in"><img src="/assets/logo.webp" width="540" height="152" alt="SunShield Window Film"><a href="/">See the store</a></div></header>
-<nav class="tabs" aria-label="Store desk"><button data-tab="orders"${tab === 'orders' ? ' aria-current="page"' : ''}>Orders${n ? ` <b>${n}</b>` : ''}</button><button data-tab="stock"${tab === 'stock' ? ' aria-current="page"' : ''}>Stock</button><button data-tab="settings"${tab === 'settings' ? ' aria-current="page"' : ''}>Settings</button></nav>
+<nav class="tabs" aria-label="Store desk"><button data-tab="orders"${tab === 'orders' ? ' aria-current="page"' : ''}>Orders${n ? ` <b>${n}</b>` : ''}</button><button data-tab="stock"${tab === 'stock' ? ' aria-current="page"' : ''}>Stock${data.waits.length ? ` <b>${data.waits.length}</b>` : ''}</button><button data-tab="settings"${tab === 'settings' ? ' aria-current="page"' : ''}>Settings</button></nav>
 <div class="in body">${{ orders, stock, settings }[tab]()}</div>`;
   scrollTo(0, y);
 }
@@ -73,11 +73,16 @@ ${gone.length ? `<details class="more"><summary>Refunded (${gone.length})</summa
 }
 
 // ---------------------------------------------------------------- stock
+// what to order next: anything at three rolls or less
+function lowList() {
+  const low = data.series.flatMap((s) => s.shades.filter((v) => v.on && v.left <= 3).map((v) => ({ name: `${s.name} ${v.vlt}%`, left: v.left }))).sort((a, b) => a.left - b.left);
+  return low.length ? `<section class="low"><h2>Running low</h2><p>${low.map((x) => `<span>${esc(x.name)} <b>${x.left ? `${x.left} left` : 'sold out'}</b></span>`).join('')}</p></section>` : '';
+}
 function stock() {
   return `<h1>What’s on the shelf</h1><p class="fine">Tap the plus or minus, or type the count. It saves by itself and shops see it right away.</p>
-${data.series.map((s) => `<section class="shelf" data-series="${esc(s.id)}"><header><h2>${esc(s.name)}</h2>${openForm === `price-${s.id}` ? '' : `<button class="small" data-act="price">${dollars(s.price)} a roll. Change</button>`}</header>
+${lowList()}${data.series.map((s) => `<section class="shelf" data-series="${esc(s.id)}"><header><h2>${esc(s.name)}</h2>${openForm === `price-${s.id}` ? '' : `<button class="small" data-act="price">${dollars(s.price)} a roll. Change</button>`}</header>
 ${openForm === `price-${s.id}` ? `<form class="inline" data-do="price"><label for="price">Price for a roll of ${esc(s.name)}</label><div class="pair"><input id="price" name="price" inputmode="decimal" value="${(s.price / 100).toFixed(s.price % 100 ? 2 : 0)}"><div class="acts"><button class="btn sun" type="submit">Save</button><button class="btn line" type="button" data-act="close">Close</button></div></div></form>` : ''}
-<ul>${s.shades.map((v) => `<li data-shade="${esc(v.id)}" data-was="${v.left}"${v.on ? '' : ' class="off"'}><b>${v.vlt}%</b>${v.on ? `<span class="step"><button type="button" data-by="-1" aria-label="One less ${esc(s.name)} ${v.vlt}%">&minus;</button><input inputmode="numeric" maxlength="4" value="${v.left}" aria-label="Rolls of ${esc(s.name)} ${v.vlt}% on the shelf"><button type="button" data-by="1" aria-label="One more ${esc(s.name)} ${v.vlt}%">+</button></span>` : '<span class="hid">Shops can’t see this shade</span>'}<button class="quiet" data-act="toggle">${v.on ? 'Hide' : 'Show'}</button></li>`).join('')}</ul>
+<ul>${s.shades.map((v) => `<li data-shade="${esc(v.id)}" data-was="${v.left}"${v.on ? '' : ' class="off"'}><b>${v.vlt}%</b>${v.on ? `<span class="step"><button type="button" data-by="-1" aria-label="One less ${esc(s.name)} ${v.vlt}%">&minus;</button><input inputmode="numeric" maxlength="4" value="${v.left}" aria-label="Rolls of ${esc(s.name)} ${v.vlt}% on the shelf"><button type="button" data-by="1" aria-label="One more ${esc(s.name)} ${v.vlt}%">+</button></span>` : '<span class="hid">Shops can’t see this shade</span>'}<button class="quiet" data-act="toggle">${v.on ? 'Hide' : 'Show'}</button>${data.sold[v.id] ? `<small>${data.sold[v.id]} sold in 30 days</small>` : ''}</li>${waiting(s, v)}`).join('')}</ul>
 ${openForm === `add-${s.id}` ? `<form class="inline" data-do="add"><div class="pair"><div><label for="vlt">Shade</label><input id="vlt" name="vlt" inputmode="numeric" maxlength="2" placeholder="70"></div><div><label for="left">Rolls you have</label><input id="left" name="left" inputmode="numeric" maxlength="4"></div></div><div class="acts"><button class="btn sun" type="submit">Add it</button><button class="btn line" type="button" data-act="close">Close</button></div></form>` : `<button class="small add" data-act="add">Add a shade</button>`}</section>`).join('')}`;
 }
 const waits = new Map();
@@ -90,8 +95,17 @@ function setCount(li, n) {
     if (r.status === 401) { signIn('Sign in again to save that.'); return; }
     li.classList.remove('busy');
     if (Number.isInteger(r.data.left)) { li.dataset.was = r.data.left; input.value = r.data.left; if (v) v.left = r.data.left; } else input.value = was;
+    if (r.ok && data.waits.some((w) => w.shade === id)) { draw(); li = $(`li[data-shade="${CSS.escape(id)}"]`); }     // the shops waiting for it can be texted now
     if (r.ok) { li.classList.add('saved'); setTimeout(() => li.classList.remove('saved'), 1200); } else say(r.data.error, true);
   }, 650));
+}
+
+// the shops that asked to hear about a shade
+const shape = (p) => p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
+function waiting(s, v) {
+  const them = data.waits.filter((w) => w.shade === v.id); if (!them.length) return '';
+  const text = `Hi, it's SunShield Window Film. ${s.name} ${v.vlt}% is back on the shelf. Order here: ${location.origin}/${s.id}/`;
+  return `<li class="want"><p><b>${them.length === 1 ? 'A shop is' : `${them.length} shops are`} waiting for ${esc(s.name)} ${v.vlt}%.</b> ${v.left ? 'It’s back, so text them.' : 'Text them once you set the new count.'}</p>${them.map((w) => `<div data-shade="${esc(v.id)}" data-phone="${esc(w.phone)}"><span>${esc(shape(w.phone))}</span>${v.left ? `<a class="btn sun" href="${esc(smsLink(w.phone, text))}">Text</a>` : ''}<button class="btn line" type="button" data-act="told">${v.left ? 'Done' : 'Remove'}</button></div>`).join('')}</li>`;
 }
 
 // ---------------------------------------------------------------- settings
@@ -152,6 +166,7 @@ const buttons = {
   retry: () => load(), close: () => { openForm = ''; draw(); },
   ship: (b) => open(`ship-${b.closest('[data-order]').dataset.order}`, '#tracking'), refund: (b) => open(`refund-${b.closest('[data-order]').dataset.order}`),
   price: (b) => open(`price-${b.closest('[data-series]').dataset.series}`, '#price'), add: (b) => open(`add-${b.closest('[data-series]').dataset.series}`, '#vlt'),
+  async told(b) { const el = b.closest('[data-phone]'); await done(await act('told', { shade: el.dataset.shade, phone: el.dataset.phone })); },
   async unship(b) { await done(await act('order', { id: Number(b.closest('[data-order]').dataset.order), do: 'unship' }), 'Back in the list to ship.'); },
   async toggle(b) { const li = b.closest('[data-shade]'); await done(await act('shade', { id: li.dataset.shade, on: li.classList.contains('off') })); },
   async copy(b) {

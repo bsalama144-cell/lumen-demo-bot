@@ -15,17 +15,30 @@ export const rolls = (n) => `${n} roll${n === 1 ? '' : 's'}`;
 // how bright the sun looks through a film that lets this much light in
 export const glow = (vlt) => Math.pow(vlt / 100, 1 / 2.2).toFixed(3);
 
-// one shade a shop can order
+// ---- the shelf: a rack with one box for every roll in stock
+// How many boxes stand side by side. One number for the whole store, so a fuller bay on the page is a fuller bay on the shelf.
+export const across = (series) => Math.max(5, Math.min(9, Math.ceil(Math.sqrt(Math.max(...series.flatMap((s) => s.shades.map((v) => v.left)), 1)))));
+export const boxes = (vlt, n, from = 0) => Array.from({ length: n }, (_, i) => `<i style="--i:${from + i}" data-v="${vlt}"></i>`).join('');
+export const stepper = (name, qty = 0) => `<span class="step"><button type="button" data-by="-1" aria-label="One less ${esc(name)}">&minus;</button><input inputmode="numeric" maxlength="3" value="${qty}" aria-label="Rolls of ${esc(name)}"><button type="button" data-by="1" aria-label="One more ${esc(name)}">+</button></span>`;
+
+// the rolls of an order, stacked on a pallet
+export const pallet = (lines, most = 21) => { const all = lines.flatMap((l) => Array(l.qty).fill(l.vlt)); return `<div class="pallet" aria-hidden="true"><span class="pile">${all.slice(0, most).map((x) => boxes(x, 1)).join('')}</span>${all.length > most ? `<b>and ${all.length - most} more</b>` : ''}</div>`; };
+
+// one shade a shop can order: its bay, the film with the sun behind it, the count and the buttons
 export const shadeCell = (series, v) => `<li class="shade" data-shade="${esc(v.id)}" data-left="${v.left}" style="--f:${glow(v.vlt)}">
+<button class="bay" type="button" data-take aria-label="Take a roll of ${esc(series.name)} ${v.vlt}%"><span class="pile" aria-hidden="true"></span><span class="out">Sold out</span></button>
 <span class="sample"><b>${v.vlt}%</b></span>
 <span class="left"><b data-n="${esc(v.id)}">${v.left}</b><i> in stock</i></span>
-<span class="step"><button type="button" data-by="-1" aria-label="One less ${esc(series.name)} ${v.vlt}%">&minus;</button><input inputmode="numeric" maxlength="3" value="0" aria-label="Rolls of ${esc(series.name)} ${v.vlt}%"><button type="button" data-by="1" aria-label="One more ${esc(series.name)} ${v.vlt}%">+</button></span>
+${stepper(`${series.name} ${v.vlt}%`)}
+<button class="notify" type="button" data-wait>Tell me when it’s back</button>
 </li>`;
 
-// one film with all its shades
+// one film with all its shades: one level of the rack. The empty panel under it holds what a tap opens.
 export const seriesBlock = (series, { lasts = '', link = true } = {}) => `<section class="film-row" data-series="${esc(series.id)}">
-<header><h3>${link ? `<a href="/${esc(series.id)}/">${esc(series.name)}</a>` : esc(series.name)}</h3>${lasts ? `<p>${esc(lasts)}</p>` : ''}<p class="each"><b data-price="${esc(series.id)}">${dollars(series.price)}</b> a roll</p></header>
+<header><h3>${link ? `<a href="/${esc(series.id)}/">${esc(series.name)}</a>` : esc(series.name)}</h3><p class="each"><b data-price="${esc(series.id)}">${dollars(series.price)}</b> a roll</p>${lasts ? `<p>${esc(lasts)}</p>` : ''}</header>
 <ul>${series.shades.map((v) => shadeCell(series, v)).join('\n')}</ul>
+${link ? `<a class="about" href="/${esc(series.id)}/">About ${esc(series.name)}</a>` : ''}
+<div class="more" data-more></div>
 </section>`;
 
 // the same sum the server does; the server's is the one that counts
@@ -50,6 +63,62 @@ export function saveCart(cart) {
 }
 export const cartLines = (cart, store) => store.series.flatMap((s) => s.shades.filter((v) => cart[v.id] > 0)
   .map((v) => ({ id: v.id, name: s.name, vlt: v.vlt, left: v.left, price: s.price, qty: cart[v.id] })));
+
+// An order somebody can open on their own phone: the installer picks the rolls, the owner pays.
+export const sendLink = (cart, origin = location.origin) => `${origin}/?o=${Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => `${id}.${q}`).join(',')}#order`;
+export const readSent = (text) => Object.fromEntries(String(text || '').split(',').map((p) => /^([a-z0-9-]{1,40})\.(\d{1,3})$/.exec(p)).filter((m) => m && Number(m[2]) > 0).map((m) => [m[1], Number(m[2])]));
+export async function sendOrder(cart, button) {
+  const url = sendLink(cart), says = (t) => { button.textContent = t; };
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: 'SunShield film order', url }); } catch { /* they closed it */ } return; }
+  try { await navigator.clipboard.writeText(url); says('Link copied. Paste it in a text or an email.'); } catch { prompt('Copy this link:', url); }
+}
+
+// An order typed the way shops text one: "5 standard 20, 2 carbon 35". Gives back the rolls it understood and the words it didn't.
+const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, 'thirty five': 35, thirty: 30, fifty: 50 };
+const CHAT = new Set(['hey', 'hello', 'please', 'thanks', 'thank', 'you', 'can', 'get', 'need', 'want', 'send', 'order', 'film', 'the', 'for', 'some', 'tint', 'inch', 'black', 'shade', 'each', 'shop']);
+const short = (word, name) => { let i = 0; for (const c of name) if (c === word[i]) i++; return word[0] === name[0] && i === word.length; };   // std, prem, crbn
+export function readTyped(text, store) {
+  let t = ` ${String(text).toLowerCase().replace(/[-_/]+/g, ' ')} `;
+  for (const [w, n] of Object.entries(WORDS)) t = t.replace(new RegExp(`\\b${w}\\b(?= )`, 'g'), String(n));
+  const film = (w) => { if (CHAT.has(w)) return null; const hit = store.series.filter((s) => short(w, s.name.toLowerCase())); return hit.length === 1 ? hit[0] : null; };
+  // the text as pieces: one for each comma or "and", and a new one where a second film starts without either
+  const parts = [{ nums: [], words: [], raw: '' }];
+  for (const m of t.matchAll(/(x\s*)?(\d+)\s*(%|percent|x(?!\s*\d|[a-z])|rolls?|boxes|box)?|[a-z]{3,}|[,;\n&]/g)) {
+    let p = parts.at(-1); const w = m[0];
+    if (/^([,;\n&]|and|plus)$/.test(w)) { parts.push({ nums: [], words: [], raw: '' }); continue; }
+    if (m[2]) { p.raw += ` ${w.trim()}`; p.nums.push({ n: Number(m[2]), pct: /%|percent/.test(m[3] || ''), qty: Boolean(m[1]) || /x|roll|box/.test(m[3] || ''), tied: Boolean(m[1]), after: Boolean(p.film) }); continue; }
+    const s = film(w);
+    if (s && p.film) {
+      const last = p.nums.at(-1), its = p.nums.filter((x) => x.after).length > 1 && !last.pct && !last.tied;
+      parts.push(p = { nums: its ? [{ ...p.nums.pop(), after: false }] : [], words: [], raw: its ? String(last.n) : '' });
+    }
+    if (!CHAT.has(w)) p.raw += ` ${w}`;
+    if (s) p.film = s; else if (!CHAT.has(w)) p.words.push(w);
+  }
+  const got = {}, lost = []; let film0 = null;
+  for (const p of parts) {
+    const s = p.film || (p.words.length ? null : film0); if (s) film0 = s;
+    if (!p.raw) continue;
+    const has = (x) => !x.qty && s?.shades.some((v) => v.vlt === x.n), nums = [...p.nums];
+    const vlt = nums.find((x) => x.pct) || nums.find((x) => x.after && has(x)) || nums.findLast(has);
+    const rest = nums.filter((x) => x !== vlt), qty = rest.find((x) => x.qty) || rest[0], v = s?.shades.find((x) => x.vlt === vlt?.n);
+    if (!v || rest.length > 1) { lost.push(p.raw.trim()); continue; }
+    got[v.id] = (got[v.id] || 0) + (qty ? qty.n : 1);
+  }
+  return { got, lost };
+}
+
+// what is on the shelf that comes closest to a shade that isn't: the next shade of the same film, and the same shade of another
+export function closest(store, id) {
+  const s = store.series.find((x) => x.shades.some((v) => v.id === id)), me = s?.shades.find((v) => v.id === id); if (!me) return [];
+  const near = s.shades.filter((v) => v.left > 0).sort((a, b) => Math.abs(a.vlt - me.vlt) - Math.abs(b.vlt - me.vlt))[0];
+  const at = store.series.indexOf(s), other = store.series.map((o, i) => ({ o, i, v: o.shades.find((v) => v.vlt === me.vlt && v.left > 0) })).filter((x) => x.i !== at && x.v).sort((a, b) => Math.abs(a.i - at) - Math.abs(b.i - at))[0];
+  return [near && { id: near.id, name: `${s.name} ${near.vlt}%`, left: near.left }, other && { id: other.v.id, name: `${other.o.name} ${other.v.vlt}%`, left: other.v.left }].filter(Boolean);
+}
+
+// the shades this browser asked to hear about
+export const waitsFor = () => get('sunshield-waits', []);
+export const saveWaits = (ids) => put('sunshield-waits', [...new Set(ids)].slice(-40));
 
 export const orderText = (lines) => `Hi, I want to order film:\n${lines.map((l) => `${l.qty} x ${l.name} ${l.vlt}%`).join('\n')}\nMy shop: `;
 export const smsLink = (tel, text) => `sms:${tel}${/iphone|ipad|mac/i.test(globalThis.navigator?.userAgent || '') ? '&' : '?'}body=${encodeURIComponent(text)}`;

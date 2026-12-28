@@ -1,10 +1,11 @@
-// The pages a shop looks at: the menu, the film over the sun, and the order sheet.
-import { api, cartLines, doneOrders, dollars, dropOpen, esc, glow, hasOpen, openOrder, orderText, readCart, rolls, saveCart, seriesBlock, smsLink, totals, waiting, wireMenu } from './shared.js?v=cfa277e6';
+// The pages a shop looks at: the menu, the film over the sun, the shelf, and the order that comes off it.
+import { across, api, boxes, cartLines, closest, doneOrders, dollars, dropOpen, esc, glow, hasOpen, openOrder, orderText, pallet, readCart, readSent, readTyped, rolls, saveCart, saveWaits, sendOrder, seriesBlock, smsLink, stepper, totals, waiting, waitsFor, wireMenu } from './shared.js?v=d68017ea';
 
 const TEL = '+18037074058';
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 let store = JSON.parse($('#store')?.textContent || 'null'), cart = readCart();
 let open = null, asking = hasOpen();      // an order started here that waits for its payment
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = matchMedia('(max-width:659px)');
 
 wireMenu();
 
@@ -14,14 +15,17 @@ $('[data-look]')?.addEventListener('change', (e) => {
   $('[data-reads]').textContent = `${e.target.value}%`;
 });
 
-// ---- the order sheet
+// ---- the shelf
 const sheet = $('[data-films]'), only = sheet?.dataset.films || '';
 const shown = () => (only ? store.series.filter((s) => s.id === only) : store.series);
-const shade = (id) => store.series.flatMap((s) => s.shades).find((v) => v.id === id);
+const find = (id) => { for (const s of store.series) for (const v of s.shades) if (v.id === id) return { s, v, name: `${s.name} ${v.vlt}%` }; return null; };
+const cell = (id) => $(`[data-shade="${CSS.escape(id)}"]`, sheet);
+let wide = 5;
 
 // Draws the shades again only when the list itself changed (he added or hid one); counts and prices are set in place.
 function draw() {
   if (!sheet) return;
+  wide = across(store.series); sheet.style.setProperty('--c', wide);
   const want = shown().flatMap((s) => s.shades.map((v) => v.id)).join(), have = $$('[data-shade]:not([hidden])', sheet).map((el) => el.dataset.shade).join();
   if (want !== have) {
     for (const s of shown()) {
@@ -29,36 +33,150 @@ function draw() {
       if (row) $('ul', row).replaceWith($('ul', fresh)); else sheet.append(fresh);
     }
   }
-  for (const s of store.series) for (const el of $$(`[data-price="${CSS.escape(s.id)}"]`)) el.textContent = dollars(s.price);
   for (const el of $$('[data-shade]', sheet)) paint(el);
 }
+// One shade as it is right now: a box for every roll that is still on the shelf, so the ones in the order are gone from it.
 function paint(el) {
-  const v = shade(el.dataset.shade); if (!v) return;
-  const qty = cart[v.id] || 0, input = $('input', el);
+  const f = find(el.dataset.shade); if (!f) return;
+  const { v, name } = f, qty = cart[v.id] || 0, pile = $('.pile', el), n = Math.min(wide * wide, Math.max(0, v.left - qty)), had = pile.children.length;
   el.dataset.left = v.left; $('[data-n]', el).textContent = v.left;
   el.classList.toggle('low', v.left > 0 && v.left <= 3); el.classList.toggle('on', qty > 0); el.classList.toggle('full', qty >= v.left);
-  if (document.activeElement !== input || Number(input.value) !== qty) input.value = qty;
+  $('.bay', el).ariaLabel = v.left ? `Take a roll of ${name}` : `${name} is sold out. Tell me when it’s back`;
+  if (qty) $('.bay', el).dataset.q = qty; else delete $('.bay', el).dataset.q;
+  for (const i of $$('.step input', el)) if (document.activeElement !== i || Number(i.value) !== qty) i.value = qty;
+  const back = $('.notify', el), told = waitsFor().includes(v.id); back.disabled = told; back.textContent = told ? 'We’ll text you' : 'Tell me when it’s back';
+  if (n < had) for (const b of [...pile.children].slice(n)) b.remove();
+  if (n > had) pile.insertAdjacentHTML('beforeend', boxes(v.vlt, n - had, el.closest('.in') ? 0 : had));
 }
+// each level fills with its boxes the first time it comes into view
+if (sheet) {
+  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }, { rootMargin: '0px 0px -12% 0px' });
+  for (const row of $$('.film-row', sheet)) seen.observe(row);
+}
+
 async function set(id, to) {
   await letGo();
-  const v = shade(id); if (!v) return;
-  cart = saveCart({ ...cart, [id]: Math.max(0, Math.min(v.left, Math.floor(to(cart[id] || 0)) || 0)) });
-  const el = $(`[data-shade="${CSS.escape(id)}"]`); if (el) paint(el);
+  const f = find(id); if (!f) return 0;
+  const was = cart[id] || 0, qty = Math.max(0, Math.min(f.v.left, Math.floor(to(was)) || 0)), el = sheet && cell(id);
+  if (qty === was + 1 && el) carry(el);
+  cart = saveCart({ ...cart, [id]: qty });
+  if (el) paint(el);
+  if (more.id === id) showMore();
   tally();
+  return qty;
 }
-sheet?.addEventListener('click', (e) => { const b = e.target.closest('[data-by]'); if (b) set(b.closest('[data-shade]').dataset.shade, (n) => n + Number(b.dataset.by)); });
-sheet?.addEventListener('change', (e) => { const i = e.target; if (i.matches('.step input')) set(i.closest('[data-shade]').dataset.shade, () => Number(i.value.replace(/\D/g, ''))); });
+// the roll you took, on its way to your order
+function carry(el) {
+  const from = $('.pile i:last-child', el)?.getBoundingClientRect(), to = (slip?.offsetParent ? $('.pallet', slip) : bar)?.getBoundingClientRect();
+  if (still || !from || !to || from.bottom < 0 || from.top > innerHeight || !document.body.animate) return;
+  const b = document.createElement('i'); b.className = 'fly'; b.dataset.v = find(el.dataset.shade).v.vlt;
+  b.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;font-size:${from.width * 0.3}px`;
+  document.body.append(b);
+  const x = to.left + to.width / 2 - from.left - from.width / 2, y = to.top + to.height / 2 - from.top - from.height / 2;
+  b.animate([{ transform: 'none' }, { transform: `translate(${x * 0.45}px,${y * 0.45 - 60}px) scale(1.5)`, offset: 0.45 }, { transform: `translate(${x}px,${y}px) scale(1)`, opacity: 1, offset: 0.92 }, { transform: `translate(${x}px,${y}px) scale(.9)`, opacity: 0 }], { duration: 460, easing: 'cubic-bezier(.35,.1,.3,1)' }).finished.finally(() => b.remove());
+}
+
+// ---- the panel under a level: the buttons for the stack you tapped on a phone, or the form for a shade that is sold out
+const more = { id: '', ask: false };
+function showMore(id = more.id, ask = more.ask) {
+  if (!sheet) return;
+  for (const el of $$('[data-more]', sheet)) if (el.childElementCount && !el.closest('.film-row').contains(cell(id))) el.replaceChildren();
+  for (const el of $$('.shade.open', sheet)) el.classList.remove('open');
+  Object.assign(more, { id, ask }); const f = id && find(id), el = f && cell(id); if (!el) return;
+  const panel = $('[data-more]', el.closest('.film-row')), qty = cart[id] || 0;
+  if (ask && f.v.left > 0) { more.ask = ask = false; }
+  el.classList.add('open');
+  if (!ask) {
+    if (!phone.matches) { panel.replaceChildren(); return; }
+    if (panel.dataset.for !== id || !$('.step', panel)) panel.innerHTML = `<div class="take" data-for="${esc(id)}"><p><b>${esc(f.name)}</b><span role="status"></span></p>${stepper(f.name, qty)}</div>`;
+    panel.dataset.for = id; $('.take span', panel).textContent = f.v.left - qty > 0 ? `${rolls(f.v.left - qty)} left on the shelf` : `That’s all ${f.v.left}`;
+    const i = $('.step input', panel); if (document.activeElement !== i || Number(i.value) !== qty) i.value = qty;
+    return;
+  }
+  if (panel.dataset.for === id && $('form', panel)) return;
+  panel.dataset.for = id;
+  const near = closest(store, id), told = waitsFor().includes(id);
+  panel.innerHTML = `<form class="wait" data-back="${esc(id)}"><p><b>${esc(f.name)} is sold out.</b> ${told ? 'You’re on the list. We’ll text you when it’s back.' : 'Leave your number and we’ll text you when it’s back.'}</p>
+${told ? '' : `<div class="ask-in"><label for="back-phone">Your phone number</label><input id="back-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required><button class="btn dark" type="submit">Text me</button></div><p class="err" role="alert" hidden></p>`}
+${near.length ? `<p class="near">On the shelf now: ${near.map((n) => `<button type="button" data-near="${esc(n.id)}">${esc(n.name)}, ${rolls(n.left)}</button>`).join(' ')}</p>` : ''}</form>`;
+}
+sheet?.addEventListener('submit', async (e) => {
+  const form = e.target.closest('[data-back]'); if (!form) return;
+  e.preventDefault(); const id = form.dataset.back, b = $('[type=submit]', form), err = $('.err', form); if (b.disabled) return;
+  b.disabled = true; const r = await api('/api/wait', { shade: id, phone: form.phone.value }); b.disabled = false;
+  if (Number.isInteger(r.data.left)) { await refresh(); return; }
+  if (!r.ok) { err.textContent = r.data.error; err.hidden = false; form.phone.focus(); return; }
+  saveWaits([...waitsFor(), id]); paint(cell(id)); $('[data-more]', form.closest('.film-row')).dataset.for = ''; showMore(id, true);
+});
+
+sheet?.addEventListener('click', (e) => {
+  const at = e.target.closest('[data-shade],[data-for]'), id = at?.dataset.shade || at?.dataset.for;
+  const by = e.target.closest('[data-by]'), near = e.target.closest('[data-near]');
+  if (near) { showMore('', false); set(near.dataset.near, (n) => n + 1).then(() => showMore(near.dataset.near, false)); (cell(near.dataset.near) && $('.bay', cell(near.dataset.near)))?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); return; }
+  if (by) { set(id, (n) => n + Number(by.dataset.by)); return; }
+  if (e.target.closest('[data-wait]')) { showMore(id, true); $('[data-more] input', at.closest('.film-row'))?.focus({ preventScroll: phone.matches }); return; }
+  if (e.target.closest('[data-take]')) {
+    const { v } = find(id); if (!v.left) { showMore(id, true); return; }
+    more.id = id; more.ask = false; set(id, (n) => n + 1).then(() => showMore(id, false));
+  }
+});
+sheet?.addEventListener('change', (e) => { const i = e.target; if (i.matches('.step input')) { const at = i.closest('[data-shade],[data-for]'); set(at.dataset.shade || at.dataset.for, () => Number(i.value.replace(/\D/g, ''))); } });
 sheet?.addEventListener('focusin', (e) => { if (e.target.matches('.step input')) e.target.select(); });
 sheet?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.step input')) e.target.blur(); });
+
+// ---- an order put on the shelf in one go: typed, sent by somebody, or the last one again. Says what it took and what isn't there.
+async function take(want, { fresh = false, lost = [] } = {}) {
+  await letGo(); await refresh(); if (fresh) { cart = saveCart({}); draw(); }
+  const got = [], few = [];
+  for (const [id, q] of Object.entries(want)) {
+    const f = find(id); if (!f) { lost.push('a shade we don’t carry any more'); continue; }
+    const had = cart[id] || 0, now = await set(id, (n) => n + q); if (now > had) got.push(`${now - had} ${f.name}`);
+    if (now - had < q) few.push(f.v.left ? `we have ${f.v.left} ${f.name}` : `${f.name} is sold out`);
+  }
+  const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]);
+  const cap = (t) => t[0].toUpperCase() + t.slice(1);
+  return [got.length ? `Took ${list(got)} off the shelf.` : '', few.length ? `${cap(list(few))}.` : '', lost.length ? `Didn’t get “${lost.join('”, “')}”. Type it like 5 standard 20.` : ''].filter(Boolean).join(' ');
+}
+const typed = $('[data-typed]');
+typed?.addEventListener('submit', async (e) => {
+  e.preventDefault(); const i = typed.order, says = $('[data-typed-says]', typed); if (!i.value.trim()) { i.focus(); return; }
+  const { got, lost } = readTyped(i.value, store);
+  says.textContent = await take(got, { lost }); says.hidden = false; if (Object.keys(got).length && !lost.length) i.value = '';
+});
 
 // ---- an order waiting for its payment: changing it lets go of it first, so its rolls are back on the shelf to pick from
 async function letGo() {
   if (!open) return;
   const { k } = open; open = null; await dropOpen(k); cart = readCart(); await refresh();
 }
-document.addEventListener('click', (e) => { if (e.target.closest('[data-change]')) letGo(); });
 
-// ---- what the shop has so far: the slip beside the sheet, the header, the phone's bottom bar
+// ---- the line above the shelf: an order somebody sent, or the last one from this device
+let sent = readSent(new URLSearchParams(location.search).get('o'));
+if (sheet && Object.keys(sent).length) history.replaceState(null, '', `${location.pathname}#order`);
+const hint = $('[data-hint]');
+function hints() {
+  if (!hint) return;
+  const last = doneOrders()[0], many = Object.values(sent).reduce((n, q) => n + q, 0);
+  if (many) hint.innerHTML = `<p><b>Somebody sent you an order: ${rolls(many)}.</b> You already have ${rolls(totals(cartLines(cart, store), store.ship).rolls)} in yours.</p><p class="row"><button class="btn dark" type="button" data-use>Use theirs</button><button class="btn line" type="button" data-keep>Keep mine</button></p>`;
+  else if (last && !open && !cartLines(cart, store).length && !hint.dataset.says) hint.innerHTML = `<p><b>Need the same again?</b> Your last order was ${esc(last.number)}.</p><p class="row"><button class="btn dark" type="button" data-same="${esc(last.k)}">Order it again</button></p>`;
+  else if (!hint.dataset.says) hint.replaceChildren();
+}
+async function useSent() { const want = sent; sent = {}; hint.dataset.says = 1; hint.replaceChildren(); const t = await take(want, { fresh: true }); hint.innerHTML = `<p><b>This order was sent to you.</b> ${esc(t)} Change it or check out.</p>`; }
+
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-change]')) letGo();
+  const send = e.target.closest('[data-send]'); if (send) sendOrder(cart, send);
+  if (e.target.closest('[data-use]')) useSent();
+  if (e.target.closest('[data-keep]')) { sent = {}; hints(); }
+  const same = e.target.closest('[data-same]');
+  if (same && !same.disabled) {
+    same.disabled = true; const r = await api(`/api/order?k=${encodeURIComponent(same.dataset.same)}`);
+    if (!r.ok) { same.disabled = false; same.textContent = 'Try again'; return; }
+    hint.dataset.says = 1; const t = await take(Object.fromEntries(r.data.items.map((i) => [i.id, i.qty]))); hint.innerHTML = `<p><b>Same as ${esc(r.data.number)}.</b> ${esc(t)}</p>`;
+  }
+});
+
+// ---- what the shop has so far: the pallet beside the shelf, the header, the phone's bottom bar
 const bar = $('[data-bar]'), barStart = bar?.innerHTML, slip = $('[data-slip]'), badge = $('[data-cart]');
 function tally() {
   const lines = cartLines(cart, store), t = totals(lines, store.ship), text = smsLink(TEL, orderText(lines));
@@ -68,27 +186,49 @@ function tally() {
   const go = store.canPay ? ['/checkout/', 'Check out'] : [text, 'Text us this order'];
   if (slip) {
     const past = doneOrders().slice(0, 4).map((o) => `<a href="/order/?k=${encodeURIComponent(o.k)}">${esc(o.number)}</a>`).join(', ');
-    slip.innerHTML = `${!lines.length ? '<p class="none">Nothing yet. Tap + on a shade.</p>'
+    slip.innerHTML = `${pallet(lines)}${!lines.length ? '<p class="none">Nothing on the pallet yet. Tap a stack to take a roll.</p>'
       : `<ul class="lines">${lines.map((l) => `<li><span><b>${l.qty}</b> x ${esc(l.name)} ${l.vlt}%</span><span>${dollars(l.qty * l.price)}</span></li>`).join('')}</ul>
 <dl class="sums"><dt>${rolls(t.rolls)}</dt><dd>${dollars(t.subtotal)}</dd><dt>Shipping</dt><dd>${t.shipping ? dollars(t.shipping) : 'Free'}</dd><dt class="all">Total</dt><dd class="all">${dollars(t.total)}</dd></dl>
-${open ? '' : `<a class="btn sun" href="${esc(go[0])}">${go[1]}</a>${store.canPay ? `<small>We hold your rolls for ${store.holdMinutes} minutes while you pay.</small>` : ''}`}`}${past ? `<small>Orders from this device: ${past}</small>` : ''}`;
+${open ? '' : `<a class="btn sun" href="${esc(go[0])}">${go[1]}</a>${store.canPay ? `<small>We hold your rolls for ${store.holdMinutes} minutes while you pay.</small>` : ''}<button class="send" type="button" data-send>Send this order to someone</button>`}`}${past ? `<small>Orders from this device: ${past}</small>` : ''}`;
   }
   if (bar) {
     const [href, word] = open ? [open.payUrl, `Pay ${dollars(open.total)}`] : go;
     bar.classList.toggle('has', t.rolls > 0);
     bar.innerHTML = t.rolls ? `<a class="bar-a" href="/checkout/"><span>${rolls(t.rolls)}<br>${dollars(t.subtotal)}</span></a><a class="bar-b" href="${esc(href)}">${word}</a>` : barStart;
   }
+  hints();
+}
+
+// ---- what a car costs: their feet, today's prices
+const feet = $('[data-feet]');
+function cost() {
+  if (!feet) return;
+  const n = Number(feet.value), of = (feet.value - feet.min) / (feet.max - feet.min);
+  feet.style.setProperty('--of', of); for (const el of $$('[data-feet-now]')) el.textContent = n;
+  for (const s of store.series) for (const el of $$(`[data-car="${CSS.escape(s.id)}"]`)) el.textContent = dollars(Math.round((s.price * n) / 100));
+  const cars = $('[data-cars]'); if (cars) cars.textContent = Math.floor(100 / n);
+}
+feet?.addEventListener('input', cost);
+
+function prices() {
+  for (const s of store.series) {
+    for (const el of $$(`[data-price="${CSS.escape(s.id)}"]`)) el.textContent = dollars(s.price);
+    for (const el of $$(`[data-foot="${CSS.escape(s.id)}"]`)) el.textContent = dollars(Math.round(s.price / 100));
+  }
+  const some = $('[data-shiptable]');
+  if (some) some.innerHTML = [1, 2, 5, 10].map((n) => { const c = totals([{ qty: n, price: 0 }], store.ship).shipping; return `<div><dt>${rolls(n)}</dt><dd>${c ? dollars(c) : 'Free'}</dd></div>`; }).join('');
+  cost();
 }
 
 // More rolls in the order than on the shelf: somebody else got them. Not while our own unpaid order is what holds them.
 function trim() {
   if (open || asking) return;
-  const cut = Object.keys(cart).filter((id) => cart[id] > (shade(id)?.left ?? 0));
-  if (cut.length) cart = saveCart({ ...cart, ...Object.fromEntries(cut.map((id) => [id, shade(id)?.left ?? 0])) });
+  const cut = Object.keys(cart).filter((id) => cart[id] > (find(id)?.v.left ?? 0));
+  if (cut.length) cart = saveCart({ ...cart, ...Object.fromEntries(cut.map((id) => [id, find(id)?.v.left ?? 0])) });
 }
 function show() {
   for (const el of $$('[data-practice]')) el.hidden = !store.practice;
-  trim(); draw(); tally();
+  trim(); draw(); prices(); if (more.id) showMore(); tally();
 }
 let asked = Date.now();
 async function refresh() {
@@ -100,7 +240,10 @@ async function refresh() {
 }
 if (store) {
   show();
-  if (!store.canPay || asking) refresh();       // a page without today's numbers, or an order still waiting
+  if (sheet && Object.keys(sent).length) {      // straight in when there is nothing to lose
+    if (!Object.keys(cart).length) useSent(); else if (JSON.stringify(Object.entries(cart).sort()) === JSON.stringify(Object.entries(sent).sort())) { sent = {}; hints(); }
+  } else if (!store.canPay || asking) refresh();       // a page without today's numbers, or an order still waiting
+  phone.addEventListener('change', () => showMore('', false));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 20000) refresh(); });
   addEventListener('pageshow', (e) => { if (e.persisted) { cart = readCart(); refresh(); } });
 }
