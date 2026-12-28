@@ -5,8 +5,8 @@
    - the review funnel: 4 or 5 stars go to Google, 3 or fewer go privately to the owner */
 (function () {
   'use strict';
-  var PHONE_DISPLAY = "(630) 215-3984";
-  var PHONE_TEL = "tel:+16302153984";
+  var PHONE_DISPLAY = "(331) 334-9482";
+  var PHONE_TEL = "tel:+13313349482";
 
   // sections and cards rise in as they come into view (styles.css, .reveal); without IntersectionObserver they just show
   var reveals = document.querySelectorAll('.reveal');
