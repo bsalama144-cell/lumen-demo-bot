@@ -5,7 +5,9 @@
 //      answers each demo's own address with it (status 200: the address stays), so old and new pages need no change.
 //   2. The text pictures (pics/) of a demo with a .pics-own marker stay out: its text used the address of the deployment it
 //      went out on, and that deployment keeps them. The marker is written after the demo it belongs to has shipped.
-// Then it says how many files there are and how many more demos fit, with a warning from three quarters full.
+//   3. A demo that moved to the second site keeps its forwards, unless it has a page here again.
+// Then it says how many files there are and how many more demos fit, with a warning from three quarters full: that is the
+// time to run the Action move-demos, which moves the oldest demos to the second site.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -18,6 +20,15 @@ const count = (dir) => fs.readdirSync(dir, { withFileTypes: true })
   .reduce((n, e) => n + (e.isDirectory() ? count(path.join(dir, e.name)) : 1), 0);
 const demos = fs.readdirSync(out, { withFileTypes: true })
   .filter((e) => e.isDirectory() && fs.existsSync(path.join(out, e.name, "index.html"))).map((e) => e.name);
+
+// ---------- demos that moved to the second site (scripts/move-demos.mjs) ----------
+// The demos branch brings their forwards along in _redirects. A forward wins over a page, so a demo that has a page here
+// again (the same person got a new build) loses its forwards. First of all steps: this one decides what a prospect sees.
+const rules = path.join(out, "_redirects");
+if (fs.existsSync(rules)) {
+  const here = new Set(demos);
+  fs.writeFileSync(rules, fs.readFileSync(rules, "utf8").split("\n").filter((l) => !here.has((l.match(/^\/([^/\s]+)(?:\/review\/|\/)?\s/) || [])[1])).join("\n"));
+}
 
 // ---------- the fonts every demo shares ----------
 const copies = new Map();
@@ -34,7 +45,6 @@ if (shared.length) {
   // the shared copy and its rule first, the demos' own copies last: stopped halfway, every address still answers
   fs.mkdirSync(path.join(out, "_shared/fonts"), { recursive: true });
   for (const [f, at] of shared) fs.copyFileSync(at[0], path.join(out, "_shared/fonts", f));
-  const rules = path.join(out, "_redirects");
   const before = fs.existsSync(rules) ? fs.readFileSync(rules, "utf8").trimEnd() + "\n" : "";
   fs.writeFileSync(rules, before + shared.map(([f]) => `/:slug/${FONTS}/${f} /_shared/fonts/${f} 200\n`).join(""));
   for (const [, at] of shared) for (const f of at) fs.rmSync(f);
@@ -51,4 +61,4 @@ const each = demos.length ? demos.reduce((n, slug) => n + count(path.join(out, s
 const room = Math.max(0, Math.floor((LIMIT - files) / each));
 const line = `${files} files of ${LIMIT}, room for about ${room} more demos`;
 console.log(`demos site: ${line}`);
-if (files >= LIMIT * 0.75) console.log(`::warning title=Demos site is filling up::${line}. Cloudflare refuses the whole deploy once it is full.`);
+if (files >= LIMIT * 0.75) console.log(`::warning title=Demos site is filling up::${line}. Cloudflare refuses the whole deploy once it is full. The Action move-demos makes room.`);

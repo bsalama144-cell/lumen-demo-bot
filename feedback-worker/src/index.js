@@ -1,7 +1,8 @@
 // Private feedback from a demo's review funnel (1 to 3 stars) goes by email to Baraa's verified inbox (the only address
-// the binding can reach), so the visitor stays on the page and sees "sent". Only demo pages may post here.
+// the binding can reach), so the visitor stays on the page and sees "sent". Only demo pages may post here: demo., and
+// demos., demos3. and so on, where old demos move (.github/workflows/move-demos.yml).
 // Deploy: cd feedback-worker && npx wrangler@4 deploy
-const SITES = /^https:\/\/(demo\.lumennyc\.studio|[a-z0-9-]+\.lumen-demos-djs\.pages\.dev)$/;
+const SITES = /^https:\/\/((demo|demos[3-9]?)\.lumennyc\.studio|[a-z0-9-]+\.lumen-demos-djs\.pages\.dev)$/;
 const FROM = { email: "demo-feedback@lumennyc.studio", name: "Lumen demo feedback" };
 const clip = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

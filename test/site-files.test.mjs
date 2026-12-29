@@ -76,6 +76,18 @@ test("rules the site already has are kept, above the font rules", () => {
   assert.match(fs.readFileSync(path.join(s.out, "_redirects"), "utf8"), /^\/:slug\/assets\/fonts\/anton\.woff2 /m);
 });
 
+test("a demo that moved to the second site keeps its forward, and one that was built again answers itself", () => {
+  const to = (slug) => ["", "/", "/review/"].map((at) => `/${slug}${at} https://demos.lumennyc.studio/${slug}${at || "/"} 302\n`).join("");
+  const s = site({ acme: demo(), bolt: demo() }, { "_redirects": `# moved\n${to("acme")}${to("cove")}` });
+  assert.equal(run(s).status, 0);
+  const rules = fs.readFileSync(path.join(s.out, "_redirects"), "utf8");
+  assert.doesNotMatch(rules, /acme/, "a forward wins over a page, so it has to go");
+  assert.ok(rules.startsWith(`# moved\n${to("cove")}/:slug/`), rules);
+  const alone = site({ acme: demo() }, { "_redirects": to("acme") });
+  assert.equal(run(alone).status, 0);
+  assert.doesNotMatch(fs.readFileSync(path.join(alone.out, "_redirects"), "utf8"), /acme/, "with no font to share it goes too");
+});
+
 test("text pictures stay out only for a demo whose text used its own deployment's address", () => {
   const pics = { "pics/1.jpg": "1", "pics/2.jpg": "2", "pics/3.jpg": "3" };
   const s = site({ older: demo(pics), newer: demo({ ...pics, ".pics-own": "" }), today: demo(pics) });
