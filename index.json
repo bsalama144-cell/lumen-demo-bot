@@ -5751,5 +5751,19 @@
   "file": "painting/3ef94b16d760.webp",
   "from": "Finer Edges Master Painting",
   "date": "2026-12-28"
+ },
+ {
+  "id": "54833a2e4d77",
+  "family": "home",
+  "kind": "svc",
+  "title": "Generator repair",
+  "words": [
+   "generator",
+   "repair"
+  ],
+  "scene": "a portable generator resting on a garage floor",
+  "file": "home/54833a2e4d77.webp",
+  "from": "Bennet's Small Engine Repair",
+  "date": "2026-12-29"
  }
 ]
