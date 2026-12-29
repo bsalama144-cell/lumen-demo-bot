@@ -1,0 +1,171 @@
+name: move-demos
+
+# Run by hand when the demos site fills up: every ship's log says how many more demos fit, with a warning from three
+# quarters full (scripts/site-files.mjs). The demos nobody has changed for a while move to a second Cloudflare Pages site,
+# demos.lumennyc.studio, and each old address forwards there (scripts/move-demos.mjs). New demos stay on demo.lumennyc.studio.
+# Nobody is texted: every link that went out keeps working.
+#
+#   live unticked  both sites go up as previews, every file and every forward is opened, and nothing else changes
+#   live ticked    for real, only from main. The second site goes up and is checked first. Then one deploy of the demos
+#                  site takes the old demos out and puts their forwards in. If that does not check out, the site goes back.
+#
+# Site 2 is the Pages project lumen-demos-2, demos.lumennyc.studio, saved on the branch demos-2. Once it is full, site 3 is
+# lumen-demos-3, demos3.lumennyc.studio and demos-3, and so on. Its Pages project and domain must exist before a live move.
+
+on:
+  workflow_dispatch:
+    inputs:
+      days: { description: "Move demos nobody has changed for this many days", required: true, default: "14" }
+      site: { description: "The site they go to: 2, then 3 once 2 is full", required: true, default: "2" }
+      live: { description: "For real. Unticked: previews only", type: boolean, default: false }
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 112b9ef02ba28c6d9154166325dcbebb
+
+jobs:
+  move:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    concurrency: { group: move-demos }
+    permissions:
+      contents: write
+      actions: read # scripts/turn.mjs asks whether a run holding the ship turn has ended
+    env:
+      DAYS: ${{ inputs.days || '14' }}
+      SITE: ${{ inputs.site || '2' }}
+      # scripts/turn.mjs: a trial takes the test turn, so it never holds up a real demo
+      DRY_RUN: ${{ inputs.live && 'false' || 'true' }}
+      REPO: https://github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Where it goes
+        run: |
+          case "$SITE" in 2) HOST=demos ;; [3-9]) HOST="demos$SITE" ;; *) echo "site must be 2 to 9" >&2; exit 1 ;; esac
+          if [ "$DRY_RUN" = "true" ]; then
+            FIRST=https://trymove-first.lumen-demos-djs.pages.dev; FIRST_AT="--project-name lumen-demos --branch trymove-first"
+            SECOND=https://trymove-second.lumen-demos-djs.pages.dev; SECOND_AT="--project-name lumen-demos --branch trymove-second"
+          else
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "a live move only runs from main" >&2; exit 1; }
+            FIRST=https://demo.lumennyc.studio; FIRST_AT="--project-name lumen-demos --branch main"
+            SECOND="https://$HOST.lumennyc.studio"; SECOND_AT="--project-name lumen-demos-$SITE --branch main"
+          fi
+          { echo "FIRST=$FIRST"; echo "FIRST_AT=$FIRST_AT"; echo "SECOND=$SECOND"; echo "SECOND_AT=$SECOND_AT"; echo "SAVED=demos-$SITE"; } >> "$GITHUB_ENV"
+
+      # a visitor's private feedback goes to this Worker, and it only takes sites it knows (feedback-worker/, put live by hand)
+      - name: Ask the feedback worker to take the second site
+        run: |
+          CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -X OPTIONS -H "Origin: $SECOND" https://lumen-demo-feedback.bsalama144.workers.dev)"
+          [ "$CODE" = 204 ] || { echo "it answers $CODE to $SECOND: put feedback-worker/ live first" >&2; exit 1; }
+
+      # the whole history without its old files: it says when each demo last changed
+      - name: Get the demos
+        run: |
+          git clone -q --filter=blob:none --single-branch --branch demos "$REPO" demos-site
+          cd demos-site
+          git config user.name lumen-demo-bot
+          git config user.email bot@lumennyc.studio
+          # on a line of its own, so no answer from GitHub stops the run: it does not mean that there is no second site yet
+          THERE="$(git ls-remote origin "refs/heads/$SAVED")"
+          if [ -n "$THERE" ]; then
+            git fetch -q --filter=blob:none origin "$SAVED"
+            git worktree add -q --detach ../second-site FETCH_HEAD
+          else
+            git worktree add -q --detach --no-checkout ../second-site
+            git -C ../second-site read-tree --empty
+          fi
+
+      - name: Copy the old ones to the second site
+        run: |
+          node scripts/move-demos.mjs plan demos-site "$DAYS" plan.json
+          [ "$(jq '.demos | length' plan.json)" -gt 0 ] || { echo "no demo is that old, so nothing moves" >&2; exit 1; }
+          node scripts/move-demos.mjs copy demos-site second-site plan.json "$SECOND"
+
+      - name: Put up the second site and open every page
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CHECK_SECONDS: 300 # no demo waits for this one
+        run: |
+          bash scripts/demos-deploy.sh second-site out-second $SECOND_AT
+          node scripts/move-demos.mjs check second-site "$SECOND"
+
+      - name: Save the second site
+        if: inputs.live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          D="$(git -C demos-site rev-parse HEAD)"; cd second-site; H="$(git rev-parse HEAD)"; git add -A
+          # the demos branch is a parent too: GitHub has those photos already, so only what changed is sent
+          C="$(git commit-tree "$(git write-tree)" -p "$H" $([ "$H" = "$D" ] || echo "-p $D") -m "$(jq '.demos | length' ../plan.json) demos moved here")"
+          git -c http.https://github.com/.extraheader="$AUTH" push -q origin "$C:refs/heads/$SAVED"
+
+      # the check above asked from one place. Cloudflare's other servers get a minute before anyone is sent there
+      - name: Let the second site spread
+        if: inputs.live
+        run: sleep 60
+
+      # from here to "Give up the ship turn" no demo may ship: it would put the demos site up from an older copy
+      - name: Wait for the ship turn
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/turn.mjs take
+
+      - name: Take the old demos off the demos site
+        timeout-minutes: 3
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          (
+            cd demos-site
+            git fetch -q --filter=blob:none origin demos
+            git reset -q --hard FETCH_HEAD && git clean -qffdx && git rev-parse HEAD > ../before.txt
+          )
+          node scripts/move-demos.mjs leave demos-site plan.json "$SECOND"
+          touch going
+          bash scripts/demos-deploy.sh demos-site out-first $FIRST_AT
+          node scripts/move-demos.mjs check demos-site "$FIRST"
+
+      - name: Save the demos branch
+        if: inputs.live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          cd demos-site && git add -A && git commit -qm "old demos moved to $SECOND (branch $SAVED)"
+          for i in 1 2 3; do
+            git -c http.https://github.com/.extraheader="$AUTH" push -q origin HEAD:demos && exit 0
+            sleep 2
+            # somebody saved an edit in the meantime: this goes on top of it. An edit of a demo that is moving stops the move
+            if git fetch -q --filter=blob:none origin demos; then git rebase -q FETCH_HEAD || { git rebase --abort; exit 1; }; fi
+          done
+          exit 1
+
+      # the branch was not saved, so the next demo would put the site back anyway. This does it now, from the branch as it is
+      # by then: an edit somebody saved in the meantime goes up with it
+      - name: Put the demos site back as it was
+        id: back
+        if: failure() && inputs.live && hashFiles('going') != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          TO="$(cat before.txt)"
+          if git -C demos-site fetch -q --filter=blob:none origin demos; then TO=FETCH_HEAD; fi
+          git -C demos-site reset -q --hard "$TO"
+          git -C demos-site clean -qffdx
+          bash scripts/demos-deploy.sh demos-site out-first $FIRST_AT
+
+      - name: Give up the ship turn
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/turn.mjs give
+
+      - name: Open every page of the site that was put back
+        if: steps.back.outcome == 'success' && failure()
+        run: node scripts/move-demos.mjs check demos-site "$FIRST"
