@@ -1,5 +1,74 @@
 {
-  "pulledAt": "",
+  "pulledAt": "2026-12-29T03:55:59.097Z",
   "refills": 0,
-  "candidates": []
+  "candidates": [
+    {
+      "text": "Who to call if your truck breaks down?",
+      "kind": "question"
+    },
+    {
+      "text": "What is truck roadside assistance?",
+      "kind": "question"
+    },
+    {
+      "text": "Can a diesel SCR be cleaned?",
+      "kind": "question"
+    },
+    {
+      "text": "Can I drive with a bad DPF?",
+      "kind": "question"
+    },
+    {
+      "text": "Does the DPF come before the SCR?",
+      "kind": "question"
+    },
+    {
+      "text": "What are the most common trailer repairs?",
+      "kind": "question"
+    },
+    {
+      "text": "What does a mobile trailer technician do?",
+      "kind": "question"
+    },
+    {
+      "text": "Mobile trailer repairs near me",
+      "kind": "related"
+    },
+    {
+      "text": "What's the worst thing for a diesel engine?",
+      "kind": "question"
+    },
+    {
+      "text": "Why shouldn't you let diesels idle?",
+      "kind": "question"
+    },
+    {
+      "text": "Diesel engine repair near me",
+      "kind": "related"
+    },
+    {
+      "text": "mobile diesel mechanic chicago",
+      "kind": "related"
+    },
+    {
+      "text": "emergency diesel repair",
+      "kind": "related"
+    },
+    {
+      "text": "diesel mechanic near me",
+      "kind": "related"
+    },
+    {
+      "text": "diesel mechanic chicago",
+      "kind": "related"
+    },
+    {
+      "text": "diesel repair near me",
+      "kind": "related"
+    },
+    {
+      "text": "diesel injector service near me",
+      "kind": "related"
+    }
+  ]
 }
