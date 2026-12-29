@@ -310,3 +310,20 @@ test("Best Tire is on the list, with every place his site names kept out of his 
   }
   assert.ok(!c.otherTowns.includes("Phoenix"), "his own city is in his other towns");
 });
+
+test("ADM Diesel is on the list, and the places with Chicago in their name are kept out of his searches", () => {
+  const c = readClients().find((x) => x.domain === "admdiesel.com");
+  assert.ok(c, "admdiesel.com is not on the list");
+  assert.equal(c.contactId, "jjlwUs7xIdWH8rbyHh1b");
+  // www redirects to the bare name (his zone's rule, notes.md in lumen-clients).
+  assert.deepEqual(c.aliases, []);
+  // Roadside truck repair is the first service in his footer; the Guides link goes in the second list, Company.
+  assert.equal(c.shellPath, "/roadside-truck-repair/");
+  assert.equal(c.footerList, 1);
+  // His own city is Chicago, and his site names no other town: he goes everywhere. A related search with a word his site
+  // does not use is dropped already, so these are the places that read like his own city, and the two counties.
+  for (const t of ["North Chicago", "West Chicago", "East Chicago", "Chicago Heights", "Chicago Ridge", "Cook County", "Will County"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
+  }
+  for (const t of ["Chicago", "Chicagoland"]) assert.ok(!c.otherTowns.includes(t), "his own area is in his other towns");
+});
