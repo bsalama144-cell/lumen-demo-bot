@@ -13,6 +13,7 @@
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return [].slice.call((el || document).querySelectorAll(s)); };
 
+  document.addEventListener('touchstart', function () {}, { passive: true });      // an iPhone shows a pressed button only on a page that listens for touches
   $$('[data-year]').forEach(function (el) { el.textContent = String(new Date().getFullYear()); });
 
   var burger = $('.burger'), menu = $('#menu');

@@ -1,5 +1,5 @@
 // Check out: the shop's details on the left, its order on the right, then the card page.
-import { STATES, api, buyerDetails, calm, canText, cartLines, dollars, dropOpen, esc, forNow, hasOpen, openOrder, orderText, pallet, readCart, readSent, rolls, saveBuyer, saveCart, sendOrder, setOpen, shelfLink, smsLink, totals, waiting, wireMenu } from './shared.js?v=4eb23b3f';
+import { STATES, api, buyerDetails, calm, canText, cartLines, dollars, dropOpen, esc, forNow, hasOpen, openOrder, orderText, pallet, readCart, readSent, rolls, saveBuyer, saveCart, sendOrder, setOpen, shelfLink, smsLink, totals, waiting, wireMenu } from './shared.js?v=7c96f78a';
 
 const TEL = '+18037074058', PHONE = '(803) 707-4058';
 const root = document.querySelector('[data-checkout]'), $ = (s, el = root) => el.querySelector(s);
@@ -109,7 +109,7 @@ async function start() {
   store = r.data; cart = mine();
   if (!open) {
     const left = (id) => store.series.flatMap((s) => s.shades).find((v) => v.id === id)?.left ?? 0, cut = Object.keys(cart).filter((id) => cart[id] > left(id));
-    if (cut.length) {
+    if (cut.length && !forNow('sent')) {      // sent and never answered: those may be its own rolls, and pressing Pay again finds that order
       for (const id of cut) cart = { ...cart, [id]: left(id) };
       cart = saveCart(cart); message = 'Some rolls sold while you were away. We changed your order to what is left on the shelf.';
     }

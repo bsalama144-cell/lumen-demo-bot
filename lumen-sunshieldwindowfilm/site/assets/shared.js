@@ -1,5 +1,8 @@
 // Used twice: by the build to write the pages, and by the pages themselves.
 
+// an iPhone shows a pressed button only on a page that listens for touches (Apple's Safari Web Content Guide)
+globalThis.document?.addEventListener('touchstart', () => {}, { passive: true });
+
 // on every page: the phone's menu button, the year at the bottom, and no text buttons on a computer that can't text
 export function wireMenu() {
   document.documentElement.classList.toggle('no-text', !canText());
@@ -189,7 +192,7 @@ const kept = {};      // storage is off: it lasts as long as the page
 const get = (k, none) => { try { return JSON.parse(localStorage.getItem(k)) ?? none; } catch { return kept[k] ?? none; } };
 const put = (k, v) => { kept[k] = v; try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage is off */ } };
 export const setOpen = (k) => put(OPEN, k);
-export const hasOpen = () => Boolean(get(OPEN, ''));
+export const openKey = () => get(OPEN, ''), hasOpen = () => Boolean(openKey());
 export const doneOrders = () => get(DONE, []);
 export function finished(k, number) {
   if (get(OPEN, '') === k) { put(OPEN, null); saveCart({}); forNow('note', ''); }

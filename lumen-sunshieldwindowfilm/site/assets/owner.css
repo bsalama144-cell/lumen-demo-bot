@@ -49,7 +49,7 @@
 .who a{min-width:44px;min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
 .says{margin-top:6px}
 .money{margin-top:8px;color:var(--soft)}
-.alert{background:#fff0d2;border-left:5px solid var(--sun);padding:12px 14px;margin-bottom:12px;font-weight:560}
+.alert{background:#fff0d2;border:2px solid var(--sun);border-radius:4px;padding:12px 14px;margin-bottom:12px;font-weight:560}
 .inline{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
 .inline p{margin-top:12px}
 .plain li{padding:8px 0;border-top:1px solid var(--line)}
@@ -64,7 +64,7 @@
 .shelf li>small{grid-column:2/-1;margin-top:-6px;font-size:15px;color:var(--soft)}
 .shelf .want{display:block;background:#fff0d2;padding:12px 14px;margin-bottom:8px}
 .want div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}.want span{margin-right:auto;font-weight:650;font-variant-numeric:tabular-nums}.want .btn{min-height:46px;padding:6px 18px}
-.low{background:#f4f0eb;padding:14px 16px 16px;margin-top:20px}.low h2{font-size:21px;margin:0 0 8px}.low p{display:flex;flex-wrap:wrap;gap:6px 22px}.low b{color:var(--ember)}
+.low{background:#f4f0eb;padding:14px 16px 16px;margin-top:20px}.low h2{font-size:21px;margin:0 0 8px}.low p{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px 22px}.low b{color:var(--ember)}
 .shelf li>b{font-size:23px;font-stretch:125%;font-weight:820;letter-spacing:-.02em}
 .desk .step{max-width:250px;height:54px;grid-template-columns:58px minmax(0,1fr) 58px}
 .desk .step input{border:0;height:100%;padding:0;font-size:22px;outline:0;border-radius:0}

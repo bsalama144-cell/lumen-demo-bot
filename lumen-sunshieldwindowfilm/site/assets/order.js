@@ -1,5 +1,5 @@
 // One order, for the shop that placed it. The link is the key: whoever has it can see the order.
-import { api, dollars, dropOpen, esc, finished, land, pallet, rolls, sendLink, tell, trackLink, wireMenu } from './shared.js?v=4eb23b3f';
+import { api, dollars, dropOpen, esc, finished, land, pallet, rolls, sendLink, tell, trackLink, wireMenu } from './shared.js?v=7c96f78a';
 
 const TEL = '+18037074058', PHONE = '(803) 707-4058';
 const root = document.querySelector('[data-order]'), k = new URLSearchParams(location.search).get('k') || '';

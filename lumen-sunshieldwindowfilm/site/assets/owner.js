@@ -1,5 +1,5 @@
 // Blake's side of the store: orders to ship, what is on the shelf, and the settings. Made for his phone first.
-import { STATES, api, dollars, esc, fillCount, land, rolls, smsLink, trackLink, typedCount, wireCounts } from './shared.js?v=4eb23b3f';
+import { STATES, api, dollars, esc, fillCount, land, rolls, smsLink, trackLink, typedCount, wireCounts } from './shared.js?v=7c96f78a';
 
 const root = document.querySelector('[data-desk]'), $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
 let data = null, tab = location.hash.slice(1) || 'orders', openForm = '', toastTimer;
@@ -139,7 +139,7 @@ function orders() {
 ${data.square?.bad ? `${badKey} Open Settings and connect Square again.</p>` : ''}${buzz && buzz !== 'on' ? `<section class="buzz">${BUZZ[buzz]}</section>` : ''}
 ${ship.length ? ship.map(card).join('') : `<p class="empty">New orders show up here by themselves.${data.square ? ' Square also emails you each time one is paid, unless you turned that off in Square.' : ''}</p>`}
 ${wait.length ? `<h2>Paying right now</h2><p class="fine">These rolls are held for up to 30 minutes. If the shop doesn’t pay, they go back on the shelf by themselves.</p><ul class="plain">${wait.map(paying).join('')}</ul>` : ''}
-${list('shipped', 'Shipped', done)}${list('refunded', 'Refunded', gone)}`;
+${list('shipped', 'Shipped', done)}${list('refunded', 'Refunded', gone)}${data.orders.length >= 150 ? '<p class="fine">Only the last 150 orders are listed here. Older payments are in Square.</p>' : ''}`;
 }
 
 // ---------------------------------------------------------------- stock

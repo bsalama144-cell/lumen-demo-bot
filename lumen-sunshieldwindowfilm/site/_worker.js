@@ -9,7 +9,7 @@
 //
 // Money is in cents, times are seconds since 1970.
 
-const HOLD_MINUTES = 30, MOST_UNPAID = 10;      // how long rolls are held, and how many orders one visitor may leave unpaid in a day
+const HOLD_MINUTES = 30, MOST_OPEN = 4, MOST_UNPAID = 10;      // how long rolls are held, and how many orders one visitor may have open and may leave unpaid in a day
 const SQUARE_VERSION = '2026-12-16';
 const SQUARE = { production: 'https://connect.squareup.com', sandbox: 'https://connect.squareupsandbox.com' };
 const LOWER_48 = ('AL AZ AR CA CO CT DE DC FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK '
@@ -67,7 +67,11 @@ function block(ip, parts = 4) {
   const [a, b] = ip.split('::'), start = a.split(':'), end = b ? b.split(':') : [];
   return [...start, ...Array(Math.max(0, 8 - start.length - end.length)).fill('0'), ...end].slice(0, parts).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
 }
-const whoIs = async (request, env, parts) => (await hmac(env.STORE_SECRET, `who:${block(request.headers.get('CF-Connecting-IP') || 'local', parts)}`)).slice(0, 16);
+// The first 8 letters stand for the wider block, the 65,000 blocks one line can own, and the last 8 for the visitor's own. Every limit is three times as high for the wider one.
+async function whoIs(request, env) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'local', half = async (parts) => (await hmac(env.STORE_SECRET, `who:${block(ip, parts)}`)).slice(0, 8);
+  return await half(3) + await half(4);
+}
 
 // ---------------------------------------------------------------- his phone buzzes when an order comes in
 // Web Push, which every browser has: the store signs the message (RFC 8292) and locks it for that one phone (RFC 8291), and Apple's or
@@ -402,27 +406,28 @@ async function checkout(request, env) {
   const sum = totals(lines, store.ship, buyer.method, buyer.state, buyer.resale);
   // the page said one total and it isn't the total any more: he changed a price, the shipping or the tax
   if (Number.isInteger(body.total) && body.total !== sum.total) throw new Refuse(409, `The price just changed. Your total is ${dollars(sum.total)} now.`, { changed: true, total: sum.total });
-  const who = await whoIs(request, env), t = now();
-  const [open, left] = (await env.DB.batch([
-    env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE who = ? AND status = 'pending'").bind(who),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE who = ? AND status IN ('expired', 'canceled') AND pay_url <> '' AND expires_at > ?").bind(who, t - 86400),      // one that never got its card page held nothing up
-  ])).map((r) => r.results[0].n);
-  if (open >= 4) throw new Refuse(429, `You have ${open} unpaid orders open. Finish or cancel one first, or wait ${HOLD_MINUTES} minutes.`);
-  // every order takes its rolls off the shelf for half an hour, so nobody gets to do that all day without paying
-  if (left >= MOST_UNPAID && !practice) throw new Refuse(429, 'You started a lot of orders today without paying for them. Call or text us and we\'ll sort it out.', { textOrder: true });
+  const who = await whoIs(request, env), line = who.slice(0, 8), t = now();
+  // Every order takes its rolls off the shelf for half an hour, so nobody gets to do that all day without paying. One that never got its card page held nothing up.
+  const unpaid = await env.DB.prepare(`SELECT TOTAL(who = ?1) AS mine, COUNT(*) AS line FROM orders
+    WHERE status IN ('expired', 'canceled') AND expires_at > ?3 AND pay_url <> '' AND substr(who, 1, 8) = ?2`).bind(who, line, t - 86400).first();
+  if ((unpaid.mine >= MOST_UNPAID || unpaid.line >= MOST_UNPAID * 3) && !practice) throw new Refuse(429, 'You started a lot of orders today without paying for them. Call or text us and we\'ll sort it out.', { textOrder: true });
 
   const token = randomToken();
   const cols = { token, attempt, practice: practice ? 1 : 0, ...buyer, subtotal_cents: sum.subtotal, shipping_cents: sum.shipping,
     tax_cents: sum.tax, total_cents: sum.total, created_at: t, expires_at: t + HOLD_MINUTES * 60, who };
   const names = Object.keys(cols);
   try {
+    // the open orders are counted in the same step that saves this one, so twenty sent at the same moment are still four
     const r = await env.DB.batch([
-      env.DB.prepare(`INSERT INTO orders (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).bind(...Object.values(cols)),
+      env.DB.prepare(`INSERT INTO orders (${names.join(', ')}) SELECT ${names.map(() => '?').join(', ')}
+        WHERE (SELECT COUNT(*) FROM orders WHERE status = 'pending' AND who = ?) < ${MOST_OPEN} AND (SELECT COUNT(*) FROM orders WHERE status = 'pending' AND substr(who, 1, 8) = ?) < ${MOST_OPEN * 3}`)
+        .bind(...Object.values(cols), who, line),
       ...lines.map((l) => env.DB.prepare(`INSERT INTO order_items (order_id, shade_id, name, vlt, qty, price_cents)
         SELECT id, ?, ?, ?, ?, ? FROM orders WHERE token = ?`).bind(l.id, l.name, l.vlt, l.qty, l.price, token)),
-      ...lines.map((l) => env.DB.prepare('UPDATE shades SET stock = stock - ? WHERE id = ?').bind(l.qty, l.id)),
+      ...lines.map((l) => env.DB.prepare('UPDATE shades SET stock = stock - ? WHERE id = ? AND EXISTS (SELECT 1 FROM orders WHERE token = ?)').bind(l.qty, l.id, token)),
     ]);
     if (!r.every((x) => x.success)) throw new Error('the order was not saved');
+    if (r[0].meta.changes !== 1) throw new Refuse(429, `You have too many unpaid orders open. Finish or cancel one first, or wait ${HOLD_MINUTES} minutes.`);
   } catch (e) {
     if (/UNIQUE constraint failed: orders\.attempt/i.test(e.message)) return back(await getOrder(env, 'attempt', attempt));   // two presses at the very same moment
     if (!/CHECK constraint failed/i.test(e.message)) throw e;
@@ -461,13 +466,14 @@ async function askBack(request, env) {
   if (!v) throw new Refuse(404, 'That shade is gone. Reload the page.');
   if (v.stock > 0) throw new Refuse(409, `It just came back: ${v.stock} in stock.`, { left: v.stock });
   const phone = readPhone(b.phone), who = await whoIs(request, env), t = now();
-  const [mine, all] = await env.DB.batch([
-    env.DB.prepare('SELECT COUNT(*) AS n FROM waits WHERE who = ? AND created_at > ?').bind(who, t - 86400),
-    env.DB.prepare('SELECT COUNT(*) AS n FROM waits'),
+  // counted in the step that saves it, like the open orders above
+  const [, there] = await env.DB.batch([
+    env.DB.prepare(`INSERT INTO waits (shade_id, phone, practice, created_at, who) SELECT ?1, ?2, ?3, ?4, ?5
+      WHERE (SELECT COUNT(*) FROM waits WHERE who = ?5 AND created_at > ?6) < 10 AND (SELECT COUNT(*) FROM waits WHERE substr(who, 1, 8) = ?7 AND created_at > ?6) < 30
+      AND (SELECT COUNT(*) FROM waits) < 3000 ON CONFLICT (shade_id, phone) DO NOTHING`).bind(v.id, phone, isPractice(env, store) ? 1 : 0, t, who, t - 86400, who.slice(0, 8)),
+    env.DB.prepare('SELECT 1 AS n FROM waits WHERE shade_id = ? AND phone = ?').bind(v.id, phone),
   ]);
-  if (mine.results[0].n >= 10 || all.results[0].n >= 3000) throw new Refuse(429, 'The list is full right now. Call or text us instead.');
-  await env.DB.prepare('INSERT INTO waits (shade_id, phone, practice, created_at, who) VALUES (?, ?, ?, ?, ?) ON CONFLICT (shade_id, phone) DO NOTHING')
-    .bind(v.id, phone, isPractice(env, store) ? 1 : 0, t, who).run();
+  if (!there.results.length) throw new Refuse(429, 'The list is full right now. Call or text us instead.');
   return json({ ok: true });
 }
 
@@ -552,7 +558,7 @@ async function mustBeOwner(request, env, store) {
 
 async function login(request, env) {
   const { password } = await request.json().catch(() => ({}));
-  const store = await readStore(env), who = await whoIs(request, env, 3);      // one stranger can own 65,000 of the blocks above, so here the wider one counts
+  const store = await readStore(env), who = (await whoIs(request, env)).slice(0, 8);      // the wider block
   // the try is written down before the password is looked at, in one step, so a hundred sent at the same moment are still six
   const r = await env.DB.prepare(`INSERT INTO attempts (who, at) SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM attempts WHERE who = ?1 AND at > ?3) < 6
     AND (SELECT COUNT(*) FROM attempts WHERE at > ?3) < 300`).bind(who, now(), now() - 15 * 60).run();
@@ -782,6 +788,9 @@ function shipLine(s) {
   return `${per}${s.freeFrom ? `, and free from ${s.freeFrom} rolls` : ''}.`;
 }
 
+// the same table the page draws again when a price changes while it is open
+const shipTable = (s) => [1, 2, 5, 10].map((qty) => { const c = totals([{ qty, price: 0 }], s, 'ship').shipping; return `<div><dt>${qty} roll${qty === 1 ? '' : 's'}</dt><dd>${c ? dollars(c) : 'Free'}</dd></div>`; }).join('');
+
 function shipStates(s) {
   const left = ALL_STATES.filter((x) => !s.states.includes(x)).join();
   if (!s.states.length) return 'Pickup only right now.';
@@ -824,6 +833,7 @@ async function page(request, env) {
     .on('[data-foot]', { element(el) { const p = price.get(el.getAttribute('data-foot')); if (p) el.setInnerContent(dollars(Math.round(p / 100))); } })
     .on('[data-car]', { element(el) { const p = price.get(el.getAttribute('data-car')); if (p) el.setInnerContent(dollars(Math.round((p * Number(el.getAttribute('data-ft'))) / 100))); } })
     .on('[data-shipline]', { element(el) { el.setInnerContent(shipLine(pub.ship)); } })
+    .on('[data-shiptable]', { element(el) { el.setInnerContent(shipTable(pub.ship), { html: true }); } })
     .on('[data-shipstates]', { element(el) { el.setInnerContent(shipStates(pub.ship)); } })
     .on('[data-pickup]', { element(el) { if (pub.ship.pickup) el.removeAttribute('hidden'); else el.remove(); } })
     .on('[data-pickupat]', { element(el) { el.setInnerContent(pub.ship.pickupAt); } })

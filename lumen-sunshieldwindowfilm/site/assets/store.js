@@ -1,5 +1,5 @@
 // The pages a shop looks at: the menu, the film over the sun, the shelf, and the order that comes off it.
-import { across, api, boxes, calm, canText, cartLines, closest, doneOrders, dollars, dropOpen, esc, fillCount, glow, hasOpen, land, openOrder, orderText, pallet, payLink, readCart, readSent, readTyped, rolls, saveCart, saveWaits, sendOrder, seriesBlock, smsLink, stepper, tell, totals, typedCount, waiting, waitsFor, wireCounts, wireMenu } from './shared.js?v=4eb23b3f';
+import { across, api, boxes, calm, canText, cartLines, closest, doneOrders, dollars, dropOpen, esc, fillCount, forNow, glow, hasOpen, land, openKey, openOrder, orderText, pallet, payLink, readCart, readSent, readTyped, rolls, saveCart, saveWaits, sendOrder, seriesBlock, smsLink, stepper, tell, totals, typedCount, waiting, waitsFor, wireCounts, wireMenu } from './shared.js?v=7c96f78a';
 
 const TEL = '+18037074058';
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -143,9 +143,11 @@ async function take(want, { fresh = false, lost = [] } = {}) {
 }
 const typed = $('[data-typed]');
 typed?.addEventListener('submit', async (e) => {
-  e.preventDefault(); const i = typed.order, says = $('[data-typed-says]', typed); if (!i.value.trim()) { i.focus(); return; }
+  e.preventDefault(); const i = typed.order, says = $('[data-typed-says]', typed), add = $('[type=submit]', typed); if (add.ariaBusy === 'true') return;      // two quick taps are one order
+  if (!i.value.trim()) { i.focus(); return; }
   const { got, lost } = readTyped(i.value, store), left = lost.join(', ');
-  says.textContent = await take(got, { lost }); says.hidden = false; if (Object.keys(got).length) i.value = left;      // only what it didn't get stays, so pressing Add again doesn't double the rest
+  add.ariaBusy = 'true';
+  try { says.textContent = await take(got, { lost }); says.hidden = false; if (Object.keys(got).length) i.value = left; } finally { add.ariaBusy = 'false'; }      // only what it didn't get stays, so pressing Add again doesn't double the rest
 });
 // a list copied from a text or a note has its rolls on lines of their own, and this field holds one line
 typed?.order.addEventListener('paste', (e) => {
@@ -156,10 +158,11 @@ typed?.order.addEventListener('paste', (e) => {
 // ---- an order waiting for its payment: changing it lets go of it first, so its rolls are back on the shelf to pick from
 let stuck = '', going = null;      // why it couldn't be let go, and the one try that is on its way
 async function letGo() {
-  if (!open) return true;
+  if (!open && !hasOpen()) return true;
   return going ||= (async () => {
-    const r = await dropOpen(open.k); stuck = r.ok ? '' : r.data.error; if (r.ok) { open = null; cart = readCart(); }
-    await refresh(); if (!r.ok) land($('[data-waiting] .err')); return r.ok;
+    const r = await dropOpen(open?.k || openKey()); stuck = r.ok ? '' : r.data.error; if (r.ok) { open = null; cart = readCart(); }
+    await refresh(); if (r.ok || !hasOpen()) return true;      // paid in the meantime: this starts the next order
+    const box = $('[data-waiting]'), at = box?.getBoundingClientRect(); land($('[data-waiting] .err')); if (at && (at.top < 80 || at.bottom > innerHeight - 80)) box.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); return false;
   })().finally(() => { going = null; });
 }
 
@@ -197,7 +200,8 @@ const goes = () => (pays() ? payLink(cart) : smsLink(TEL, orderText(cartLines(ca
 function tally() {
   const lines = cartLines(cart, store), t = totals(lines, store.ship);
   $('.counter [data-waiting]')?.remove();
-  if (open && sheet) sheet.insertAdjacentHTML('afterbegin', waiting(open, stuck));
+  if (sheet && open) sheet.insertAdjacentHTML('afterbegin', waiting(open, stuck));
+  else if (sheet && stuck && hasOpen()) sheet.insertAdjacentHTML('afterbegin', `<div class="warn" data-waiting><b>You have an order waiting for payment.</b><p class="err" role="alert">${esc(stuck)}</p></div>`);
   if (badge) { badge.hidden = !t.rolls; badge.textContent = t.rolls; }
   const go = [goes(), pays() ? 'Check out' : 'Text us this order'];
   if (slip) {
@@ -236,9 +240,10 @@ function prices() {
   cost();
 }
 
-// More rolls in the order than on the shelf: somebody else got them. Not while our own unpaid order is what holds them.
+// More rolls in the order than on the shelf: somebody else got them. Not while our own unpaid order is what holds them,
+// or one that was sent and never answered.
 function trim() {
-  if (open || asking || hasOpen()) return;
+  if (open || asking || hasOpen() || forNow('sent')) return;
   const cut = Object.keys(cart).filter((id) => cart[id] > (find(id)?.v.left ?? 0)); if (!cut.length) return;
   cart = saveCart({ ...cart, ...Object.fromEntries(cut.map((id) => [id, find(id)?.v.left ?? 0])) });
   if (hint) { hint.dataset.says = 1; hint.innerHTML = '<p><b>Some rolls sold while you were away.</b> We changed your order to what is left on the shelf.</p>'; tell(hint.textContent); }
@@ -250,8 +255,9 @@ function show() {
 let asked = Date.now();
 async function refresh() {
   asked = Date.now();
-  if (hasOpen()) { open = await openOrder(); cart = readCart(); }
-  asking = false;
+  if (hasOpen()) { const was = open; open = await openOrder() || (hasOpen() ? was : null); } else open = null;      // no answer: what it knew stays on the page
+  if (!hasOpen()) stuck = '';
+  cart = readCart(); asking = false;
   const r = await api('/api/stock'); if (r.ok && r.data.series) { store = r.data; delete document.body.dataset.down; }
   if (store) show();
 }
@@ -261,7 +267,9 @@ async function begin() {
   show();
   if (sheet && Object.keys(sent).length) {      // straight in when there is nothing to lose
     if (!Object.keys(cart).length) useSent(); else if (JSON.stringify(Object.entries(cart).sort()) === JSON.stringify(Object.entries(sent).sort())) { sent = {}; hints(); }
-  } else if (asking) refresh();       // an order still waiting
+  }
+  if (asking) refresh();       // an order still waiting
+  if (typed?.dataset.early) typed.requestSubmit?.();      // Add was pressed before this file was here
 }
 begin();
 phone.addEventListener('change', () => showMore('', false));
