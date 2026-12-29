@@ -1,9 +1,9 @@
 {
   "week": "2026-12-28",
-  "state": "written",
+  "state": "signalled",
   "alerted": false,
   "reason": "",
-  "publishedAt": "",
+  "publishedAt": "2026-12-28",
   "post": {
     "keyword": "Can I drive with a bad DPF?",
     "pattern": "risks",
