@@ -1,0 +1,104 @@
+{
+  "writtenAt": "2026-12-29T03:58:15.108Z",
+  "post": {
+    "keyword": "Can I drive with a bad DPF?",
+    "pattern": "risks",
+    "title": "Can I Drive With a Bad DPF? The Risks of Waiting",
+    "h1": "Can I Drive With a Bad DPF? What You Risk by Waiting",
+    "slug": "can-i-drive-with-a-bad-dpf",
+    "description": "A steady DPF light usually means a regen is due. A flashing light or lost power means stop. Here is what waiting does to the truck.",
+    "lead": "You can keep driving on a steady DPF light for now, because a steady light usually means the filter needs a regen. A flashing light, a second light or lost power means stop putting it off, because the filter is plugging and the truck is close to cutting its own power.",
+    "service_url": "/dpf-def-scr-repair/",
+    "service_line": "See our DPF, DEF and SCR repair in Chicago, IL",
+    "sections": [
+      {
+        "h2": "A steady light and a flashing light are two different problems",
+        "paragraphs": [
+          "A steady DPF light usually means the filter has loaded up with soot and wants a regen. If you are on the highway, stay at speed with the engine working and let the exhaust get hot enough to burn it off. If the dash asks for a parked regen, pull in somewhere safe, keep the exhaust outlet away from anything that can burn, and let it run all the way through.",
+          "A flashing light, a second light beside it or a truck that has gone soft on power is past that point. Driving will not clear it. Park it when you can and call."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What a plugged filter does to the engine",
+        "paragraphs": [
+          "The DPF is a ceramic honeycomb in the exhaust, and every bit of exhaust has to pass through its walls. As it fills, the engine has to push harder to get the gas out. You feel it first on a grade or pulling away from a light with a load on: the truck is lazy, the turbo is slow to come up, and your foot is deeper in the pedal for the same speed. The fuel gauge moves faster too.",
+          "That back pressure also holds heat in. The turbo, the EGR parts and the gaskets around them sit in exhaust that is hotter than it should be, mile after mile. Leave a plugged filter long enough and you are paying for a turbo along with it."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "The truck will slow itself down, and it picks the place",
+        "paragraphs": [
+          "When the filter loads past what the computer allows, the truck protects itself. It cuts power first. If nothing changes, it limits how fast you can go. That is a derate, and it does not ask where you are.",
+          "It can happen on a ramp, in the middle lane of the expressway, or at night with a loaded trailer and a delivery window. A truck that could have been looked at in the yard is now crawling along the shoulder with the flashers on."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "Forcing regen after regen can ruin the filter",
+        "paragraphs": [
+          "A regen cleans the filter with heat. A filter that is lightly loaded burns off clean. A filter that is packed tight burns much hotter when it finally lights, and that heat can crack or melt the ceramic inside.",
+          "A cracked filter lets soot straight through. You see black at the stack where there was none before, and no cleaning brings that filter back. It has to be replaced.",
+          "Clearing the code and driving on does the same kind of harm. The light goes out, but the fault that set it is still there, and the soot keeps piling up behind a dark dash."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "When the filter keeps clogging, look at the engine",
+        "paragraphs": [
+          "The filter only catches what the engine sends it. An injector that dribbles fuel, a leak in the charge air piping that starves the engine of air, an EGR valve that sticks or a sensor that reads wrong and keeps the regen from starting will all fill a filter fast. Oil or coolant getting into the exhaust is worse: it coats the filter with something a regen cannot burn.",
+          "The clues are outside the filter. Black smoke under load, a hiss from under the hood when you get on the pedal, coolant that keeps going down with no puddle under the truck. Put a new filter behind an engine like that and it loads up again.",
+          "That is how we work: we look for what is making the soot."
+        ],
+        "list": [],
+        "list_style": "ticks"
+      },
+      {
+        "h2": "What to look at before you call",
+        "paragraphs": [
+          "A minute at the dash before you pick up the phone tells a mechanic most of what he needs to know about the exhaust system."
+        ],
+        "list": [
+          "Which light is on, and is it steady or flashing",
+          "When it last did a regen, and if it finished",
+          "The DEF gauge, and when you last filled it",
+          "How fast the truck will still go",
+          "What another shop has already changed, if one has been in there"
+        ],
+        "list_style": "ticks"
+      }
+    ],
+    "closing": {
+      "h2": "Get it checked while it still moves",
+      "paragraphs": [
+        "If the light is steady and a regen clears it, watch how quickly it comes back. If it is flashing, the truck is losing power or the regens will not finish, call ADM Diesel at any hour.",
+        "We come to the truck, in Chicago and all over Chicagoland. We read the codes, test the system where it sits and repair the part that failed. If the filter has to come off, we tell you what that takes."
+      ]
+    },
+    "faq": [
+      {
+        "q": "Will a parked regen fix a clogged DPF?",
+        "a": "It clears soot, as long as the filter is not packed too tight to burn safely. It does nothing for ash, and it does nothing for whatever is making the extra soot. If the regen will not start or quits partway, something is blocking it, and that needs testing."
+      },
+      {
+        "q": "What is the difference between soot and ash in the filter?",
+        "a": "Soot is unburned fuel, and a regen burns it off. Ash is what is left over, mostly from the engine oil, and it does not burn. It builds up slowly, so every filter has to be cleaned out from time to time."
+      },
+      {
+        "q": "Can a DEF problem look like a DPF problem?",
+        "a": "Yes. The DEF and SCR sit behind the filter and have their own sensors, and when the fluid runs out or one of those sensors fails, the truck can cut its own speed just like it does for a plugged filter. The dash light and the codes tell which system is complaining, which is why we plug in before we name a part."
+      },
+      {
+        "q": "Does a lot of idling clog the DPF?",
+        "a": "It does. At idle the exhaust is too cool to burn anything off, so soot goes into the filter and stays there. Trucks that spend their day waiting at docks and creeping through city traffic in Chicago load up faster than trucks that run the highway."
+      }
+    ],
+    "caption_facebook": "DPF light on and wondering if you can finish the run? A steady light and a flashing light are two different problems, and one of them ends with the truck slowing itself down wherever it happens to be. Our new post covers what to watch for and what to check before you call.",
+    "caption_instagram": "DPF light on? Steady means a regen is due. Flashing or low power means stop putting it off. Read the post at admdiesel.com #DPF #DieselRepair #MobileTruckRepair #ChicagoTrucking"
+  }
+}
