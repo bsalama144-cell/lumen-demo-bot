@@ -9,7 +9,7 @@
 //
 // Money is in cents, times are seconds since 1970.
 
-const HOLD_MINUTES = 30;
+const HOLD_MINUTES = 30, MOST_UNPAID = 10;      // how long rolls are held, and how many orders one visitor may leave unpaid in a day
 const SQUARE_VERSION = '2026-12-16';
 const SQUARE = { production: 'https://connect.squareup.com', sandbox: 'https://connect.squareupsandbox.com' };
 const LOWER_48 = ('AL AZ AR CA CO CT DE DC FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK '
@@ -61,7 +61,13 @@ async function unseal(env, sealed) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await sealKey(env), unb64(body)));
 }
 const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(18))).replace(/\+/g, '-').replace(/\//g, '_');
-const whoIs = async (request, env) => (await hmac(env.STORE_SECRET, `who:${request.headers.get('CF-Connecting-IP') || 'local'}`)).slice(0, 16);
+// One phone or one shop has a whole block of IPv6 addresses to itself, so the block counts as one visitor.
+function block(ip, parts = 4) {
+  if (!ip.includes(':')) return ip;
+  const [a, b] = ip.split('::'), start = a.split(':'), end = b ? b.split(':') : [];
+  return [...start, ...Array(Math.max(0, 8 - start.length - end.length)).fill('0'), ...end].slice(0, parts).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
+}
+const whoIs = async (request, env, parts) => (await hmac(env.STORE_SECRET, `who:${block(request.headers.get('CF-Connecting-IP') || 'local', parts)}`)).slice(0, 16);
 
 // ---------------------------------------------------------------- his phone buzzes when an order comes in
 // Web Push, which every browser has: the store signs the message (RFC 8292) and locks it for that one phone (RFC 8291), and Apple's or
@@ -123,10 +129,11 @@ async function buzz(env, phones, message) {
   }));
   return sent.filter(Boolean).length;
 }
-// Runs after the answer has gone out, so a slow or broken alert never holds up or loses an order.
+// These run after the answer has gone out, so a slow or broken alert never holds up or loses an order.
+const allPhones = async (env) => (await env.DB.prepare('SELECT endpoint, p256dh, auth FROM phones').all()).results;
 async function orderAlert(env, id) {
   try {
-    const phones = (await env.DB.prepare('SELECT endpoint, p256dh, auth FROM phones').all()).results; if (!phones.length) return;
+    const phones = await allPhones(env); if (!phones.length) return;
     const o = await getOrder(env, 'id', id), n = (await getItems(env, id)).reduce((sum, i) => sum + i.qty, 0);
     await buzz(env, phones, { title: `${o.practice ? 'Practice order' : 'New order'}, ${dollars(o.total_cents)}`, body: `${n} roll${n === 1 ? '' : 's'} for ${o.shop}, ${o.method === 'pickup' ? 'pickup' : `${o.city}, ${o.state}`}`, tag: number(o.id) });
   } catch (e) { console.log(`alert for order ${id}: ${e.message}`); }
@@ -144,17 +151,18 @@ async function readStore(env) {
   return {
     series: series.results, shades: shades.results,
     ship: { ...DEFAULT_STORE, ...(kv.store ? JSON.parse(kv.store) : {}) },
-    square: kv.square ? JSON.parse(kv.square) : null,
+    square: kv.square ? JSON.parse(kv.square) : null, squareBad: Boolean(kv.square && kv.square_bad),
     password: kv.password || '',
   };
 }
 const isPractice = (env, store) => env.PRACTICE === '1' && !store.square;
+const canPay = (env, store) => (store.square ? !store.squareBad : env.PRACTICE === '1');
 
 // what every visitor may see
 function publicStore(env, store) {
   const { shipFirst, shipExtra, freeFrom, pickup, pickupAt, states, taxBp } = store.ship;
   return {
-    practice: isPractice(env, store), canPay: Boolean(store.square) || env.PRACTICE === '1', holdMinutes: HOLD_MINUTES,
+    practice: isPractice(env, store), canPay: canPay(env, store), holdMinutes: HOLD_MINUTES,
     ship: { shipFirst, shipExtra, freeFrom, pickup, pickupAt, states, taxBp, homeState: HOME_STATE },
     series: store.series.map((s) => ({
       id: s.id, name: s.name, price: s.price_cents,
@@ -197,18 +205,15 @@ async function markPaid(env, order, paymentId = '') {
   // The money came in after the hold ended and the rolls went back: take them again, or flag the order when they are gone.
   const late = await getOrder(env, 'id', order.id);
   if (!late || !['expired', 'canceled'].includes(late.status)) return;
-  const paid = (short) => env.DB.prepare(`UPDATE orders SET status = 'paid', paid_at = ?2, square_payment_id = ?3, short = ?4
-    WHERE id = ?1 AND status IN ('expired', 'canceled')`).bind(order.id, t, paymentId, short);
-  try {
-    await env.DB.batch([
-      env.DB.prepare(`UPDATE shades SET stock = stock - (SELECT qty FROM order_items WHERE order_id = ?1 AND shade_id = shades.id)
-        WHERE id IN (SELECT shade_id FROM order_items WHERE order_id = ?1)
-        AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status IN ('expired', 'canceled'))`).bind(order.id),
-      paid(0),
-    ]);
-  } catch {
-    await paid(1).run();
-  }
+  const take = (short) => env.DB.batch([
+    env.DB.prepare(`UPDATE shades SET stock = ${short ? 'MAX(0, stock - (SELECT qty FROM order_items WHERE order_id = ?1 AND shade_id = shades.id))'
+      : 'stock - (SELECT qty FROM order_items WHERE order_id = ?1 AND shade_id = shades.id)'}
+      WHERE id IN (SELECT shade_id FROM order_items WHERE order_id = ?1)
+      AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status IN ('expired', 'canceled'))`).bind(order.id),
+    env.DB.prepare(`UPDATE orders SET status = 'paid', paid_at = ?2, square_payment_id = ?3, short = ?4
+      WHERE id = ?1 AND status IN ('expired', 'canceled')`).bind(order.id, t, paymentId, short),
+  ]);
+  try { await take(0); } catch { await take(1); }
   env.after(orderAlert(env, order.id));
 }
 
@@ -216,7 +221,7 @@ async function markPaid(env, order, paymentId = '') {
 
 async function squareCall(sq, method, path, body) {
   const res = await fetch(`${SQUARE[sq.env]}${path}`, {
-    method,
+    method, signal: AbortSignal.timeout(8000),
     headers: { Authorization: `Bearer ${sq.token}`, 'Square-Version': SQUARE_VERSION, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -243,9 +248,10 @@ async function squareLink(sq, order, items, origin) {
         name: `${i.name} ${i.vlt}% window film, 60 in x 100 ft, cut 40 in / 20 in`, quantity: String(i.qty), base_price_money: usd(i.price_cents),
       })),
     },
+    // No bank transfers: they take days to come in, and Square offers them unless told not to. No coupons: the store wouldn't know of the lower price.
     checkout_options: {
-      redirect_url: `${origin}/order/?k=${order.token}`, allow_tipping: false, ask_for_shipping_address: false,
-      accepted_payment_methods: { apple_pay: true, google_pay: true, afterpay_clearpay: false },
+      redirect_url: `${origin}/order/?k=${order.token}`, allow_tipping: false, ask_for_shipping_address: false, enable_coupon: false, enable_loyalty: false,
+      accepted_payment_methods: { apple_pay: true, google_pay: true, afterpay_clearpay: false, bank_account: false },
     },
     pre_populated_data: { buyer_email: order.email, buyer_phone_number: order.phone },
     payment_note: `${number(order.id)} ${order.shop}, ${order.method === 'pickup' ? 'pick up' : `ship to ${order.address1} ${order.address2} ${order.city} ${order.state} ${order.zip}`}`.replace(/\s+/g, ' ').slice(0, 480),
@@ -260,26 +266,37 @@ async function squareLink(sq, order, items, origin) {
       administrative_district_level_1: order.state, postal_code: order.zip, country: 'US', first_name: first, last_name: rest.join(' ') || undefined,
     };
   }
-  const r = await squareCall(sq, 'POST', '/v2/online-checkout/payment-links', body);
+  // Square checks the phone, the email and the address it gets to fill in. When it turns one down, the shop types them on Square's page instead.
+  const send = (more) => squareCall(sq, 'POST', '/v2/online-checkout/payment-links', { ...body, ...more });
+  const r = await send().catch((e) => { if (e.status !== 400) throw e; console.log(`${number(order.id)} again without the details: ${e.message}`); return send({ idempotency_key: `${order.token}-2`, pre_populated_data: undefined }); });
   return { id: r.payment_link.id, orderId: r.payment_link.order_id, url: r.payment_link.url, total: r.related_resources?.orders?.[0]?.total_money?.amount };
 }
 
 // Asks Square whether an order's money is in. Square opens the order and adds a tender once the buyer has paid.
 async function squarePaid(sq, order) {
-  const { order: o } = await squareCall(sq, 'GET', `/v2/orders/${encodeURIComponent(order.square_order_id)}`);
+  const { order: o } = await squareCall(sq, 'GET', `/v2/orders/${encodeURIComponent(order.square_order_id)}`).catch((e) => { if (e.status !== 404) throw e; return {}; });
   const tender = o?.tenders?.[0];
   return tender && (o.net_amount_due_money?.amount ?? 0) <= 0 ? { paid: true, paymentId: tender.payment_id || tender.id || '' } : { paid: false };
 }
 
 // Ends an unpaid order: paid after all, it is marked paid; otherwise its card page is closed first, then the rolls go back.
 async function closeUnpaid(env, sq, order, to) {
-  if (order.square_link_id && sq) {
+  if (order.square_link_id) {
+    if (!sq) throw new Error('Square is not connected, so nobody can say if this was paid');
     const s = await squarePaid(sq, order);
     if (s.paid) { await markPaid(env, order, s.paymentId); return false; }
     try { await squareCall(sq, 'DELETE', `/v2/online-checkout/payment-links/${encodeURIComponent(order.square_link_id)}`); }
     catch (e) { if (e.status !== 404) throw e; }
   }
   return putBack(env, order.id, 'pending', to);
+}
+
+// The shop or Blake lets go of an order nobody paid. With a key Square turned down its card page can't be closed, so only the rolls go back: if the shop
+// pays on it anyway, Square still says so, and the order comes back as paid.
+async function letGo(env, store, order) {
+  const sq = order.square_link_id && !store.squareBad ? await openSquare(env, store) : null;
+  if (sq) try { return await closeUnpaid(env, sq, order, 'canceled'); } catch (e) { if (e.status !== 401) throw e; await keyDied(env, sq); }
+  return putBack(env, order.id, 'pending', 'canceled');
 }
 
 // There is no timer on this plan, so holds that ran out are closed whenever somebody looks at the stock.
@@ -289,9 +306,20 @@ async function closeOldHolds(env, store) {
   const sq = await openSquare(env, store).catch(() => null);
   let moved = false;
   for (const o of results) {
-    try { await closeUnpaid(env, sq, o, 'expired'); moved = true; } catch (e) { console.log(`hold ${number(o.id)} stays open: ${e.message}`); }
+    try { await closeUnpaid(env, sq, o, 'expired'); moved = true; } catch (e) {
+      // Square isn't answering: this hold goes to the back of the line for 5 minutes, and nobody waits for the others
+      console.log(`hold ${number(o.id)} stays open: ${e.message}`); if (e.status === 401) await keyDied(env, sq);
+      await env.DB.prepare("UPDATE orders SET expires_at = ? WHERE id = ? AND status = 'pending'").bind(now() + 300, o.id).run(); break;
+    }
   }
   return moved;
+}
+// Square turned his key down. Asked once more to be sure, card payment goes off (shops text their order instead) and his phone buzzes, once.
+async function keyDied(env, sq) {
+  try { await squareCall(sq, 'GET', '/v2/locations'); return; } catch (e) { if (e.status !== 401) return; }
+  const r = await env.DB.prepare(`INSERT INTO settings (key, value) SELECT 'square_bad', ?1 FROM settings WHERE key = 'square' AND json_extract(value, '$.webhook') = ?2
+    ON CONFLICT (key) DO NOTHING`).bind(String(now()), sq.webhook).run();      // only while it is still the key he has on the store
+  if (r.meta.changes === 1) env.after((async () => { await buzz(env, await allPhones(env), { title: 'Square stopped taking your key', body: 'Shops can\'t pay by card until you connect Square again. Open Store desk, Settings.', tag: 'square' }); })().catch(() => {}));
 }
 async function freshStore(env) {
   const store = await readStore(env);
@@ -357,23 +385,31 @@ async function checkout(request, env) {
   const body = await request.json().catch(() => ({}));
   const store = await freshStore(env);
   const practice = isPractice(env, store);
-  if (!store.square && !practice) throw new Refuse(503, 'Card payment is not on yet. Text us your order instead.', { textOrder: true });
+  if (!canPay(env, store)) throw new Refuse(503, 'Card payment is off right now. Text us your order instead.', { textOrder: true });
   const attempt = clean(body.attempt, 60);
   if (attempt.length < 16) throw new Refuse(400, 'Reload this page and try again.');
 
-  // the same button pressed twice gets the same order back
+  // the same button pressed twice gets the same order back, and so does a phone that lost its signal before the answer came
+  const origin = new URL(request.url).origin, back = async (o) => {
+    if (o.status !== 'pending') throw new Refuse(409, 'That order is already closed. Reload this page and try again.');
+    return json({ url: o.pay_url || await cardPage(env, store, o, origin), k: o.token });
+  };
   const again = await getOrder(env, 'attempt', attempt);
-  if (again) {
-    if (again.status === 'pending' && again.pay_url) return json({ url: again.pay_url, k: again.token });
-    throw new Refuse(409, 'That order is already closed. Reload this page and try again.');
-  }
+  if (again) return back(again);
 
   const buyer = readBuyer(body.buyer ?? {}, store.ship);
   const lines = readLines(body.items, store);
   const sum = totals(lines, store.ship, buyer.method, buyer.state, buyer.resale);
+  // the page said one total and it isn't the total any more: he changed a price, the shipping or the tax
+  if (Number.isInteger(body.total) && body.total !== sum.total) throw new Refuse(409, `The price just changed. Your total is ${dollars(sum.total)} now.`, { changed: true, total: sum.total });
   const who = await whoIs(request, env), t = now();
-  const held = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE who = ? AND status = 'pending'").bind(who).first('n');
-  if (held >= 4) throw new Refuse(429, `You have ${held} unpaid orders open. Finish or cancel one first, or wait ${HOLD_MINUTES} minutes.`);
+  const [open, left] = (await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE who = ? AND status = 'pending'").bind(who),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE who = ? AND status IN ('expired', 'canceled') AND pay_url <> '' AND expires_at > ?").bind(who, t - 86400),      // one that never got its card page held nothing up
+  ])).map((r) => r.results[0].n);
+  if (open >= 4) throw new Refuse(429, `You have ${open} unpaid orders open. Finish or cancel one first, or wait ${HOLD_MINUTES} minutes.`);
+  // every order takes its rolls off the shelf for half an hour, so nobody gets to do that all day without paying
+  if (left >= MOST_UNPAID && !practice) throw new Refuse(429, 'You started a lot of orders today without paying for them. Call or text us and we\'ll sort it out.', { textOrder: true });
 
   const token = randomToken();
   const cols = { token, attempt, practice: practice ? 1 : 0, ...buyer, subtotal_cents: sum.subtotal, shipping_cents: sum.shipping,
@@ -388,31 +424,35 @@ async function checkout(request, env) {
     ]);
     if (!r.every((x) => x.success)) throw new Error('the order was not saved');
   } catch (e) {
+    if (/UNIQUE constraint failed: orders\.attempt/i.test(e.message)) return back(await getOrder(env, 'attempt', attempt));   // two presses at the very same moment
     if (!/CHECK constraint failed/i.test(e.message)) throw e;
     readLines(body.items, await readStore(env));   // names what is left and refuses
     throw new Refuse(409, 'The count just changed. Try again.');
   }
+  return back(await getOrder(env, 'token', token));
+}
 
-  const order = await getOrder(env, 'token', token);
-  const origin = new URL(request.url).origin;
-  let payUrl = `/pay/?k=${token}`;
-  if (!practice) {
+// Opens the page where this order is paid. Asked twice for the same order, Square gives the same page back.
+async function cardPage(env, store, order, origin) {
+  let url = `/pay/?k=${order.token}`;
+  if (!order.practice) {
+    const sq = await openSquare(env, store);
     try {
-      const sq = await openSquare(env, store);
       const link = await squareLink(sq, { ...order, tax_bp: store.ship.taxBp }, await getItems(env, order.id), origin);
-      payUrl = link.url;
+      url = link.url;
       // Square adds up the tax itself: when it rounds a cent the other way, its total is the one the card is charged
       const total = Number.isInteger(link.total) ? link.total : order.total_cents;
-      await env.DB.prepare('UPDATE orders SET square_link_id = ?, square_order_id = ?, total_cents = ?, tax_cents = tax_cents + ? WHERE id = ?')
-        .bind(link.id, link.orderId, total, total - order.total_cents, order.id).run();
+      await env.DB.prepare('UPDATE orders SET square_link_id = ?, square_order_id = ?, total_cents = ?, tax_cents = ? WHERE id = ?')
+        .bind(link.id, link.orderId, total, order.tax_cents + total - order.total_cents, order.id).run();
     } catch (e) {
       console.log(`no card page for ${number(order.id)}: ${e.message}`);
-      await putBack(env, order.id, 'pending', 'canceled');
+      const got = (await getOrder(env, 'id', order.id))?.pay_url; if (got) return got;      // the same order, sent again meanwhile, has its page
+      await putBack(env, order.id, 'pending', 'canceled'); if (e.status === 401) await keyDied(env, sq);
       throw new Refuse(502, 'The card page did not open. Nothing was charged. Try again, or text us your order.', { textOrder: true });
     }
   }
-  await env.DB.prepare('UPDATE orders SET pay_url = ? WHERE id = ?').bind(payUrl, order.id).run();
-  return json({ url: payUrl, k: token });
+  await env.DB.prepare('UPDATE orders SET pay_url = ? WHERE id = ?').bind(url, order.id).run();
+  return url;
 }
 
 // A shop asks to hear when a sold out shade is back. Blake texts them from his own page, and that takes the number off the list.
@@ -446,9 +486,10 @@ async function orderFor(request, env) {
     await closeOldHolds(env, store);
     o = await getOrder(env, 'token', k);
   }
+  const pickupAt = o.method === 'pickup' ? (await readStore(env)).ship.pickupAt : '';
   return json({
     number: number(o.id), status: o.status, practice: Boolean(o.practice), short: Boolean(o.short), method: o.method, shop: o.shop, contact: o.contact,
-    to: o.method === 'ship' ? [o.address1, o.address2, `${o.city}, ${o.state} ${o.zip}`].filter(Boolean) : [],
+    pickupAt, to: o.method === 'ship' ? [o.address1, o.address2, `${o.city}, ${o.state} ${o.zip}`].filter(Boolean) : [],
     items: (await getItems(env, o.id)).map((i) => ({ id: i.shade_id, name: i.name, vlt: i.vlt, qty: i.qty, price: i.price_cents })),
     subtotal: o.subtotal_cents, shipping: o.shipping_cents, tax: o.tax_cents, total: o.total_cents,
     payUrl: o.status === 'pending' ? o.pay_url : '', minutesLeft: o.status === 'pending' ? Math.max(1, Math.ceil((o.expires_at - now()) / 60)) : 0,
@@ -460,7 +501,11 @@ async function buyerCancels(request, env) {
   const { k } = await request.json().catch(() => ({}));
   const o = await getOrder(env, 'token', String(k || ''));
   if (!o) throw new Refuse(404, 'We can\'t find that order.');
-  if (o.status === 'pending') await closeUnpaid(env, await openSquare(env, await readStore(env)), o, 'canceled');
+  if (o.status === 'pending') {
+    const store = await readStore(env);
+    try { if (o.square_link_id && !store.square) throw new Error('Square is not connected'); await letGo(env, store, o); }
+    catch (e) { console.log(`cancel ${number(o.id)}: ${e.message}`); throw new Refuse(502, 'We couldn\'t cancel it just now. Try again in a minute, or call us.'); }
+  }
   return json({ ok: true, status: (await getOrder(env, 'id', o.id)).status });
 }
 
@@ -501,44 +546,50 @@ async function sessionCookie(env, store) {
 async function mustBeOwner(request, env, store) {
   const [until, sig] = (/(?:^|;\s*)owner=([^;]+)/.exec(request.headers.get('Cookie') || '')?.[1] || '').split('.');
   const good = until && sig && Number(until) > now()
-    && same(decodeURIComponent(sig), await hmac(env.STORE_SECRET, `session:${until}:${await currentPassword(env, store)}`));
+    && same(sig, encodeURIComponent(await hmac(env.STORE_SECRET, `session:${until}:${await currentPassword(env, store)}`)));
   if (!good) throw new Refuse(401, 'Sign in again.');
 }
 
 async function login(request, env) {
   const { password } = await request.json().catch(() => ({}));
-  const store = await readStore(env), who = await whoIs(request, env), since = now() - 15 * 60;
-  const [mine, all] = await env.DB.batch([
-    env.DB.prepare('SELECT COUNT(*) AS n FROM attempts WHERE who = ? AND at > ?').bind(who, since),
-    env.DB.prepare('SELECT COUNT(*) AS n FROM attempts WHERE at > ?').bind(since),
-  ]);
-  if (mine.results[0].n >= 6 || all.results[0].n >= 60) throw new Refuse(429, 'Too many tries. Wait 15 minutes, then try again.');
+  const store = await readStore(env), who = await whoIs(request, env, 3);      // one stranger can own 65,000 of the blocks above, so here the wider one counts
+  // the try is written down before the password is looked at, in one step, so a hundred sent at the same moment are still six
+  const r = await env.DB.prepare(`INSERT INTO attempts (who, at) SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM attempts WHERE who = ?1 AND at > ?3) < 6
+    AND (SELECT COUNT(*) FROM attempts WHERE at > ?3) < 300`).bind(who, now(), now() - 15 * 60).run();
+  if (r.meta.changes !== 1) throw new Refuse(429, 'Too many tries. Wait 15 minutes, then try again.');
   if (!same(await hashPassword(env, String(password ?? '')), await currentPassword(env, store))) {
-    await env.DB.batch([
-      env.DB.prepare('INSERT INTO attempts (who, at) VALUES (?, ?)').bind(who, now()),
-      env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now() - 86400),
-    ]);
+    await env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now() - 86400).run();
     throw new Refuse(401, 'That password is not right.', { field: 'password' });
   }
   await env.DB.prepare('DELETE FROM attempts WHERE who = ?').bind(who).run();
   return json({ ok: true }, 200, { 'Set-Cookie': await sessionCookie(env, store) });
 }
 
-async function ownerState(env) {
-  const store = await freshStore(env);
-  const orders = (await env.DB.prepare(`SELECT * FROM orders WHERE status IN ('pending', 'paid', 'shipped', 'refunded')
-    ORDER BY CASE status WHEN 'paid' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, id DESC LIMIT 150`).all()).results;
-  const items = orders.length
-    ? (await env.DB.prepare(`SELECT order_id, name, vlt, qty, price_cents FROM order_items WHERE order_id IN (${orders.map(() => '?').join(',')}) ORDER BY name, vlt`)
-      .bind(...orders.map((o) => o.id)).all()).results
-    : [];
+// His page asks every 45 seconds. The mark is a few numbers that change with every order, count and waiting shop, and a turn that goes up with
+// everything he saves, so his phone hears what he changed on the computer. The same as last time, and nothing else is read. A page left open all day would otherwise use up the reads the free database gives in a day.
+const readMark = async (env) => Object.values(await env.DB.prepare(`SELECT (SELECT COUNT(*) || '.' || TOTAL(id) FROM orders WHERE status = 'paid') AS a,
+  (SELECT COUNT(*) || '.' || TOTAL(id) FROM orders WHERE status = 'pending') AS b, (SELECT COUNT(*) || '.' || TOTAL(created_at) FROM waits) AS c,
+  (SELECT TOTAL(stock) FROM shades) AS d, (SELECT value FROM settings WHERE key = 'turn') AS e`).first()).join(' ');
+async function ownerState(env, seen) {
+  const { squareBad } = await freshStore(env), mark = `${await readMark(env)} ${squareBad}`;
+  if (seen && seen === mark) return json({ same: true });
+  const store = await readStore(env);      // after the mark: a sale between the two shows up the next time his page asks, instead of never
+  // two short lists instead of one long one, so the database doesn't go through every order there ever was ("+" keeps it off the status index)
+  const [live, past] = await env.DB.batch([
+    env.DB.prepare("SELECT * FROM orders WHERE status IN ('paid', 'pending') ORDER BY status = 'pending', id DESC LIMIT 150"),
+    env.DB.prepare("SELECT * FROM orders WHERE +status IN ('shipped', 'refunded') ORDER BY id DESC LIMIT 150"),
+  ]);
+  const orders = [...live.results, ...past.results].slice(0, 150);
+  // the order numbers go in as one value: the database takes at most 100 of them in a query
+  const items = (await env.DB.prepare('SELECT order_id, shade_id, name, vlt, qty, price_cents FROM order_items WHERE order_id IN (SELECT value FROM json_each(?)) ORDER BY name, vlt')
+    .bind(JSON.stringify(orders.map((o) => o.id))).all()).results;
   const [waits, sold] = await env.DB.batch([
     env.DB.prepare('SELECT shade_id, phone, created_at FROM waits ORDER BY created_at LIMIT 500'),
     env.DB.prepare(`SELECT i.shade_id, SUM(i.qty) AS n FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.status IN ('paid', 'shipped') AND o.paid_at > ? GROUP BY i.shade_id`).bind(now() - 30 * 86400),
   ]);
   return json({
-    waits: waits.results.map((w) => ({ shade: w.shade_id, phone: w.phone, at: w.created_at })), sold: Object.fromEntries(sold.results.map((r) => [r.shade_id, r.n])),
-    push: (await pushKeys(env)).pub, practice: isPractice(env, store), square: store.square ? { name: store.square.name, env: store.square.env } : null,
+    mark, waits: waits.results.map((w) => ({ shade: w.shade_id, phone: w.phone, at: w.created_at })), sold: Object.fromEntries(sold.results.map((r) => [r.shade_id, r.n])),
+    push: (await pushKeys(env)).pub, practice: isPractice(env, store), square: store.square ? { name: store.square.name, env: store.square.env, bad: store.squareBad } : null,
     ship: store.ship, allStates: ALL_STATES, lower48: LOWER_48,
     series: store.series.map((s) => ({ id: s.id, name: s.name, price: s.price_cents,
       shades: store.shades.filter((v) => v.series_id === s.id).map((v) => ({ id: v.id, vlt: v.vlt, left: v.stock, on: Boolean(v.active) })) })),
@@ -547,18 +598,22 @@ async function ownerState(env) {
       phone: o.phone, email: o.email, method: o.method, address1: o.address1, address2: o.address2, city: o.city, state: o.state, zip: o.zip,
       resale: o.resale, note: o.note, subtotal: o.subtotal_cents, shipping: o.shipping_cents, tax: o.tax_cents, total: o.total_cents,
       createdAt: o.created_at, paidAt: o.paid_at, shippedAt: o.shipped_at, carrier: o.carrier, tracking: o.tracking, link: `/order/?k=${o.token}`,
-      items: items.filter((i) => i.order_id === o.id).map((i) => ({ name: i.name, vlt: i.vlt, qty: i.qty, price: i.price_cents })),
+      items: items.filter((i) => i.order_id === o.id).map((i) => ({ shade: i.shade_id, name: i.name, vlt: i.vlt, qty: i.qty, price: i.price_cents })),
     })),
   });
 }
 
 const whole = (v, min, max, message) => {
-  const n = Number(v);
+  // a box left empty or typed so it can't be read is not a zero: that would switch off the tax, or make shipping free
+  const n = v === null || v === '' ? NaN : Number(v);
   if (!Number.isInteger(n) || n < min || n > max) throw new Refuse(400, message);
   return n;
 };
 const saveSetting = (env, key, value) =>
   env.DB.prepare('INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2').bind(key, value).run();
+
+// Square stops sending payment messages here. Not worth failing over: one that comes in anyway is turned away.
+const stopHook = (sq, id) => squareCall(sq, 'DELETE', `/v2/webhooks/subscriptions/${encodeURIComponent(id)}`).catch((e) => console.log(`old payment messages stay on: ${e.message}`));
 
 const owner = {
   // he sets a count: "was" is the number he was looking at, so a sale in between is never written over
@@ -591,7 +646,7 @@ const owner = {
     if (r.meta.changes !== 1) throw new Refuse(404, 'That series is gone. Reload the page.');
     return {};
   },
-  async order(b, env) {
+  async order(b, env, store) {
     const o = await getOrder(env, 'id', whole(b.id, 1, 1e9, 'Reload the page.'));
     if (!o) throw new Refuse(404, 'That order is gone. Reload the page.');
     if (b.do === 'ship') {
@@ -606,6 +661,19 @@ const owner = {
         ? await putBack(env, o.id, o.status, 'refunded')
         : (await env.DB.prepare("UPDATE orders SET status = 'refunded' WHERE id = ? AND status = ?").bind(o.id, o.status).run()).meta.changes === 1);
       if (!done) throw new Refuse(409, 'Only a paid order can be marked refunded.');
+    } else if (b.do === 'unrefund') {
+      // he saved a refund on the wrong order: it goes back where it was, and its rolls come off the counts again if he says so
+      const steps = [env.DB.prepare("UPDATE orders SET status = CASE WHEN shipped_at IS NULL THEN 'paid' ELSE 'shipped' END WHERE id = ? AND status = 'refunded'").bind(o.id)];
+      if (b.take && !o.short) steps.unshift(env.DB.prepare(`UPDATE shades SET stock = stock - (SELECT qty FROM order_items WHERE order_id = ?1 AND shade_id = shades.id)
+        WHERE id IN (SELECT shade_id FROM order_items WHERE order_id = ?1) AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'refunded')`).bind(o.id));
+      let r; try { r = await env.DB.batch(steps); } catch { throw new Refuse(409, 'Not all of these rolls are on the shelf any more. Take the tick off to bring the order back without them.'); }
+      if (r.at(-1).meta.changes !== 1) throw new Refuse(409, 'That order isn\'t refunded. Reload the page.');
+    } else if (b.do === 'release') {
+      // A shop started to pay and he wants the rolls back before the half hour is up. Its card page is closed first, so it can't be paid after.
+      if (o.status === 'pending' && o.square_link_id && !store.square) throw new Refuse(409, 'Connect Square first. This shop\'s card page is still open, and it could be paid.');
+      let free; try { free = o.status === 'pending' && await letGo(env, store, o); }
+      catch (e) { console.log(`release ${number(o.id)}: ${e.message}`); throw new Refuse(502, 'Square isn\'t answering, so we can\'t tell if this shop just paid. Try again in a minute.'); }
+      if (!free) throw new Refuse(409, 'That order isn\'t waiting any more. It may have just been paid.');
     } else throw new Refuse(400, 'Reload the page.');
     return {};
   },
@@ -643,7 +711,19 @@ const owner = {
   // He pastes his Square access token. It is checked, his location is read, Square is told where to report payments,
   // and both keys are stored encrypted.
   async square(b, env, store, request) {
-    if (b.off) { await env.DB.prepare("DELETE FROM settings WHERE key = 'square'").run(); return {}; }
+    if (b.off) {
+      // A card page left open could still be paid with nobody listening, so each one is closed first. With a dead key that can't be done: those orders
+      // wait, and settle themselves once Square is connected again.
+      const sq = store.square ? await openSquare(env, store) : null;
+      for (const o of (await env.DB.prepare("SELECT * FROM orders WHERE status = 'pending' AND square_link_id <> '' LIMIT 20").all()).results) {
+        try { await closeUnpaid(env, sq, o, 'canceled'); }
+        catch (e) { if (sq && e.status !== 401) throw new Refuse(502, 'A shop is paying right now and Square isn\'t answering. Try again in a few minutes.'); break; }
+      }
+      if (sq) await stopHook(sq, sq.webhook);
+      await env.DB.prepare("DELETE FROM settings WHERE key IN ('square', 'square_bad')").run();
+      return {};
+    }
+    if (await env.DB.prepare("SELECT 1 AS n FROM orders WHERE practice = 1 AND status NOT IN ('expired', 'canceled') LIMIT 1").first('n')) throw new Refuse(409, 'Clear the practice orders first. The button is further down this page.');
     const token = String(b.token ?? '').trim();
     if (token.length < 20 || /\s/.test(token)) throw new Refuse(400, 'Paste the whole access token from Square.');
     const at = { env: b.sandbox ? 'sandbox' : 'production', token };
@@ -653,24 +733,31 @@ const owner = {
     const place = places.find((l) => l.status === 'ACTIVE' && l.capabilities?.includes('CREDIT_CARD_PROCESSING'));
     if (!place) throw new Refuse(400, 'This Square account can\'t take cards yet. Finish its setup in Square, then come back.');
     const hook = `${new URL(request.url).origin}/api/square`;
-    const { subscription } = await squareCall(at, 'POST', '/v2/webhooks/subscriptions', {
-      idempotency_key: randomToken(),
-      subscription: { name: 'SunShield store', event_types: ['payment.created', 'payment.updated'], notification_url: hook, api_version: SQUARE_VERSION },
-    });
+    let subscription;
+    try {
+      ({ subscription } = await squareCall(at, 'POST', '/v2/webhooks/subscriptions', {
+        idempotency_key: randomToken(),
+        subscription: { name: 'SunShield store', event_types: ['payment.created', 'payment.updated'], notification_url: hook, api_version: SQUARE_VERSION },
+      }));
+    } catch (e) { throw new Refuse(400, `Square took the token but won't tell the store about payments: ${e.message}`); }
+    const was = store.square?.webhook;
     await saveSetting(env, 'square', JSON.stringify({ env: at.env, location: place.id, name: place.business_name || place.name || 'Square', hook,
       webhook: subscription.id, token: await seal(env, token), signature: await seal(env, subscription.signature_key) }));
+    const dead = "SELECT id FROM orders WHERE practice = 1 AND status IN ('expired', 'canceled')";      // practice orders nobody finished: his page doesn't list them, so there is no button for them
+    await env.DB.batch([env.DB.prepare("DELETE FROM settings WHERE key = 'square_bad'"), env.DB.prepare('DELETE FROM waits WHERE practice = 1'),
+      env.DB.prepare(`DELETE FROM order_items WHERE order_id IN (${dead})`), env.DB.prepare(`DELETE FROM orders WHERE id IN (${dead})`)]);
+    if (was) await stopHook(at, was);
     return { name: place.business_name || place.name || 'Square' };
   },
-  // before the store opens: practice orders go, and the rolls they took come back
+  // Before the store opens: practice orders go. The rolls they took do not come back, because by then his real counts can be in: a count that ends
+  // up too high sells film he doesn't have.
   async clearpractice(b, env) {
-    const { results } = await env.DB.prepare("SELECT id, status FROM orders WHERE practice = 1 AND status IN ('pending', 'paid', 'shipped') AND short = 0").all();
-    for (const o of results) await putBack(env, o.id, o.status, 'canceled');
-    await env.DB.batch([
+    const r = await env.DB.batch([
       env.DB.prepare('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE practice = 1)'),
       env.DB.prepare('DELETE FROM orders WHERE practice = 1'),
       env.DB.prepare('DELETE FROM waits WHERE practice = 1'),
     ]);
-    return { cleared: results.length };
+    return { cleared: r[1].meta.changes };
   },
 };
 
@@ -679,9 +766,11 @@ async function ownerApi(name, request, env) {
   if (name === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': 'owner=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict' });
   const store = await readStore(env);
   await mustBeOwner(request, env, store);
-  if (name === 'state') return ownerState(env);
+  const body = await request.json().catch(() => ({}));
+  if (name === 'state') return ownerState(env, body.mark);
   if (!Object.hasOwn(owner, name)) throw new Refuse(404, 'Not found.');
-  const { cookie, ...out } = await owner[name](await request.json().catch(() => ({})), env, store, request);
+  const { cookie, ...out } = await owner[name](body, env, store, request);
+  if (!['phone', 'phoneoff'].includes(name)) await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('turn', '1') ON CONFLICT (key) DO UPDATE SET value = CAST(value + 1 AS TEXT)").run();
   return json({ ok: true, ...out }, 200, cookie ? { 'Set-Cookie': cookie } : {});
 }
 
@@ -716,10 +805,16 @@ async function page(request, env) {
   out.headers.delete('ETag'); out.headers.set('Cache-Control', 'no-cache');
   if (env.PRACTICE === '1') out.headers.set('X-Robots-Tag', 'noindex');
   let store;
-  try { store = await freshStore(env); } catch (e) { console.log(`page without live numbers: ${e.message}`); return out; }
+  // the built page has no counts in it and says so (data-down), so a page that never gets its numbers doesn't show made up ones
+  try {
+    store = await readStore(env);
+    // a page never waits for Square: rolls whose half hour is up are let go after it is sent
+    const closing = closeOldHolds(env, store); if (store.square) env.after(closing.catch(() => {})); else if (await closing) store = await readStore(env);
+  } catch (e) { console.log(`page without live numbers: ${e.message}`); return out; }
   const pub = publicStore(env, store), left = new Map(), price = new Map(pub.series.map((s) => [s.id, s.price]));
   for (const s of pub.series) for (const v of s.shades) left.set(v.id, v.left);
   return new HTMLRewriter()
+    .on('body', { element(el) { el.removeAttribute('data-down'); } })
     .on('[data-shade]', { element(el) {
       const n = left.get(el.getAttribute('data-shade'));
       if (n === undefined) el.setAttribute('hidden', ''); else el.setAttribute('data-left', String(n));
@@ -756,14 +851,14 @@ export default {
         // a form on somebody else's site can't act for a signed in owner or a buyer
         const from = request.headers.get('Origin');
         if (path !== '/api/square' && from && !(URL.canParse(from) && new URL(from).host === url.host)) throw new Refuse(403, 'Open this from the store\'s own page.');
-        if (Object.hasOwn(POST, path)) return await POST[path](request, env);
+        if (Object.hasOwn(POST, path)) { const job = POST[path](request, env); env.after(job.then(() => {}, () => {})); return await job; }      // finished even when the phone drops off halfway
         if (path.startsWith('/api/owner/')) return await ownerApi(path.slice(11), request, env);
       }
       throw new Refuse(404, 'Not found.');
     } catch (e) {
       if (e instanceof Refuse) return json({ error: e.message, ...e.more }, e.status);
       console.log(`${request.method} ${path}: ${e.stack || e.message}`);
-      return json({ error: 'Something went wrong on our side. Nothing was charged. Try again, or call us.' }, 500);
+      return json({ error: `Something went wrong on our side.${path === '/api/checkout' ? ' Nothing was charged.' : ''} Try again in a minute, or call us.` }, 500);
     }
   },
 };

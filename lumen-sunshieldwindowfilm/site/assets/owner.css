@@ -17,7 +17,7 @@
 .desk .fine+input{margin-top:10px}.desk input+.fine{margin-top:10px}
 .desk label+.fine{margin-top:-2px}
 .empty{font-size:18px}
-.buzz{background:#ffefcf;padding:16px 18px 18px;margin:0 0 20px}.buzz p{margin:0;font-size:18px}.buzz .acts{margin-top:12px}
+.buzz{background:#ffefcf;padding:16px 18px 18px;margin:0 0 20px}.buzz p{margin:0;font-size:18px}.buzz .acts{margin-top:12px}.buzz ol{list-style:decimal;padding-left:24px;margin-top:8px}.buzz li{padding:3px 0 3px 4px}
 .login{max-width:400px;margin:0 auto;padding:44px 20px}
 .login img{height:auto;aspect-ratio:auto;object-fit:contain;background:var(--ink);border-radius:4px;padding:14px 10px;width:100%}
 .login h1{font-size:38px;margin:26px 0 18px}
@@ -25,30 +25,35 @@
 .login .fine{margin-top:10px}.login .fine a{display:inline-flex;align-items:center;min-height:44px}
 .desk label{display:block;font-weight:680;margin:16px 0 6px}
 .desk input:not([type=checkbox],[type=radio]),.desk select{width:100%;height:54px;border:2px solid #7d736c;border-radius:4px;background:#fff;padding:0 14px;font-size:18px}
+.desk select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;padding-right:36px}
 .desk input:focus,.desk select:focus{outline:3px solid var(--sun);outline-offset:0;border-color:var(--ink)}
 .desk .tick{display:flex;align-items:center;gap:12px;min-height:46px;margin:0;font-weight:500}
 .desk .tick input{width:24px;height:24px;accent-color:var(--ember);flex:none;margin:0}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:end}
+@media(max-width:560px){.pair.sent{grid-template-columns:minmax(0,1fr)}}      /* a tracking number is 18 to 22 long: he has to see all of it to check it */
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
 .small{min-height:44px;border:2px solid var(--ink);border-radius:4px;background:#fff;padding:4px 14px;font-weight:650;font-size:16px}
-.quiet{min-height:44px;border:0;background:none;text-decoration:underline;text-underline-offset:.2em;padding:4px 10px;font-size:16px;color:var(--soft)}
+.quiet{min-width:44px;min-height:44px;border:0;background:none;text-decoration:underline;text-underline-offset:.2em;padding:4px 10px;font-size:16px;color:var(--soft)}
+[aria-busy=true]{opacity:.5;cursor:default}
 
 .card{border:3px solid var(--ink);border-radius:4px;margin-bottom:20px;padding:0 18px 18px}
 .card header{background:var(--ink);color:#fff;margin:0 -18px 14px;padding:14px 18px}
-.card h3{font-size:24px}
+.card h2{font-size:24px;margin:0}
+.card h2,.where p,.says,.plain b,.want b{overflow-wrap:anywhere;min-width:0}
 .card header p{color:#d9d3ce;margin-top:5px;font-size:16px}
 .items li{display:flex;align-items:baseline;gap:12px;font-size:23px;font-weight:650;padding:9px 0;border-bottom:1px solid var(--line)}
 .items b{min-width:1.5em;font-size:30px;font-stretch:125%;font-weight:830;font-variant-numeric:tabular-nums}
 .items span{margin-left:auto;font-stretch:125%;font-weight:830}
 .where{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-top:14px;font-size:18px}
 .who{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:6px}
-.who a{min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
+.who a{min-width:44px;min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
 .says{margin-top:6px}
 .money{margin-top:8px;color:var(--soft)}
 .alert{background:#fff0d2;border-left:5px solid var(--sun);padding:12px 14px;margin-bottom:12px;font-weight:560}
 .inline{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
 .inline p{margin-top:12px}
-.plain li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.plain li{padding:8px 0;border-top:1px solid var(--line)}
+.plain p{display:flex;justify-content:space-between;align-items:center;gap:0 16px}.plain p+p{margin:0}.plain a{display:inline-flex;align-items:center;min-height:44px}.plain span{flex:none}
 .more{margin-top:30px;border-top:3px solid var(--ink)}
 .more summary{cursor:pointer;font-weight:720;font-size:20px;min-height:58px;display:flex;align-items:center}
 

@@ -9,6 +9,7 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => {
     const desk = all.find((c) => new URL(c.url).pathname.startsWith('/owner'));
-    return desk ? desk.focus() : self.clients.openWindow('/owner/');
+    if (desk) { desk.postMessage('orders'); return desk.focus(); }      // the page is open already: it goes to its orders and gets the new one
+    return self.clients.openWindow('/owner/');
   }));
 });

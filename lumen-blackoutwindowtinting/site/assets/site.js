@@ -23,29 +23,46 @@
       burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       document.body.style.overflow = open ? 'hidden' : '';
     };
-    burger.addEventListener('click', function () { setMenu(!menu.classList.contains('open')); });
+    burger.addEventListener('click', function (e) {
+      setMenu(!menu.classList.contains('open'));
+      if (!e.detail && menu.classList.contains('open')) $('a', menu).focus();      // opened from a keyboard: the menu comes before its button in the page, so Tab would skip it
+    });
     $$('a', menu).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); burger.focus(); } });
     window.addEventListener('resize', function () { if (window.innerWidth > 1060) setMenu(false); });
   }
 
   // today, on the shop's own clock
-  var day = '', now = 0;
-  try {
-    var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
-    var part = function (t) { return (parts.filter(function (p) { return p.type === t; })[0] || {}).value || ''; };
-    day = part('weekday'); now = Number(part('hour')) * 60 + Number(part('minute'));
-  } catch (e) { day = ''; }
+  var clock = function (ahead) {
+    var o = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date(Date.now() + ahead * 864e5)).forEach(function (p) { o[p.type] = p.value; });
+    return o;
+  };
+  // the days most shops close: the page doesn't say "open" on one, it asks to call first
+  var holiday = function (o) {
+    var m = Number(o.month), d = Number(o.day), w = o.weekday;
+    return m === 1 && d === 1 ? 'New Year\u2019s Day' : m === 5 && d > 24 && w === 'Monday' ? 'Memorial Day' : m === 7 && d === 4 ? 'the Fourth of July' : m === 9 && d < 8 && w === 'Monday' ? 'Labor Day'
+      : m === 11 && d > 21 && d < 29 && w === 'Thursday' ? 'Thanksgiving' : m === 12 && d === 25 ? 'Christmas' : '';
+  };
+  var day = '', now = 0, party = '';
+  try { var t0 = clock(0); day = t0.weekday; now = Number(t0.hour) * 60 + Number(t0.minute); party = holiday(t0); } catch (e) { day = ''; }
   $$('tr[data-day]').forEach(function (tr) { if (tr.getAttribute('data-day') === day) tr.classList.add('now'); });
   $$('[data-today]').forEach(function (el) {
     var row = $('tr[data-day="' + day + '"]') || null, list = JSON.parse(el.getAttribute('data-today'));
     var h = list[day]; if (!h) return;
-    if (!h.open) { el.textContent = 'Closed today. ' + h.next; return; }
-    el.textContent = now < h.open ? 'Open today, ' + h.text : now < h.shut ? 'Open now, until ' + h.until : 'Closed for today. ' + h.next;
+    var then = holiday(clock(h.ahead)), next = then ? (h.ahead === 1 ? 'Tomorrow' : clock(h.ahead).weekday) + ' is ' + then + ', so call first.' : h.next;
+    if (!h.open) { el.textContent = 'Closed today. ' + next; return; }
+    el.textContent = party && now < h.shut ? 'Today is ' + party + '. Call before you drive over.' : now < h.open ? 'Open today, ' + h.text : now < h.shut ? 'Open now, until ' + h.until : 'Closed for today. ' + next;
     if (row) row.classList.add('now');
   });
 
   var canText = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (!canText && !/Macintosh/.test(navigator.userAgent)) root.classList.add('no-text');      // a button that opens a text does nothing there. A Mac has Messages
+  // another app came to the front since the last press
+  var left = false;
+  ['blur', 'pagehide'].forEach(function (ev) { window.addEventListener(ev, function () { left = true; }); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) left = true; });
   var phoneOk = function (v) { var d = String(v).replace(/\D/g, ''); if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1); return d.length === 10; };
   var flag = function (f, bad) { if (!f) return; if (bad) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid'); };
   function call() { var a = document.createElement('a'); a.href = 'tel:' + TEL; a.textContent = PHONE; return a; }
@@ -57,15 +74,16 @@
   function post(form, body) {
     var hp = $('[name="hp_field"]', form);
     body.site = SITE; body.hp = hp ? hp.value : ''; body.ms = Math.round(performance.now()); body.page = location.pathname;
-    return fetch(MAIL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    return fetch(MAIL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error('no'); }); });
   }
   function smsLink(text) { return 'sms:' + TEL + '?&body=' + encodeURIComponent(text); }
   // the written request, to text from any phone or copy
-  function handOver(form, text) {
-    var old = $('.ready', form); if (old) old.remove();
+  function noReady(form) { var old = $('.ready', form); if (old) old.remove(); }
+  function handOver(form, text, before, after) {
+    noReady(form);
     var box = document.createElement('div'); box.className = 'ready';
-    var p = document.createElement('p'); p.appendChild(document.createTextNode('Text this to ')); p.appendChild(call()); p.appendChild(document.createTextNode(' from your phone, or call.'));
+    var p = document.createElement('p'); p.appendChild(document.createTextNode(before)); p.appendChild(call()); p.appendChild(document.createTextNode(after));
     var q = document.createElement('blockquote'); q.textContent = text;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'btn black'; b.textContent = 'Copy the message';
     b.addEventListener('click', function () {
@@ -90,13 +108,20 @@
       ['name', 'phone', 'vehicle'].forEach(function (n) { flag(form.elements[n], missing.indexOf(n) >= 0); });
       if (missing.length) { tell(out, 'err', 'Add your ' + missing.map(function (m) { return m === 'phone' ? 'phone number' : m === 'vehicle' ? 'vehicle' : 'name'; }).join(' and ') + ' first.'); form.elements[missing[0]].focus(); return; }
       if (!phoneOk(get('phone'))) { flag(form.elements.phone, true); tell(out, 'err', 'Check your phone number. It needs all 10 digits, area code first.'); form.elements.phone.focus(); return; }
-      var need = [get('vehicle'), get('need'), get('spot') && 'The car is at: ' + get('spot')].filter(Boolean);
+      var need = [get('vehicle'), get('spot') && 'The car is at: ' + get('spot'), get('need')].filter(Boolean);
       var text = ['Hi Blake, this is ' + get('name') + '. I want a price on window tint.', 'Vehicle: ' + get('vehicle'), get('need') && 'Tint: ' + get('need'), get('spot') && 'Where it is: ' + get('spot'), 'My number is ' + get('phone') + '.'].filter(Boolean).join('\n');
-      if (canText) { tell(out, 'ok', 'Your texting app is opening with the message to ', true, '. Press send there.'); location.href = smsLink(text); return; }
+      noReady(form);
+      if (canText) {
+        tell(out, 'ok', 'Your texting app is opening with the message to ', true, '. Press send there.');
+        left = false; location.href = smsLink(text);
+        // still here a moment later: a tablet without texting, or an app that keeps its pages to itself
+        setTimeout(function () { if (!left && !document.hidden) { out.hidden = true; handOver(form, text, 'Your texting app didn\u2019t open? Text this to ', ', or call.'); } }, 2500);
+        return;
+      }
       button.disabled = true; button.textContent = 'Sending';
       post(form, { kind: 'quote', name: get('name'), phone: get('phone'), need: need.join('. ') })
         .then(function () { form.reset(); tell(out, 'ok', 'Sent. Blake has your request. In a hurry? Call ', true, '.'); })
-        .catch(function () { out.hidden = true; handOver(form, text); })
+        .catch(function () { out.hidden = true; handOver(form, text, 'Text this to ', ' from your phone, or call.'); })
         .then(function () { button.disabled = false; button.textContent = label; });
     });
   });
@@ -174,7 +199,8 @@
     toBlake.addEventListener('click', function (e) {
       if (canText) return;
       if (!mine) { try { sessionStorage.setItem(KEEP, words()); } catch (x) {} return; }
-      e.preventDefault(); mine.value = words(); mine.dispatchEvent(new Event('input'));
+      e.preventDefault(); mine.dispatchEvent(new Event('input'));
+      mine.value = [words(), mine.value.replace(/^Front doors \d+%, behind the driver \d+%\n?/, '')].filter(Boolean).join('\n');      // what they wrote themselves stays
       $('#price').scrollIntoView({ block: 'center' }); mine.form.elements.name.focus({ preventScroll: true });
     });
     ride(); lay('front', true); lay('back', true); law(); ready();      // also what a browser kept from the last visit
@@ -188,9 +214,8 @@
   var rate = $('[data-rate]');
   if (!rate) return;
   var stars = $$('.star', rate), hint = $('.hint', rate), good = $('.panel-good', rate), bad = $('form.bad', rate), go = $('a', good);
-  var WORDS = ['', 'Poor', 'Not great', 'Okay', 'Good', 'Excellent'], chosen = 0, left = false;
+  var WORDS = ['', 'Poor', 'Not great', 'Okay', 'Good', 'Excellent'], chosen = 0;
   var light = function (n) { stars.forEach(function (s, i) { s.classList.toggle('lit', i < n); }); hint.textContent = WORDS[n]; };
-  ['blur', 'pagehide'].forEach(function (ev) { window.addEventListener(ev, function () { left = true; }); });
   // Google's review box opens inside the tap, which phone browsers allow. If it was blocked, or this page is still in front a moment later,
   // the plain button shows
   function toGoogle() {
