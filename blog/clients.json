@@ -98,5 +98,14 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": ["Tolleson", "Glendale", "Tempe", "Avondale", "Goodyear", "Litchfield Park", "Peoria", "Chandler", "Mesa", "Surprise", "Gilbert", "Buckeye", "Scottsdale", "El Mirage", "Youngtown", "Guadalupe", "Maricopa County", "Maricopa", "Yavapai"]
+  },
+  {
+    "domain": "admdiesel.com",
+    "aliases": [],
+    "contactId": "jjlwUs7xIdWH8rbyHh1b",
+    "shellPath": "/roadside-truck-repair/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["North Chicago", "West Chicago", "East Chicago", "Chicago Heights", "Chicago Ridge", "Cook County", "Will County"]
   }
 ]
