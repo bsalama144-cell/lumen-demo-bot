@@ -706,7 +706,7 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .sec--fill-hero { min-height: 70vh; }
 
 :root {
-  --c-accent: var(--acc); --c-accent-lt: var(--acc-lt); --c-accent-ink: var(--acc-deep); --c-paper: var(--paper); --c-line: var(--line-light);
+  --c-accent: var(--acc); --c-accent-lt: #fff; --c-accent-ink: var(--acc-deep); --c-paper: var(--paper); --c-line: var(--line-light);
   --c-surface: #fff; --c-on-dark: var(--soft); --c-on-dark-muted: var(--muted); --c-muted: var(--muted-dark); --font-body: var(--body);
   --header-h: var(--hdr); --radius: 16px; --fw-bold: 750; --ls-caps: 0.08em; --shadow-sm: 0 2px 10px -4px rgba(15, 19, 24, 0.2);
   --sp-2: 0.5rem; --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem; --sp-7: 2.75rem; --sp-8: 4rem; --sp-9: 5.5rem;
