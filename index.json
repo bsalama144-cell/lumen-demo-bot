@@ -5765,5 +5765,60 @@
   "file": "home/54833a2e4d77.webp",
   "from": "Bennet's Small Engine Repair",
   "date": "2026-12-29"
+ },
+ {
+  "id": "4a95505156f3",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Tires",
+  "words": [
+   "tire"
+  ],
+  "scene": "a stack of new black tires in a clean garage bay",
+  "file": "auto/4a95505156f3.webp",
+  "from": "Big Jess Tires",
+  "date": "2026-12-30"
+ },
+ {
+  "id": "ab9cafd91ff7",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Struts and suspension",
+  "words": [
+   "strut",
+   "suspension"
+  ],
+  "scene": "a coil spring and strut assembly on a clean shop floor",
+  "file": "auto/ab9cafd91ff7.webp",
+  "from": "Big Jess Tires",
+  "date": "2026-12-30"
+ },
+ {
+  "id": "a02061eeac0e",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Alignment",
+  "words": [
+   "alignment"
+  ],
+  "scene": "a car parked on an alignment rack in a garage",
+  "file": "auto/a02061eeac0e.webp",
+  "from": "Big Jess Tires",
+  "date": "2026-12-30"
+ },
+ {
+  "id": "c2e99cc9944d",
+  "family": "auto",
+  "kind": "svc",
+  "title": "Bearings and ball joints",
+  "words": [
+   "ball",
+   "bearing",
+   "joint"
+  ],
+  "scene": "a new wheel bearing hub assembly on a workbench",
+  "file": "auto/c2e99cc9944d.webp",
+  "from": "Big Jess Tires",
+  "date": "2026-12-30"
  }
 ]
