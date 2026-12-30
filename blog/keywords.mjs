@@ -45,7 +45,7 @@ function namesSomething(text, ctx) {
   });
 }
 
-// candidate: a string or { text, kind }. ctx: { city, state, otherTowns, siteWords } (siteWords: every word the site uses).
+// candidate: a string or { text, kind }. ctx: { city, state, otherTowns, avoid, siteWords } (siteWords: every word the site uses).
 export function usable(candidate, ctx = {}) {
   const text = norm(candidate && typeof candidate === "object" ? candidate.text : candidate);
   const kind = candidate && typeof candidate === "object" ? candidate.kind : null;
@@ -57,6 +57,7 @@ export function usable(candidate, ctx = {}) {
   if (DROPS.some((re) => re.test(ranked))) return false;
   const city = norm(ctx.city).toLowerCase();
   for (const town of ctx.otherTowns || []) { const t = norm(town).toLowerCase(); if (t && t !== city && phrase(t).test(low)) return false; }
+  if ((ctx.avoid || []).some((word) => phrase(word).test(low))) return false;
   const own = ownState(ctx.state);
   const rest = own ? low.replace(phrase(own, "giu"), " ") : low;
   if (Object.values(STATES).some((name) => name !== own && phrase(name).test(rest))) return false;

@@ -8,7 +8,7 @@ import { isDomain } from "../blog/state.mjs";
 import { onFocus } from "../blog/keywords.mjs";
 
 const KEYS = ["aliases", "contactId", "domain", "footerList", "otherTowns", "shellPath", "staticDirs"];
-const MAY = ["focus"];                                                   // a field only some entries have
+const MAY = ["avoid", "focus"];                                          // fields only some entries have
 const CONTACT = /^[A-Za-z0-9]{6,40}$/;                                   // the same shape blog/ghl-blog.mjs asks for
 // A page address as his sitemap writes it, because the ship job finds the shell page by that exact address: "/",
 // "/car-tinting/" on a site of folders, "/refrigerator-repair" on a site of .html files (LG Depot's, Joe Towing's).
@@ -49,6 +49,11 @@ function problems(list) {
       if (!Array.isArray(c.focus) || !c.focus.length) say("focus is not a list of names");
       else for (const f of c.focus) if (typeof f !== "string" || !NAME.test(f)) say("a focus is not one to four plain lower-case words");
     }
+    // Words no post is written for, such as a job that takes a state licence to advertise.
+    if ("avoid" in c) {
+      if (!Array.isArray(c.avoid) || !c.avoid.length) say("avoid is not a list of words");
+      else for (const w of c.avoid) if (typeof w !== "string" || !NAME.test(w)) say("a word to avoid is not one to four plain lower-case words");
+    }
   });
   return out;
 }
@@ -86,6 +91,9 @@ test("the check itself: a whole entry passes, and each kind of wrong entry is na
   assert.deepEqual(problems([{ ...GOOD, focus: ["mini split", "ductless air conditioner"] }]), [], "a client whose every other post is about one service");
   for (const f of ["mini split", [], null]) bad({ ...GOOD, focus: f }, /focus is not a list of names/);
   for (const f of ["Mini split", "mini-split", "", " mini split", "one two three four five", 7]) bad({ ...GOOD, focus: [f] }, /a focus is not one to four plain lower-case words/);
+  assert.deepEqual(problems([{ ...GOOD, avoid: ["propane", "gas line"] }]), [], "a client with a job no post is about");
+  for (const w of ["propane", [], null]) bad({ ...GOOD, avoid: w }, /avoid is not a list of words/);
+  for (const w of ["Propane", "lp-gas", "", " gas", 7]) bad({ ...GOOD, avoid: [w] }, /a word to avoid is not one to four plain lower-case words/);
   // Two clients may not answer on one host name: the Worker could only give it to one of them.
   assert.ok(problems([GOOD, { ...GOOD, aliases: [] }]).some((s) => /acmetint\.example is already acmetint\.example's/.test(s)));
   assert.ok(problems([GOOD, { ...GOOD, domain: "otherco.example" }]).some((s) => /otherco\.example: www\.acmetint\.example is already acmetint\.example's/.test(s)));
@@ -326,4 +334,22 @@ test("ADM Diesel is on the list, and the places with Chicago in their name are k
     assert.ok(c.otherTowns.includes(t), `${t} is not in his other towns`);
   }
   for (const t of ["Chicago", "Chicagoland"]) assert.ok(!c.otherTowns.includes(t), "his own area is in his other towns");
+});
+
+test("Inland Mobile RV Repair is on the list, with every place its site names and propane work kept out of its searches", () => {
+  const c = readClients().find((x) => x.domain === "inlandmobile.com");
+  assert.ok(c, "inlandmobile.com is not on the list");
+  assert.equal(c.contactId, "XMkjLLrBnNUaBRGsH8Ea");
+  // www redirects to the bare name (the zone's rule, notes.md in lumen-clients).
+  assert.deepEqual(c.aliases, []);
+  // Slide-out repair is the first service in the footer; the Guides link goes in the second list, Company.
+  assert.equal(c.shellPath, "/rv-slide-out-repair/");
+  assert.equal(c.footerList, 1);
+  // Nampa is the home town. The other six have a page each, and the counties are named on those pages.
+  for (const t of ["Boise", "Meridian", "Caldwell", "Kuna", "Mountain Home", "Ontario", "Canyon County", "Elmore County", "Malheur County"]) {
+    assert.ok(c.otherTowns.includes(t), `${t} is not in the other towns`);
+  }
+  assert.ok(!c.otherTowns.includes("Nampa"), "the home town is in the other towns");
+  // Advertising propane work takes a state licence in Idaho, so no post is about it.
+  for (const w of ["propane", "gas", "lp"]) assert.ok(c.avoid.includes(w), `${w} is not kept out`);
 });
