@@ -643,6 +643,23 @@ test("short lines replace the ones a page has, and stand above the headline of a
   }
 });
 
+test("a home page with no stars, because no Google page of his is live, gets a Reviews page with no button to them", () => {
+  const src = path.join(fresh("test-layer-nostars-src"), "base");
+  fs.cpSync(base().out, src, { recursive: true });
+  const file = path.join(src, "index.html"), whole = fs.readFileSync(file, "utf8");
+  const none = whole.replace(/<section class="section section--paper" id="feedback">[\s\S]*?<\/section>\n/, "").replace(/ *<div class="actions"><a class="btn btn--accent" href="#feedback">[^<]*<\/a><\/div>\n/, "");
+  assert.doesNotMatch(none, /#feedback|id="feedback"/, "the test's own home page still has the stars");
+  fs.writeFileSync(file, none);
+  const b = build("test-layer-nostars", pages(), src);
+  assert.equal(b.status, 0, b.stderr);
+  assert.doesNotMatch(b.page("reviews/index.html"), /#feedback|Rate your experience/);
+  assert.match(b.page("reviews/index.html"), /Our water heater quit on a cold morning/);
+  // with the stars on his home page the button is there
+  const w = build("test-layer-stars", pages());
+  assert.equal(w.status, 0, w.stderr);
+  assert.match(w.page("reviews/index.html"), /<a class="btn btn--accent" href="\.\.\/#feedback">Rate your experience<\/a>/);
+});
+
 test("a service page takes a box with the reviews it asks for, and the layer stops when it already shows one or when two customers share the name", () => {
   const box = (h) => [...h.matchAll(/<blockquote class="review[^"]*"[^>]*>[\s\S]*?<p>&ldquo;([\s\S]*?)&rdquo;<\/p>[\s\S]*?<b>([^<]*)<\/b>/g)].map((m) => [m[2], m[1]]);
   // the fixture's service pages may carry a review of their own: this one is given to the layer without

@@ -732,7 +732,9 @@ if (has.work) { // our-work/
 if (has.reviews) { // reviews/
   const c = R, trail = [HOME_TRAIL, [P.reviews.label, url(P.reviews.slug)]];
   const gLink = (/<div class="reviews-cta">[\s\S]*?(<a class="btn btn--ghost" href="https:\/\/www\.google\.com\/maps[^"]*"[^>]*>[\s\S]*?<\/a>)/.exec(home) || [])[1] || "";
-  const body = `<section class="section section--dark">\n${backdrop}\n<div class="wrap">\n<div class="head-row reveal"><div class="head"><p class="eyebrow">Reviews</p><h2>${rich(c.h2 || "In their *own words*")}</h2><p>Real reviews from Google, in the customers&#39; own words.</p></div><div class="actions"><a class="btn btn--accent" href="./#feedback">Rate your experience</a></div></div>\n<div class="reviews-wall">\n${c.items.map((r, i) => reviewCard(r, "", i).replace('class="review reveal "', 'class="review"')).join("\n")}\n</div>\n${gLink ? `<div class="reviews-cta">${gLink}</div>` : ""}\n</div>\n</section>\n${sections(c.sections, 0)}`;
+  // the button leads to the stars on his home page. A client whose Google page is not live has no stars there yet
+  const rate = /id="feedback"/.test(home) ? `<div class="actions"><a class="btn btn--accent" href="./#feedback">Rate your experience</a></div>` : "";
+  const body = `<section class="section section--dark">\n${backdrop}\n<div class="wrap">\n<div class="head-row reveal"><div class="head"><p class="eyebrow">Reviews</p><h2>${rich(c.h2 || "In their *own words*")}</h2><p>Real reviews from Google, in the customers&#39; own words.</p></div>${rate}</div>\n<div class="reviews-wall">\n${c.items.map((r, i) => reviewCard(r, "", i).replace('class="review reveal "', 'class="review"')).join("\n")}\n</div>\n${gLink ? `<div class="reviews-cta">${gLink}</div>` : ""}\n</div>\n</section>\n${sections(c.sections, 0)}`;
   put(fileOf(P.reviews.slug), page({ slug: P.reviews.slug, title: c.title || `Reviews | ${site.name}, ${site.city}, ${site.st}`, desc: need(c.description, "reviews.description"), trail, eyebrow: c.kicker || `${site.name} · ${site.city}`, h1: c.h1 || `${site.name} reviews`, sub: need(c.sub, "reviews.sub"), heroPic: c.pic, body }));
 }
 if (has.process) { // what-to-expect/
