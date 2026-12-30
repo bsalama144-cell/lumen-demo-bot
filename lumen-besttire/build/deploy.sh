@@ -35,6 +35,6 @@ fi
 # wrangler runs from an empty folder: in a folder with files it may set up a Worker instead of using the Pages project
 W="$(mktemp -d)"
 cd "$W"
-npx --yes wrangler@4 pages deploy "$SITE" --project-name "$PROJECT" --branch main --commit-dirty=true --commit-message "Best Tire LLC site $(date +%Y-%m-%d)"
+npx --yes wrangler@4 pages deploy "$SITE" --project-name "$PROJECT" --branch main --commit-dirty=true --commit-message "Best Tire site $(date +%Y-%m-%d)"
 rm -rf "$W"
 echo "deployed: https://$PROJECT.pages.dev"

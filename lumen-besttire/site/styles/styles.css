@@ -577,7 +577,7 @@ body.is-review { background: var(--c-surface); }
 .rate__panel:has(.ghl-form) { scroll-margin-top: var(--header-h); }
 .ghl-form ~ .form__note { margin-top: var(--sp-4); }
 
-/* ---------- Best Tire LLC, finishing layer (build/finish.cjs, 2026-12-20) ---------- */
+/* ---------- Best Tire, finishing layer (build/finish.cjs, 2026-12-20) ---------- */
 /* the two legal pages, linked from his quote form and the footer */
 .footer-legal { display: flex; flex-wrap: wrap; gap: 0 var(--sp-5); }
 .footer-legal a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
