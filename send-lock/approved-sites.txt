@@ -2,6 +2,7 @@
 # email with a web address leaves, and holds it when the address is a client site that is not here.
 # Add a site only after BOTH of Baraa's yeses for it: he approved the finished site, and he said it can go out.
 # One address on a line and nothing else, his own web address and the lumen-SLUG.pages.dev one. This repo is public.
+# A preview address only when Baraa asked to send exactly that version.
 admdiesel.com
 lumen-admdiesel.pages.dev
 atlanautoglass.com

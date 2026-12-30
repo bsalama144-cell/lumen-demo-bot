@@ -13,11 +13,11 @@ test("approved-sites.txt: plain addresses, one on a line, each one once", () => 
   assert.equal(new Set(sites).size, sites.length);
 });
 
-test("approved-sites.txt: no notes under the header, no demo, no preview", () => {
+test("approved-sites.txt: no notes under the header, no demo", () => {
   const list = read("approved-sites.txt");
   const body = list.slice(list.search(/^[^#\n]/m));
   assert.doesNotMatch(body, /#/);
-  assert.doesNotMatch(body, /lumen-demos|lumennyc\.studio|workers\.dev|\..*\.pages\.dev/);
+  assert.doesNotMatch(body, /lumen-demos|lumennyc\.studio|workers\.dev/);
 });
 
 test("ask-why.txt: on or off", () => {
