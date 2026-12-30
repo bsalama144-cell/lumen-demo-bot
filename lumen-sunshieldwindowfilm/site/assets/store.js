@@ -108,25 +108,29 @@ ${near.length ? `<p class="near">On the shelf now: ${near.map((n) => `<button ty
 }
 // What a tap opened can sit behind the bar at the bottom of a phone, so the page moves up to show it, but only once the taps have stopped: a page that
 // moves at the first tap has something else under the finger for the second. A slower tap that comes after it moved, on that same spot, is still for the same stack.
-let soon = 0, tap = null;      // tap: the stack tapped last, where the finger was, where the stack was, and when the page moved
+let soon = 0, tap = null;      // tap: the stack tapped last, where the finger was, where the stack was at the first and at the last tap, and when the page moved
 const moved = () => Boolean(tap?.moved) && performance.now() - tap.moved < 900;
-const spot = (id, e, more) => (e.detail ? { id, x: e.clientX, y: e.clientY, top: topOf(id), moved: 0, ...more } : null);      // a key has no spot
+const spot = (id, e, more) => (e.detail ? { id, x: e.clientX, y: e.clientY, top: topOf(id), last: topOf(id), moved: 0, ...more } : null);      // a key has no spot
 function reveal() {
   clearTimeout(soon);
   soon = setTimeout(() => {
-    if ((tap && !tap.moved && away()) || document.activeElement?.matches('input')) return;      // they are scrolling or typing themselves by now
+    const panel = $('[data-more]:not(:empty)', sheet), box = panel?.getBoundingClientRect(), edge = getComputedStyle(document.documentElement);
+    if (!box || (tap && Math.abs(topOf(tap.id) - tap.last) > 4) || document.activeElement?.matches('input')) return;      // they are scrolling or typing themselves by now
+    if (box.top >= (parseFloat(edge.scrollPaddingTop) || 0) && box.bottom <= innerHeight - (parseFloat(edge.scrollPaddingBottom) || 0)) return;      // all of it is in sight
     if (tap) tap.moved = performance.now();
-    $('[data-more]:not(:empty)', sheet)?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+    panel.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }, 700);
 }
 const away = () => !(Math.abs(topOf(tap.id) - tap.top) <= 4);      // the stack is not where it was tapped
 function tapped(id, e) {
   const f = find(id); if (!f) return;
-  if (e.detail && moved() && tap.id === id) tap.moved = performance.now(); else tap = spot(id, e);
+  if (e.detail && moved() && tap.id === id) Object.assign(tap, { moved: performance.now(), last: topOf(id) }); else tap = spot(id, e);
   if (!f.v.left) { showMore(id, true); reveal(); return; }
   more.id = id; more.ask = false; set(id, (n) => n + 1).then(() => { showMore(id, false); if (!stuck) reveal(); });
 }
 const sameSpot = (e) => e.detail && moved() && away() && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 28 && e.target.closest('[data-take]')?.closest('[data-shade]').dataset.shade !== tap.id;
+// a finger that starts to scroll cancels its tap: from then on the page is where they put it, and the next tap is for what is under it
+for (const on of ['pointercancel', 'wheel']) document.addEventListener(on, () => { clearTimeout(soon); tap = null; }, { passive: true });
 sheet?.addEventListener('mousedown', (e) => { if (sameSpot(e)) e.preventDefault(); }, true);      // or a field that lies there now would open the keyboard
 sheet?.addEventListener('click', (e) => { if (sameSpot(e)) { e.preventDefault(); e.stopPropagation(); if (tap.id) tapped(tap.id, e); } }, true);
 sheet?.addEventListener('submit', async (e) => {
@@ -145,7 +149,7 @@ sheet?.addEventListener('click', (e) => {
     const to = near.dataset.near, bay = cell(to) && $('.bay', cell(to)); tap = spot(to, e, { top: NaN, moved: performance.now() }); showMore('', false); land(bay);
     set(to, (n) => n + 1).then(() => { showMore(to, false); bay?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); }); return;
   }
-  if (by) { set(id, (n) => n + Number(by.dataset.by)); return; }
+  if (by) { reveal(); set(id, (n) => n + Number(by.dataset.by)); return; }      // the page waits for these taps too
   if (e.target.closest('[data-wait]')) { tap = null; showMore(id, true); $('[data-more] input', at.closest('.film-row'))?.focus({ preventScroll: phone.matches }); reveal(); return; }
   if (e.target.closest('[data-take]')) tapped(id, e);
 });

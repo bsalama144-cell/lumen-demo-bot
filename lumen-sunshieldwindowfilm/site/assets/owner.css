@@ -79,7 +79,7 @@
 .body h1+.block{margin-top:0}
 .block h2{margin-top:16px}
 .block ol{list-style:decimal;padding-left:24px;margin-top:12px}.block ol li{padding:4px 0 4px 4px}
-.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140px);z-index:50;background:var(--ink);color:#fff;font-weight:650;padding:15px 22px;border-radius:4px;width:max-content;max-width:calc(100vw - 32px);transition:transform .25s;box-shadow:0 0 0 2px #fff}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:22px;transform:translate(-50%,140px);z-index:50;background:var(--ink);color:#fff;font-weight:650;padding:15px 22px;border-radius:4px;width:max-content;max-width:calc(100vw - 32px);transition:transform .25s;box-shadow:0 0 0 2px #fff}
 .toast.on{transform:translate(-50%,0)}
 .toast.bad{background:#9c1408}
 @media (max-width:520px){.states{columns:1}.acts .btn{flex:1 1 auto;padding:12px 14px}.where{flex-direction:column}.shelf li{grid-template-columns:62px minmax(0,1fr) auto}.quiet{padding:4px 4px}}

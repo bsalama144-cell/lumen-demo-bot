@@ -227,7 +227,7 @@
     try { tab = window.open(go.href, '_blank'); } catch (e) { tab = null; }
     if (!tab) { good.hidden = false; return; }
     try { tab.opener = null; } catch (e) {}
-    setTimeout(function () { if (!left && !document.hidden) good.hidden = false; }, 1500);
+    setTimeout(function () { if (!left && !document.hidden && chosen >= 4) good.hidden = false; }, 1500);
   }
   stars.forEach(function (s, i) {
     var n = i + 1;
@@ -247,7 +247,7 @@
     e.preventDefault(); say.hidden = false;
     var name = bad.elements.name, phone = bad.elements.phone;
     flag(name, !name.value.trim()); flag(phone, !phoneOk(phone.value));
-    if (!name.value.trim() || !phoneOk(phone.value)) { tell(say, 'err', 'Add your name and a 10 digit phone number so Blake can call you back.'); (name.value.trim() ? phone : name).focus(); return; }
+    if (!name.value.trim() || !phoneOk(phone.value)) { tell(say, 'err', 'Add your name and a 10 digit phone number so Blake can call you back.'); (name.value.trim() ? phone : name).focus(); say.scrollIntoView({ block: 'nearest' }); return; }
     var why = $$('input[type=checkbox]:checked', bad).map(function (c) { return c.value; }).join(', '), msg = bad.elements.message.value.trim();
     send.disabled = true; send.textContent = 'Sending'; say.hidden = true;
     post(bad, { kind: 'feedback', rating: chosen, reasons: why, message: msg, name: name.value.trim(), phone: phone.value.trim() })

@@ -80,7 +80,8 @@ function bringBack() {
   }
   parts();
 }
-const parts = () => { const f = $('[data-do="save-ship"]'); if (f) { $('.states', f).hidden = f.area.value !== 'some'; $('[data-at]', f).hidden = !f.pickup.checked; } };
+const parts = () => { const f = $('[data-do="save-ship"]'); if (f) { $('.states', f).hidden = f.area.value !== 'some'; $('[data-at]', f).hidden = !f.pickup.checked; }
+  const s = $('[data-do="ship"]'); if (s?.carrier) s.tracking.parentElement.hidden = s.carrier.value === 'I deliver it'; };      // his own delivery has no tracking number
 
 // The page was drawn new: the button or box he was on is found again, or the nearest one to it, so a keyboard goes on from where it was.
 const q = (k, v) => `[data-${k}="${CSS.escape(v)}"]`;
@@ -242,7 +243,7 @@ const forms = {
   async ship(f) {
     const id = Number(f.closest('[data-order]').dataset.order), carrier = f.carrier?.value || '', tracking = f.tracking?.value.trim() || '';
     if (carrier) localStorage.setItem('desk-carrier', carrier);
-    if (await done(await act('order', { id, do: 'ship', carrier: carrier === 'I deliver it' ? OURS : carrier, tracking }), '', f)) { shown.add('shipped'); draw(); say('Saved. Text the shop from Shipped.'); const c = $(q('order', id)); c?.scrollIntoView({ block: 'center' }); if (c) $('a.btn', c)?.focus({ preventScroll: true }); }
+    if (await done(await act('order', { id, do: 'ship', ...(carrier === 'I deliver it' ? { carrier: OURS, tracking: '' } : { carrier, tracking }) }), '', f)) { shown.add('shipped'); draw(); say('Saved. Text the shop from Shipped.'); const text = $(`${q('order', id)} a.btn`); text?.scrollIntoView({ block: 'center' }); text?.focus({ preventScroll: true }); }
   },
   async refund(f) { await done(await act('order', { id: Number(f.closest('[data-order]').dataset.order), do: 'refunded', putBack: Boolean(f.putBack?.checked) }), 'Saved. It’s under Refunded.', f); },
   async unrefund(f) { await done(await act('order', { id: Number(f.closest('[data-order]').dataset.order), do: 'unrefund', take: Boolean(f.take?.checked) }), 'The order is back.', f); },
