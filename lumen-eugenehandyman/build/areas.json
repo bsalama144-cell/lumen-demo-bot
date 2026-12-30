@@ -1,6 +1,30 @@
 {
   "areas": [
     {
+      "slug": "fairhaven"
+    },
+    {
+      "slug": "dartmouth"
+    },
+    {
+      "slug": "acushnet"
+    },
+    {
+      "slug": "westport"
+    },
+    {
+      "slug": "mattapoisett"
+    },
+    {
+      "slug": "fall-river"
+    },
+    {
+      "slug": "wareham"
+    },
+    {
+      "slug": "taunton"
+    },
+    {
       "slug": "boston"
     },
     {
