@@ -116,6 +116,7 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": ["Boise", "Meridian", "Caldwell", "Kuna", "Mountain Home", "Ontario", "Ada County", "Canyon County", "Elmore County", "Malheur County"],
-    "avoid": ["propane", "gas", "lp"]
+    "avoid": ["propane", "gas", "lp"],
+    "firstSearches": ["What are some common problems with RV slide outs?", "Can you fix water damage in a camper?", "How to manually retract a RV slide out?", "Can a torn RV awning be repaired?", "What are some common problems with RV air conditioners?", "How to get RV slide out back on track?"]
   }
 ]

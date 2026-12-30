@@ -70,11 +70,13 @@ export const DROP_WORDS = [
 ];
 
 // The client list (blog/clients.json): one entry per client site the blog runs for.
-// { domain, aliases, contactId, shellPath, footerList, staticDirs, otherTowns } and, for some, focus or avoid
+// { domain, aliases, contactId, shellPath, footerList, staticDirs, otherTowns } and, for some, focus, avoid or firstSearches
 // focus: names of the one service every other post is about, as people type them ("mini split"). It needs its own page on
 // his site first: a post says about the business only what his website says.
 // avoid: words no post is written for, such as a job that takes a state licence to advertise. A search holding one never
 // reaches the writer.
+// firstSearches: real Google searches his first posts are written for, read off Google's result pages by hand. For a
+// client who starts while the search tool's free credit is used up. Put in his pool once, while nothing was pulled into it.
 // contactId null: a client with no GoHighLevel contact. He is in every Monday run, the run never tells him, and an
 // alert about him goes on Baraa's own contact.
 export function readClients(file = new URL("./clients.json", import.meta.url)) {

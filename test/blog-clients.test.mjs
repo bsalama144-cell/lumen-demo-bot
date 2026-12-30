@@ -5,10 +5,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readClients } from "../blog/config.mjs";
 import { isDomain } from "../blog/state.mjs";
-import { onFocus } from "../blog/keywords.mjs";
+import { onFocus, usable } from "../blog/keywords.mjs";
 
 const KEYS = ["aliases", "contactId", "domain", "footerList", "otherTowns", "shellPath", "staticDirs"];
-const MAY = ["avoid", "focus"];                                          // fields only some entries have
+const MAY = ["avoid", "firstSearches", "focus"];                         // fields only some entries have
 const CONTACT = /^[A-Za-z0-9]{6,40}$/;                                   // the same shape blog/ghl-blog.mjs asks for
 // A page address as his sitemap writes it, because the ship job finds the shell page by that exact address: "/",
 // "/car-tinting/" on a site of folders, "/refrigerator-repair" on a site of .html files (LG Depot's, Joe Towing's).
@@ -54,6 +54,11 @@ function problems(list) {
       if (!Array.isArray(c.avoid) || !c.avoid.length) say("avoid is not a list of words");
       else for (const w of c.avoid) if (typeof w !== "string" || !NAME.test(w)) say("a word to avoid is not one to four plain lower-case words");
     }
+    // Real Google searches his first posts are written for. One the rules drop would never reach the writer.
+    if ("firstSearches" in c) {
+      if (!Array.isArray(c.firstSearches) || !c.firstSearches.length) say("firstSearches is not a list of searches");
+      else for (const t of c.firstSearches) if (typeof t !== "string" || !usable(t, { otherTowns: c.otherTowns || [], avoid: c.avoid || [] })) say("a first search is one the rules drop");
+    }
   });
   return out;
 }
@@ -94,6 +99,10 @@ test("the check itself: a whole entry passes, and each kind of wrong entry is na
   assert.deepEqual(problems([{ ...GOOD, avoid: ["propane", "gas line"] }]), [], "a client with a job no post is about");
   for (const w of ["propane", [], null]) bad({ ...GOOD, avoid: w }, /avoid is not a list of words/);
   for (const w of ["Propane", "lp-gas", "", " gas", 7]) bad({ ...GOOD, avoid: [w] }, /a word to avoid is not one to four plain lower-case words/);
+  assert.deepEqual(problems([{ ...GOOD, firstSearches: ["Can a torn awning be repaired?", "how to clean an awning"] }]), [], "a client with first searches");
+  for (const t of ["Can a torn awning be repaired?", [], null]) bad({ ...GOOD, firstSearches: t }, /firstSearches is not a list of searches/);
+  for (const t of ["How much does an awning cost?", "awning repair santa rosa", "", 7]) bad({ ...GOOD, firstSearches: [t] }, /a first search is one the rules drop/);
+  bad({ ...GOOD, avoid: ["propane"], firstSearches: ["Can a propane line be repaired?"] }, /a first search is one the rules drop/);
   // Two clients may not answer on one host name: the Worker could only give it to one of them.
   assert.ok(problems([GOOD, { ...GOOD, aliases: [] }]).some((s) => /acmetint\.example is already acmetint\.example's/.test(s)));
   assert.ok(problems([GOOD, { ...GOOD, domain: "otherco.example" }]).some((s) => /otherco\.example: www\.acmetint\.example is already acmetint\.example's/.test(s)));

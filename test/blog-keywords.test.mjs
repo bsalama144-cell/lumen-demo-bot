@@ -1,7 +1,7 @@
 // The pool of real searches a post is built around (design 7.5): what Google's result pages give, and what is dropped.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromSerp, usable, serviceNames, queriesFor, refill, pick, fetchSerp, emptyPool, siteWordsOf, onFocus } from "../blog/keywords.mjs";
+import { fromSerp, usable, serviceNames, queriesFor, refill, pick, fetchSerp, emptyPool, siteWordsOf, onFocus, startPool } from "../blog/keywords.mjs";
 
 const SITE = {
   domain: "acmetint.example", city: "Springfield", state: "OR",
@@ -70,6 +70,16 @@ test("a search holding a word this client's blog avoids is dropped, a word that 
   assert.equal(usable(r("window film for homes"), ctx), false, "two words to avoid");
   assert.equal(usable(q("Does a warehouse need tinted glass?"), ctx), true, "warehouse is not house");
   assert.equal(usable(q("Does house tint keep a room cooler?"), CTX), true, "a client with nothing to avoid");
+});
+
+test("a pool nothing was pulled into starts with the client's first searches, any other pool is left as it is", () => {
+  const first = ["Can a torn awning be repaired?", "how to clean an awning"];
+  const started = startPool(emptyPool(), first);
+  assert.deepEqual(started.candidates, [{ text: first[0], kind: "question" }, { text: first[1], kind: "related" }]);
+  assert.deepEqual({ pulledAt: started.pulledAt, refills: started.refills }, { pulledAt: "", refills: 0 }, "no pull is counted");
+  const full = { pulledAt: "2026-12-01T00:00:00.000Z", refills: 1, candidates: [q("Does tint fade in the sun?")] };
+  assert.equal(startPool(full, first), full, "a pool with searches of its own");
+  assert.deepEqual(startPool(emptyPool()), emptyPool(), "a client with no first searches");
 });
 
 test("a related search is kept only when the site itself uses every word of it", () => {
