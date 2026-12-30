@@ -1,1 +1,24 @@
 on
+
+[rule]
+Baraa's rule (30 Dec 2026): a normal client text just goes, without asking. Only one that takes Baraa's own thinking waits for a yes, on the exact words and why.
+- NORMAL: (1) something they asked for, gave us or were told about is done; (2) an ask for something we need from them, with what it's for; (3) an answer to what they wrote or asked, help with their app too; (4) the usual ones: 4-week update, Monday's blog, call times, payment day, the set-up texts, a thank you.
+- BARAA FIRST: a price, a refund, a discount, free work; a promise we don't make every client; bad news; a client who is upset or talks about leaving; an idea or a plan they never heard about from us (getting them jobs, their working days); anything to or about their own customers.
+- NO TEXT at all: calls they missed, customers who wrote, a setting we turned on for them.
+- Not sure? Read every call and text with them, whole. From the last thing they heard from us, would they know at once what this is about? No: Baraa first. Would Baraa have to think about it? Yes: Baraa first.
+In full, with the one exception: csm.md, CLIENT TEXTS, in the project memory. It wins over this text.
+
+[ask]
+with one request_decision card while the client or a customer waits on the answer, else with one line to the coordinator for the day's one post (no such tools here: in one line to Baraa)
+
+[look]
+\bmissed (?!your\b)(?:\w+ ){0,2}calls?\b|\bcalls? (?:that )?(?:you|u) missed\b|\b(?:people|customers?|someone|somebody|callers?|leads?|\d+) (?:\w+ ){0,3}(?:called|texted|wrote|messaged|waiting|tried)\b|\bcall(?:ing)? (?:them|him|her|these|the customer) back\b|\bllamadas? perdidas?\b => Calls they missed, or customers who wrote? No text about that, their own app tells them. Normal: how many asked for work in the 4-week update, and the one exception in csm.md.
+\$ ?\d[\d,.]*|\brefund|\bdiscount|\bhalf off\b|\d ?% off\b|\bfor free\b|\bfree of charge\b|\bno (?:extra )?(?:charge|cost)\b|\bon the house\b|\bfree (?:month|week|trial)\b|\bprices?\b|\bsend-(?:estimate|invoice|documents)|\btext2pay|\bprecio|\bdescuento|\breembolso|\bgratis\b => Money? New to them (a price, a refund, a discount, free work): Baraa first. Normal: an amount they already agreed to, like payment day.
+\bguarantee|\bpromise|\b(?:first|1st) page of\b|\btop of google\b|\brank(?:ed|ing)? (?:#|no\.? ?|number )?(?:1|one)\b|\b\d+ (?:new )?(?:jobs|leads|customers|calls) (?:a|per|every) (?:day|week|month)\b => A promise? One we don't make every client: Baraa first.
+\bunfortunately\b|\bbad news\b|\bsuspended\b|\bbanned\b|\brejected\b|\bdenied\b|\bcancel\w*|\bdisput\w*|\bcomplain\w*|\blawyer\b|\bhacked\b|\bupset\b => Bad news, or a client who is upset or leaving? Baraa first. Normal: a sign-up that came back with what we need to fix it, or a call that moved.
+\b(?:are you|you'?re) (?:free|available|open) to (?:work|take)\b|\bworking days\b|\bdays? off\b|\bget(?:ting)? you (?:some |more |new )?(?:jobs?|work|customers?|calls|leads)\b|\bpast customers?\b|\b(?:run|running|facebook|google) ads?\b => Their working days, getting them jobs, or another plan? They never heard about it from us: Baraa first. Normal: a list of past customers they were already asked for.
+\b(?:turned|switched) (?:\w+ ){0,6}on\b => A setting we turned on for them? No text about it, unless they asked for it.
+\bsite(?:'s| is| are| went)? (?:now |already |all |finally |officially |almost )?(?:ready|finished|done|complete|live|up)\b => Their finished site? Baraa approves it first and says when they hear about it. Normal: a change they asked for on a site they already have.
+^(?:(?:create|update)-(?:workflow|event-notification)|voice-ai|patch-action)\S*(?= in) => An automatic text: what it says, who gets it and switching it on is Baraa's yes, and no site in it before Baraa approved it. Normal: the standard texts, word for word, in a new client's account, or no text changed.
+^contacts\.create-association(?= in) => Many people at once. Which texts does this tag start, and who gets them? A text to all clients, or to a client's customers, is Baraa's yes. Normal: a tag that starts nothing.
+^(?!(?:create|update)-|voice-ai|patch-action|contacts\.)\S+ in a client's own account => This reaches one of their customers: always Baraa's yes first, on the exact words. Normal: a test to our own number, or the client's own phone.
