@@ -1,5 +1,30 @@
 {
   "pulledAt": "",
   "refills": 0,
-  "candidates": []
+  "candidates": [
+    {
+      "text": "What are some common problems with RV slide outs?",
+      "kind": "question"
+    },
+    {
+      "text": "Can you fix water damage in a camper?",
+      "kind": "question"
+    },
+    {
+      "text": "How to manually retract a RV slide out?",
+      "kind": "question"
+    },
+    {
+      "text": "Can a torn RV awning be repaired?",
+      "kind": "question"
+    },
+    {
+      "text": "What are some common problems with RV air conditioners?",
+      "kind": "question"
+    },
+    {
+      "text": "How to get RV slide out back on track?",
+      "kind": "question"
+    }
+  ]
 }
