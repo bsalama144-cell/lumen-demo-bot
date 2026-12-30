@@ -1,0 +1,70 @@
+{
+  "areas": [
+    {
+      "slug": "joliet"
+    },
+    {
+      "slug": "elwood"
+    },
+    {
+      "slug": "channahon"
+    },
+    {
+      "slug": "minooka"
+    },
+    {
+      "slug": "morris"
+    },
+    {
+      "slug": "romeoville"
+    },
+    {
+      "slug": "bolingbrook"
+    },
+    {
+      "slug": "lockport"
+    },
+    {
+      "slug": "lemont"
+    },
+    {
+      "slug": "plainfield"
+    },
+    {
+      "slug": "aurora"
+    },
+    {
+      "slug": "hodgkins"
+    },
+    {
+      "slug": "mccook"
+    },
+    {
+      "slug": "bedford-park"
+    },
+    {
+      "slug": "alsip"
+    },
+    {
+      "slug": "cicero"
+    },
+    {
+      "slug": "melrose-park"
+    },
+    {
+      "slug": "franklin-park"
+    },
+    {
+      "slug": "elk-grove-village"
+    },
+    {
+      "slug": "university-park"
+    },
+    {
+      "slug": "hammond"
+    },
+    {
+      "slug": "gary"
+    }
+  ]
+}
