@@ -19,7 +19,7 @@ Anyone can read the files, branches, commit messages, pull requests and run logs
 - bridge/, clients-bridge.yml: how client sites go live until 1 Jan 2027, while the private repos' Actions are off.
 - transcribe-call.yml: turns a recorded call into text for the thread that asked.
 - move-demos.yml, scripts/move-demos.mjs: room for new demos, run by hand. Demos nobody has changed for two weeks move to demos.lumennyc.studio, saved on the branch demos-2, and their old addresses forward there. A folder on the demos branch with only .contact and pics/ is a demo that moved. To change one, bring its folder back from demos-2 (`git checkout FETCH_HEAD -- SLUG`) with demo.lumennyc.studio in it again; the next deploy drops its forward.
-- send-lock/: what the send lock reads, a Claude plugin that holds a client text or email with a site Baraa has not approved for sending. approved-sites.txt: add a client's address only after both his yeses (he approved the finished site, and he said the client gets it), the address and nothing else. ask-why.txt: `off` stops the lock from asking why a client text goes out.
+- send-lock/: what the send lock reads, a Claude plugin that holds a client text or email with a site Baraa has not approved for sending. approved-sites.txt: add a client's address only after both his yeses (he approved the finished site, and he said the client gets it), the address and nothing else. ask-why.txt: `off` stops the lock from asking why a client text goes out. card.txt: a check on the decision cards Claude puts in front of Baraa, and its words; it is off while the first line is `off`.
 - reference/: Joe Towing's site as it was. Don't edit it.
 - docs/superpowers/: the plans these were built from. History, not rules.
 
