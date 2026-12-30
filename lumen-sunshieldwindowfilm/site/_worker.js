@@ -323,7 +323,7 @@ async function keyDied(env, sq) {
   try { await squareCall(sq, 'GET', '/v2/locations'); return; } catch (e) { if (e.status !== 401) return; }
   const r = await env.DB.prepare(`INSERT INTO settings (key, value) SELECT 'square_bad', ?1 FROM settings WHERE key = 'square' AND json_extract(value, '$.webhook') = ?2
     ON CONFLICT (key) DO NOTHING`).bind(String(now()), sq.webhook).run();      // only while it is still the key he has on the store
-  if (r.meta.changes === 1) env.after((async () => { await buzz(env, await allPhones(env), { title: 'Square stopped taking your key', body: 'Shops can\'t pay by card until you connect Square again. Open Store desk, Settings.', tag: 'square' }); })().catch(() => {}));
+  if (r.meta.changes === 1) env.after((async () => { await buzz(env, await allPhones(env), { title: 'Shops can\'t pay by card right now', body: 'Square stopped accepting your access token. Open Store desk, Settings, and connect Square again.', tag: 'square' }); })().catch(() => {}));
 }
 async function freshStore(env) {
   const store = await readStore(env);
@@ -504,8 +504,8 @@ async function orderFor(request, env) {
 }
 
 async function buyerCancels(request, env) {
-  const { k } = await request.json().catch(() => ({}));
-  const o = await getOrder(env, 'token', String(k || ''));
+  const { k, attempt } = await request.json().catch(() => ({}));      // attempt: the number a page sent its order under, when the answer with the order's own key got lost
+  const o = attempt ? await getOrder(env, 'attempt', clean(attempt, 60)) : await getOrder(env, 'token', String(k || ''));
   if (!o) throw new Refuse(404, 'We can\'t find that order.');
   if (o.status === 'pending') {
     const store = await readStore(env);
@@ -672,14 +672,14 @@ const owner = {
       const steps = [env.DB.prepare("UPDATE orders SET status = CASE WHEN shipped_at IS NULL THEN 'paid' ELSE 'shipped' END WHERE id = ? AND status = 'refunded'").bind(o.id)];
       if (b.take && !o.short) steps.unshift(env.DB.prepare(`UPDATE shades SET stock = stock - (SELECT qty FROM order_items WHERE order_id = ?1 AND shade_id = shades.id)
         WHERE id IN (SELECT shade_id FROM order_items WHERE order_id = ?1) AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'refunded')`).bind(o.id));
-      let r; try { r = await env.DB.batch(steps); } catch { throw new Refuse(409, 'Not all of these rolls are on the shelf any more. Take the tick off to bring the order back without them.'); }
+      let r; try { r = await env.DB.batch(steps); } catch { throw new Refuse(409, 'Not all of these rolls are on the shelf anymore. Take the tick off to bring the order back without them.'); }
       if (r.at(-1).meta.changes !== 1) throw new Refuse(409, 'That order isn\'t refunded. Reload the page.');
     } else if (b.do === 'release') {
       // A shop started to pay and he wants the rolls back before the half hour is up. Its card page is closed first, so it can't be paid after.
       if (o.status === 'pending' && o.square_link_id && !store.square) throw new Refuse(409, 'Connect Square first. This shop\'s card page is still open, and it could be paid.');
       let free; try { free = o.status === 'pending' && await letGo(env, store, o); }
       catch (e) { console.log(`release ${number(o.id)}: ${e.message}`); throw new Refuse(502, 'Square isn\'t answering, so we can\'t tell if this shop just paid. Try again in a minute.'); }
-      if (!free) throw new Refuse(409, 'That order isn\'t waiting any more. It may have just been paid.');
+      if (!free) throw new Refuse(409, 'That order isn\'t waiting anymore. It may have just been paid.');
     } else throw new Refuse(400, 'Reload the page.');
     return {};
   },
@@ -783,13 +783,14 @@ async function ownerApi(name, request, env) {
 // ---------------------------------------------------------------- pages with live numbers in them
 
 function shipLine(s) {
-  if (!s.shipFirst && !s.shipExtra) return 'Shipping is free.';
+  if (!s.states.length) return 'Pickup only right now, and pickup is free.';
+  if ((!s.shipFirst && !s.shipExtra) || s.freeFrom === 1) return 'Shipping is free.';
   const per = s.shipFirst === s.shipExtra ? `Shipping is ${dollars(s.shipFirst)} a roll` : `Shipping is ${dollars(s.shipFirst)} for the first roll and ${dollars(s.shipExtra)} for each one after`;
   return `${per}${s.freeFrom ? `, and free from ${s.freeFrom} rolls` : ''}.`;
 }
 
 // the same table the page draws again when a price changes while it is open
-const shipTable = (s) => [1, 2, 5, 10].map((qty) => { const c = totals([{ qty, price: 0 }], s, 'ship').shipping; return `<div><dt>${qty} roll${qty === 1 ? '' : 's'}</dt><dd>${c ? dollars(c) : 'Free'}</dd></div>`; }).join('');
+const shipTable = (s) => (s.states.length ? [1, 2, 5, 10] : []).map((qty) => { const c = totals([{ qty, price: 0 }], s, 'ship').shipping; return `<div><dt>${qty} roll${qty === 1 ? '' : 's'}</dt><dd>${c ? dollars(c) : 'Free'}</dd></div>`; }).join('');
 
 function shipStates(s) {
   const left = ALL_STATES.filter((x) => !s.states.includes(x)).join();
@@ -868,7 +869,7 @@ export default {
     } catch (e) {
       if (e instanceof Refuse) return json({ error: e.message, ...e.more }, e.status);
       console.log(`${request.method} ${path}: ${e.stack || e.message}`);
-      return json({ error: `Something went wrong on our side.${path === '/api/checkout' ? ' Nothing was charged.' : ''} Try again in a minute, or call us.` }, 500);
+      return json({ error: path.startsWith('/api/owner/') ? 'That didn\'t go through. Try again in a minute.' : `Something went wrong on our side.${path === '/api/checkout' ? ' Nothing was charged.' : ''} Try again in a minute, or call us.` }, 500);
     }
   },
 };

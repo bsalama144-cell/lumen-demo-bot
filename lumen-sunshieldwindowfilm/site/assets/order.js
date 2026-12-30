@@ -1,5 +1,5 @@
 // One order, for the shop that placed it. The link is the key: whoever has it can see the order.
-import { api, dollars, dropOpen, esc, finished, land, pallet, rolls, sendLink, tell, trackLink, wireMenu } from './shared.js?v=7c96f78a';
+import { api, dollars, dropOpen, esc, finished, land, pallet, rolls, sendLink, tell, trackLink, wireMenu } from './shared.js?v=b879ad5b';
 
 const TEL = '+18037074058', PHONE = '(803) 707-4058';
 const root = document.querySelector('[data-order]'), k = new URLSearchParams(location.search).get('k') || '';
@@ -21,7 +21,7 @@ function draw() {
   const [title, line] = HEAD[o.status](o), track = trackLink(o.carrier, o.tracking), on = root.contains(document.activeElement) ? document.activeElement.dataset.on : '';
   document.title = `${title} | SunShield Window Film`;
   root.innerHTML = `<h1>${title}</h1><p class="lead">${esc(line)}</p>
-${o.short ? '<p class="warn">Your payment came in after another shop bought the last of these rolls. We’ll call you to sort it out.</p>' : ''}
+${o.short && o.status === 'paid' ? '<p class="warn">Your payment came in after another shop bought the last of these rolls.</p>' : ''}
 ${o.status === 'shipped' && (o.carrier || o.tracking) ? `<p class="track"><span>${esc(o.carrier)}</span> <b>${esc(o.tracking)}</b>${track ? ` <a class="btn dark" data-on="track" href="${esc(track)}" target="_blank" rel="noopener">Track it</a>` : ''}</p>` : ''}
 ${o.status === 'pending' ? `<p class="row"><a class="btn sun" data-on="pay" href="${esc(o.payUrl)}">Pay ${dollars(o.total)}</a><button class="btn line" type="button" data-on="drop">Cancel the order</button></p><p class="err" role="alert" hidden></p>` : ''}
 <div class="paper"><div class="paper-top"><b>${esc(o.number)}</b><span>${esc(o.shop)}</span></div>

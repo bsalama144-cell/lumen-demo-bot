@@ -73,6 +73,7 @@ ${stepper(`${series.name} ${v.vlt}%`)}
 export const seriesBlock = (series, { lasts = '', link = true } = {}) => `<section class="film-row" data-series="${esc(series.id)}">
 <header><h3>${link ? `<a href="/${esc(series.id)}/">${esc(series.name)}</a>` : esc(series.name)}</h3><p class="each"><b data-price="${esc(series.id)}">${dollars(series.price)}</b> a roll</p>${lasts ? `<p>${esc(lasts)}</p>` : ''}</header>
 <ul>${series.shades.map((v) => shadeCell(series, v)).join('\n')}</ul>
+<p class="bare">None on the shelf right now. Call or text us about it.</p>
 ${link ? `<a class="about" href="/${esc(series.id)}/">About ${esc(series.name)}</a>` : ''}
 <div class="more" data-more></div>
 </section>`;
@@ -206,7 +207,8 @@ export async function openOrder() {
   if (r.ok && ['paid', 'shipped'].includes(r.data.status)) finished(k, r.data.number); else if (r.ok || r.status === 404) put(OPEN, null);
   return null;
 }
-export async function dropOpen(k) { const r = await api('/api/order/cancel', { k }); if (r.ok) put(OPEN, null); return r; }
+// Paid in the meantime: it stays, so the next look finds that out and tidies it away as paid.
+export async function dropOpen(k) { const r = await api('/api/order/cancel', { k }); if (r.ok && !['paid', 'shipped'].includes(r.data.status)) put(OPEN, null); return r; }
 export const waiting = (o, wrong = '') => `<div class="warn" data-waiting><b>Your order ${esc(o.number)} is waiting for payment.</b><p>We hold its ${rolls(o.items.reduce((n, i) => n + i.qty, 0))} for ${o.minutesLeft} more minute${o.minutesLeft === 1 ? '' : 's'}.</p><p class="row"><a class="btn dark" href="${esc(o.payUrl)}">Pay ${dollars(o.total)}</a><button class="btn line" type="button" data-change>Change it</button></p>${wrong ? `<p class="err" role="alert">${esc(wrong)}</p>` : ''}</div>`;
 
 // kept only until this tab closes: the note to Blake, and an order that was sent without an answer

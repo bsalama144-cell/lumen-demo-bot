@@ -10,13 +10,13 @@
 .stage,.shade{--sun-in:rgb(calc(255*(.72 + .36*var(--f))) calc(255*(.22 + .96*var(--f))) calc(255*(.98*var(--f) - .08)));
 --sun-out:rgb(calc(255*(.5 + .68*var(--f))) calc(255*(.1 + .87*var(--f))) calc(255*(.43*var(--f) - .06)))}
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:96px;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding-top:96px;-webkit-text-size-adjust:100%;touch-action:manipulation}      /* two quick taps are two taps, never a zoom */
 body{margin:0;background:#fff;color:var(--text);font:450 17px/1.55 Archivo,"Archivo Arial",Arial,sans-serif;font-stretch:100%;-webkit-font-smoothing:antialiased}
 img{display:block;max-width:100%;height:auto}
 h1,h2,h3,p,ul,ol,fieldset,table{margin:0;padding:0}
 /* no last word alone on a line. Safari breaks one line too many with it in a box that hugs its text, so Safari goes without */
-p,li,dd,blockquote,figcaption,summary,small,.warn b{text-wrap:balance}
-@supports (text-wrap:pretty) and (not (-webkit-hyphens:none)){p,li,dd,blockquote,figcaption,summary,small,.warn b{text-wrap:pretty}}
+p,li,dd,td,blockquote,figcaption,summary,small,.warn b{text-wrap:balance}
+@supports (text-wrap:pretty) and (not (-webkit-hyphens:none)){p,li,dd,td,blockquote,figcaption,summary,small,.warn b{text-wrap:pretty}}
 ul,ol{list-style:none}
 fieldset{border:0;min-width:0}
 legend{padding:0}
@@ -43,7 +43,7 @@ h3{font-size:clamp(23px,2vw,28px)}
 .btn.dark{background:var(--ink);color:#fff}@media (hover:hover){.btn.dark:hover{background:#322b27}}
 .btn.sun{background:var(--sun);color:#000}@media (hover:hover){.btn.sun:hover{background:var(--gold)}}
 .btn.line{border-color:currentColor}@media (hover:hover){.btn.line:hover{background:var(--ink);color:#fff;border-color:var(--ink)}}
-.btn[disabled]{opacity:.5;cursor:default}
+.btn:is([disabled],[aria-busy=true]){opacity:.5;cursor:default;transition:opacity .15s .15s}      /* a quick answer never makes it blink */
 .note{color:var(--soft)}
 .eg{display:inline-block;font:700 15px/1.2 Archivo,"Archivo Arial",Arial,sans-serif;letter-spacing:0;background:var(--gold);color:#000;padding:5px 9px;border-radius:3px;vertical-align:middle}
 .big a{font-size:clamp(min(34px,9.4vw),4.6vw,64px);font-stretch:125%;font-weight:820;letter-spacing:-.02em;line-height:1.1;text-decoration:none;font-variant-numeric:lining-nums tabular-nums}
@@ -117,6 +117,9 @@ h3{font-size:clamp(23px,2vw,28px)}
 .about{grid-row:4;align-self:center;display:flex;align-items:center;min-height:44px;padding-left:15px;font-weight:650}
 .film-row ul{grid-row:1/5;grid-column:2;display:grid;grid-template-rows:subgrid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .shade{display:contents}
+.bare{display:none;grid-row:1/5;grid-column:2;align-self:center;padding:16px}
+.film-row ul:not(:has(.shade:not([hidden])))~.bare{display:block}
+.film-page .order:not(:has(.shade:not([hidden]))) .head{display:none}
 .bay{grid-row:1;position:relative;display:block;width:100%;aspect-ratio:1/1.03;min-height:100%;border:0;padding:0;background:linear-gradient(#cfc6bc,#ece6df 16%,#f7f4f0 60%,#e4dcd3);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .bay::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(90deg,#191513,#4b423c)}
 .shade:first-child .bay::before{display:none}
@@ -381,6 +384,7 @@ main:has([data-loading]){min-height:100svh}      /* the footer waits below the s
 .contact-pic{height:clamp(300px,34vw,480px);overflow:hidden;background:#ff7a16}
 .contact-pic img{width:100%;height:100%;object-fit:cover;object-position:66% 50%}
 .ship-table{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:18px 0 14px}
+.ship-table:empty{display:none}
 .ship-table div{background:#f4f0eb;padding:14px 16px}
 .ship-table dd{margin:2px 0 0;font-size:26px;font-stretch:118%;font-weight:820;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 
@@ -468,6 +472,7 @@ html:has(.bar){scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}  
 .sample b{font-size:17px;left:7px;bottom:10px}
 .shade .left{margin:6px 0 0 7px;font-size:15px;white-space:nowrap}
 .shade .left i{font-size:0}.shade .left i::after{content:"rolls";font-size:15px;margin-left:4px}.shade[data-left="1"] .left i::after{content:"roll"}
+.shade:nth-last-child(n+6) .left i::after,.shade:nth-last-child(n+6)~.shade .left i::after{content:none!important}
 .shade[data-left="0"] .left::before{content:"0"}
 .shade .step,.shade .notify{display:none}
 .shade.open .sample{outline:3px solid var(--sun);outline-offset:-3px}

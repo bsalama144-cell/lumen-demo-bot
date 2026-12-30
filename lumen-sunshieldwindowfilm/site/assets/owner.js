@@ -1,5 +1,5 @@
 // Blake's side of the store: orders to ship, what is on the shelf, and the settings. Made for his phone first.
-import { STATES, api, dollars, esc, fillCount, land, rolls, smsLink, trackLink, typedCount, wireCounts } from './shared.js?v=7c96f78a';
+import { STATES, api, dollars, esc, fillCount, land, rolls, smsLink, trackLink, typedCount, wireCounts } from './shared.js?v=b879ad5b';
 
 const root = document.querySelector('[data-desk]'), $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
 let data = null, tab = location.hash.slice(1) || 'orders', openForm = '', toastTimer;
@@ -17,14 +17,17 @@ function say(text, bad = false) {
 
 // ---------------------------------------------------------------- sign in
 function signIn(text = '') {
-  keep();
+  keep(); known = false;      // a new password took this phone off the store's list, so after signing in it goes on again
   document.title = 'SunShield store desk';
   root.innerHTML = `<form class="login" data-do="login"><img src="/assets/logo.webp" width="540" height="152" alt="SunShield Window Film"><h1>Store desk</h1>
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><p class="err" role="alert"${text ? '' : ' hidden'}>${esc(text)}</p>
 <button class="btn sun" type="submit">Sign in</button><p class="fine"><a href="/">Back to the store</a></p></form>`;
 }
+let turn = 0, saves = 0;
 async function load(quiet = false, mark) {
-  const r = await act('state', { mark });
+  const mine = ++turn, at = saves, r = await act('state', { mark });
+  if (mine !== turn) return;      // a newer look is on its way
+  if (r.ok && !r.data.same && at !== saves) return load(quiet, mark);      // read before a count was saved, so it still has the old one
   if (r.status === 401) { data = null; signIn(); return; }
   if (r.data.same || (mark && !free())) return;      // nothing new, or he started on something while it was looking
   if (!r.ok) { if (quiet) return; if (!data) root.innerHTML = `<div class="login"><h1>Store desk</h1><p class="err">${esc(r.data.error)}</p><button class="btn sun" data-act="retry">Try again</button></div>`; else say(r.data.error, true); return; }
@@ -93,12 +96,12 @@ function draw() {
   keep();
   document.title = `${n ? `(${n}) ` : ''}SunShield store desk`;
   if (!['orders', 'stock', 'settings'].includes(tab)) tab = 'orders';
-  root.innerHTML = `${data.practice ? '<p class="practice">Practice copy. Try anything here: orders, counts and prices are examples.</p>' : ''}
+  root.innerHTML = `${data.practice ? '<p class="practice">Practice copy. Try anything here: orders, counts and shipping prices are examples.</p>' : ''}
 <header class="desk-top"><div class="in"><img src="/assets/logo.webp" width="540" height="152" alt="SunShield Window Film"><a href="/">See the store</a></div></header>
 <nav class="tabs" aria-label="Store desk"><button data-tab="orders"${tab === 'orders' ? ' aria-current="page"' : ''}>Orders${n ? ` <b>${n}</b>` : ''}</button><button data-tab="stock"${tab === 'stock' ? ' aria-current="page"' : ''}>Stock${data.waits.length ? ` <b>${data.waits.length}</b>` : ''}</button><button data-tab="settings"${tab === 'settings' ? ' aria-current="page"' : ''}>Settings</button></nav>
 <div class="in body">${{ orders, stock, settings }[tab]()}</div>`;
   bringBack();
-  if (on) { const el = on.ways.map((w) => $(w)).find(Boolean); if (el) { el.focus({ preventScroll: true }); if (on.half) el.value = on.half; } else land($('h1')); }
+  if (on) { const el = on.ways.map((w) => $(w)).find((x) => x?.getBoundingClientRect().height); if (el) { el.focus({ preventScroll: true }); if (on.half) el.value = on.half; } if (!el || document.activeElement !== el) land($('h1')); }      // only on what can be seen: Safari also goes to a button inside a closed list
   scrollTo(0, y);
 }
 
@@ -117,22 +120,22 @@ const left = (o) => Boolean(o.shippedAt) && o.method !== 'pickup';      // the f
 function card(o) {
   const pickup = o.method === 'pickup', gone = o.status === 'refunded', form = openForm === `ship-${o.id}`, back = openForm === `refund-${o.id}`, undo = openForm === `unrefund-${o.id}`;
   return `<article class="card${o.id === slip ? ' printing' : ''}" data-order="${o.id}"><header><h2>${esc(o.shop)}</h2><p>${esc(o.number)}, ${o.status === 'paid' ? `paid ${when(o.paidAt)}` : o.status === 'shipped' ? `${pickup ? 'ready' : 'shipped'} ${when(o.shippedAt)}` : o.status}</p></header>
-${o.short ? '<p class="alert">The money came in after the 30 minutes ran out, and you no longer have all of these rolls. The ones you still had are off your counts already. Call the shop, then send another shade or refund it in Square.</p>' : ''}
+${o.short && o.status === 'paid' ? '<p class="alert">The money came in after the 30 minutes ran out, and you no longer have all of these rolls. The ones you still had are off your counts already. Call the shop, then send another shade or refund it in Square.</p>' : ''}
 ${itemList(o)}
 <div class="where">${pickup ? `<p><b>Pickup</b><br>${esc(o.contact)}</p>` : `<p>${address(o).map(esc).join('<br>')}</p><button class="small" data-act="copy">Copy the address</button>`}</div>
 <p class="who"><a href="tel:${esc(o.phone)}">${esc(phone(o.phone))}</a><a href="sms:${esc(o.phone)}">Text</a><a href="mailto:${esc(o.email)}">${esc(o.email)}</a></p>
 ${o.note ? `<p class="says"><b>Note:</b> ${esc(o.note)}</p>` : ''}${o.resale ? `<p class="says"><b>Resale number:</b> ${esc(o.resale)}</p>` : ''}
 <p class="money">${dollars(o.total)} paid${gone ? ' and refunded' : ''}${o.shipping ? `, ${dollars(o.shipping)} of it shipping` : ''}${o.tax ? `, ${dollars(o.tax)} sales tax` : ''}</p>
 ${!form && (o.carrier || o.tracking) ? `<p class="says"><b>${esc(o.carrier)}</b> ${esc(o.tracking)}</p>` : ''}
-${form ? `<form class="inline" data-do="ship">${pickup ? '' : `<div class="pair sent"><div><label for="carrier">Carrier</label><select id="carrier" name="carrier">${['UPS', 'FedEx', 'USPS', 'Freight', 'I deliver it'].map((c) => `<option${c === (localStorage.getItem('desk-carrier') || 'UPS') ? ' selected' : ''}>${c}</option>`).join('')}</select></div><div><label for="tracking">Tracking number</label><input id="tracking" name="tracking" autocomplete="off" autocapitalize="characters" maxlength="60"></div></div>`}<div class="acts"><button class="btn sun" type="submit">${pickup ? 'It’s ready to pick up' : 'It shipped'}</button><button class="btn line" type="button" data-act="close">Not yet</button></div></form>` : ''}
+${form ? `<form class="inline" data-do="ship">${pickup ? '' : `<div class="pair sent"><div><label for="carrier">Carrier</label><select id="carrier" name="carrier">${['UPS', 'FedEx', 'USPS', 'Freight', 'I deliver it'].map((c) => `<option${c === (o.carrier === OURS ? 'I deliver it' : o.carrier || localStorage.getItem('desk-carrier') || 'UPS') ? ' selected' : ''}>${c}</option>`).join('')}</select></div><div><label for="tracking">Tracking number</label><input id="tracking" name="tracking" autocomplete="off" autocapitalize="characters" maxlength="60" value="${esc(o.tracking)}"></div></div>`}<div class="acts"><button class="btn sun" type="submit">${pickup ? 'It’s ready to pick up' : o.shippedAt ? 'Save it' : 'It shipped'}</button><button class="btn line" type="button" data-act="close">${o.shippedAt ? 'Close' : 'Not yet'}</button></div></form>` : ''}
 ${back ? `<form class="inline" data-do="refund"><p>First refund the money in your Square app: Transactions, this payment, Issue refund. Then save it here.</p>${o.short ? '<p>The rolls you still had are off your counts. Add them back on Stock.</p>' : `<label class="tick"><input type="checkbox" name="putBack"${left(o) ? '' : ' checked'}> Put the rolls back on the shelf</label>`}<div class="acts"><button class="btn sun" type="submit">I refunded it</button><button class="btn line" type="button" data-act="close">Close</button></div></form>` : ''}
 ${undo ? `<form class="inline" data-do="unrefund">${o.short ? '' : `<label class="tick"><input type="checkbox" name="take"${left(o) ? '' : ' checked'}> Take the rolls off the shelf again, if you had put them back</label>`}<div class="acts"><button class="btn sun" type="submit">Bring the order back</button><button class="btn line" type="button" data-act="close">Close</button></div></form>` : ''}
-${form || back || undo ? '' : gone ? '<div class="acts"><button class="btn line" data-act="unrefund">Not refunded after all</button></div>' : `<div class="acts">${o.status === 'paid' ? `<button class="btn sun" data-act="ship">${pickup ? 'Ready to pick up' : 'Mark it shipped'}</button><button class="btn line" data-act="print">Packing slip</button>` : `<a class="btn sun" href="${esc(smsLink(o.phone, shippedText(o)))}">Text the shop</a><button class="btn line" data-act="unship">${pickup ? 'Not ready after all' : 'It didn’t ship'}</button>`}<button class="quiet" data-act="refund">Refunded?</button></div>`}
+${form || back || undo ? '' : gone ? '<div class="acts"><button class="btn line" data-act="unrefund">Not refunded after all</button></div>' : `<div class="acts">${o.status === 'paid' ? `<button class="btn sun" data-act="ship">${pickup ? 'Ready to pick up' : 'Mark it shipped'}</button><button class="btn line" data-act="print">Packing slip</button>` : `<a class="btn sun" href="${esc(smsLink(o.phone, shippedText(o)))}">Text the shop</a><button class="btn line" data-act="unship">${pickup ? 'Not ready after all' : 'It didn’t ship'}</button>${pickup || o.carrier === OURS ? '' : `<button class="quiet" data-act="ship">${o.tracking ? 'Change the tracking' : 'Add a tracking number'}</button>`}`}<button class="quiet" data-act="refund">Refunded?</button></div>`}
 </article>`;
 }
 const list = (name, title, all) => (all.length ? `<details class="more" data-list="${name}"${shown.has(name) ? ' open' : ''}><summary>${title} (${all.length})</summary>${all.map(card).join('')}</details>` : '');
 const paying = (o) => `<li data-order="${o.id}"><p><b>${esc(o.shop)}</b><span>${rolls(o.items.reduce((n, i) => n + i.qty, 0))}, ${dollars(o.total)}</span></p><p><a href="tel:${esc(o.phone)}">${esc(phone(o.phone))}</a><button class="quiet" data-act="release">Let these rolls go</button></p></li>`;
-const badKey = '<p class="alert">Square stopped accepting your key, so shops can’t pay by card right now.';
+const badKey = '<p class="alert">Square stopped accepting your access token, so shops can’t pay by card right now.';
 function orders() {
   const ship = toShip(), wait = data.orders.filter((o) => o.status === 'pending'), done = data.orders.filter((o) => o.status === 'shipped'), gone = data.orders.filter((o) => o.status === 'refunded');
   return `<h1>${ship.length ? `${ship.length} to ship` : 'Nothing to ship'}</h1>
@@ -177,6 +180,7 @@ async function send(id) {
   sending.add(id); const r = await api('/api/owner/stock', { id, left, was }, { keepalive: true }); sending.delete(id);
   const newer = want.get(id), v = shadeOf(id), real = r.data.left; if (!newer) return;
   if (r.status === 401) { signIn('Sign in again to save that.'); return; }
+  if (r.ok) saves++;
   if (v && Number.isInteger(real)) v.left = real;
   if (r.ok && newer.left !== left) { newer.was = real; send(id); return; }
   want.delete(id);
@@ -221,7 +225,7 @@ ${data.orders.some((o) => o.practice) ? '<section class="block"><h2>Practice ord
 // ---------------------------------------------------------------- what the buttons do
 async function done(r, text, f) {
   if (r.status === 401 && !r.data.error?.includes('password')) { signIn('Sign in again.'); return false; }
-  if (!r.ok) { say(r.data.error, true); return false; }
+  if (!r.ok) { say(r.data.error, true); if (r.status === 409) refresh(); return false; }      // 409: it changed under him, so the page shows how it is now
   if (f) forget(f); openForm = ''; if (text) say(text); await load(true); return true;
 }
 // a button that can't be taken back asks once more
@@ -255,17 +259,20 @@ root.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, b = $('[type=submit]', f); if (b.ariaBusy === 'true') return;
   settled.delete(f); b.ariaBusy = 'true'; try { await forms[f.dataset.do](f); } finally { b.ariaBusy = 'false'; }      // not "disabled": a keyboard would lose its place
 });
+// this phone comes off the store's list
+async function quiet() {
+  const sub = await (await worker)?.pushManager.getSubscription(), r = sub && await act('phoneoff', { endpoint: sub.endpoint });
+  if (r && !r.ok && r.status !== 401) { say(r.data.error, true); return false; }
+  await sub?.unsubscribe(); known = false; return true;
+}
 const buttons = {
-  retry: () => load(), close: (b) => { forget(b.closest('form')); openForm = ''; draw(); },
+  retry: () => load().then(lookBuzz), close: (b) => { forget(b.closest('form')); openForm = ''; draw(); },
   async buzz() {
     let sub; try { sub = await (await worker).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: data.push }); } catch { await lookBuzz(); if (buzz === 'off') say(`This ${HERE} didn’t turn it on. Try once more.`, true); return; }
     const r = await act('phone', { sub: sub.toJSON(), test: true }); if (!r.ok) { await sub.unsubscribe(); say(r.data.error, true); return; }
     known = true; await lookBuzz(); say(`It’s on. We just sent this ${HERE} a test.`);
   },
-  async hush() {
-    const sub = await (await worker)?.pushManager.getSubscription(); if (sub) { await act('phoneoff', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
-    known = false; await lookBuzz(); say(`Off. This ${HERE} stays quiet.`);
-  },
+  async hush() { if (!await quiet()) return; await lookBuzz(); say(`Off. This ${HERE} stays quiet.`); },
   ship: (b) => open(`ship-${b.closest('[data-order]').dataset.order}`, '#tracking'), refund: (b) => open(`refund-${b.closest('[data-order]').dataset.order}`), unrefund: (b) => open(`unrefund-${b.closest('[data-order]').dataset.order}`),
   async release(b) { if (sure(b, 'Tap again to let them go')) await done(await act('order', { id: Number(b.closest('[data-order]').dataset.order), do: 'release' }), 'Those rolls are back on the shelf.'); },
   price: (b) => open(`price-${b.closest('[data-series]').dataset.series}`, '#price'), add: (b) => open(`add-${b.closest('[data-series]').dataset.series}`, '#vlt'),
@@ -280,7 +287,11 @@ const buttons = {
   print(b) { for (const c of $$('.printing')) c.classList.remove('printing'); const c = b.closest('.card'); slip = Number(c.dataset.order); c.classList.add('printing'); document.body.classList.add('print-one'); print(); if (HERE === 'computer') noSlip(); },
   async clear(b) { if (sure(b, 'Tap again to remove them')) await done(await act('clearpractice'), 'Practice orders are gone. Look over your counts on Stock.'); },
   async 'square-off'(b) { if (sure(b, 'Tap again to disconnect')) await done(await act('square', { off: true }), 'Square is disconnected.'); },
-  async logout() { await act('logout'); data = null; root.replaceChildren(); typed.clear(); want.clear(); signIn(); },
+  async logout() {
+    if (buzz === 'on' && !await quiet()) return;      // signed out, it hears nothing about orders either
+    const r = await act('logout'); if (!r.ok) { say(r.data.error, true); await lookBuzz(); return; }
+    data = null; root.replaceChildren(); typed.clear(); want.clear(); signIn();
+  },
 };
 let slip = 0;      // the order whose packing slip is being printed
 function noSlip() { slip = 0; document.body.classList.remove('print-one'); for (const c of $$('.printing')) c.classList.remove('printing'); }

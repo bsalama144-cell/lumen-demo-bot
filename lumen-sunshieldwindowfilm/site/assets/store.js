@@ -1,5 +1,5 @@
 // The pages a shop looks at: the menu, the film over the sun, the shelf, and the order that comes off it.
-import { across, api, boxes, calm, canText, cartLines, closest, doneOrders, dollars, dropOpen, esc, fillCount, forNow, glow, hasOpen, land, openKey, openOrder, orderText, pallet, payLink, readCart, readSent, readTyped, rolls, saveCart, saveWaits, sendOrder, seriesBlock, smsLink, stepper, tell, totals, typedCount, waiting, waitsFor, wireCounts, wireMenu } from './shared.js?v=7c96f78a';
+import { across, api, boxes, calm, canText, cartLines, closest, doneOrders, dollars, dropOpen, esc, fillCount, forNow, glow, hasOpen, land, openKey, openOrder, orderText, pallet, payLink, readCart, readSent, readTyped, rolls, saveCart, saveWaits, sendOrder, seriesBlock, smsLink, stepper, tell, totals, typedCount, waiting, waitsFor, wireCounts, wireMenu } from './shared.js?v=b879ad5b';
 
 const TEL = '+18037074058';
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -20,6 +20,7 @@ const sheet = $('[data-films]'), only = sheet?.dataset.films || '';
 const shown = () => (only ? store.series.filter((s) => s.id === only) : store.series);
 const find = (id) => { for (const s of store.series) for (const v of s.shades) if (v.id === id) return { s, v, name: `${s.name} ${v.vlt}%` }; return null; };
 const cell = (id) => $(`[data-shade="${CSS.escape(id)}"]`, sheet);
+const topOf = (id) => sheet?.querySelector(`[data-shade="${CSS.escape(id || '')}"] .bay`)?.getBoundingClientRect().top;      // where its stack is on the screen
 let wide = 5;
 
 // Draws the shades again only when the list itself changed (he added or hid one); counts and prices are set in place.
@@ -54,14 +55,19 @@ if (sheet) {
   for (const row of $$('.film-row', sheet)) seen.observe(row);
 }
 
+// Something above a stack opens, closes or goes away: the stack stays where it is on the screen, so a second tap still finds it. (Chrome does this by itself, a moment later. Safari doesn't.)
+function steady(id, change) {
+  const was = topOf(id); change(); const off = topOf(id) - was;
+  if (Math.abs(off) > 1) scrollBy({ top: off, behavior: 'instant' });
+}
 async function set(id, to) {
-  if (!await letGo()) return cart[id] || 0;
+  if (!await letGo(id)) return cart[id] || 0;
   const f = find(id); if (!f) return 0;
   const was = cart[id] || 0, qty = Math.max(0, Math.min(f.v.left, Math.floor(to(was)) || 0)), el = sheet && cell(id);
   if (qty === was + 1 && el) carry(el);
   cart = saveCart({ ...cart, [id]: qty });
   for (const a of $$('[data-go]')) a.href = goes();      // a number typed and then straight to this link: it carries the new order
-  calm(() => { if (el) paint(el); if (more.id === id) showMore(); tally(); });
+  calm(() => steady(id, () => { if (el) paint(el); if (more.id === id) showMore(); tally(); }));
   if (qty !== was) tell(`${qty ? `${rolls(qty)} of ${f.name} in your order` : `${f.name} is out of your order`}. ${f.v.left - qty} left on the shelf.`);
   return qty;
 }
@@ -80,7 +86,7 @@ function carry(el) {
 const more = { id: '', ask: false };
 function showMore(id = more.id, ask = more.ask) {
   if (!sheet) return;
-  for (const el of $$('[data-more]', sheet)) if (el.childElementCount && !el.closest('.film-row').contains(cell(id))) el.replaceChildren();
+  steady(id, () => { for (const el of $$('[data-more]', sheet)) if (el.childElementCount && !el.closest('.film-row').contains(cell(id))) el.replaceChildren(); });
   for (const el of $$('.shade.open', sheet)) el.classList.remove('open');
   Object.assign(more, { id, ask }); const f = id && find(id), el = f && cell(id); if (!el) return;
   const panel = $('[data-more]', el.closest('.film-row')), qty = cart[id] || 0;
@@ -89,7 +95,7 @@ function showMore(id = more.id, ask = more.ask) {
   if (!ask) {
     if (!phone.matches) { panel.replaceChildren(); return; }
     if (panel.dataset.for !== id || !$('.step', panel)) panel.innerHTML = `<div class="take" data-for="${esc(id)}"><p><b>${esc(f.name)}</b><span></span></p>${stepper(f.name, qty)}</div>`;
-    panel.dataset.for = id; $('.take span', panel).textContent = f.v.left - qty > 0 ? `${rolls(f.v.left - qty)} left on the shelf` : `That’s all ${f.v.left}`;
+    panel.dataset.for = id; $('.take span', panel).textContent = f.v.left - qty > 0 ? `${rolls(f.v.left - qty)} left on the shelf` : f.v.left === 1 ? 'That’s the last one' : `That’s all ${f.v.left}`;
     fillCount($('.step input', panel), qty);
     return;
   }
@@ -100,8 +106,29 @@ function showMore(id = more.id, ask = more.ask) {
 ${told ? '' : `<div class="ask-in"><label for="back-phone">Your phone number</label><input id="back-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required><button class="btn dark" type="submit">Text me</button></div><p class="err" role="alert" hidden></p>`}
 ${near.length ? `<p class="near">On the shelf now: ${near.map((n) => `<button type="button" data-near="${esc(n.id)}">${esc(n.name)}, ${rolls(n.left)}</button>`).join(' ')}</p>` : ''}</form>`;
 }
-// what a tap opened can sit behind the bar at the bottom of a phone: bring it up
-const reveal = () => $('[data-more]:not(:empty)', sheet)?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+// What a tap opened can sit behind the bar at the bottom of a phone, so the page moves up to show it, but only once the taps have stopped: a page that
+// moves at the first tap has something else under the finger for the second. A slower tap that comes after it moved, on that same spot, is still for the same stack.
+let soon = 0, tap = null;      // tap: the stack tapped last, where the finger was, where the stack was, and when the page moved
+const moved = () => Boolean(tap?.moved) && performance.now() - tap.moved < 900;
+const spot = (id, e, more) => (e.detail ? { id, x: e.clientX, y: e.clientY, top: topOf(id), moved: 0, ...more } : null);      // a key has no spot
+function reveal() {
+  clearTimeout(soon);
+  soon = setTimeout(() => {
+    if ((tap && !tap.moved && away()) || document.activeElement?.matches('input')) return;      // they are scrolling or typing themselves by now
+    if (tap) tap.moved = performance.now();
+    $('[data-more]:not(:empty)', sheet)?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, 700);
+}
+const away = () => !(Math.abs(topOf(tap.id) - tap.top) <= 4);      // the stack is not where it was tapped
+function tapped(id, e) {
+  const f = find(id); if (!f) return;
+  if (e.detail && moved() && tap.id === id) tap.moved = performance.now(); else tap = spot(id, e);
+  if (!f.v.left) { showMore(id, true); reveal(); return; }
+  more.id = id; more.ask = false; set(id, (n) => n + 1).then(() => { showMore(id, false); if (!stuck) reveal(); });
+}
+const sameSpot = (e) => e.detail && moved() && away() && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 28 && e.target.closest('[data-take]')?.closest('[data-shade]').dataset.shade !== tap.id;
+sheet?.addEventListener('mousedown', (e) => { if (sameSpot(e)) e.preventDefault(); }, true);      // or a field that lies there now would open the keyboard
+sheet?.addEventListener('click', (e) => { if (sameSpot(e)) { e.preventDefault(); e.stopPropagation(); if (tap.id) tapped(tap.id, e); } }, true);
 sheet?.addEventListener('submit', async (e) => {
   const form = e.target.closest('[data-back]'); if (!form) return;
   e.preventDefault(); const id = form.dataset.back, b = $('[type=submit]', form), err = $('.err', form); if (b.disabled) return;
@@ -114,13 +141,13 @@ sheet?.addEventListener('submit', async (e) => {
 sheet?.addEventListener('click', (e) => {
   const at = e.target.closest('[data-shade],[data-for]'), id = at?.dataset.shade || at?.dataset.for;
   const by = e.target.closest('[data-by]'), near = e.target.closest('[data-near]');
-  if (near) { showMore('', false); set(near.dataset.near, (n) => n + 1).then(() => showMore(near.dataset.near, false)); land(cell(near.dataset.near) && $('.bay', cell(near.dataset.near))); (cell(near.dataset.near) && $('.bay', cell(near.dataset.near)))?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); return; }
-  if (by) { set(id, (n) => n + Number(by.dataset.by)); return; }
-  if (e.target.closest('[data-wait]')) { showMore(id, true); $('[data-more] input', at.closest('.film-row'))?.focus({ preventScroll: phone.matches }); reveal(); return; }
-  if (e.target.closest('[data-take]')) {
-    const { v } = find(id); if (!v.left) { showMore(id, true); reveal(); return; }
-    more.id = id; more.ask = false; set(id, (n) => n + 1).then(() => { showMore(id, false); reveal(); });
+  if (near) {
+    const to = near.dataset.near, bay = cell(to) && $('.bay', cell(to)); tap = spot(to, e, { top: NaN, moved: performance.now() }); showMore('', false); land(bay);
+    set(to, (n) => n + 1).then(() => { showMore(to, false); bay?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); }); return;
   }
+  if (by) { set(id, (n) => n + Number(by.dataset.by)); return; }
+  if (e.target.closest('[data-wait]')) { tap = null; showMore(id, true); $('[data-more] input', at.closest('.film-row'))?.focus({ preventScroll: phone.matches }); reveal(); return; }
+  if (e.target.closest('[data-take]')) tapped(id, e);
 });
 sheet?.addEventListener('change', (e) => { const i = e.target; if (i.matches('.step input')) { const at = i.closest('[data-shade],[data-for]'), n = typedCount(i); if (n === null) i.value = ''; else set(at.dataset.shade || at.dataset.for, () => n); } });
 if (sheet) wireCounts(sheet);
@@ -137,7 +164,7 @@ async function take(want, { fresh = false, lost = [] } = {}) {
   }
   const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]);
   const cap = (t) => t[0].toUpperCase() + t.slice(1);
-  const says = [got.length ? `Took ${list(got)} off the shelf.` : '', few.length ? `${cap(list(few))}.` : '', gone ? `${gone === 1 ? 'One shade in it isn’t' : `${gone} shades in it aren’t`} on the shelf any more.` : '',
+  const says = [got.length ? `Took ${list(got)} off the shelf.` : '', few.length ? `${cap(list(few))}.` : '', gone ? `${gone === 1 ? 'One shade in it isn’t' : `${gone} shades in it aren’t`} on the shelf anymore.` : '',
     lost.length ? `Didn’t get “${lost.join('”, “')}”. Type it like 5 standard 20.` : ''].filter(Boolean).join(' ');
   tell(says); return says;
 }
@@ -147,7 +174,7 @@ typed?.addEventListener('submit', async (e) => {
   if (!i.value.trim()) { i.focus(); return; }
   const { got, lost } = readTyped(i.value, store), left = lost.join(', ');
   add.ariaBusy = 'true';
-  try { says.textContent = await take(got, { lost }); says.hidden = false; if (Object.keys(got).length) i.value = left; } finally { add.ariaBusy = 'false'; }      // only what it didn't get stays, so pressing Add again doesn't double the rest
+  try { says.textContent = await take(got, { lost }) || 'Type the film and the shade, like 5 standard 20.'; says.hidden = false; if (!stuck && Object.keys(got).length) i.value = left; } finally { add.ariaBusy = 'false'; }      // only what it didn't get stays, so pressing Add again doesn't double the rest
 });
 // a list copied from a text or a note has its rolls on lines of their own, and this field holds one line
 typed?.order.addEventListener('paste', (e) => {
@@ -157,11 +184,11 @@ typed?.order.addEventListener('paste', (e) => {
 
 // ---- an order waiting for its payment: changing it lets go of it first, so its rolls are back on the shelf to pick from
 let stuck = '', going = null;      // why it couldn't be let go, and the one try that is on its way
-async function letGo() {
+async function letGo(id) {
   if (!open && !hasOpen()) return true;
   return going ||= (async () => {
-    const r = await dropOpen(open?.k || openKey()); stuck = r.ok ? '' : r.data.error; if (r.ok) { open = null; cart = readCart(); }
-    await refresh(); if (r.ok || !hasOpen()) return true;      // paid in the meantime: this starts the next order
+    const r = await dropOpen(openKey() || open?.k); stuck = r.ok ? '' : r.data.error; if (r.ok) { open = null; cart = readCart(); }
+    await refresh(id); if (tap && !tap.id) tap.moved = performance.now(); if (r.ok || !hasOpen()) return true;      // paid in the meantime: this starts the next order
     const box = $('[data-waiting]'), at = box?.getBoundingClientRect(); land($('[data-waiting] .err')); if (at && (at.top < 80 || at.bottom > innerHeight - 80)) box.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); return false;
   })().finally(() => { going = null; });
 }
@@ -178,12 +205,13 @@ function hints() {
   else if (hint.dataset.hint !== 'quiet' && last && !open && !cartLines(cart, store).length && !hint.dataset.says) hint.innerHTML = `<p><b>Need the same again?</b> Your last order was ${esc(last.number)}.</p><p class="row"><button class="btn dark" type="button" data-same="${esc(last.k)}">Order it again</button></p>`;
   else if (!hint.dataset.says) hint.replaceChildren();
 }
-async function useSent() { const want = sent; sent = {}; hint.dataset.says = 1; hint.replaceChildren(); const t = await take(want, { fresh: true }); hint.innerHTML = `<p><b>${again ? `Same as ${again}.` : 'This order was sent to you.'}</b> ${esc(t)}${Object.keys(cart).length ? ' Change it or check out.' : ''}</p>`; }
+async function useSent() { const want = sent; sent = {}; hint.dataset.says = 1; hint.replaceChildren(); const t = await take(want, { fresh: true }); if (stuck) { sent = want; delete hint.dataset.says; hints(); return; }      // the order that was waiting is still there, and so is the one they were sent
+  hint.innerHTML = `<p><b>${again ? `Same as ${again}.` : 'This order was sent to you.'}</b> ${esc(t)}${Object.keys(cart).length ? ' Change it or check out.' : ''}</p>`; }
 
 document.addEventListener('click', async (e) => {
-  if (e.target.closest('[data-change]')) letGo();
+  const change = e.target.closest('[data-change]'); if (change) { change.ariaBusy = 'true'; tap = spot('', e); letGo(); }
   const send = e.target.closest('[data-send]'); if (send) sendOrder(cart, send);
-  if (e.target.closest('[data-use]')) useSent().then(() => land($('p', hint)));
+  if (e.target.closest('[data-use]')) useSent().then(() => { if (!stuck) land($('p', hint)); });
   if (e.target.closest('[data-keep]')) { sent = {}; hints(); land($('.order h2')); }
   const same = e.target.closest('[data-same]');
   if (same && !same.disabled) {
@@ -236,7 +264,7 @@ function prices() {
     for (const el of $$(`[data-foot="${CSS.escape(s.id)}"]`)) el.textContent = dollars(Math.round(s.price / 100));
   }
   const some = $('[data-shiptable]');
-  if (some) some.innerHTML = [1, 2, 5, 10].map((n) => { const c = totals([{ qty: n, price: 0 }], store.ship).shipping; return `<div><dt>${rolls(n)}</dt><dd>${c ? dollars(c) : 'Free'}</dd></div>`; }).join('');
+  if (some) some.innerHTML = (store.ship.states.length ? [1, 2, 5, 10] : []).map((n) => { const c = totals([{ qty: n, price: 0 }], store.ship).shipping; return `<div><dt>${rolls(n)}</dt><dd>${c ? dollars(c) : 'Free'}</dd></div>`; }).join('');
   cost();
 }
 
@@ -248,18 +276,17 @@ function trim() {
   cart = saveCart({ ...cart, ...Object.fromEntries(cut.map((id) => [id, find(id)?.v.left ?? 0])) });
   if (hint) { hint.dataset.says = 1; hint.innerHTML = '<p><b>Some rolls sold while you were away.</b> We changed your order to what is left on the shelf.</p>'; tell(hint.textContent); }
 }
-function show() {
-  for (const el of $$('[data-practice]')) el.hidden = !store.practice;
-  trim(); draw(); prices(); if (more.id) showMore(); tally();
+function show(id) {
+  steady(id, () => { for (const el of $$('[data-practice]')) el.hidden = !store.practice; trim(); draw(); prices(); if (more.id) showMore(); tally(); });
 }
 let asked = Date.now();
-async function refresh() {
+async function refresh(id) {
   asked = Date.now();
   if (hasOpen()) { const was = open; open = await openOrder() || (hasOpen() ? was : null); } else open = null;      // no answer: what it knew stays on the page
   if (!hasOpen()) stuck = '';
   cart = readCart(); asking = false;
   const r = await api('/api/stock'); if (r.ok && r.data.series) { store = r.data; delete document.body.dataset.down; }
-  if (store) show();
+  if (store) show(id);
 }
 async function begin() {
   if (!store && !document.hidden) await refresh();
@@ -273,5 +300,5 @@ async function begin() {
 }
 begin();
 phone.addEventListener('change', () => showMore('', false));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 20000) refresh(); });
-addEventListener('pageshow', (e) => { if (e.persisted) { cart = readCart(); refresh(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 20000) { stuck = ''; refresh(); } });
+addEventListener('pageshow', (e) => { if (e.persisted) { cart = readCart(); stuck = ''; refresh(); } });

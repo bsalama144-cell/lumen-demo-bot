@@ -1,5 +1,5 @@
 // Check out: the shop's details on the left, its order on the right, then the card page.
-import { STATES, api, buyerDetails, calm, canText, cartLines, dollars, dropOpen, esc, forNow, hasOpen, openOrder, orderText, pallet, readCart, readSent, rolls, saveBuyer, saveCart, sendOrder, setOpen, shelfLink, smsLink, totals, waiting, wireMenu } from './shared.js?v=7c96f78a';
+import { STATES, api, buyerDetails, calm, canText, cartLines, dollars, dropOpen, esc, forNow, hasOpen, openKey, openOrder, orderText, pallet, readCart, readSent, rolls, saveBuyer, saveCart, sendOrder, setOpen, shelfLink, smsLink, totals, waiting, wireMenu } from './shared.js?v=b879ad5b';
 
 const TEL = '+18037074058', PHONE = '(803) 707-4058';
 const root = document.querySelector('[data-checkout]'), $ = (s, el = root) => el.querySelector(s);
@@ -18,13 +18,13 @@ function draw(open) {
   }
   if (open) {
     root.innerHTML = `<h1>Check out</h1>${waiting(open, stuck)}`;
-    $('[data-change]').addEventListener('click', async (e) => { e.target.disabled = true; const r = await dropOpen(open.k); stuck = r.ok ? '' : r.data.error; start(); });
+    $('[data-change]').addEventListener('click', async (e) => { e.target.disabled = true; const r = await dropOpen(openKey() || open.k); stuck = r.ok ? '' : r.data.error; start(); });
     return;
   }
   root.innerHTML = `<h1>Check out</h1>${message ? `<p class="warn" role="alert">${message}</p>` : ''}
 <div class="counter"><form novalidate>
 <fieldset><legend>Your shop</legend>${field('shop', 'Shop name', { auto: 'organization', value: b.shop })}${field('contact', 'Your name', { auto: 'name', max: 60, value: b.contact })}
-<div class="two">${field('phone', 'Phone', { type: 'tel', auto: 'tel', mode: 'tel', max: 20, value: b.phone })}${field('email', 'Email for the receipt', { type: 'email', auto: 'email', mode: 'email', max: 120, value: b.email })}</div></fieldset>
+<div class="two">${field('phone', 'Phone', { type: 'tel', auto: 'tel', mode: 'tel', max: 20, value: b.phone })}${field('email', store.canPay ? 'Email for the receipt' : 'Email', { type: 'email', auto: 'email', mode: 'email', max: 120, value: b.email })}</div></fieldset>
 <fieldset><legend>${ship.states.length ? 'Where it goes' : 'Pickup'}</legend>
 ${both ? `<div class="pick" role="radiogroup" aria-label="Ship or pick up"><label><input type="radio" name="method" value="ship"${b.method === 'pickup' ? '' : ' checked'}><span>Ship it</span></label><label><input type="radio" name="method" value="pickup"${b.method === 'pickup' ? ' checked' : ''}><span>I’ll pick it up</span></label></div>` : ''}
 <div data-address>${field('address1', 'Street address', { auto: 'address-line1', value: b.address1 })}${field('address2', 'Suite or unit', { auto: 'address-line2', max: 60, value: b.address2, need: false })}
@@ -42,7 +42,7 @@ ${field('zip', 'ZIP code', { auto: 'postal-code', mode: 'numeric', max: 10, valu
   form.addEventListener('submit', send);
   $('[data-sum]').addEventListener('click', (e) => { const b = e.target.closest('[data-send]'); if (b) sendOrder(cart, b); });
   form.addEventListener('change', () => { agreed = null; calm(sum); });
-  form.addEventListener('input', (e) => { const f = e.target.closest('[data-f]'); if (f) wrong(f.dataset.f, ''); if (e.target.name === 'note') forNow('note', e.target.value); });
+  form.addEventListener('input', (e) => { const f = e.target.closest('[data-f]'); if (f) wrong(f.dataset.f, ''); if (e.target.name === 'note') forNow('note', e.target.value); else if (e.target.name) saveBuyer({ ...buyerDetails(), [e.target.name]: e.target.value }); });      // kept as it is typed, for a look back at the shelf
   sum();
 }
 const method = () => (store.ship.states.length ? $('[name=method]:checked')?.value || 'ship' : 'pickup');
@@ -62,7 +62,7 @@ function wrong(name, text) {
 const CHECKS = {
   shop: (v) => !v && 'Type your shop’s name.', contact: (v) => !v && 'Type your name.',
   phone: (v) => v.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10 && 'Type a 10 digit phone number.',
-  email: (v) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && 'Type an email address. Your receipt goes there.',
+  email: (v) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && 'Type an email address.',
   address1: (v) => !v && 'Type the street address.', city: (v) => !v && 'Type the city.', state: (v) => !v && 'Choose the state.',
   zip: (v) => !/^\d{5}(-\d{4})?$/.test(v) && 'Type a 5 digit ZIP code.',
 };
@@ -84,6 +84,10 @@ async function send(e) {
   // Sent once and never answered (no signal), the same order goes out under the same number, also after a reload: the store answers with the one it has.
   const what = { items: lines.map((l) => ({ id: l.id, qty: l.qty })), buyer }, same = JSON.stringify(what);
   let sent = {}; try { sent = JSON.parse(forNow('sent') || '{}'); } catch { /* not ours */ }
+  if (sent.attempt && sent.same !== same) {      // sent before with something else in it: the store may be holding those rolls for it, so it lets go of them first
+    const was = await api('/api/order/cancel', { attempt: sent.attempt });
+    if (!was.ok && was.status !== 404) { busy = false; button.disabled = false; sum(); top.textContent = was.data.error; top.hidden = false; return; }
+  }
   const attempt = sent.same === same ? sent.attempt : [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');      // randomUUID is missing on a page opened without the s in https
   forNow('sent', JSON.stringify({ same, attempt }));
   const r = await api('/api/checkout', { attempt, ...what, total: agreed ?? totals(lines, store.ship, buyer.method, buyer.state, buyer.resale).total });

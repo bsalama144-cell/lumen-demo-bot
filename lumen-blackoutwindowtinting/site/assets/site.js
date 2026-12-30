@@ -48,7 +48,10 @@
   };
   var day = '', now = 0, party = '';
   try { var t0 = clock(0); day = t0.weekday; now = Number(t0.hour) * 60 + Number(t0.minute); party = holiday(t0); } catch (e) { day = ''; }
-  $$('tr[data-day]').forEach(function (tr) { if (tr.getAttribute('data-day') === day) tr.classList.add('now'); });
+  $$('tr[data-day]').forEach(function (tr) {
+    if (tr.getAttribute('data-day') !== day) return;
+    var hours = $('td', tr); tr.classList.add('now'); if (party && hours.textContent !== 'Closed') hours.textContent = 'Call first';
+  });
   $$('[data-today]').forEach(function (el) {
     var row = $('tr[data-day="' + day + '"]') || null, list = JSON.parse(el.getAttribute('data-today'));
     var h = list[day]; if (!h) return;
@@ -107,7 +110,7 @@
       out.hidden = false;
       var missing = ['name', 'phone', 'vehicle'].filter(function (n) { return !get(n); });
       ['name', 'phone', 'vehicle'].forEach(function (n) { flag(form.elements[n], missing.indexOf(n) >= 0); });
-      if (missing.length) { tell(out, 'err', 'Add your ' + missing.map(function (m) { return m === 'phone' ? 'phone number' : m === 'vehicle' ? 'vehicle' : 'name'; }).join(' and ') + ' first.'); form.elements[missing[0]].focus(); return; }
+      if (missing.length) { tell(out, 'err', 'Add your ' + missing.map(function (m) { return m === 'phone' ? 'phone number' : m; }).join(', ').replace(/, (?!.*, )/, ' and ') + ' first.'); form.elements[missing[0]].focus(); return; }
       if (!phoneOk(get('phone'))) { flag(form.elements.phone, true); tell(out, 'err', 'Check your phone number. It needs all 10 digits, area code first.'); form.elements.phone.focus(); return; }
       var need = [get('vehicle'), get('spot') && 'The car is at: ' + get('spot'), get('need')].filter(Boolean);
       var text = ['Hi Blake, this is ' + get('name') + '. I want a price on window tint.', 'Vehicle: ' + get('vehicle'), get('need') && 'Tint: ' + get('need'), get('spot') && 'Where it is: ' + get('spot'), 'My number is ' + get('phone') + '.'].filter(Boolean).join('\n');
@@ -122,7 +125,7 @@
       button.disabled = true; button.textContent = 'Sending';
       post(form, { kind: 'quote', name: get('name'), phone: get('phone'), need: need.join('. ') })
         .then(function () { form.reset(); tell(out, 'ok', 'Sent. Blake has your request. In a hurry? Call ', true, '.'); })
-        .catch(function () { out.hidden = true; handOver(form, text, 'Text this to ', ' from your phone, or call.'); })
+        .catch(function () { out.hidden = true; handOver(form, text, 'That didn\u2019t send. Text this to ', ' from your phone, or call.'); })
         .then(function () { button.disabled = false; button.textContent = label; });
     });
   });
@@ -237,7 +240,8 @@
       if (n >= 4) toGoogle(); else bad.scrollIntoView({ block: 'nearest' });
     });
   });
-  var say = $('.status', bad), send = $('button[type=submit]', bad);
+  var say = $('.status', bad), send = $('button[type=submit]', bad), press = send.textContent;
+  var over = function (state, text, after) { say.hidden = false; tell(say, state, text, true, after); send.disabled = false; send.textContent = press; say.scrollIntoView({ block: 'nearest' }); };
   $$('input,textarea', bad).forEach(function (f) { f.addEventListener('input', function () { flag(f, false); }); });
   bad.addEventListener('submit', function (e) {
     e.preventDefault(); say.hidden = false;
@@ -245,10 +249,8 @@
     flag(name, !name.value.trim()); flag(phone, !phoneOk(phone.value));
     if (!name.value.trim() || !phoneOk(phone.value)) { tell(say, 'err', 'Add your name and a 10 digit phone number so Blake can call you back.'); (name.value.trim() ? phone : name).focus(); return; }
     var why = $$('input[type=checkbox]:checked', bad).map(function (c) { return c.value; }).join(', '), msg = bad.elements.message.value.trim();
-    send.disabled = true;
+    send.disabled = true; send.textContent = 'Sending'; say.hidden = true;
     post(bad, { kind: 'feedback', rating: chosen, reasons: why, message: msg, name: name.value.trim(), phone: phone.value.trim() })
-      .then(function () { tell(say, 'ok', 'Submitted. Thank you for telling us. Rather talk? Call ', true, '.'); bad.reset(); })
-      .catch(function () { tell(say, 'err', 'That did not go through. Please call ', true, ' so Blake can hear what happened.'); })
-      .then(function () { send.disabled = false; });
+      .then(function () { bad.reset(); over('ok', 'Submitted. Thank you for telling us. Rather talk? Call ', '.'); }, function () { over('err', 'That did not go through. Please call ', ' so Blake can hear what happened.'); });
   });
 })();

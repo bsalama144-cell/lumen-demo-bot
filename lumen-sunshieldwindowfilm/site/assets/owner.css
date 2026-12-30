@@ -84,7 +84,8 @@
 .toast.bad{background:#9c1408}
 @media (max-width:520px){.states{columns:1}.acts .btn{flex:1 1 auto;padding:12px 14px}.where{flex-direction:column}.shelf li{grid-template-columns:62px minmax(0,1fr) auto}.quiet{padding:4px 4px}}
 @media print{
-.desk-top,.tabs,.toast,.acts,.small,.quiet,.practice,.money,.who a+a,.body>h1{display:none!important}
+.desk-top,.tabs,.toast,.alert,.acts,.small,.quiet,.practice,.money,.who a+a,.body>h1{display:none!important}
 .print-one .body>*:not(.printing){display:none!important}
+.body{padding:0}.items li{padding:4px 0;font-size:18px}.items b{font-size:21px}.where{break-inside:avoid}
 .card{border-width:2px}.card header{background:none;color:#000;border-bottom:2px solid #000}.card header p{color:#000}
 }
