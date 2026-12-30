@@ -64,6 +64,14 @@ test("a search that names another town, another state or a brand is dropped", ()
   assert.equal(usable(q("Does tint block UV rays on an SUV?"), CTX), true, "short all-capital words are not names");
 });
 
+test("a search holding a word this client's blog avoids is dropped, a word that only contains it is not", () => {
+  const ctx = { ...CTX, avoid: ["house", "window film"] };
+  assert.equal(usable(q("Does house tint keep a room cooler?"), ctx), false, "a word to avoid");
+  assert.equal(usable(r("window film for homes"), ctx), false, "two words to avoid");
+  assert.equal(usable(q("Does a warehouse need tinted glass?"), ctx), true, "warehouse is not house");
+  assert.equal(usable(q("Does house tint keep a room cooler?"), CTX), true, "a client with nothing to avoid");
+});
+
 test("a related search is kept only when the site itself uses every word of it", () => {
   assert.equal(usable(r("car tinting near me"), CTX), true);
   assert.equal(usable(r("house tinting springfield or"), CTX), true);

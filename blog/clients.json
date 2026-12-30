@@ -107,5 +107,15 @@
     "footerList": 1,
     "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
     "otherTowns": ["North Chicago", "West Chicago", "East Chicago", "Chicago Heights", "Chicago Ridge", "Cook County", "Will County"]
+  },
+  {
+    "domain": "inlandmobile.com",
+    "aliases": [],
+    "contactId": "XMkjLLrBnNUaBRGsH8Ea",
+    "shellPath": "/rv-slide-out-repair/",
+    "footerList": 1,
+    "staticDirs": ["/styles/*", "/scripts/*", "/assets/*", "/images/*"],
+    "otherTowns": ["Boise", "Meridian", "Caldwell", "Kuna", "Mountain Home", "Ontario", "Ada County", "Canyon County", "Elmore County", "Malheur County"],
+    "avoid": ["propane", "gas", "lp"]
   }
 ]

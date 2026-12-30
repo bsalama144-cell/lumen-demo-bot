@@ -38,7 +38,7 @@ const tidy = (v) => (typeof v === "string" ? v.trim() : Array.isArray(v) ? v.map
 class Halt extends Error { constructor(kind, reason) { super(reason); this.stop = { kind, reason }; } }   // no verdict on the week
 class GiveUp extends Error {}                                                                                // the week fails with this sentence
 
-const searchCtx = (client, site) => ({ city: site.city, state: site.state, otherTowns: client.otherTowns || [], siteWords: siteWordsOf(site) });
+const searchCtx = (client, site) => ({ city: site.city, state: site.state, otherTowns: client.otherTowns || [], avoid: client.avoid || [], siteWords: siteWordsOf(site) });
 // A client may have a focus: one service his blog pushes (clients.json). It has every other post: this week is the focus's
 // when his last post was not about it. used: his posts' searches, newest first.
 const focusWeek = (client, used) => Boolean(client.focus && client.focus.length) && !onFocus(used[0], client.focus);
