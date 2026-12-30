@@ -18,7 +18,7 @@ import { ask } from "./ask.mjs";
 import { readSite } from "./site.mjs";
 import { postProblems, postText, topScores, ownVoice, unbacked } from "./checks.mjs";
 import { POST_SCHEMA, EDIT_SCHEMA, WRITER_SYSTEM, EDITOR_SYSTEM, writerPrompt, editPrompt } from "./schema.mjs";
-import { usable, siteWordsOf, pick, queriesFor, refill, emptyPool, fetchSerp, onFocus } from "./keywords.mjs";
+import { usable, siteWordsOf, pick, queriesFor, refill, emptyPool, startPool, fetchSerp, onFocus } from "./keywords.mjs";
 import { weekOf, isDomain, fileOf, readJson, writeJson, listWeeks, makeWeek, livePosts } from "./state.mjs";
 import { wordCount, oneLine as plain } from "./text.mjs";
 
@@ -188,7 +188,7 @@ export async function runWrite({ dataDir, outDir, domains = [], mode = "dry", re
     try {
       weeks = listWeeks(dataDir, domain);
       draft = readJson(fileOf.draft(dataDir, domain));
-      pool = readJson(fileOf.pool(dataDir, domain), emptyPool());
+      pool = startPool(readJson(fileOf.pool(dataDir, domain), emptyPool()), client.firstSearches);
     } catch { putOff(domain, "his saved posts or searches could not be read"); return false; }
 
     const used = livePosts(weeks).map((w) => w.post.keyword);

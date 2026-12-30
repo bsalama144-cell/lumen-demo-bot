@@ -700,6 +700,23 @@ test("a failed pull is forgiven while searches remain", async () => {
   assert.equal(w.handedPool(c0.domain).refills, 1, "a pull that failed does not count as one");
 });
 
+test("a new client's first searches stand in for a pull: no search tool, and he still gets his post", async () => {
+  const FIRST = ["Why does window tint turn purple?", "How do you clean tinted windows?", "Can you wash a car after tinting?", "What causes window tint to bubble?"];
+  const clients = [{ domain: c0.domain, otherTowns: [], firstSearches: FIRST }];
+  const down402 = async () => { throw new Error("Apify answered 402"); };
+  const w = world({ askFn: smartAsk(), fetchSerpFn: down402 });
+  await w.go({ clients });
+  assert.equal(w.out(c0.domain).state, "written");
+  assert.equal(w.out(c0.domain).post.keyword, FIRST[0]);
+  assert.deepEqual(w.handedPool(c0.domain).candidates.map((c) => c.text), FIRST, "they are saved as his pool");
+  assert.equal(w.handedPool(c0.domain).refills, 0, "his first pull still asks from the first angle");
+  // A run that found nothing had saved an empty pool before the list was written: the list still counts.
+  const again = world({ askFn: smartAsk(), fetchSerpFn: down402 });
+  again.seed(c0.domain, { pulledAt: "", refills: 0, candidates: [] });
+  await again.go({ clients });
+  assert.equal(again.out(c0.domain).state, "written");
+});
+
 test("an empty pool is pulled twice in one run, from two sets of searches, before the client is put off to a later run", async () => {
   const pulls = [];
   const w = world({ fetchSerpFn: async (q) => { pulls.push(q); return []; } });

@@ -111,6 +111,11 @@ export const onFocus = (text, focus) => (focus || []).some((name) => new RegExp(
 
 export const emptyPool = () => ({ pulledAt: "", refills: 0, candidates: [] });
 
+// A pool nothing was ever pulled into starts with the client's first searches (clients.json), so his first posts do not
+// wait for the search tool. A question ends with its mark.
+export const startPool = (pool, first) => ((pool.candidates || []).length || !(first || []).length ? pool
+  : { ...pool, candidates: first.map((text) => ({ text, kind: text.endsWith("?") ? "question" : "related" })) });
+
 // The pool plus the usable new searches from one pull. Nothing is flagged in the pool: a search is used when a post carries it.
 // count: which pulls this one belongs to, refills (his services) or focusRefills (his focus). Each walks its own searches.
 export function refill(pool, items, ctx, now, count = "refills") {
