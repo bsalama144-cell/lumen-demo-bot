@@ -1,0 +1,38 @@
+# Client sites that may be sent to the client. The send lock (a Claude plugin) reads this file before a text or an
+# email with a web address leaves, and holds it when the address is a client site that is not here.
+# Add a site only after BOTH of Baraa's yeses for it: he approved the finished site, and he said it can go out.
+# One address on a line and nothing else, his own web address and the lumen-SLUG.pages.dev one. This repo is public.
+admdiesel.com
+lumen-admdiesel.pages.dev
+atlanautoglass.com
+lumen-atlanautoglass.pages.dev
+carloscleaningservice.com
+lumen-contractorcarloscleaning.pages.dev
+eugenehandymanma.com
+lumen-eugenehandyman.pages.dev
+firstandbestmechanicalservices.com
+lumen-firstandbestmechanical.pages.dev
+inlandmobile.com
+lumen-inlandmobilerv.pages.dev
+isimobiledetailing.com
+lumen-isimobiledetailing.pages.dev
+joetowingandrecovery.com
+lumen-joetowing-live.pages.dev
+lgdepothomeservice.com
+lumen-lgdepotappliances.pages.dev
+mckenzieelectricservice.com
+lumen-mckenzieelectric.pages.dev
+rehnerconstructionoh.com
+lumen-rehnerconstruction.pages.dev
+smctowing.com
+lumen-smctowingremoval.pages.dev
+suncoastfloors.com
+lumen-suncoastfloors.pages.dev
+theweldingguys.com
+lumen-theweldingguys.pages.dev
+tintprosukiah.com
+lumen-tintpros.pages.dev
+turciosexoticauto.com
+lumen-turciosexoticauto.pages.dev
+uvprotectwindowtint.com
+lumen-uvprotectauto.pages.dev
