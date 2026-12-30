@@ -4,8 +4,8 @@ HELD ONCE, Baraa has not seen this card. Open the sources first, and check each 
 2. Did Baraa or the client already answer it, in the project chat, on a card, in a text or on a call? Then go by that, unless something came up since that Baraa hasn't heard.
 3. Can you look it up, test it, or do it and undo it later? Then do that first.
 4. Is somebody waiting on the answer right now: a customer, a prospect, a client, a payment, or Baraa? Or would tonight be too late? Then the card goes now, don't save it for a call or a post.
-Neither: no card. Send the coordinator one line for the one post Baraa gets that day: what, why, your pick, the exact words, by when. If you are the coordinator, keep it for that post.
+Neither: no card. One line to the coordinator for Baraa's one post that day: what, why, your pick, the exact words, by when. The coordinator keeps it for that post.
 
-No card is not a yes. What needs Baraa's yes (project rule 6, and csm.md for any words to a client or a client's customer) still waits for it.
+No card is not a yes: what needs Baraa's yes (project rule 6; csm.md for words to clients or their customers) still waits for it.
 
-The card itself: one question about one thing, two or three options, tested, and say who a person is. Send it again, reworded or not, and it goes through.
+The card: one question about one thing, two or three tested options, who each person is. Sent again within 15 minutes, reworded or not, it goes. Dropped: the next card in that time isn't stopped, so ask these yourself.
