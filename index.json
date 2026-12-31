@@ -5834,5 +5834,19 @@
   "file": "general/e036f36b948e.webp",
   "from": "Donald E Meklin & Sons",
   "date": "2026-12-31"
+ },
+ {
+  "id": "2c6504d4c0c1",
+  "family": "roofing",
+  "kind": "svc",
+  "title": "Inspections and claims",
+  "words": [
+   "claim",
+   "inspection"
+  ],
+  "scene": "a gray shingle roof on a house under a clear sky",
+  "file": "roofing/2c6504d4c0c1.webp",
+  "from": "Heartland General Contractors",
+  "date": "2026-12-31"
  }
 ]
