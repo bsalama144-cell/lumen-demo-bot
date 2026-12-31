@@ -2,7 +2,8 @@
 // with nothing for Baraa to download or pay for (Baraa, 2026-12-07). Usage:
 //   node scripts/transcribe-call.mjs <messageId> <outDir>
 // env GHL_TOKEN; GHL_LOCATION_ID (default: the Lumen sub-account); LANGUAGE (optional, such as en or es); ENGINE;
-// CF_AI_TOKEN (Workers AI only) and CLOUDFLARE_ACCOUNT_ID, needed only when ENGINE is auto or workers-ai.
+// CF_AI_TOKEN (Workers AI only) and CLOUDFLARE_ACCOUNT_ID, needed only when ENGINE is auto or workers-ai; AI_USED, what the
+// whole account has used of the free allowance (ai-used.mjs).
 // Writes <outDir>/transcript.txt, one "[mm:ss] words" line per stretch of speech, times from the start of the
 // recording, and <outDir>/meta.json. The log shows only sizes, lengths and errors, never the words.
 // ENGINE picks who listens:
@@ -17,15 +18,19 @@
 // are drawn from it (aiart.mjs, budget.mjs). It comes back about a day after it was spent, not at midnight UTC. On
 // 2026-12-15, 13 calls went through Workers AI in 17 minutes: 215 minutes of sound, 10,044 neurons, the whole pool.
 // The demo built 24 hours later was refused its logo and went out with the name in plain type. So name workers-ai or
-// auto only for one call that cannot wait, never for a batch: a 60 minute call is 2,800 neurons, about 48 logo tries.
+// auto only for one call that cannot wait, never for a batch: a 60 minute call is 2,800 neurons, about 14 logo tries.
+// The chats on client sites answer from that pool too. A call that would draw on their share (budget.mjs) is not sent:
+// auto turns to this machine, and workers-ai stops and says so.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { fail } from "./lib.mjs";
+import { POOL, CHAT_RESERVE } from "./budget.mjs";
 
 export const MODEL = "@cf/openai/whisper-large-v3-turbo";
+const PER_MINUTE = 46.63; // neurons, on Workers AI
 export const MAX_MINUTES = 180; // a longer one is not a call; on Workers AI it would also be most of the free pool
 
 // ffmpeg silencedetect log -> [{ start, end }] in seconds. A pause still open at the end closes at total.
@@ -151,6 +156,9 @@ function localWhisper(src, dir, language) {
   return { lines: linesFrom({ segments: j.segments }, 0), model: `faster-whisper ${j.model} (this machine)`, language: j.language || "" };
 }
 
+// may a call this long go to Workers AI and leave the chats their share? With no count of what is used, Cloudflare decides
+export const leavesTheChats = (used, seconds) => !/^\d+$/.test(String(used ?? "").trim()) || Number(used) + (seconds / 60) * PER_MINUTE + CHAT_RESERVE <= POOL;
+
 async function main() {
   const [id, outDir] = process.argv.slice(2);
   if (!/^[A-Za-z0-9]{8,40}$/.test(id || "")) fail("usage: node transcribe-call.mjs <GoHighLevel message id> <outDir>");
@@ -186,6 +194,12 @@ async function main() {
   let words = 0;
   let model = MODEL;
   let local = engine === "local";
+  if (!local && !leavesTheChats(process.env.AI_USED, total)) {
+    const why = `${Number(process.env.AI_USED)} of ${POOL} free neurons are used, this call needs ${Math.ceil((total / 60) * PER_MINUTE)}, and the last ${CHAT_RESERVE} are kept for the chats on client sites`;
+    if (engine !== "auto") fail(`not sent to Workers AI: ${why}. Run it again with engine local, or once more of the allowance is back`);
+    console.log(`${why}: the whole call goes through this machine's Whisper`);
+    local = true;
+  }
   for (let i = 0; !local && i < cuts.length - 1; i++) {
     const piece = path.join(dir, `piece-${i}.mp3`);
     run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(cuts[i]), "-t", String(cuts[i + 1] - cuts[i]), "-i", src, "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k", piece]);

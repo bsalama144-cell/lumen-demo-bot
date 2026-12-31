@@ -1,7 +1,8 @@
 // Cloudflare's free AI allowance is one for the whole account: the chats on client sites answer from it, and demos draw
-// from it. On 30 Dec 2026 test builds had used all of it while the bot counted 628 of 10,000, and no client's chat could
-// answer a question until the next afternoon. So a ship job reads Cloudflare's own count first (scripts/ai-used.mjs) and
-// scripts/budget.mjs keeps the chats their share. How aiart.mjs keeps to it is in logo-plain.test.mjs.
+// from it. On 30 Dec 2026 test builds had taken most of it while the bot counted 628 of 10,000, and for hours no client's
+// chat could answer more than its fixed replies. So a ship job reads Cloudflare's own count first (scripts/ai-used.mjs) and
+// scripts/budget.mjs keeps the chats their share. How aiart.mjs keeps to it is in logo-plain.test.mjs, and how a call
+// that is transcribed does is in transcribe-call.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

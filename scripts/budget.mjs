@@ -1,8 +1,8 @@
 // Who may still draw from the free AI allowance. Cloudflare gives the whole account 10,000 neurons in any 24 hours, and
 // the chats on client sites answer from the same 10,000 as a demo's logo and pictures (aiart.mjs), test builds, calls
 // transcribed on Workers AI and anything a thread draws by hand. On 30 Dec 2026 test builds had taken most of it, and
-// no client's chat could answer a question of its own for hours. So:
-//   the last CHAT_RESERVE is for the chats: no build draws from it;
+// for hours no client's chat could answer more than its fixed replies. So:
+//   the last CHAT_RESERVE is for the chats: no build draws from it, and no call is sent there (transcribe-call.mjs);
 //   the LOGO_RESERVE before that is for the logos of real demos, the first thing an owner sees (Baraa, 2026-11-10: "the
 //   logo is such a powerful thing"): pictures and test builds stop there.
 // Past its line a demo still ships: its name is set as a logo in type (wordmark.mjs), Hugging Face draws the pictures.

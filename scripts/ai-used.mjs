@@ -1,10 +1,10 @@
 // What the whole Cloudflare account has used of its free AI allowance, by Cloudflare's own count: the chats on client
-// sites, every demo build (tests too), calls transcribed there and drawings by hand. The ship job reads it right before
-// it draws, so aiart.mjs can leave the chats their share (budget.mjs).
+// sites, every demo build (tests too), calls transcribed there and drawings by hand. A ship job reads it right before it
+// draws, and transcribe-call before it sends a call there, so both can leave the chats their share (budget.mjs).
 // Usage: node ai-used.mjs >> "$GITHUB_OUTPUT"   env CLOUDFLARE_API_TOKEN (the Workers AI key may not read the count),
 //   CLOUDFLARE_ACCOUNT_ID
 // Prints "used=10778" and nothing else. When Cloudflare cannot be asked it prints no number, warns on stderr and still
-// exits 0: aiart.mjs then goes by what the builds saved themselves.
+// exits 0: aiart.mjs then goes by what the builds saved themselves, and a call is sent as before.
 import { POOL } from "./budget.mjs";
 
 // The allowance comes back about a day after it was spent, not at midnight UTC as Cloudflare's page says. In every
@@ -35,7 +35,7 @@ if (T && /^[0-9a-f]{32}$/.test(ACCOUNT)) {
     try { n = await count(); } catch (e) { why = String((e && e.message) || e); }
   }
 }
-if (n === null) console.error(`::warning title=AI allowance::Cloudflare's count could not be read, so this build goes by the builds' own count (${why})`);
+if (n === null) console.error(`::warning title=AI allowance::Cloudflare's count could not be read, so this run goes without it (${why})`);
 else {
   console.log(`used=${n}`);
   console.error(`AI allowance: ${n} of ${POOL} neurons used on the whole account in the last ${HOURS} hours`);

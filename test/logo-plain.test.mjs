@@ -1,6 +1,7 @@
 // A demo whose logo falls back to the name in plain type because Cloudflare would not draw it alerts Baraa, once an
 // outage (Baraa, 2026-12-05). The chats on client sites answer from the same free allowance, so the last of it is theirs:
-// aiart.mjs stops drawing before it (budget.mjs, 2026-12-31). These tests run aiart.mjs against a stand-in for Cloudflare (test/fixtures/fake-cf.mjs),
+// aiart.mjs stops drawing before it (budget.mjs, 2026-12-31).
+// These tests run aiart.mjs against a stand-in for Cloudflare (test/fixtures/fake-cf.mjs),
 // ghl.mjs plainlogo against the stand-in for GoHighLevel, and the alert times of alerts.mjs. The ship step that joins
 // them is walked in stop-reply.test.mjs.
 import test from "node:test";
@@ -91,8 +92,8 @@ test("a pool that runs out between tries still says it was used up, not that the
   assert.equal(r.plain.split("\n")[0], USED_UP, r.log);
 });
 
-// 30 Dec 2026: 21 test builds had used up the allowance, none of them counted, and every client's chat stopped answering
-// questions until the next afternoon
+// 30 Dec 2026: test builds had taken most of the allowance, none of them counted, and for hours no client's chat could
+// answer more than its fixed replies
 test("only the chats' share is left: the demo asks Cloudflare for nothing, gets the name in type, and the file says why", async () => {
   const r = await art("draws", { used: 9000 - TRY + 1 });
   assert.deepEqual([r.calls, r.logo, r.mark], [[], false, false], r.log);
