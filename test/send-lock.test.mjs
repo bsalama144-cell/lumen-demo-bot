@@ -35,7 +35,7 @@ test("ask-why.txt: on or off, then the rule, how to ask, and the patterns for th
   assert.doesNotMatch(file, /\S@\S|\d{3}\D?\d{3}\D?\d{4}/); // no address or number of anybody
 });
 
-test("ask-why.txt: a finished site and a customer who waits get the second look, a usual text doesn't", () => {
+test("ask-why.txt: a finished site, a customer who waits and a new idea get the second look, a usual text doesn't", () => {
   const look = read("ask-why.txt").split("\n[look]\n")[1].trim().split("\n").map((line) => new RegExp(line.split(" => ")[0], "i"));
   const hit = (text) => look.some((find) => find.test(text));
   for (const text of [
@@ -56,6 +56,10 @@ test("ask-why.txt: a finished site and a customer who waits get the second look,
     "There is a new lead for you in the app.",
     "I see nobody picked up at 2:10, it was a caller from Mesa.",
     "I noticed nobody answered your line this morning.",
+    "While Google checks your page can you put your site on your Facebook? Old customers see it there.",
+    "Can you post your website on Facebook this week?",
+    "Share the link to your site on your own Instagram, it brings people in.",
+    "You could add your new site to your Facebook page.",
   ]) assert.ok(hit(text), text);
   for (const text of [
     "Your new hours are on the site now.",
@@ -69,6 +73,10 @@ test("ask-why.txt: a finished site and a customer who waits get the second look,
     "Thanks, you've filled out the form.",
     "I called you at 3 and nobody picked up, is 5 better?",
     "I just tried your cell and the shop, nobody answered. When is a good time?",
+    "Your new blog post for this week is up. Captions to share it on Facebook and Instagram are in your email.",
+    "The Facebook link you sent is on your site now.",
+    "What's the link to your Facebook page? It goes on your site.",
+    "I put your Facebook page on the site like you asked.",
   ]) assert.ok(!hit(text), text);
 });
 
