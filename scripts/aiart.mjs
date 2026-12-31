@@ -5,14 +5,17 @@
 // hands, logos, lettering or signs. The client's real photos and logo replace them at launch (fill.mjs leaves a TODO).
 // Stock photos Claude picked in the build job (stock.mjs) fill a spot before anything is drawn for it, then the library.
 // When Cloudflare's pool is used up, the logo is drawn on Modal (logo-engine/app.py), the same model, once Modal is set up.
+// The chats on client sites answer from the same pool, so for a logo it counts as used up while they still have their share
+// (budget.mjs), and earlier for pictures and for a test build.
 // When Cloudflare refuses the logo and the page gets the name in plain type, it writes ai/logo-plain.txt (why, in plain
 // words, then Cloudflare's answer), and the ship job alerts Baraa, once an outage (alerts.mjs).
 // Never fatal: on any trouble it writes nothing and the page falls back to icon cards (their real photos go to the
 // gallery), the plain hero and the name set as a logo in type (wordmark.mjs), never a trade icon in a tile.
 // Runs in the ship job before fill.mjs (no model runs in that job); without the token it only logs what it would draw.
 // Usage: node aiart.mjs <fastDir> [libraryDir] [demosDir]
-// env CF_AI_TOKEN (a token that can only run Workers AI), CLOUDFLARE_ACCOUNT_ID, MODAL_LOGO_URL and MODAL_LOGO_TOKEN (a
-// Modal proxy token: it can only call the logo engine). Reads <fastDir>/stock/, writes <fastDir>/ai/. With a
+// env CF_AI_TOKEN (a token that can only run Workers AI), CLOUDFLARE_ACCOUNT_ID, AI_USED (what the whole account used of
+// the pool: ai-used.mjs), DRY_RUN ("true" for a test build), MODAL_LOGO_URL and MODAL_LOGO_TOKEN (a Modal proxy token: it
+// can only call the logo engine). Reads <fastDir>/stock/, writes <fastDir>/ai/. With a
 // library (a checkout of the library branch, scripts/library.mjs), a service or hero picture another demo in the same
 // trade already has is reused instead of drawn, and every new picture is added to it. demosDir (a checkout of the demos
 // branch) is where a business built before keeps its logo from, and what an empty library starts from.
@@ -34,19 +37,16 @@ const ACCOUNT = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
 // at 00:00 UTC; on this account it does not: a pool used up between 02:00 and 02:20 UTC on 2026-11-10 still refused every
 // call at 02:22 UTC on 11-11, with nothing used since midnight, and was open again at 02:38, so the two demos built in
 // between shipped without AI. Treat it as 10,000 in any 24 hours, and never spend it in a batch by hand: every demo
-// that builds in the next day pays for it. So the cheapest
-// model as measured on this account (Cloudflare's own usage figures): flux-2-klein-4b, 26 neurons for each 512 pixel
-// tile it draws, so 52 for a 768x512 or 1024x512 picture (1024x640 was 104). Each logo try is 52 and each read-back 26.
-// On 2026-11-09 the pool ran out by mid-afternoon at about 460 neurons a demo; half-size tiles and the library bring a
-// demo down to the logo plus the few pictures nobody has drawn yet.
+// that builds in the next day pays for it, and so does every client's chat. What a drawing costs, by Cloudflare's own
+// count, is in budget.mjs: a logo try with its read-back about 193, a picture 104 (84 and 52 here until 2026-12-31).
+// Pictures are drawn on the cheapest model there is, flux-2-klein-4b, and only those the library does not have yet.
 // A used-up pool or any error only means no AI pictures; the build goes on.
 const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 // lettered logos: FLUX.1 schnell spells a name right far more often than klein (2026-11-09: 3 of 3 first tries against
-// klein's "Chimiyes", "DRAIN CEANING"), at about the same cost: 4 tiles of 4.8 and 4 steps of 9.6, 58 neurons a try
+// klein's "Chimiyes", "DRAIN CEANING")
 const LOGO_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-// service pictures are drawn again: icon cards read as unfinished (Baraa, 2026-11-06). Measured 2026-11-07 to 11-10,
-// lumen-chat uses about 25 neurons a day, so the pool is the demos': at about 450 a demo it covers some 20 demos a day,
-// and the logo is drawn first, so a short pool costs the pictures, never the logo
+// service pictures are drawn again: icon cards read as unfinished (Baraa, 2026-11-06). The logo is drawn first, so a short
+// pool costs the pictures before it costs the logo
 const DRAW_SERVICES = true;
 const MAX = 8; // the hero and up to 7 service pictures
 const READER = "@cf/meta/llama-4-scout-17b-16e-instruct"; // reads a drawn logo back, to keep only an exact spelling
@@ -65,10 +65,12 @@ let modalWarm = false;
 let cfOut = !TOKEN || !ACCOUNT || (MODAL && process.env.AIART_FORCE_MODAL === "true");
 // Cloudflare's answer when it refused a logo drawing (401, 403 or 429), for the plain logo alert
 let cfRefused = "";
-// what the last 24 hours of ship jobs spent, so pictures leave the logos their share (budget.mjs)
-const B = LIB_DIR && fs.existsSync(LIB_DIR) ? budget.load(LIB_DIR) : null;
+// what the last 24 hours used, so the chats on client sites keep their share and pictures leave the logos theirs (budget.mjs)
+const B = LIB_DIR && fs.existsSync(LIB_DIR) ? budget.load(LIB_DIR, process.env.AI_USED) : null;
 const paid = (n) => { if (B) budget.spend(B, n); };
-const tiles = (w, h) => Math.ceil(w / 512) * Math.ceil(h / 512);
+// a test build stops where pictures do, so a round of tests never costs a real demo its logo or a client the chat
+const TEST = process.env.DRY_RUN === "true";
+const roomForTry = () => !B || (TEST ? budget.roomFor : budget.roomForLogo)(B, budget.LETTERS + budget.READ);
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
 const imgs = fs.existsSync(path.join(dir, "images")) ? fs.readdirSync(path.join(dir, "images")).filter((f) => /^owner-\d+\.webp$/.test(f)).length : 0;
@@ -241,8 +243,11 @@ async function hfDraw(prompt, w = 1024, h = 1024) {
 
 // a lettered logo or logo picture: Cloudflare first, Hugging Face when Cloudflare refuses that one drawing (its filter
 // called "Dan The Floor Man" NSFW, 2026-11-10). Not when Cloudflare's pool is used up: the reader that checks the
-// spelling runs on that pool too, so nothing drawn then could be checked
+// spelling runs on that pool too, so nothing drawn then could be checked. Before each try it looks whether what is left
+// is already the chats' (for a test build, the real demos'), and stops as Cloudflare itself would
+const KEPT = `429 kept for ${TEST ? "the logos of real demos and " : ""}the chats on client sites`;
 async function letters(prompt) {
+  if (!roomForTry()) throw new Error(`${KEPT}: ${budget.used(B)} of ${budget.POOL} neurons used in the last 24 hours`);
   try { return await generateLetters(prompt); } catch (e) {
     if (used(e)) throw e;
     try { return await hfDraw(prompt); } catch (e2) { throw new Error(`${String(e.message).slice(0, 100)}; then ${String(e2.message).slice(0, 100)}`); }
@@ -262,7 +267,7 @@ async function generate(prompt, w, h) {
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
   const b64 = JSON.parse(text)?.result?.image;
   if (!b64) throw new Error("no image in the answer");
-  paid(26 * tiles(w, h)); // 26.05 neurons for each 512 pixel tile drawn
+  paid(budget.PICTURE);
   return Buffer.from(b64, "base64");
 }
 
@@ -277,7 +282,7 @@ async function generateLetters(prompt) {
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
   const b64 = JSON.parse(text)?.result?.image;
   if (!b64) throw new Error("no image in the answer");
-  paid(58); // 4 tiles of 4.8 and 4 steps of 9.6
+  paid(budget.LETTERS);
   return Buffer.from(b64, "base64");
 }
 
@@ -301,7 +306,7 @@ async function readBack(buf, question = READ_WORDS) {
   const text = await r.text();
   if (!r.ok) throw new Error(`${r.status} ${text.replace(TOKEN, "***").slice(0, 200)}`);
   const j = JSON.parse(text);
-  paid(26); // measured on this account's usage figures
+  paid(budget.READ);
   return String(j.result?.response ?? j.result?.choices?.[0]?.message?.content ?? "");
 }
 
@@ -459,7 +464,9 @@ if (wantLogo && !kept) {
   if (logoDrawn) {
     if (LIB_DIR && fs.existsSync(LIB_DIR) && alerts.clear(LIB_DIR, "logo_plain")) console.log("ai logo: drawn again, so the next plain logo alerts Baraa");
   } else if (cfRefused) {
-    const why = /daily free allocation/i.test(cfRefused) ? "Cloudflare's free drawing for the day was used up"
+    const usedUp = "Cloudflare's free drawing for the day was used up";
+    const why = /daily free allocation/i.test(cfRefused) ? usedUp
+      : cfRefused.startsWith(KEPT) ? `${usedUp}, and the rest is ${KEPT.slice(4)}`
       : /no Cloudflare token/.test(cfRefused) ? "the build had no Cloudflare key to draw with" : `Cloudflare refused the drawing (${cfRefused.slice(0, 3)})`;
     fs.writeFileSync(path.join(OUT, "logo-plain.txt"), `${why}\n${cfRefused.replace(/\s+/g, " ").slice(0, 300)}\n`);
     console.log(`ai logo: the name in plain type, ${why}`);
@@ -467,9 +474,8 @@ if (wantLogo && !kept) {
 }
 // the logo has had its turn. Pictures go to Cloudflare only if they leave the reserve whole for the logos of the demos
 // built in the next 24 hours; otherwise Hugging Face draws what it can and the cards fall back to icons
-const picCost = jobs.reduce((n, j) => n + 26 * tiles(j.w, j.h), 0);
-if (B && jobs.length && !budget.roomFor(B, picCost)) picturesOnCloudflare = false;
-if (B) console.log(`ai budget: ${budget.used(B)} of ${budget.POOL} neurons used by builds in the last 24 hours${picturesOnCloudflare ? "" : `; ${jobs.length} pictures kept off Cloudflare so ${budget.LOGO_RESERVE} stay for logos`}`);
+if (B && jobs.length && !budget.roomFor(B, jobs.length * budget.PICTURE)) picturesOnCloudflare = false;
+if (B) console.log(`ai budget: ${budget.used(B)} of ${budget.POOL} neurons used in the last 24 hours ${B.counted === null ? "by builds (Cloudflare's count could not be read)" : "on the whole account"}${picturesOnCloudflare ? "" : `; ${jobs.length} pictures kept off Cloudflare so ${budget.LOGO_RESERVE} stay for logos and ${budget.CHAT_RESERVE} for the chats on client sites`}`);
 const done = await Promise.allSettled(jobs.map(draw));
 const ok = done.filter((d) => d.status === "fulfilled").map((d) => d.value);
 const bad = done.filter((d) => d.status === "rejected").map((d) => String(d.reason.message || d.reason).slice(0, 160));

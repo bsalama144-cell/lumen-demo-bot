@@ -36,7 +36,7 @@ for (const [slug, origin] of sites) {
     const model = String(body.model || "").split("/").pop();
     const answer = `${slug} | ${q} | ${status} ${model}: ${String(body.reply || "").replace(/\s+/g, " ")}`;
     if (status !== 200 || !body.reply) {
-      const why = body.error === "quota" ? " (the free AI allowance is used up until 00:00 UTC)" : "";
+      const why = body.error === "quota" ? " (the free AI allowance is used up: it comes back about 24 hours after it was spent)" : "";
       fail(daily ? `FAILED: ${domain} chat answered ${status} ${body.error || "nothing"}${why}` : `FAIL  ${slug} | ${q} | ${status} ${body.error}${why}`);
     } else if (daily && model === "scripted") {
       fail(`FAILED: ${domain} chat: a fixed answer came back, so the AI model was not tested. Ask another question. ${answer}`);

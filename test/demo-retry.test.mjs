@@ -123,8 +123,8 @@ test("every step of build and ship is sorted: the ones that only talk to GitHub,
     "Make room for the agent build", "Pick the slug", "Build the demo with Claude", "Check for a rate limit",
     "Build the demo with Claude (retry after a rate limit)", "Package only what ship needs"]);
   assert.deepEqual(ship.filter((n) => !github(n)), ["Start installing Playwright and wrangler", "Name the kept demos copy",
-    "Warm the demos copy", "Skip a contact who said stop", "Gate the build", "Check at 390px", "Check the layout",
-    "Take site pictures", "Deploy demos site", "Prove the live page", "Give up the ship turn",
+    "Warm the demos copy", "Skip a contact who said stop", "Read what is left of the free AI allowance", "Gate the build",
+    "Check at 390px", "Check the layout", "Take site pictures", "Deploy demos site", "Prove the live page", "Give up the ship turn",
     "Tell GoHighLevel (link first, tag second)", "Alert when the logo is plain type", "Tidy the demos copy for keeping"]);
   assert.ok(github("Set up job"));
 });
