@@ -107,6 +107,16 @@ test("a run started with no engine named spends none of the logos' allowance", (
   assert.match(y, /^      engine: \{ description: "[^"\n]*", required: false, default: "local" \}$/m);
 });
 
+test("a second reading can name another model and a second to start at; a run that names neither stays as it was", () => {
+  const y = fs.readFileSync(new URL("../.github/workflows/transcribe-call.yml", import.meta.url), "utf8");
+  assert.match(y, /^      local_model: \{ description: "[^"\n]*", required: false, default: "" \}$/m);
+  assert.match(y, /^      from_second: \{ description: "[^"\n]*", required: false, default: "" \}$/m);
+  assert.match(y, /\n {10}LOCAL_WHISPER_MODEL: \$\{\{ inputs\.local_model \}\}\n/);
+  assert.match(y, /\n {10}FROM_SECOND: \$\{\{ inputs\.from_second \}\}\n/);
+  const py = fs.readFileSync(new URL("../scripts/transcribe-local.py", import.meta.url), "utf8");
+  assert.match(py, /os\.environ\.get\("LOCAL_WHISPER_MODEL"\) or \("medium\.en"/, "an empty name falls back to the usual model");
+});
+
 test("the fallback is free, pinned and keeps the words out of the log", () => {
   const sh = fs.readFileSync(new URL("../scripts/transcribe-local.sh", import.meta.url), "utf8");
   assert.match(sh, /faster-whisper==\d+\.\d+\.\d+/);
