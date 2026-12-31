@@ -44,6 +44,13 @@ test("ask-why.txt: a finished site and a customer who waits get the second look,
     "Ya quedo lista su pagina web, quiere verla?",
     "(555) 010-0199 wants a flatbed fixed tonight. Can you call them?",
     "Maria is waiting for your quote.",
+    "It's live! Google your name and look.",
+    "We put it online last night, have a look.",
+    "The site has been published.",
+    "A lady called about a fence this morning.",
+    "New quote request from your site: Mike, lockout in Dayton.",
+    "Somebody filled out your quote form last night.",
+    "Un cliente le escribio anoche.",
   ]) assert.ok(hit(text), text);
   for (const text of [
     "Your new hours are on the site now.",
@@ -51,6 +58,11 @@ test("ask-why.txt: a finished site and a customer who waits get the second look,
     "Can you send me a photo of your truck? It goes on your Google page.",
     "Quotes come in under Conversations, tap the name to answer.",
     "Your call with Baraa is Tuesday at 2 PM.",
+    "Every new lead from your site goes straight to your phone.",
+    "I texted you about the photos last week.",
+    "Still waiting to hear back from Google on your page.",
+    "Thanks, you've filled out the form.",
+    "I called you at 3 and nobody picked up, is 5 better?",
   ]) assert.ok(!hit(text), text);
 });
 
