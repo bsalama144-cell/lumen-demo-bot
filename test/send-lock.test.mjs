@@ -35,7 +35,7 @@ test("ask-why.txt: on or off, then the rule, how to ask, and the patterns for th
   assert.doesNotMatch(file, /\S@\S|\d{3}\D?\d{3}\D?\d{4}/); // no address or number of anybody
 });
 
-test("ask-why.txt: a finished site, a customer who waits and a new idea get the second look, a usual text doesn't", () => {
+test("ask-why.txt: a finished site, a customer who waits, a new idea and a question get the second look, a usual text doesn't", () => {
   const look = read("ask-why.txt").split("\n[look]\n")[1].trim().split("\n").map((line) => new RegExp(line.split(" => ")[0], "i"));
   const hit = (text) => look.some((find) => find.test(text));
   for (const text of [
@@ -60,11 +60,15 @@ test("ask-why.txt: a finished site, a customer who waits and a new idea get the 
     "Can you post your website on Facebook this week?",
     "Share the link to your site on your own Instagram, it brings people in.",
     "You could add your new site to your Facebook page.",
+    "Can you check the number on your business cards? A digit was wrong once.",
+    "Can you send me a photo of your truck? It goes on your Google page.",
+    "What's the link to your Facebook page? It goes on your site.",
+    "What days and times can people call or book you?",
+    "Hey, got any photos of jobs you did?",
   ]) assert.ok(hit(text), text);
   for (const text of [
     "Your new hours are on the site now.",
     "The photos you sent are on your site.",
-    "Can you send me a photo of your truck? It goes on your Google page.",
     "Quotes come in under Conversations, tap the name to answer.",
     "Your call with Baraa is Tuesday at 2 PM.",
     "Every new lead from your site goes straight to your phone.",
@@ -75,7 +79,9 @@ test("ask-why.txt: a finished site, a customer who waits and a new idea get the 
     "I just tried your cell and the shop, nobody answered. When is a good time?",
     "Your new blog post for this week is up. Captions to share it on Facebook and Instagram are in your email.",
     "The Facebook link you sent is on your site now.",
-    "What's the link to your Facebook page? It goes on your site.",
+    "Hey, it's Baraa. Your 4-week update: 4 people asked you for work. Got a photo from a job this month? Text it to me.",
+    "I can call you at 2 or at 4. What time should I call you?",
+    "Your code page is at https://example.com/details?id=com.app, tap it and sign in.",
     "I put your Facebook page on the site like you asked.",
   ]) assert.ok(!hit(text), text);
 });
