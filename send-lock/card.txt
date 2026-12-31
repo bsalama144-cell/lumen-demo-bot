@@ -3,7 +3,7 @@ HELD ONCE, Baraa has not seen this card. Open the sources first, and check each 
 1. Would anybody lose anything if it is left out? No: leave it out. Is it simpler to take away what causes the trouble? Then go that way.
 2. Did Baraa or the client already answer it, in the project chat, on a card, in a text or on a call? Then go by that, unless something came up since that Baraa hasn't heard.
 3. Can you look it up, test it, or do it and undo it later? Then do that first.
-4. Is somebody waiting on the answer right now: a customer, a prospect, a client, a payment, or Baraa? Or would tonight be too late? Then the card goes now, don't save it for a call or a post.
+4. Is somebody waiting on Baraa's answer right now: a prospect, a client, a payment, Baraa? (A client's customer who waits: no.) Or would tonight be too late? Then it goes now, don't save it for a call or post.
 Neither: no card. One line to the coordinator for Baraa's one post that day: what, why, your pick, the exact words, by when. The coordinator keeps it for that post.
 
 No card is not a yes: what needs Baraa's yes (project rule 6; csm.md for words to clients or their customers) still waits for it.
