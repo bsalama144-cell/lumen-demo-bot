@@ -164,6 +164,15 @@
       el.appendChild(document.createTextNode(after || '.'));
     }
   }
+  function answer(el, state, before, withPhone, after) {
+    setStatus(el, state, before, withPhone, after);
+    if (!el) return;
+    var bar = document.querySelector('.mobile-bar'), view = window.visualViewport;
+    var edge = bar && bar.offsetHeight ? bar.getBoundingClientRect().top : window.innerHeight;
+    if (view) edge = Math.min(edge, view.offsetTop + view.height); // a phone's keyboard, when it is still open
+    var hidden = el.getBoundingClientRect().bottom + 24 - edge;
+    if (hidden > 0) window.scrollBy(0, hidden);
+  }
   forms.forEach(function (form) {
     if (!/\d{7}/.test(SMS_TO.replace(/\D/g, ''))) { form.hidden = true; return; }
     var status = form.querySelector('.js-form-status');
@@ -187,25 +196,18 @@
           site: SITE_ID, kind: 'feedback', page: window.location.pathname, rating: rating, reasons: reasons,
           message: get('message'), name: get('name'), phone: get('phone'), hp: get('hp') || '', ms: Date.now() - loadedAt }) })
           .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.ok) throw new Error('rejected'); }); })
-          .then(function () { form.reset(); setStatus(status, 'ok', OK); })
-          .catch(function () { setStatus(status, 'err', 'That did not go through. Please call us on ', true, ' and we will sort it on the phone.'); })
+          .then(function () { form.reset(); answer(status, 'ok', OK); })
+          .catch(function () { answer(status, 'err', 'That did not go through. Please call us on ', true, ' and we will sort it on the phone.'); })
           .then(function () { button.disabled = false; button.textContent = label; });
         return;
       }
       var tablet = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
         (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent));
       if (!canText || tablet) {
-        var answer = function (state, before, withPhone, after) {
-          setStatus(status, state, before, withPhone, after);
-          var bar = document.querySelector('.mobile-bar');
-          var edge = bar && bar.offsetHeight ? bar.getBoundingClientRect().top : window.innerHeight;
-          var hidden = status ? status.getBoundingClientRect().bottom + 24 - edge : 0;
-          if (hidden > 0) window.scrollBy(0, hidden);
-        };
         var phoneField = form.querySelector('[name="phone"]');
         if (get('phone').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) {
           phoneField.focus({ preventScroll: true });
-          answer('err', 'Please check your phone number. It needs all 10 digits, area code first.');
+          answer(status, 'err', 'Please check your phone number. It needs all 10 digits, area code first.');
           return;
         }
         var sendButton = form.querySelector('button[type="submit"]');
@@ -217,15 +219,15 @@
           need: [get('service'), get('where') && 'Address or town: ' + get('where'), get('message')].filter(Boolean).join(' | '),
           hp: get('hp') || '', ms: Date.now() - loadedAt }) })
           .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.ok) throw new Error('rejected'); }); })
-          .then(function () { form.reset(); answer('ok', OK + ' In a hurry? Call ', true, '.'); })
-          .catch(function () { answer('err', 'That did not go through. Please call or text us at ', true, '.'); })
+          .then(function () { form.reset(); answer(status, 'ok', OK + ' In a hurry? Call ', true, '.'); })
+          .catch(function () { answer(status, 'err', 'That did not go through. Please call or text us at ', true, '.'); })
           .then(function () { sendButton.disabled = false; sendButton.textContent = sendLabel; });
         return;
       }
-      if (!canText) { setStatus(status, 'ok', 'Call or text us at ', true, '.'); return; }
+      if (!canText) { answer(status, 'ok', 'Call or text us at ', true, '.'); return; }
       var lines = ["Hi, this is " + get('name') + ". I'd like to get a quote.", get('service') && "It's for " + get('service') + ".", get('message'),
         get('where') && "I'm at " + get('where') + ".", "You can reach me at " + get('phone') + ". Thanks!"];
-      setStatus(status, 'ok', 'Your texting app is opening with your message to ', true, '. Tap send there.');
+      answer(status, 'ok', 'Your texting app is opening with your message to ', true, '. Tap send there.');
       window.location.href = 'sms:' + SMS_TO + '?&body=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
     });
   });

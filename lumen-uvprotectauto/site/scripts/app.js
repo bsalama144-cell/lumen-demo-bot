@@ -2,7 +2,7 @@
    - the phone menu, one question open at a time, the year in the footer, the shade guide
    - the quote form: on a phone it opens the visitor's own texting app with the request written out to (916) 832-5692
      (his cell, which takes texts; calls go to the main line, (916) 430-6569);
-     on a computer lumen-mail emails the request to the shop (kind quote)
+     on a computer or a tablet lumen-mail emails the request to the shop (kind quote)
    - Chat in the phone call bar opens the chat (lumen-chat); if the chat did not load, it opens a text to the shop
    - how did we do: 4 or 5 stars open the Google review box, 1 to 3 stars open a private note to the owner, which
      lumen-mail emails to him (site uvprotectauto)
@@ -86,8 +86,20 @@
       el.appendChild(document.createTextNode(after || '.'));
     }
   }
+  // the answer stands under the button, often below the edge of the window or behind the Call bar, and the form empties when
+  // it is sent: the page moves up until the answer shows. Not for an empty field: there the page stays at the field
+  function answer(el, state, before, withPhone, after) {
+    status(el, state, before, withPhone, after);
+    if (!el) return;
+    var bar = document.querySelector('.mobile-bar'), view = window.visualViewport;
+    var edge = bar && bar.offsetHeight ? bar.getBoundingClientRect().top : window.innerHeight;
+    if (view) edge = Math.min(edge, view.offsetTop + view.height); // a phone's keyboard, when it is still open
+    var hidden = el.getBoundingClientRect().bottom + 24 - edge;
+    if (hidden > 0) window.scrollBy(0, hidden);
+  }
 
-  var canText = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  // phones only: a tablet often cannot send a text (an iPad without an iPhone), so its request is emailed like a computer's
+  var canText = /iPhone|iPod/i.test(navigator.userAgent) || (/Android/i.test(navigator.userAgent) && /Mobile/i.test(navigator.userAgent));
   var business = function () {
     var b = document.querySelector('a.brand[aria-label]');
     return b ? b.getAttribute('aria-label').replace(/,\s*home$/i, '') : document.title.split('|').pop().trim();
@@ -97,7 +109,7 @@
   var phoneOk = function (v) { var d = String(v).replace(/\D/g, ''); if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1); return d.length === 10; };
   var flag = function (field, bad) { if (!field) return; if (bad) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid'); };
 
-  // a computer cannot open a text, so there the quote form emails the shop instead, and its note says so
+  // a computer cannot open a text and a tablet often cannot, so there the quote form emails the shop instead, and its note says so
   if (!canText) {
     document.querySelectorAll('.js-quote-note').forEach(function (note) {
       while (note.firstChild) note.removeChild(note.firstChild);
@@ -130,8 +142,8 @@
       }
       if (!phoneOk(get('phone'))) {
         flag(phoneField, true);
-        status(out, 'err', 'Please check your phone number. It needs all 10 digits, area code first.');
-        phoneField.focus();
+        phoneField.focus({ preventScroll: true });
+        answer(out, 'err', 'Please check your phone number. It needs all 10 digits, area code first.');
         return;
       }
       flag(nameField, false);
@@ -153,20 +165,21 @@
         base.reasons = reasons;
         base.message = get('message');
         send(base,
-          function () { status(out, 'ok', 'Submitted. Thank you for telling us. If you would rather talk, call ', true, '.'); },
-          function () { status(out, 'err', 'That did not go through. Please call us at ', true, ' so we can hear what happened.'); });
+          function () { answer(out, 'ok', 'Submitted. Thank you for telling us. If you would rather talk, call ', true, '.'); },
+          function () { answer(out, 'err', 'That did not go through. Please call us at ', true, ' so we can hear what happened.'); });
         return;
       }
       if (!canText) {
         base.kind = 'quote';
         base.need = get('message');
         send(base,
-          function () { status(out, 'ok', 'Sent. Your request is with the shop. In a hurry? Call ', true, '.'); },
-          function () { status(out, 'err', 'That did not go through. Please call or text us at ', true, '.'); });
+          function () { answer(out, 'ok', 'Sent. Your request is with the shop. In a hurry? Call ', true, '.'); },
+          function () { answer(out, 'err', 'That did not go through. Please call or text us at ', true, '.'); });
         return;
       }
       var lines = ['Hi, this is ' + get('name') + ". I'd like to get a quote.", get('message'), 'You can reach me at ' + get('phone') + '. Thanks!'];
-      status(out, 'ok', 'Your texting app is opening with your message to ', true, '. Tap send there.');
+      // no number here: texts go to his cell, and the note under the button already names it (calls go to the main line)
+      answer(out, 'ok', 'Your texting app is opening with your request written out. Tap send there.');
       window.location.href = 'sms:' + SMS_TO + '?&body=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
     });
   });

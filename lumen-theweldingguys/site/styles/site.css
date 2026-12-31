@@ -1,9 +1,5 @@
 /* The Welding Guy's: colours worked out from his accent #A95419 (design/colors.cjs) */
 :root { --logo-h: 50px; --logo-h-lg: 62px; --acc: #A95419; --acc-dk: #8E4715; --acc-lt: #CC631A; --acc-deep: #A95419; --acc-ink: #FFFFFF; --foot-fg: #FFFFFF; --foot-line: rgba(255, 255, 255, 0.3); --foot-name: #0E0F11; --land-1: #51280C; --land-2: #6C3610; --land-3: #8B4515; }
-/* One stylesheet for every client site drawn by design/engine.cjs (the redo to Alex's client sites, Cyber Tint and
-   Orange Coatings, first built for Atlan Auto Glass in lumen-atlanautoglass/build/design). The engine puts the client's
-   own colours in a :root block above this: --acc (his accent), --acc-dk, --acc-lt (the accent on dark grounds),
-   --acc-deep (the accent on light grounds), --acc-ink (words on the accent), the footer's colours and three land shades. */
 
 @font-face { font-family: "Anton"; src: url("/assets/fonts/anton.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("/assets/fonts/inter-var.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
@@ -53,13 +49,11 @@ section[id] { scroll-margin-top: var(--hdr); }
 @media (min-width: 640px) { .wrap { padding: 0 32px; } }
 @media (min-width: 1024px) { .wrap { padding: 0 44px; } }
 
-/* ---------- his photo behind the page ---------- */
 .backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
 .backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 9, 11, 0.5) 0%, rgba(8, 9, 11, 0.64) 55%, rgba(8, 9, 11, 0.78) 100%); }
 main, .site-footer { position: relative; z-index: 1; }
 
-/* ---------- type ---------- */
 .h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(36px, 8.4vw, 76px); line-height: 1.02; letter-spacing: 0.005em; color: #fff; text-wrap: balance; }
 .h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(32px, 6.4vw, 58px); line-height: 1.04; letter-spacing: 0.005em; text-wrap: balance; }
 .hl { color: var(--acc-lt); }
@@ -84,7 +78,6 @@ main, .site-footer { position: relative; z-index: 1; }
 .row { margin-top: 52px; }
 .row .h2, .split .h2, .narrow > .h2, .faq-areas .h2 { margin-bottom: 18px; }
 
-/* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; padding: 0 24px; border-radius: 999px; border: 2px solid transparent; font: 800 15px/1.15 var(--body); letter-spacing: 0.07em; text-transform: uppercase; text-decoration: none; text-align: center; cursor: pointer; transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s; }
 .btn:has(.btn__go) { padding-right: 8px; }
 .btn svg { width: 20px; height: 20px; flex: none; }
@@ -100,10 +93,7 @@ main, .site-footer { position: relative; z-index: 1; }
 .sec--paper .btn--line { border-color: var(--text-dark); color: var(--text-dark); }
 .sec--paper .btn--line svg { color: var(--acc-deep); }
 .sec--paper .btn--line .btn__go { color: var(--acc-ink); }
-/* the arrow takes its circle's colour: the rules above that colour a button's icon reached it too, red on red on a
-   light section (Welding Guy's service pages, found 18 Dec 2026) */
 .btn--line .btn__go svg, .sec--paper .btn--line .btn__go svg, .theme-light .btn--line .btn__go svg { color: inherit; }
-/* a button inside his words is a button, not an underlined link */
 .prose .btn { text-decoration: none; font-weight: 800; }
 .btn--ghost { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); color: #fff; }
 .btn--ghost:hover { background: rgba(255, 255, 255, 0.14); }
@@ -122,7 +112,6 @@ main, .site-footer { position: relative; z-index: 1; }
 .pillbtn--line { background: transparent; border: 2px solid rgba(255, 255, 255, 0.4); }
 a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 
-/* ---------- header ---------- */
 .site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 60; transition: background-color 0.25s ease, box-shadow 0.25s ease; }
 .site-header.is-scrolled, body:has(.mobile-nav[data-open="true"]) .site-header { background: rgba(12, 13, 15, 0.94); -webkit-backdrop-filter: saturate(1.2) blur(12px); backdrop-filter: saturate(1.2) blur(12px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08); }
 .hdr { display: flex; align-items: center; gap: 10px; height: var(--hdr); }
@@ -161,8 +150,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
   .gbtn .gicon { width: 22px; height: 22px; }
   .nav-toggle { display: none; }
 }
-/* the menu's own height, never "bottom: 0": the header has a backdrop-filter once scrolled or open, which makes it the box a
-   fixed menu inside it is measured from, so the menu came out 1px tall (2026-12-23) */
 .mobile-nav { display: none; position: fixed; top: var(--hdr); left: 0; right: 0; height: calc(100vh - var(--hdr)); height: calc(100dvh - var(--hdr)); overflow-y: auto; background: var(--ink); border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .mobile-nav[data-open="true"] { display: block; }
 .mobile-nav__in { max-width: 640px; margin: 0 auto; padding: 10px 20px 120px; }
@@ -173,7 +160,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .site-header--bare .pill span { display: none; }
 @media (min-width: 360px) { .site-header--bare .pill span { display: inline; } }
 
-/* ---------- sections and the land line between them ---------- */
 .sec { position: relative; padding: var(--pad) 0; }
 .sec--glass { background: var(--glass); color: #fff; }
 .sec--ink { background: var(--ink); color: #fff; }
@@ -188,7 +174,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .ridge--paper .ridge__fill { fill: var(--paper); }
 .sec--paper .ridge__line { stroke: var(--acc); }
 
-/* ---------- page top ---------- */
 .hero { position: relative; padding: calc(var(--hdr) + 26px) 0 var(--pad); isolation: isolate; }
 .hero__media { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .hero__media img { width: 100%; height: 100%; object-fit: cover; }
@@ -214,14 +199,12 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .chips svg { width: 17px; height: 17px; color: var(--acc-lt); flex: none; }
 .updated { font-size: 15px; color: var(--soft); margin-top: 18px; }
 
-/* the quote card beside the headline */
 .qcard { background: #fff; color: var(--text-dark); border-radius: 18px; padding: 22px 18px 18px; border-top: 6px solid var(--acc); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
 @media (min-width: 480px) { .qcard { padding: 26px 26px 22px; } }
 .qcard__h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 32px; line-height: 1.05; color: var(--ink); }
 .qcard__p { font-size: 15px; color: var(--muted-dark); margin: 8px 0 14px; }
 .qcard__note { font-size: 15px; color: var(--muted-dark); margin-top: 12px; text-align: center; }
 
-/* his GoHighLevel forms: room is kept while a form loads, then the box fits the form itself */
 .ghl-form { container-type: inline-size; background: #f5f6f8; border-radius: 10px; }
 .ghl-form:has(iframe[style*="visibility: visible"]) { background: none; }
 .ghl-form__room { --ghl-h: 811px; min-height: var(--ghl-h); }
@@ -246,7 +229,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .ghl-form:has(iframe[style*="visibility: visible"]) .ghl-form__room,
 .ghl-form:has(iframe[style*="visibility: visible"]) iframe { min-height: 0; }
 
-/* ---------- section heads ---------- */
 .shead { display: flex; flex-direction: column; gap: 20px; margin-bottom: 40px; }
 .shead__p { font-size: 17.5px; line-height: 1.65; color: var(--soft); max-width: 62ch; margin-top: 16px; }
 .sec--paper .shead__p { color: var(--body-dark); }
@@ -254,7 +236,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .shead--center .shead__p { margin-left: auto; margin-right: auto; }
 @media (min-width: 900px) { .shead--side { flex-direction: row; align-items: flex-end; justify-content: space-between; } .shead--side > :last-child { flex: none; } .shead { margin-bottom: 52px; } }
 
-/* ---------- about ---------- */
 .about { display: grid; gap: 44px; }
 @media (min-width: 1024px) { .about { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 80px; align-items: center; } }
 .collage { position: relative; padding: 0 16% 20% 0; max-width: 620px; }
@@ -270,7 +251,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .quote-line { font-size: 19px !important; font-style: italic; color: #fff !important; border-left: 4px solid var(--acc-lt); padding-left: 18px; }
 .sec--paper .quote-line { color: var(--text-dark) !important; border-color: var(--acc-deep); }
 
-/* ---------- services: big photo cards ---------- */
 .scards { display: grid; gap: 20px; }
 @media (min-width: 760px) { .scards { grid-template-columns: 1fr 1fr; gap: 24px; } }
 .scard { position: relative; display: grid; border-radius: 20px; overflow: hidden; background: var(--card); color: #fff; text-decoration: none; isolation: isolate; }
@@ -287,7 +267,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .scard__body p { color: var(--soft); font-size: 16.5px; margin: 14px 0 20px; max-width: 46ch; }
 .scard__n { position: absolute; top: 16px; right: 16px; z-index: 2; font: 800 14px/1 var(--body); letter-spacing: 0.08em; color: #fff; background: rgba(8, 9, 11, 0.72); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; padding: 9px 13px; }
 
-/* services index: zigzag rows */
 .zzs { display: grid; gap: 64px; }
 .zz { display: grid; gap: 26px; align-items: center; }
 @media (min-width: 900px) { .zz { grid-template-columns: 1fr 1fr; gap: 64px; } .zz--flip .zz__pic { order: 2; } }
@@ -303,7 +282,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .ticks--dark li { color: var(--text-dark); }
 .ticks--dark svg { color: var(--acc-deep); }
 
-/* ---------- process line ---------- */
 .process { display: grid; gap: 44px; }
 @media (min-width: 1024px) { .process { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 80px; align-items: start; } .process__pic { position: sticky; top: calc(var(--hdr) + 32px); } }
 .process--solo { max-width: 760px; }
@@ -320,7 +298,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .step__p p { color: var(--soft); font-size: 17px; line-height: 1.65; margin-bottom: 10px; }
 .step .pillbtn { margin-top: 8px; }
 
-/* ---------- photos of his jobs ---------- */
 .work { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (min-width: 900px) { .work { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
 .work__item { margin: 0; background: #fff; padding: 8px 8px 0; border-radius: 16px; display: flex; flex-direction: column; }
@@ -329,7 +306,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .work--all { grid-template-columns: 1fr; }
 @media (min-width: 640px) { .work--all { grid-template-columns: 1fr 1fr; gap: 18px; } }
 @media (min-width: 1024px) { .work--all { grid-template-columns: repeat(3, 1fr); gap: 22px; } }
-/* a photo or two left over in the last row sit in the middle, not at the left (two columns of two, three of two) */
 @media (min-width: 640px) and (max-width: 1023px) {
   .work--all { grid-template-columns: repeat(4, 1fr); }
   .work--all > .work__item { grid-column: span 2; }
@@ -349,7 +325,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 @media (min-width: 640px) { .work--2 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 639px) { .work--2 { grid-template-columns: 1fr; } }
 
-/* ---------- reviews ---------- */
 .rcards { display: grid; gap: 18px; }
 @media (min-width: 760px) { .rcards { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1200px) { .rcards { grid-template-columns: repeat(3, 1fr); gap: 22px; } }
@@ -373,7 +348,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .pull blockquote { font-size: 18px; line-height: 1.6; font-style: italic; color: #fff; }
 .pull figcaption { margin-top: 12px; font: 700 14px/1.2 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 
-/* ---------- how did we do ---------- */
 .rate { max-width: 760px; margin: 0 auto; text-align: center; background: var(--card); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 22px; padding: 38px 14px 34px; }
 @media (min-width: 480px) { .rate { padding: 44px 32px 38px; } }
 .rate .h2 { margin-bottom: 10px; }
@@ -397,7 +371,6 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .lead-sm { font-size: 17px; color: var(--soft); }
 .lead-sm a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; color: #fff; text-decoration: underline; text-decoration-color: var(--acc-lt); text-underline-offset: 4px; }
 
-/* ---------- FAQ and service areas ---------- */
 .faq-areas { display: grid; gap: 44px; align-items: start; }
 @media (min-width: 1024px) { .faq-areas { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 64px; } }
 .faq-list { display: grid; gap: 10px; margin-top: 26px; }
@@ -436,10 +409,8 @@ details.faq[open] summary::after { transform: rotate(45deg); }
 .tgroup { margin-top: 26px; }
 .tgroup h3 { font: 800 15px/1.2 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-dark); }
 .towns--list { margin-top: 12px; }
-/* a row of links to his own pages inside his words (Joe Towing's "Other services"): room before the button under it */
 .towns--go { margin: 18px 0 22px; }
 
-/* ---------- service pages ---------- */
 .split { display: grid; gap: 34px; align-items: center; }
 @media (min-width: 900px) { .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; } }
 .split--row { margin-top: 64px; }
@@ -453,7 +424,6 @@ details.faq[open] summary::after { transform: rotate(45deg); }
 .tip .tip__h { font: 800 15px/1.2 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--acc-deep); margin-bottom: 6px; }
 .mcards { display: grid; gap: 18px; }
 @media (min-width: 960px) { .mcards { grid-template-columns: repeat(3, 1fr); gap: 22px; } }
-/* three to a row: cards in a short last row sit in the middle, not to the left of an empty space */
 @media (min-width: 960px) {
   .mcards { grid-template-columns: repeat(6, 1fr); }
   .mcards > * { grid-column: span 2; }
@@ -478,11 +448,9 @@ details.faq[open] summary::after { transform: rotate(45deg); }
 .mcard__body { padding: 22px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
 .mcard__body h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 28px; line-height: 1.04; }
 .mcard__body p { color: var(--soft); font-size: 16px; flex: 1; }
-/* a card's small print under its list (LG's turnover card: what goes through licensed partners) */
 .mcard__body .mcard__note { flex: none; font-size: 15px; }
 @media (min-width: 600px) and (max-width: 959px) { .mcard { flex-direction: row; } .mcard__pic { width: 42%; flex: none; } .mcard__pic img { height: 100%; aspect-ratio: auto; } }
 
-/* contact */
 .ccards { display: grid; gap: 16px; }
 @media (min-width: 640px) { .ccards { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1100px) { .ccards { grid-template-columns: repeat(4, 1fr); } }
@@ -494,25 +462,19 @@ details.faq[open] summary::after { transform: rotate(45deg); }
 .ccard p:not(:last-child) { flex: 0 0 auto; }
 .ccard__big { display: inline-flex; align-items: center; min-height: 44px; font: 800 23px/1.1 var(--body); color: #fff; text-decoration: none; }
 
-/* closing call to action */
 .cta { text-align: center; max-width: 820px; margin-inline: auto; }
 .cta p { font-size: 18px; color: var(--soft); margin-top: 16px; }
-.cta .eyebrow { margin-top: 0; } /* the space above sits in the section's own padding: 16px more made a 154px blank on Eugene's Services page */
-.cta .ticks { display: inline-grid; text-align: left; } /* the list block sits centred, its lines start at the ticks */
-.cta .actions { justify-content: center; }
+.cta .eyebrow { margin-top: 0; } .cta .ticks { display: inline-grid; text-align: left; } .cta .actions { justify-content: center; }
 
-/* privacy and texting terms */
 .legal { color: var(--body-dark); }
 .legal h2 { font: 800 23px/1.3 var(--body); color: var(--text-dark); margin: 38px 0 10px; }
 .legal h2:first-child { margin-top: 0; }
-/* a smaller heading inside his legal text (Joe Towing's privacy page: "Who we are" under "What we collect and why") */
 .legal h3 { font: 800 18.5px/1.35 var(--body); color: var(--text-dark); margin: 28px 0 8px; }
 .legal p, .legal li { font-size: 16.5px; line-height: 1.7; }
 .legal p + p, .legal ul { margin-top: 12px; }
 .legal ul { padding-left: 22px; list-style: disc; }
 .legal li + li { margin-top: 6px; }
 
-/* ---------- footer ---------- */
 .foot-art { line-height: 0; }
 .land { width: 100%; height: clamp(110px, 20.8vw, 420px); }
 .land__far { fill: var(--land-1); }
@@ -548,7 +510,6 @@ a.foot__item:hover span { text-decoration: underline; text-underline-offset: 4px
 .footer-legal a { display: inline-flex; align-items: center; min-height: 44px; color: var(--foot-fg); text-decoration: none; }
 .footer-legal a:hover { text-decoration: underline; }
 
-/* ---------- call bar, floating call button, chat ---------- */
 .float-call { display: none; }
 @media (min-width: 1024px) {
   .float-call { position: fixed; left: 22px; bottom: 22px; z-index: 55; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 18px; border-radius: 999px; background: var(--acc); color: var(--acc-ink); text-decoration: none; font: 800 16px/1 var(--body); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
@@ -568,7 +529,6 @@ body:has(.mobile-nav[data-open="true"]) .lmc-root { display: none; }
 .is-bare main > .sec:first-child { padding-top: calc(var(--hdr) + 44px); }
 .site-header--bare .hdr__cta { display: flex; }
 
-/* the home page's process: three steps in a row on a computer, a big outlined number on each */
 .process--solo .step__n { display: none; }
 .step__big { display: block; font-family: var(--display); font-size: 76px; line-height: 0.9; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.5); margin: -6px 0 14px; }
 @media (min-width: 900px) {
@@ -578,8 +538,6 @@ body:has(.mobile-nav[data-open="true"]) .lmc-root { display: none; }
   .process--solo .step { padding: 58px 0 0; }
   .process--solo .step__big { font-size: 104px; }
 }
-/* four or five steps (Joe Towing's): two to a row on a small computer, all in one row on a wide one, so the last
-   step never stands alone under the line */
 @media (min-width: 900px) and (max-width: 1199.98px) {
   .process--solo .steps:has(> .step:nth-child(4):last-child) { grid-template-columns: repeat(2, 1fr); }
 }
@@ -593,12 +551,7 @@ body:has(.mobile-nav[data-open="true"]) .lmc-root { display: none; }
 .rate-after { margin-top: 2rem; }
 .sec--fill { min-height: 100vh; min-height: 100svh; }
 
-/* ======================================================================================================================
-   Parts the engine draws for other clients' pages, in the same look
-   ====================================================================================================================== */
 .nw { white-space: nowrap; }
-/* a phone number in words never breaks across two lines ("(502) 702-" over "6706" on Joe Towing's About page);
-   buttons keep wrapping their labels */
 a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .brand__word { font-family: var(--display); text-transform: uppercase; font-size: 26px; line-height: 1; color: #fff; letter-spacing: 0.01em; }
 @media (min-width: 1024px) { .brand__word { font-size: 30px; } }
@@ -623,15 +576,12 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .table table { border-collapse: collapse; width: 100%; font-size: 16px; }
 .table th, .table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line-light); color: var(--body-dark); }
 
-/* the line of a customer's review in the page top */
 .hproof { margin-top: 26px; max-width: 560px; border-left: 4px solid var(--acc-lt); padding: 4px 0 4px 18px; }
 .hproof blockquote { font-size: 17px; line-height: 1.6; font-style: italic; color: #fff; }
 .hproof figcaption { margin-top: 8px; font: 700 13.5px/1.2 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 
-/* why customers call: four short points under the page top */
 .sec--values { padding: calc(var(--pad) * 0.62) 0; }
 .values { display: grid; background: var(--card); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 6px 0; }
-/* one panel, the facts split by thin lines: no box per fact, so a short fact never sits in a half empty box */
 .value { display: flex; gap: 16px; align-items: flex-start; padding: 18px 22px; }
 @media (max-width: 639px) { .value + .value { border-top: 1px solid rgba(255, 255, 255, 0.08); } }
 @media (min-width: 640px) and (max-width: 1099px) { .values { grid-template-columns: 1fr 1fr; } .value:nth-child(even) { border-left: 1px solid rgba(255, 255, 255, 0.08); } }
@@ -641,7 +591,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .value h3 { font: 800 18px/1.3 var(--body); margin-bottom: 6px; }
 .value p { font-size: 15.5px; line-height: 1.55; color: var(--soft); }
 
-/* the words that run across the page: what he does */
 .sec--ticker { padding: 0; background: var(--acc); color: var(--acc-ink); overflow: hidden; }
 .ticker { overflow: hidden; }
 .ticker__track { display: flex; width: max-content; animation: ticker 46s linear infinite; }
@@ -650,42 +599,32 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .ticker li::after { content: ""; width: 10px; height: 10px; margin-left: 34px; background: currentColor; transform: rotate(45deg); opacity: 0.7; }
 @keyframes ticker { to { transform: translateX(-50%); } }
 
-/* the about part's short points */
 .minis { list-style: none; padding: 0; margin: 8px 0 22px; display: grid; gap: 12px; }
 @media (min-width: 640px) { .minis { grid-template-columns: 1fr 1fr; } }
 .minis li { display: flex; gap: 12px; align-items: flex-start; font-size: 15.5px; line-height: 1.5; color: var(--soft); }
 .minis b { color: #fff; }
 .minis__i { width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--acc-lt) 14%, transparent); color: var(--acc-lt); display: grid; place-items: center; flex: none; }
 .minis__i svg { width: 19px; height: 19px; }
-/* the room goes after a button, not before the next one: a second button that wraps to its own line on a phone sat
-   10px in from the first (Joe Towing's "More about us" and "What to expect") */
 .about__copy .btn:not(:last-child) { margin-right: 10px; }
 
-/* services: three cards in a row on a wide screen, the short list on each */
 @media (min-width: 1100px) { .scards--odd { grid-template-columns: repeat(3, 1fr); } .scards--odd .scard__pic img { aspect-ratio: 4 / 5; } .scards--odd .scard__body { padding: 120px 26px 26px; } }
 .scard__ticks { list-style: none; padding: 0; margin: -6px 0 20px; display: grid; gap: 6px; }
 .scard__ticks li { display: flex; gap: 8px; align-items: flex-start; font: 600 15px/1.4 var(--body); color: #fff; }
 .scard__ticks svg { width: 17px; height: 17px; color: var(--acc-lt); flex: none; margin-top: 2px; }
 
-/* the dark call card under the services */
 .callcard { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 30px; background: var(--card); border: 1px solid rgba(255, 255, 255, 0.1); border-left: 6px solid var(--acc); border-radius: 18px; padding: 26px 24px; }
 .callcard__h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(26px, 3vw, 36px); line-height: 1.05; }
 .callcard p { color: var(--soft); font-size: 16.5px; margin-top: 8px; max-width: 60ch; }
 .callcard__btns { display: flex; flex-wrap: wrap; gap: 12px; }
 
-/* how many photos, reviews and contact cards a row holds */
 @media (min-width: 900px) { .work--n3 { grid-template-columns: repeat(3, 1fr); } .work--n2 { grid-template-columns: 1fr 1fr; } }
 .work--n1 { grid-template-columns: 1fr; max-width: 560px; }
 .work--n3 img, .work--n2 img, .work--n1 img { aspect-ratio: 4 / 3; }
 @media (max-width: 899px) { .work--n3 { grid-template-columns: 1fr; } .work--n3 img { aspect-ratio: 4 / 3; } }
 .rcards--n1 { max-width: 680px; margin: 0 auto; grid-template-columns: 1fr !important; }
 @media (min-width: 760px) { .rcards--n2 { grid-template-columns: 1fr 1fr !important; max-width: 980px; margin: 0 auto; } }
-/* one or two review cards keep their own columns: the placement above for three to a row put the first of two in the
-   right half with the second under it, and one card 44px off its middle (Turcios' and Rehner's pages, found 18 Dec 2026) */
 .rcards--n1 > *, .rcards--n2 > * { grid-column: auto !important; }
 @media (min-width: 1100px) { .ccards--n3 { grid-template-columns: repeat(3, 1fr); } .ccards--n2 { grid-template-columns: 1fr 1fr; } }
-/* five contact cards or more (Joe Towing's home page: phone, text, hours, the towns, reviews): a short last row sits in
-   the middle, as the service and review cards do; four cards keep the same widths as before */
 @media (min-width: 640px) and (max-width: 1099.98px) {
   .ccards--n4 { grid-template-columns: repeat(4, 1fr); }
   .ccards--n4 > * { grid-column: span 2; }
@@ -700,19 +639,13 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 }
 .ccard p a:not(.ccard__big) { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--acc-lt); text-underline-offset: 4px; }
 
-/* a town's page: the few facts about it */
 .lead-block { max-width: 860px; }
 .lead-block .prose { margin-top: -8px; }
 .facts { display: grid; gap: 14px; margin-top: 36px; }
 @media (min-width: 640px) { .facts { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
-.fact { display: flex; flex-direction: column; justify-content: center; background: var(--card); border: 1px solid rgba(255, 255, 255, 0.08); border-top: 4px solid var(--acc); border-radius: 16px; padding: 20px 22px; } /* a row's tiles share one height: a two-line label beside a one-line one left a 75px blank under it (Tint Pros' Nice page at 820px) */
-.fact b { display: block; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(28px, 3vw, 38px); line-height: 1.05; color: #fff; }
+.fact { display: flex; flex-direction: column; justify-content: center; background: var(--card); border: 1px solid rgba(255, 255, 255, 0.08); border-top: 4px solid var(--acc); border-radius: 16px; padding: 20px 22px; } .fact b { display: block; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(28px, 3vw, 38px); line-height: 1.05; color: #fff; }
 .fact span { display: block; margin-top: 8px; font-size: 15.5px; color: var(--soft); }
 
-/* short points as cards */
-/* his points as open columns, not boxes: they are short and uneven (Joe Towing's "What you drive" beside "Where you
-   are"), and a box stretched to its tallest neighbour stood half empty (the layout check's HOLE); three to a row when
-   there are three */
 .points { display: grid; gap: 30px 40px; }
 @media (min-width: 640px) { .points { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1100px) { .points { grid-template-columns: repeat(4, 1fr); } .points:has(> .point:nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); } }
@@ -722,10 +655,11 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .point h3 { font: 800 18px/1.3 var(--body); margin-bottom: 6px; }
 .point p { font-size: 15.5px; color: var(--soft); }
 
-/* towns as cards, each to its own page */
 .tcards { display: grid; gap: 14px; }
 @media (min-width: 640px) { .tcards { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1024px) { .tcards { grid-template-columns: repeat(3, 1fr); gap: 18px; } }
+@media (min-width: 640px) and (max-width: 1023px) { .tcards > .tcard:last-child:nth-child(2n + 1) { grid-column: 1 / -1; } }
+@media (min-width: 1024px) { .tcards > .tcard:last-child:nth-child(3n + 1) { grid-column: 2; } }
 .tcard { position: relative; display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid var(--line-light); border-radius: 16px; padding: 20px 56px 20px 20px; color: var(--text-dark); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
 .tcard:hover { border-color: var(--acc-deep); transform: translateY(-2px); }
 .tcard__h { display: flex; align-items: center; gap: 8px; font: 800 18px/1.25 var(--body); }
@@ -734,7 +668,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .tcard__go { position: absolute; right: 16px; top: 18px; width: 30px; height: 30px; border-radius: 50%; background: var(--acc); color: var(--acc-ink); display: grid; place-items: center; }
 .tcard__go svg { width: 15px; height: 15px; }
 .faq-areas--towns { align-items: center; }
-/* his FAQ with no towns beside it (Welding Guy's names none): one centred column, not half the page left empty */
 .faq-areas--solo { max-width: 900px; }
 .faq-areas--solo > div:empty { display: none; }
 @media (min-width: 1024px) { .faq-areas--solo { grid-template-columns: minmax(0, 1fr); } }
@@ -744,17 +677,12 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .pull--paper blockquote { color: var(--text-dark); }
 .pull--paper figcaption { color: var(--muted-dark); }
 
-/* footer: his towns in two columns */
 .footer-towns { columns: 2; column-gap: 18px; }
 .footer-towns a { font-weight: 500; }
-/* long names (LG's counties) wrap inside two columns: one column then */
 .footer-towns--1 { columns: 1; }
-/* a town never splits across the two columns (the second column started a few pixels higher) */
 .footer-towns li { break-inside: avoid; }
-/* a number in the hours note never breaks across two lines */
 .foot__towns a[href^="tel:"] { white-space: nowrap; }
 
-/* lead forms that are not GoHighLevel's: the quote form that opens the texting app, the private form to lumen-mail */
 .qcard .form, .rate__panel .form { display: grid; gap: 14px; text-align: left; }
 .form label, .form .field > span, .form legend { display: block; font: 700 15px/1.3 var(--body); color: var(--text-dark); margin-bottom: 6px; }
 .form input:not([type="checkbox"]):not([type="radio"]), .form textarea, .form select { width: 100%; min-height: 50px; padding: 12px 14px; border: 1.5px solid #c9ced5; border-radius: 10px; background: #fff; color: var(--text-dark); font: 400 16px/1.4 var(--body); }
@@ -772,16 +700,13 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .form [data-state="err"] { color: #b3261e; }
 .form .form__row { display: grid; gap: 14px; }
 @media (min-width: 480px) { .form .form__row--2 { grid-template-columns: 1fr 1fr; } }
-/* on a phone, a form that texts (Joe Towing's) shows "Text it to us" first and its own button as the second choice */
 .form .js-sms { text-decoration: none; }
 .form button[type="submit"].btn--outline { background: transparent; color: var(--text-dark); border: 1.5px solid #c9ced5; }
 
-/* the 404 page fills the screen */
 .sec--fill-hero { min-height: 70vh; }
 
-/* ---------- the weekly blog's pages (lumen-demo-bot blog/render.mjs and blog/blog.css), in this look ---------- */
 :root {
-  --c-accent: var(--acc); --c-accent-lt: var(--acc-lt); --c-accent-ink: var(--acc-deep); --c-paper: var(--paper); --c-line: var(--line-light);
+  --c-accent: var(--acc); --c-accent-lt: #fff; --c-accent-ink: var(--acc-deep); --c-paper: var(--paper); --c-line: var(--line-light);
   --c-surface: #fff; --c-on-dark: var(--soft); --c-on-dark-muted: var(--muted); --c-muted: var(--muted-dark); --font-body: var(--body);
   --header-h: var(--hdr); --radius: 16px; --fw-bold: 750; --ls-caps: 0.08em; --shadow-sm: 0 2px 10px -4px rgba(15, 19, 24, 0.2);
   --sp-2: 0.5rem; --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem; --sp-7: 2.75rem; --sp-8: 4rem; --sp-9: 5.5rem;
@@ -797,13 +722,11 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .blog-list .blog-card h2 a { color: var(--text-dark); }
 .blog-card { color: var(--text-dark); }
 
-/* service cards with long words: the photo on top, whole, the words below it on the card colour */
 .scards--stack .scard { grid-template-rows: auto 1fr; }
 .scards--stack .scard > .scard__pic { grid-area: 1 / 1; }
 .scards--stack .scard > .scard__body { grid-area: 2 / 1; align-self: stretch; position: relative; margin-top: -48px; padding: 48px 24px 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 0%, transparent) 0, var(--card) 48px); }
 .scards--stack .scard__pic img, .scards--stack.scards--odd .scard__pic img { aspect-ratio: 4 / 3; }
 .scards--stack .scard__body .pillbtn { margin-top: auto; }
-/* an odd count of service cards: the cards in the last row sit in the middle, not to the left of an empty space */
 @media (min-width: 760px) and (max-width: 1099.98px) {
   .scards--stack.scards--odd { grid-template-columns: repeat(4, 1fr); }
   .scards--stack.scards--odd > .scard { grid-column: span 2; }
@@ -817,32 +740,23 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 }
 @media (min-width: 1024px) { .scards--stack .scard > .scard__body, .scards--stack.scards--odd .scard > .scard__body { padding: 48px 28px 28px; } }
 .tcard__more { display: block; margin-top: 12px; font: 800 13px/1.35 var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--acc-deep); }
-/* a page top that sits on a bright part of the photo (sky, a white wall) keeps its words readable */
 .hero:not(.hero--home)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8, 9, 11, 0.5) 0%, rgba(8, 9, 11, 0.22) 60%, rgba(8, 9, 11, 0.06) 100%); }
 @media (max-width: 759px) { .hero:not(.hero--home)::before { background: rgba(8, 9, 11, 0.34); } }
 
-/* review cards that slide in (design.json reviewsSlide): site.js adds .reveal, so without the script they simply show */
 [data-slide] > .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.6s ease, transform 0.6s ease; }
 [data-slide] > .reveal.is-in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { [data-slide] > .reveal { opacity: 1; transform: none; transition: none; } }
 
-/* the words his number spells, beside it in the phone pill (design.json phoneWord), on screens with room for them */
 .pill-phone__word { display: none; font-weight: 800; letter-spacing: 0.06em; color: var(--acc-lt); padding-left: 9px; margin-left: 2px; border-left: 1px solid rgba(255, 255, 255, 0.28); }
-/* beside his number wherever the header shows it with room: from 768px until the menu joins the header, then from 1280px */
 @media (min-width: 768px) and (max-width: 1239.98px), (min-width: 1280px) { .pill-phone__word { display: inline; } }
 
-/* his logo in place of his name set large across the footer (design.json footLogo) */
 .foot__name--logo { line-height: 0; }
 .foot__name--logo img { display: block; width: auto; height: clamp(110px, 16vw, 190px); }
 
-/* his company line in place of the plain copyright line (read from his old footer: Welding Guy's); on the review page,
-   which has no footer, it sits alone in a dark band */
 .site-footer--bare { position: relative; background: var(--ink); padding: 16px 0 20px; text-align: center; }
 .site-footer--bare .footer-company { font-size: 14.5px; color: var(--soft); }
 .footer-company a { color: inherit; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
 
-/* a logo drawn for a white ground (design.json header "light", LG Depot): the bar at the top is white on every page, with
-   dark words, and the logo shows as he has it, never recoloured */
 .site-header--light, .site-header--light.is-scrolled, body:has(.mobile-nav[data-open="true"]) .site-header--light { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 0 rgba(15, 19, 24, 0.1), 0 10px 28px -12px rgba(0, 0, 0, 0.45); }
 .site-header--light .pill { color: var(--text-dark); border-color: rgba(15, 19, 24, 0.3); }
 .site-header--light .pill:hover { border-color: var(--text-dark); }
@@ -859,9 +773,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
   .site-header--light .gbtn { box-shadow: inset 0 0 0 1.5px rgba(15, 19, 24, 0.22); }
 }
 
-/* his slideshow (LG Depot, settled 2026-11-11): one job photo at a time in a white frame, right under the top of the
-   home page, below the quote form; it moves on every 5 seconds while on screen, and never for a visitor who asks for
-   less motion */
 .slides-wrap { display: grid; gap: 28px; align-items: center; }
 @media (min-width: 1024px) { .slides-wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; } }
 .slides-wrap__head .shead { margin-bottom: 0; }
@@ -883,7 +794,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .is-paused .slides__btn .i-play { display: block; }
 @media (prefers-reduced-motion: reduce) { .slide, .slide.is-active { transition: none; } }
 
-/* his own job photos under a service page's words (LG Depot, "From a recent job"): one row, in white frames */
 .jobrow { margin-top: 44px; }
 .jobrow__h { font: 800 15px/1.3 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dark); margin: 0 0 14px; }
 .jobrow__pics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 900px; }
@@ -894,8 +804,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .jobrow .work__item { padding-bottom: 8px; box-shadow: 0 14px 34px -16px rgba(15, 19, 24, 0.45); border: 1px solid var(--line-light); }
 .jobrow__cap { margin: 12px 0 0; font-size: 15px; color: var(--body-dark); }
 
-/* a card his old grid gave the whole row (LG Depot's turnover card) takes the whole row, its list three across on a computer;
-   the card before it, alone in its row, sits in the middle; its address (#turnover) lands clear of the bar at the top */
 .mcards > .mcard--wide { grid-column: 1 / -1; scroll-margin-top: calc(var(--hdr) + 2rem); }
 @media (min-width: 960px) {
   .mcard--wide .ticks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 28px; }
@@ -903,34 +811,25 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
   .mcards > :nth-child(3n+1):nth-last-child(3):has(+ * + .mcard--wide:last-child) { grid-column: 2 / span 2; }
 }
 
-/* his email in the footer's contact row: it may break after the @ on a narrow phone */
 .foot__item--mail span { overflow-wrap: anywhere; }
-/* his name beside a logo mark whose own lettering is too small for the bar (Rehner) */
 .brand__word--beside { margin-left: 12px; font-size: 22px; line-height: 1.05; max-width: 11ch; }
 @media (min-width: 1024px) { .brand__word--beside { font-size: 24px; } }
-/* one line only where the menu leaves room for it (a 1280px laptop pushed the bar 21px past the edge) */
 @media (min-width: 1440px) { .brand__word--beside { font-size: 26px; max-width: none; } }
+.brand__word--lines { font-size: clamp(17px, 5.6vw, 22px); max-width: none; }
+.brand__word--lines > span { display: block; white-space: nowrap; }
+@media (max-width: 479.98px) { .site-header--bare:has(.brand__word--lines) .pill span { display: none; } }
+@media (min-width: 1440px) { .brand__word--lines { font-size: 26px; } .brand__word--lines > span { display: inline; } }
 .site-header--light .brand__word { color: var(--text-dark); }
 
-/* cards his old grid gave half a row, two to a row above the rest (design.json cards.twoUp, Rehner) */
 .mcards--two { margin-bottom: 18px; }
 @media (min-width: 760px) {
   .mcards.mcards--two { grid-template-columns: 1fr 1fr; }
   .mcards.mcards--two > .mcard:nth-child(n) { grid-column: auto; }
 }
 @media (min-width: 960px) { .mcards--two { margin-bottom: 22px; } }
-/* the icon his old card carried, on a card with no photo (design.json cards.icons) */
 .mcard__icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--acc); }
 .mcard__icon svg { width: 24px; height: 24px; }
 
-/* ======================================================================================================================
-   The light look (design.json "theme": "light"; Suncoast Floors asked on his call for a white site with light orange and
-   light blue): the same parts on white. His photo stays behind every page under a white veil, sections take his light
-   blue (--tint-1) and a light wash of his accent (--tint-2, also --paper), words are his dark colour (--text-dark), and
-   marked words his own colour (--hl). The engine works the colours out (design/colors.cjs lightPalette), each word
-   colour 4.5:1 or better on all three grounds. Parts that stay dark on purpose (a photo card's shaded foot, the phone
-   menu, the call bar) keep their light words.
-   ====================================================================================================================== */
 .theme-light { --glass: rgba(255, 255, 255, 0.9); --card: #fff; --soft: var(--body-dark); --muted: var(--muted-dark); background: #fff; color: var(--text-dark); }
 .theme-light :is(.mobile-nav, .site-footer--bare, .scards:not(.scards--stack) .scard, .process__pic, .slide) { --soft: #e6e8eb; --muted: #b9bec6; }
 .theme-light .backdrop::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.55) 100%); }
@@ -941,7 +840,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .theme-light .ridge--ink .ridge__fill { fill: var(--tint-1); }
 .theme-light .ridge__line { stroke: var(--acc); }
 
-/* type and links */
 .theme-light .h1, .theme-light .kicker { color: var(--text-dark); }
 .theme-light .hl, .theme-light .sec--paper .hl, .theme-light .qcard .hl, .theme-light .areas .hl { color: var(--hl); }
 .theme-light :is(.eyebrow, .kicker)::before { background: var(--acc-deep); }
@@ -952,7 +850,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .theme-light .pull, .theme-light .hproof { border-color: var(--acc-deep); }
 .theme-light .minis b, .theme-light .rcard__by b, .theme-light .fact b, .theme-light .ccard__big { color: var(--text-dark); }
 
-/* buttons */
 .theme-light .btn--line { border-color: var(--text-dark); color: var(--text-dark); }
 .theme-light .btn--line:hover { background: rgba(11, 36, 82, 0.06); }
 .theme-light .btn--line svg { color: var(--acc-deep); }
@@ -960,7 +857,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .theme-light .pillbtn:not(.pillbtn--line), .theme-light .btn--dark { background: var(--text-dark); }
 .theme-light .pillbtn--line { border-color: rgba(11, 36, 82, 0.35); color: var(--text-dark); }
 
-/* the page top: his photo behind a white veil, darker words */
 .theme-light .hero__media::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.8) 45%, rgba(255, 255, 255, 0.94) 100%); }
 @media (min-width: 1024px) { .theme-light .hero__media::after { background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.84) 46%, rgba(255, 255, 255, 0.35) 100%); } }
 .theme-light .hero--home::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.74) 50%, rgba(255, 255, 255, 0.9)); }
@@ -974,7 +870,6 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .theme-light .qcard { box-shadow: 0 26px 60px -20px rgba(11, 36, 82, 0.38); }
 .theme-light .qcard__h { color: var(--text-dark); }
 
-/* cards on white: a thin line and a soft shadow in place of the dark card colour */
 .theme-light :is(.rcard, .mcard, .ccard, .fact, .values, .rate, .callcard) { border-color: var(--line-light); box-shadow: 0 18px 40px -28px rgba(11, 36, 82, 0.45); }
 .theme-light .mcard { color: var(--text-dark); }
 .theme-light .value + .value { border-color: var(--line-light); }
@@ -989,17 +884,14 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .theme-light .collage__small { box-shadow: 0 22px 50px -18px rgba(11, 36, 82, 0.45); }
 .theme-light .fact { border-top-color: var(--acc); }
 
-/* his steps on his light blue */
 .theme-light .step__mark { background: #fff; border-color: var(--acc); box-shadow: 0 0 0 6px color-mix(in srgb, var(--acc) 22%, transparent); }
 .theme-light .steps::before { background: linear-gradient(180deg, var(--acc), color-mix(in srgb, var(--acc) 25%, transparent)); }
 @media (min-width: 900px) { .theme-light .process--solo .steps::before { background: linear-gradient(90deg, var(--acc), color-mix(in srgb, var(--acc) 25%, transparent)); } }
 .theme-light .step__big { -webkit-text-stroke: 1.5px rgba(11, 36, 82, 0.32); }
 
-/* how did we do */
 .theme-light .rate__star { border-color: var(--line-light); background: #fff; }
 .theme-light .rate__star.is-lit { border-color: rgba(245, 179, 1, 0.7); }
 .theme-light .rate__panel { border: 1px solid var(--line-light); }
 
-/* a list of names (the brands he carries, Suncoast): a row of name tiles, words only */
 .namerow { list-style: none; padding: 0; margin: 22px 0 6px; display: flex; flex-wrap: wrap; gap: 12px; }
 .namerow li { display: flex; align-items: center; min-height: 64px; padding: 12px 22px; background: #fff; border: 1px solid var(--line-light); border-radius: 14px; box-shadow: 0 14px 30px -24px rgba(11, 36, 82, 0.5); font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.05; letter-spacing: 0.01em; color: var(--text-dark); }
