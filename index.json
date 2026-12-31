@@ -5848,5 +5848,36 @@
   "file": "roofing/2c6504d4c0c1.webp",
   "from": "Heartland General Contractors",
   "date": "2026-12-31"
+ },
+ {
+  "id": "d2ca9520053a",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Air conditioning repair",
+  "words": [
+   "air",
+   "conditioning",
+   "repair"
+  ],
+  "scene": "an outdoor air conditioner condenser unit beside a house wall",
+  "file": "hvac/d2ca9520053a.webp",
+  "from": "Elite Air Heating & Cooling",
+  "date": "2026-12-31"
+ },
+ {
+  "id": "dc47822c3156",
+  "family": "hvac",
+  "kind": "svc",
+  "title": "Heat pumps and mini splits",
+  "words": [
+   "heat",
+   "mini",
+   "pump",
+   "split"
+  ],
+  "scene": "a white ductless mini split unit mounted high on a bedroom wall",
+  "file": "hvac/dc47822c3156.webp",
+  "from": "Elite Air Heating & Cooling",
+  "date": "2026-12-31"
  }
 ]
