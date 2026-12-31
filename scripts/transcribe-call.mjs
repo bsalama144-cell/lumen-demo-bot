@@ -144,16 +144,17 @@ async function whisper({ account, token, audio, language }, attempt = 1) {
 }
 
 // Whisper on this machine's own processor. Returns the same lines as the Workers AI path.
-function localWhisper(src, dir, language) {
+// from: start at that second, for a second reading of one stretch (LOCAL_WHISPER_MODEL names the other model).
+function localWhisper(src, dir, language, from = 0) {
   const wav = path.join(dir, "whole.wav");
-  run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", src, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav]);
+  run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...(from ? ["-ss", String(from)] : []), "-i", src, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav]);
   const out = path.join(dir, "local.json");
   const here = path.dirname(fileURLToPath(import.meta.url));
   const r = spawnSync("bash", [path.join(here, "transcribe-local.sh"), wav, out, language], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.error || r.status !== 0) fail(`local Whisper failed: ${String(r.error || r.stderr || "").slice(-400)}`);
   let j;
   try { j = JSON.parse(fs.readFileSync(out, "utf8")); } catch (e) { fail(`local Whisper wrote no result: ${e.message}`); }
-  return { lines: linesFrom({ segments: j.segments }, 0), model: `faster-whisper ${j.model} (this machine)`, language: j.language || "" };
+  return { lines: linesFrom({ segments: j.segments }, from), model: `faster-whisper ${j.model} (this machine)`, language: j.language || "" };
 }
 
 // may a call this long go to Workers AI and leave the chats their share? With no count of what is used, Cloudflare decides
@@ -169,6 +170,7 @@ async function main() {
   const location = String(process.env.GHL_LOCATION_ID || "bPeNoF2IkR5JPolb6ofW").trim();
   const language = String(process.env.LANGUAGE || "").trim();
   const engine = pickEngine(process.env.ENGINE);
+  const from = Math.max(0, Math.floor(Number(process.env.FROM_SECOND) || 0));
   if (!ghl) fail("GHL_TOKEN not set");
   if (engine !== "local" && (!cf || !account)) fail("CF_AI_TOKEN or CLOUDFLARE_ACCOUNT_ID not set");
   if (language && !/^[a-z]{2,3}$/.test(language)) fail("LANGUAGE must be a code such as en or es");
@@ -222,7 +224,7 @@ async function main() {
     console.log(`piece ${i + 1}: ${clock(cuts[i])} to ${clock(cuts[i + 1])}, ${(audio.length / 1048576).toFixed(1)} MB sent, ${got.length} lines, language ${lang || "not given"}`);
   }
   if (local) {
-    const got = localWhisper(src, dir, language);
+    const got = localWhisper(src, dir, language, from);
     lines = got.lines;
     languages = [got.language];
     words = lines.reduce((n, l) => n + l.replace(/^\[\d+:\d+\] /, "").split(/\s+/).filter(Boolean).length, 0);

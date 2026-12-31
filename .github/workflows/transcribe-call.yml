@@ -19,6 +19,8 @@ on:
       location_id: { description: "Sub-account the call is in; empty is the Lumen sub-account", required: false, default: "" }
       language: { description: "Language code such as en or es; empty lets Whisper tell", required: false, default: "" }
       engine: { description: "local (this machine's Whisper, free) unless one call cannot wait: workers-ai or auto spend the free allowance the client chats and demo logos live on", required: false, default: "local" }
+      local_model: { description: "Second reading with engine local: another Whisper model, such as large-v3", required: false, default: "" }
+      from_second: { description: "Second reading with engine local: start at this second of the recording", required: false, default: "" }
       seal_to: { description: "The thread's public key from scripts/seal.mjs keys, PEM in base64: the transcript is sealed to it", required: true }
 
 env:
@@ -66,6 +68,8 @@ jobs:
           GHL_LOCATION_ID: ${{ inputs.location_id || 'bPeNoF2IkR5JPolb6ofW' }}
           LANGUAGE: ${{ inputs.language }}
           ENGINE: ${{ inputs.engine }}
+          LOCAL_WHISPER_MODEL: ${{ inputs.local_model }}
+          FROM_SECOND: ${{ inputs.from_second }}
         run: node scripts/transcribe-call.mjs "$MESSAGE_ID" out
 
       - name: Seal the transcript
