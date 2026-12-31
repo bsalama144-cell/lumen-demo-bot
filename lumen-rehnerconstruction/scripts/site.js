@@ -192,7 +192,9 @@
           .then(function () { button.disabled = false; button.textContent = label; });
         return;
       }
-      if (!canText) {
+      var tablet = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+        (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent));
+      if (!canText || tablet) {
         var phoneField = form.querySelector('[name="phone"]');
         if (get('phone').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) {
           setStatus(status, 'err', 'Please check your phone number. It needs all 10 digits, area code first.');
@@ -205,7 +207,7 @@
         sendButton.textContent = 'Sending...';
         fetch(MAIL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
           site: SITE_ID, kind: 'quote', page: window.location.pathname, name: get('name'), phone: get('phone'),
-          need: [get('service'), get('message'), get('where') && 'Address or town: ' + get('where')].filter(Boolean).join(' | '),
+          need: [get('service'), get('where') && 'Address or town: ' + get('where'), get('message')].filter(Boolean).join(' | '),
           hp: get('hp') || '', ms: Date.now() - loadedAt }) })
           .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.ok) throw new Error('rejected'); }); })
           .then(function () { form.reset(); setStatus(status, 'ok', OK + ' In a hurry? Call ', true, '.'); })
