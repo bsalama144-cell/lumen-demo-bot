@@ -122,8 +122,8 @@ a:hover > .pillbtn i, .pillbtn:hover i { transform: translateX(3px); }
 .site-header.is-scrolled, body:has(.mobile-nav[data-open="true"]) .site-header { background: rgba(12, 13, 15, 0.94); -webkit-backdrop-filter: saturate(1.2) blur(12px); backdrop-filter: saturate(1.2) blur(12px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08); }
 .hdr { display: flex; align-items: center; gap: 10px; height: var(--hdr); }
 .brand { display: flex; align-items: center; flex: none; min-height: 44px; margin-right: auto; }
-.brand__logo { height: 38px; width: auto; }
-@media (min-width: 1024px) { .brand__logo { height: 50px; } }
+.brand__logo { height: 54px; width: auto; }
+@media (min-width: 1024px) { .brand__logo { height: 74px; } }
 .nav { display: none; }
 .hdr__cta { display: none; align-items: center; gap: 10px; flex: none; }
 .gbtn { display: none; }
