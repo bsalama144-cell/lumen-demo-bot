@@ -192,6 +192,27 @@
           .then(function () { button.disabled = false; button.textContent = label; });
         return;
       }
+      if (!canText) {
+        var phoneField = form.querySelector('[name="phone"]');
+        if (get('phone').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) {
+          setStatus(status, 'err', 'Please check your phone number. It needs all 10 digits, area code first.');
+          phoneField.focus();
+          return;
+        }
+        var sendButton = form.querySelector('button[type="submit"]');
+        var sendLabel = sendButton.textContent;
+        sendButton.disabled = true;
+        sendButton.textContent = 'Sending...';
+        fetch(MAIL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          site: SITE_ID, kind: 'quote', page: window.location.pathname, name: get('name'), phone: get('phone'),
+          need: [get('service'), get('message'), get('where') && 'Address or town: ' + get('where')].filter(Boolean).join(' | '),
+          hp: get('hp') || '', ms: Date.now() - loadedAt }) })
+          .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.ok) throw new Error('rejected'); }); })
+          .then(function () { form.reset(); setStatus(status, 'ok', OK + ' In a hurry? Call ', true, '.'); })
+          .catch(function () { setStatus(status, 'err', 'That did not go through. Please call or text us at ', true, '.'); })
+          .then(function () { sendButton.disabled = false; sendButton.textContent = sendLabel; });
+        return;
+      }
       if (!canText) { setStatus(status, 'ok', 'Call or text us at ', true, '.'); return; }
       var lines = ["Hi, this is " + get('name') + ". I'd like to get a quote.", get('service') && "It's for " + get('service') + ".", get('message'),
         get('where') && "I'm at " + get('where') + ".", "You can reach me at " + get('phone') + ". Thanks!"];
