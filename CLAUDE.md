@@ -10,6 +10,7 @@ Anyone can read the files, branches, commit messages, pull requests and run logs
 ## Where things are
 - .github/workflows/build-demo.yml: the demo build. The fast build (scripts/ fills template/ from one Claude answer) makes nearly every demo. The agent build (AGENT_BUILD.md, on the old layout in reference/) runs only when the fast build fails.
 - template/, scripts/fill.mjs, scripts/fast-schema.mjs, scripts/fast-rules.mjs: the template and the rules for its words and photos. Paying clients' sites start from the same template.
+- scripts/budget.mjs, scripts/ai-used.mjs: who may draw from Cloudflare's free AI allowance, 10,000 a day for the whole account. The last 1,000 are for the chats on client sites, and the 3,500 before that for the logos of real demos. A dry run spends it too, so a batch of them ends with names in type instead of drawn logos.
 - build-client.yml, client-go-live.yml: a paying client's draft and his go-live. pages/ then makes it a multi-page site (pages/README.md).
 - scripts/check-phone.mjs, scripts/check-layout.mjs, pages/check-pages.mjs: the phone, layout and page checks.
 - blog/, blog-worker/, blog-weekly.yml: the weekly client blog.

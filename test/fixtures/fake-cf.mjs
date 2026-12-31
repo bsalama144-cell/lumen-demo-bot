@@ -5,6 +5,8 @@
 //   draws      every drawing comes back, and the reader reads the logo as FAKE_CF_NAME and finds no letters in a picture
 //   misspells  every drawing comes back, and the reader reads every logo wrong and finds letters in every picture
 //   runs-out   the first FAKE_CF_ALLOW calls answer as misspells, every one after as used
+// FAKE_CF_LOG, when given, gets one line for every call it was sent: letters (a logo try), picture or read (a read-back)
+import fs from "node:fs";
 import sharp from "sharp";
 
 const picture = await sharp({ create: { width: 1024, height: 1024, channels: 3, background: "#000000" } })
@@ -18,6 +20,7 @@ globalThis.fetch = async (url, { body } = {}) => {
   if (u.hostname.endsWith(".hf.space")) return new Response("Hugging Face is down in tests", { status: 503 });
   if (u.hostname !== "api.cloudflare.com") throw new Error("a test tried to reach " + url);
   calls++;
+  if (process.env.FAKE_CF_LOG) fs.appendFileSync(process.env.FAKE_CF_LOG, (u.pathname.includes("llama") ? "read" : u.pathname.includes("schnell") ? "letters" : "picture") + "\n");
   let mode = process.env.FAKE_CF;
   if (mode === "runs-out") mode = calls <= Number(process.env.FAKE_CF_ALLOW || 0) ? "misspells" : "used";
   if (mode === "used") return json(429, USED);

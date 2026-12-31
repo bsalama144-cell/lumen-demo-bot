@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseSilences, pickCuts, clock, linesFrom, freeDayUsedUp, pickEngine } from "../scripts/transcribe-call.mjs";
+import { parseSilences, pickCuts, clock, linesFrom, freeDayUsedUp, pickEngine, leavesTheChats } from "../scripts/transcribe-call.mjs";
 
 test("pauses pair up, and one still open at the end closes there", () => {
   const log = [
@@ -59,7 +59,7 @@ test("the workflow takes its inputs through env only and keeps the transcript on
   assert.doesNotMatch(runs, /\$\{\{/);
   assert.match(y, /MESSAGE_ID: \$\{\{ inputs\.message_id \}\}/);
   assert.match(y, /permissions:\n      contents: read/);
-  assert.doesNotMatch(y, /CLOUDFLARE_API_TOKEN|contents: write|claude-code-action|ANTHROPIC/);
+  assert.doesNotMatch(y, /contents: write|claude-code-action|ANTHROPIC/);
   assert.match(y, /name: handoff\n          path: out\/\n          retention-days: 1/);
 });
 
@@ -79,6 +79,27 @@ test("a call goes through this machine's Whisper unless Workers AI is asked for 
   assert.equal(pickEngine(" Local "), "local");
   assert.equal(pickEngine(" Auto "), "auto");
   assert.equal(pickEngine("workers-ai"), "workers-ai");
+});
+
+// The chats on client sites answer from the same allowance (scripts/budget.mjs)
+test("a call sent to Workers AI leaves the chats on client sites their share", () => {
+  const left = (used, minutes) => leavesTheChats(used, minutes * 60);
+  assert.equal(left("8533", 10), true); // 10 minutes are 466.3, and the last 1,000 are the chats'
+  assert.equal(left("8534", 10), false);
+  assert.equal(left("0", 180), true);
+  for (const none of [undefined, "", " ", "none"]) assert.equal(left(none, 60), true, "no count: Cloudflare itself refuses when it is used up");
+});
+
+test("the key that reads the count is held by that step alone, and only when Workers AI was asked for", () => {
+  const y = fs.readFileSync(new URL("../.github/workflows/transcribe-call.yml", import.meta.url), "utf8");
+  const steps = y.split(/\n {6}(?=- )/);
+  const holds = steps.filter((s) => s.includes("CLOUDFLARE_API_TOKEN"));
+  assert.equal(holds.length, 1);
+  assert.match(holds[0], /^- name: Read what is left of the free AI allowance\n {8}id: allowance\n {8}if: inputs\.engine != '' && inputs\.engine != 'local'\n {8}continue-on-error: true\n {8}timeout-minutes: 1\n/);
+  assert.match(holds[0], /\n {8}run: node scripts\/ai-used\.mjs >> "\$GITHUB_OUTPUT"/);
+  const call = steps.findIndex((s) => s.startsWith("- name: Transcribe\n"));
+  assert.ok(call > steps.indexOf(holds[0]));
+  assert.match(steps[call], /AI_USED: \$\{\{ steps\.allowance\.outputs\.used \}\}/);
 });
 
 test("a run started with no engine named spends none of the logos' allowance", () => {

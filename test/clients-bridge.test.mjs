@@ -170,7 +170,7 @@ test("the daily question passes only on an answer the AI model itself wrote", ()
   assert.match(broken.out, /FAILED: shop\d+\.com chat answered 502 upstream/);
   const spent = ask({ CHATS_LIST: CHATS, PICK: "5" }, `{ status: 503, body: { error: "quota" } }`);
   assert.equal(spent.code, 1);
-  assert.match(spent.out, /free AI allowance is used up/);
+  assert.match(spent.out, /free AI allowance is used up: it comes back about 24 hours after it was spent/);
 });
 
 test("the backup model answering is said, and does not fail the day", () => {

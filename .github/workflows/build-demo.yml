@@ -461,12 +461,26 @@ jobs:
           cd library-store && git -c http.https://github.com/.extraheader="$AUTH" fetch -q --depth 1 origin library && git reset -q --hard FETCH_HEAD
           echo "library at $(git rev-parse --short HEAD)"
 
+      # The chats on client sites answer from the same free AI allowance as the logo and pictures drawn below. Cloudflare's
+      # own count of it, for the whole account, goes to aiart.mjs, which leaves the chats their share (scripts/budget.mjs).
+      # Only this key can read the count. Extra: without it aiart.mjs goes by what the builds saved, and the demo ships.
+      - name: Read what is left of the free AI allowance
+        id: allowance
+        if: steps.stop.outputs.said_stop != 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/ai-used.mjs >> "$GITHUB_OUTPUT"
+
       - name: Gate the build
         if: steps.stop.outputs.said_stop != 'true'
         env:
           WEB3FORMS_DEMO_KEY: ${{ secrets.WEB3FORMS_DEMO_KEY }}
           # can only run Workers AI models (the free daily allowance), nothing else; no model runs in this job
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          # what the whole account has used of that allowance; empty when Cloudflare could not be asked
+          AI_USED: ${{ steps.allowance.outputs.used }}
           # a free Hugging Face account's read token: its free GPU minutes draw a picture when Cloudflare refuses one
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           # the second logo engine (logo-engine/app.py) on Modal's free $30 a month: its address, and a proxy token that

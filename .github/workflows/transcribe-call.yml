@@ -5,8 +5,9 @@ run-name: transcribe call ${{ inputs.message_id }}
 # voicemail from a GoHighLevel sub-account (the Lumen one, or a client's when location_id names it) and turns it into
 # text (scripts/transcribe-call.mjs), so every client call reaches the thread as a transcript with nothing for Baraa to
 # download or pay for (Baraa, 2026-12-07). By default Whisper runs on this machine, so the audio goes nowhere and the
-# call spends none of the free Workers AI allowance the demo logos are drawn from: on 2026-12-15 a batch of 13 calls on
-# Workers AI used all of it and the next demo went out with its name in plain type. The transcript is the run's
+# call spends none of the free Workers AI allowance, which the demo logos are drawn from and the chats on client sites
+# answer from: on 2026-12-15 a batch of 13 calls on Workers AI used all of it and the next demo went out with its name
+# in plain type. The transcript is the run's
 # handoff file, which the thread downloads and deletes, and which is gone after one day either way. This repository is
 # public (2026-12-19), so anyone can download a run's files: the handoff is sealed to the public key the thread passes
 # as seal_to (scripts/seal.mjs), and a run with no usable key stops before it downloads the call.
@@ -17,7 +18,7 @@ on:
       message_id: { description: "GoHighLevel message id of the call or voicemail", required: true }
       location_id: { description: "Sub-account the call is in; empty is the Lumen sub-account", required: false, default: "" }
       language: { description: "Language code such as en or es; empty lets Whisper tell", required: false, default: "" }
-      engine: { description: "local (this machine's Whisper, free) unless one call cannot wait: workers-ai or auto spend the demo logos' free allowance", required: false, default: "local" }
+      engine: { description: "local (this machine's Whisper, free) unless one call cannot wait: workers-ai or auto spend the free allowance the client chats and demo logos live on", required: false, default: "local" }
       seal_to: { description: "The thread's public key from scripts/seal.mjs keys, PEM in base64: the transcript is sealed to it", required: true }
 
 env:
@@ -45,10 +46,22 @@ jobs:
       - name: Install ffmpeg
         run: bash scripts/install-ffmpeg.sh
 
+      # only when Workers AI was asked for: the chats on client sites answer from the same free allowance, so a call that would
+      # draw on their share is not sent there (scripts/budget.mjs). Only this key can read the count, and only this step has it
+      - name: Read what is left of the free AI allowance
+        id: allowance
+        if: inputs.engine != '' && inputs.engine != 'local'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/ai-used.mjs >> "$GITHUB_OUTPUT"
+
       - name: Transcribe
         env:
           GHL_TOKEN: ${{ secrets.GHL_TOKEN }}
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          AI_USED: ${{ steps.allowance.outputs.used }}
           MESSAGE_ID: ${{ inputs.message_id }}
           GHL_LOCATION_ID: ${{ inputs.location_id || 'bPeNoF2IkR5JPolb6ofW' }}
           LANGUAGE: ${{ inputs.language }}
