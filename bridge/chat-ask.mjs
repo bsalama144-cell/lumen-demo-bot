@@ -5,6 +5,8 @@
 // Every day (the uptime job): SITES_FILE is the list bridge/uptime.sh wrote from the sites' own chat tags, and PICK of
 // them get one question. There an answer counts only when the AI model wrote it: from 17 to 27 Dec 2026 the model was
 // gone, every chat still gave its fixed answers, and no check saw it.
+// Since 31 Dec 2026 a chat whose AI model is out answers from its own facts and says why (lumen-chat, src/fallback.js).
+// The customer is served, but it still fails the day: somebody has to see that the AI is out.
 import fs from "node:fs";
 import { pickForDay } from "./chat-pick.mjs";
 
@@ -34,10 +36,14 @@ for (const [slug, origin] of sites) {
       status = r.status; body = await r.json().catch(() => ({}));
     } catch (e) { body = { error: e.message }; }
     const model = String(body.model || "").split("/").pop();
-    const answer = `${slug} | ${q} | ${status} ${model}: ${String(body.reply || "").replace(/\s+/g, " ")}`;
+    const spent = "the free AI allowance is used up: it comes back about 24 hours after it was spent";
+    const out = body.why ? `the AI model was out (${body.why === "quota" ? spent : "no model answered"})` : "";
+    const answer = `${slug} | ${q} | ${status} ${out ? `from its facts, ${out}` : model}: ${String(body.reply || "").replace(/\s+/g, " ")}`;
     if (status !== 200 || !body.reply) {
-      const why = body.error === "quota" ? " (the free AI allowance is used up: it comes back about 24 hours after it was spent)" : "";
+      const why = body.error === "quota" ? ` (${spent})` : "";
       fail(daily ? `FAILED: ${domain} chat answered ${status} ${body.error || "nothing"}${why}` : `FAIL  ${slug} | ${q} | ${status} ${body.error}${why}`);
+    } else if (daily && out) {
+      fail(`FAILED: ${domain} chat: ${out}. The chat itself is fine: it answered "${q}" from the client's own facts`);
     } else if (daily && model === "scripted") {
       fail(`FAILED: ${domain} chat: a fixed answer came back, so the AI model was not tested. Ask another question. ${answer}`);
     } else {
