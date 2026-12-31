@@ -195,10 +195,17 @@
       var tablet = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
         (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent));
       if (!canText || tablet) {
+        var answer = function (state, before, withPhone, after) {
+          setStatus(status, state, before, withPhone, after);
+          var bar = document.querySelector('.mobile-bar');
+          var edge = bar && bar.offsetHeight ? bar.getBoundingClientRect().top : window.innerHeight;
+          var hidden = status ? status.getBoundingClientRect().bottom + 24 - edge : 0;
+          if (hidden > 0) window.scrollBy(0, hidden);
+        };
         var phoneField = form.querySelector('[name="phone"]');
         if (get('phone').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) {
-          setStatus(status, 'err', 'Please check your phone number. It needs all 10 digits, area code first.');
-          phoneField.focus();
+          phoneField.focus({ preventScroll: true });
+          answer('err', 'Please check your phone number. It needs all 10 digits, area code first.');
           return;
         }
         var sendButton = form.querySelector('button[type="submit"]');
@@ -210,8 +217,8 @@
           need: [get('service'), get('where') && 'Address or town: ' + get('where'), get('message')].filter(Boolean).join(' | '),
           hp: get('hp') || '', ms: Date.now() - loadedAt }) })
           .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.ok) throw new Error('rejected'); }); })
-          .then(function () { form.reset(); setStatus(status, 'ok', OK + ' In a hurry? Call ', true, '.'); })
-          .catch(function () { setStatus(status, 'err', 'That did not go through. Please call or text us at ', true, '.'); })
+          .then(function () { form.reset(); answer('ok', OK + ' In a hurry? Call ', true, '.'); })
+          .catch(function () { answer('err', 'That did not go through. Please call or text us at ', true, '.'); })
           .then(function () { sendButton.disabled = false; sendButton.textContent = sendLabel; });
         return;
       }

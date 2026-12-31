@@ -1,16 +1,7 @@
-/* Page behaviour for every client site drawn by design/engine.cjs. Vanilla JS, no dependencies, no build step.
-   His phone number comes from the page itself (data-tel and data-phone on <body>).
-   - the bar at the top darkens once the page scrolls; current year; mobile menu; one FAQ answer open at a time
-   - the call bar's Chat button opens the chat
-   - the review funnel: 4 or 5 stars go to Google, 3 or fewer go privately to the owner
-   - his GoHighLevel forms load once the page has shown
-   - review cards slide in as they scroll into view, on a site whose design.json asks for it */
 (function () {
   'use strict';
   var PHONE_TEL = document.body.getAttribute('data-tel') || '';
 
-  // review cards slide in as they scroll into view (design.json reviewsSlide; Welding Guy's, Baraa 2026-11-23). Nothing
-  // moves for a visitor who asks for less motion, and without this script the cards simply show: it adds .reveal itself
   var slides = document.querySelectorAll('[data-slide]');
   if (slides.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     var io = new IntersectionObserver(function (es) {
@@ -28,7 +19,6 @@
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 
-  // the floating call button (computer screens) shows once the first screen is scrolled past, so it never covers the hero
   var onFloat = function () { document.body.classList.toggle('show-float', window.scrollY > window.innerHeight * 0.6); };
   onFloat();
   window.addEventListener('scroll', onFloat, { passive: true });
@@ -52,7 +42,6 @@
     window.addEventListener('resize', function () { if (window.innerWidth >= 1240 && mobileNav.getAttribute('data-open') === 'true') setNav(false); });
   }
 
-  // the call bar's Chat button opens the chat (its bubble is hidden on phones); if the chat cannot load, it calls
   document.querySelectorAll('.js-open-chat').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var bubble = document.querySelector('.lmc-bubble');
@@ -84,10 +73,6 @@
   var chosen = 0;
   function light(n) { stars.forEach(function (s, i) { s.classList.toggle('is-lit', i < n); }); }
   function show(panel) { panel.hidden = false; panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); }
-  // 4 or 5 stars open the Google review box straight away, in a new tab (Baraa, 2026-11-11: no thank you box, nothing
-  // copied). window.open runs inside the tap, with nothing awaited before it, which is what phone browsers allow. If
-  // the browser blocks it anyway, or this page is still in front 1.5 seconds later, the plain "Leave your review on
-  // Google" link shows: a tap on a link always opens.
   var left = false;
   window.addEventListener('blur', function () { left = true; });
   window.addEventListener('pagehide', function () { left = true; });
@@ -118,11 +103,6 @@
   });
 })();
 
-// his GoHighLevel forms load once the page has shown, so they never hold it up. Each frame gets its address first, because
-// GoHighLevel's script sizes the frames that have one when it starts. They start two animation frames after the load event:
-// on a fast connection that event can come before the first paint. If it is held up, they start after 6 seconds. The
-// private 1 to 3 star form gets its address when a star is picked, with the count for his alert. The build's own browser
-// checks run on this machine's address, and they never open his real form
 (function () {
   'use strict';
   var frames = [].slice.call(document.querySelectorAll('.ghl-form iframe[data-form-id]'));
@@ -158,10 +138,6 @@
   setTimeout(start, 6000);
 })();
 
-// Lead forms that are not GoHighLevel's (a client with no sub-account): the quote form opens the visitor's own texting app
-// with the request written to the business's number, and a device that cannot text gets the number instead (Baraa,
-// 2026-11-06); private feedback (1 to 3 stars) goes to the owner by the lumen-mail Worker, which holds his address: the
-// page only names its site id (data-mail-site on <body>). The visitor stays on the page.
 (function () {
   'use strict';
   var forms = [].slice.call(document.querySelectorAll('.js-lead-form'));
@@ -216,8 +192,37 @@
           .then(function () { button.disabled = false; button.textContent = label; });
         return;
       }
+      var tablet = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+        (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent));
+      if (!canText || tablet) {
+        var answer = function (state, before, withPhone, after) {
+          setStatus(status, state, before, withPhone, after);
+          var bar = document.querySelector('.mobile-bar');
+          var edge = bar && bar.offsetHeight ? bar.getBoundingClientRect().top : window.innerHeight;
+          var hidden = status ? status.getBoundingClientRect().bottom + 24 - edge : 0;
+          if (hidden > 0) window.scrollBy(0, hidden);
+        };
+        var phoneField = form.querySelector('[name="phone"]');
+        if (get('phone').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) {
+          phoneField.focus({ preventScroll: true });
+          answer('err', 'Please check your phone number. It needs all 10 digits, area code first.');
+          return;
+        }
+        var sendButton = form.querySelector('button[type="submit"]');
+        var sendLabel = sendButton.textContent;
+        sendButton.disabled = true;
+        sendButton.textContent = 'Sending...';
+        fetch(MAIL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          site: SITE_ID, kind: 'quote', page: window.location.pathname, name: get('name'), phone: get('phone'),
+          need: [get('service'), get('where') && 'Address or town: ' + get('where'), get('message')].filter(Boolean).join(' | '),
+          hp: get('hp') || '', ms: Date.now() - loadedAt }) })
+          .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.ok) throw new Error('rejected'); }); })
+          .then(function () { form.reset(); answer('ok', OK + ' In a hurry? Call ', true, '.'); })
+          .catch(function () { answer('err', 'That did not go through. Please call or text us at ', true, '.'); })
+          .then(function () { sendButton.disabled = false; sendButton.textContent = sendLabel; });
+        return;
+      }
       if (!canText) { setStatus(status, 'ok', 'Call or text us at ', true, '.'); return; }
-      // written the way the customer would text it themselves
       var lines = ["Hi, this is " + get('name') + ". I'd like to get a quote.", get('service') && "It's for " + get('service') + ".", get('message'),
         get('where') && "I'm at " + get('where') + ".", "You can reach me at " + get('phone') + ". Thanks!"];
       setStatus(status, 'ok', 'Your texting app is opening with your message to ', true, '. Tap send there.');
@@ -226,9 +231,6 @@
   });
 })();
 
-// his slideshow (LG Depot, settled 2026-11-11): one photo at a time, the next every 5 seconds while it is on screen; it
-// waits while a pointer or the keyboard is on it, the buttons go back, pause and forward, a swipe and the arrow keys move
-// it, and it never moves by itself for a visitor who asks for less motion. A photo about to show is asked for at once
 (function () {
   'use strict';
   [].forEach.call(document.querySelectorAll('.js-slides'), function (root) {

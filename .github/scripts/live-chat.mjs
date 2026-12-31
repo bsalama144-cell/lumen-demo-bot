@@ -1,9 +1,11 @@
 // Two looks at the live site in a real browser (Chrome on the GitHub runner, a phone-sized window):
 // LOOK, a list of page paths: loads each and reads the robots tags the page itself carries once its scripts have run
 // (a script that adds noindex would hide the page from Google; a form or map in a frame carries its own, which is fine).
+// Where the page has a quote form of the site's own, it also tries that form as somebody on a computer would (quoteForm).
 // CHAT_PATH: asks the chat one question from that page and prints the answer. The question is about hours: the answer must be the site's hours_reply from its facts
 // file in lumen-chat, word for word (EXPECT, when it is given, is compared with it).
-// It never types a phone number: a number typed into the chat goes to the owner as a lead.
+// It never types a phone number into the chat: a number typed there goes to the owner as a lead. The one it types into the
+// quote form is made up and reaches nobody.
 // Run it by hand: Actions, live check, Run workflow, folder name and a page path under "chat".
 // Needs playwright-core in PW_DIR (the workflow installs it) and Chrome on the machine.
 import { readFileSync } from "node:fs";
@@ -18,6 +20,47 @@ const look = (process.env.LOOK || "").split(",").map((p) => p.trim()).filter(Boo
 const question = (process.env.QUESTION || "").trim() || "What are your hours?";
 const expect = (process.env.EXPECT || "").trim();
 const clean = (s) => s.replace(/\s+/g, " ").trim();
+
+// The quote form of a client with no sub-account, filled in on a computer: a computer cannot open a text, so the request has
+// to leave by email through lumen-mail. Until December 2026 these sites only showed "Call or text us at" there, and what
+// people had typed went to nobody. The form's bot trap is filled in here, so lumen-mail checks the site, its address and the
+// kind of mail, answers as it would a person, and emails nobody. A request without the trap in it is held back in the page.
+async function quoteForm(page, p) {
+  const form = page.locator('form.js-lead-form[data-kind="quote"]').first();
+  if (!(await form.count())) return;
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await form.evaluate((f) => {
+    for (const n of ["hp", "hp_field"]) {
+      let i = f.querySelector(`[name="${n}"]`);
+      if (!i) { i = document.createElement("input"); i.type = "hidden"; i.name = n; f.appendChild(i); }
+      i.value = "live check";
+    }
+    const real = window.fetch;
+    window.__left = [];
+    window.fetch = (url, options) => {
+      let b = {};
+      try { b = JSON.parse(options.body); } catch { /* not a form's request */ }
+      window.__left.push({ to: new URL(url, location.href).host, kind: b.kind || "", trap: Boolean(b.hp) });
+      return b.hp ? real(url, options) : Promise.reject(new Error("held back: the trap is not in it"));
+    };
+  });
+  await form.locator('[name="name"]').fill("Live check");
+  await form.locator('[name="phone"]').fill("(212) 555-0100");
+  const button = form.locator('button[type="submit"]');
+  await button.click();
+  const status = form.locator(".js-form-status");
+  await page.waitForFunction((b) => !b.disabled, await button.elementHandle(), { timeout: 30000 });
+  await page.waitForTimeout(500);
+  const left = await page.evaluate(() => window.__left);
+  const says = clean(await status.innerText());
+  const seen = await status.evaluate((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight; });
+  const sent = left.length === 1 && left[0].kind === "quote" && left[0].trap && (await status.getAttribute("data-state")) === "ok";
+  const what = left.length ? left.map((l) => `${l.kind || "a request"} to ${l.to}${l.trap ? "" : ", held back"}`).join("; ") : "nothing";
+  console.log(`${p}: its quote form from a computer sends ${what}; the page then says "${says}"${seen ? "" : " (below the edge of a laptop window)"}${sent ? "" : "  <-- THE REQUEST REACHES NOBODY"}`);
+  if (!sent) process.exitCode = 1;
+  await page.setViewportSize(size);
+}
 
 async function main() {
   if (/\d[\d\s().-]{5,}\d/.test(question)) throw new Error("the question holds a number: a phone number typed into the chat is sent to the owner");
@@ -39,6 +82,7 @@ async function main() {
       const bad = own.some((c) => /noindex/i.test(c)) && !/^\/review(\/|\.html)?$/.test(p);
       console.log(`${p}: answered ${r.status()}; robots tags in the page itself after its scripts ran: ${own.length ? own.join(" | ") : "none"}; frames inside it: ${frames}${bad ? "  <-- NOINDEX" : ""}`);
       if (bad) process.exitCode = 1;
+      await quoteForm(page, p);
     }
     if (!path) return;
     const seen = [];
