@@ -35,6 +35,25 @@ test("ask-why.txt: on or off, then the rule, how to ask, and the patterns for th
   assert.doesNotMatch(file, /\S@\S|\d{3}\D?\d{3}\D?\d{4}/); // no address or number of anybody
 });
 
+test("ask-why.txt: a finished site and a customer who waits get the second look, a usual text doesn't", () => {
+  const look = read("ask-why.txt").split("\n[look]\n")[1].trim().split("\n").map((line) => new RegExp(line.split(" => ")[0], "i"));
+  const hit = (text) => look.some((find) => find.test(text));
+  for (const text of [
+    "Good news Pete, your website is all done!",
+    "I finished building your site with the photos you sent.",
+    "Ya quedo lista su pagina web, quiere verla?",
+    "(555) 010-0199 wants a flatbed fixed tonight. Can you call them?",
+    "Maria is waiting for your quote.",
+  ]) assert.ok(hit(text), text);
+  for (const text of [
+    "Your new hours are on the site now.",
+    "The photos you sent are on your site.",
+    "Can you send me a photo of your truck? It goes on your Google page.",
+    "Quotes come in under Conversations, tap the name to answer.",
+    "Your call with Baraa is Tuesday at 2 PM.",
+  ]) assert.ok(!hit(text), text);
+});
+
 test("card.txt: off on the first line, or the words that hold a card, in plain text a shell can carry", () => {
   const card = read("card.txt");
   assert.match(card, /^(off\n\n)?HELD /);
