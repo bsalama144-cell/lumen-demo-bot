@@ -51,6 +51,11 @@ test("ask-why.txt: a finished site and a customer who waits get the second look,
     "New quote request from your site: Mike, lockout in Dayton.",
     "Somebody filled out your quote form last night.",
     "Un cliente le escribio anoche.",
+    "A new lead just came in from your site.",
+    "A new quote request just came in, take a look.",
+    "There is a new lead for you in the app.",
+    "I see nobody picked up at 2:10, it was a caller from Mesa.",
+    "I noticed nobody answered your line this morning.",
   ]) assert.ok(hit(text), text);
   for (const text of [
     "Your new hours are on the site now.",
@@ -63,6 +68,7 @@ test("ask-why.txt: a finished site and a customer who waits get the second look,
     "Still waiting to hear back from Google on your page.",
     "Thanks, you've filled out the form.",
     "I called you at 3 and nobody picked up, is 5 better?",
+    "I just tried your cell and the shop, nobody answered. When is a good time?",
   ]) assert.ok(!hit(text), text);
 });
 
