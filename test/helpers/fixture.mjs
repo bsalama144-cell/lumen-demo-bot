@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { cleanForm } from "../../scripts/client-form.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const BASE_SHA = "be1242bc99a1adb3c5c1934bde5bb04f368df0a8"; // 2026-12-29: the feedback worker takes private feedback from the second demos site too (moved from ca8711d; the fixture demo does not change); merge its PR with a merge commit so this commit stays in main
+export const BASE_SHA = "74b322c189f933986732c092fb7fa04394ac7e15"; // 2026-12-31: builds leave the last of the free AI allowance to the chats on client sites (moved from be1242b; the fixture demo does not change); merge its PR with a merge commit so this commit stays in main
 export const SLUG = "harborlineplumbingdrain";
 const FAKE_CLAUDE = path.join(ROOT, "test/fixtures/fake-claude.mjs");
 
