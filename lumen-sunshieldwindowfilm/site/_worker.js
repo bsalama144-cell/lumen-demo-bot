@@ -3,6 +3,7 @@
 //
 // What the Pages project holds (never in this repo):
 //   DB              the D1 database (schema.sql)
+//   ROOM            a room of the store's own with the same tables (room.js); where it is bound, it is used instead of DB
 //   STORE_SECRET    long random text: signs the owner's login and encrypts the Square keys
 //   OWNER_PASSWORD  the first password for /owner/ (he changes it there)
 //   PRACTICE        "1" on the practice copy: with no Square connected, checkout ends on a page that takes no card
@@ -852,9 +853,19 @@ async function page(request, env) {
 const GET = { '/api/stock': async (r, env) => json(publicStore(env, await freshStore(env))), '/api/order': orderFor };
 const POST = { '/api/checkout': checkout, '/api/wait': askBack, '/api/order/cancel': buyerCancels, '/api/practice/pay': practicePay, '/api/square': squareWebhook };
 
+// The room answers like D1, so nothing above knows which of the two it asks.
+const room = (space) => {
+  const at = space.get(space.idFromName('store'), { locationHint: 'enam' }), send = (list) => at.ask(list.map((s) => [s.text, s.values]));
+  const statement = (text, values = []) => ({ text, values, bind: (...v) => statement(text, v),
+    all: async () => (await send([{ text, values }]))[0],
+    run: async () => (await send([{ text, values }]))[0],
+    first: async (col) => { const row = (await send([{ text, values }]))[0].results[0] ?? null; return row && col ? row[col] : row; } });
+  return { prepare: (text) => statement(text), batch: send };
+};
+
 export default {
   async fetch(request, bound, ctx) {
-    const url = new URL(request.url), env = { ...bound, origin: url.origin, after: (job) => ctx.waitUntil(job) }, path = url.pathname.replace(/\/+$/, '') || '/';
+    const url = new URL(request.url), env = { ...bound, DB: bound.ROOM ? room(bound.ROOM) : bound.DB, origin: url.origin, after: (job) => ctx.waitUntil(job) }, path = url.pathname.replace(/\/+$/, '') || '/';
     if (!path.startsWith('/api')) return page(request, env);
     try {
       if (request.method === 'GET' && Object.hasOwn(GET, path)) return await GET[path](request, env);
