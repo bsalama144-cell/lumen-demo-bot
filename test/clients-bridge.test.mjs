@@ -179,6 +179,21 @@ test("the backup model answering is said, and does not fail the day", () => {
   assert.match(r.out, /note: glm-4\.7-flash answered/);
 });
 
+test("an answer from the chat's own facts fails the day, and says the AI model was out and why", () => {
+  const facts = (why) => `{ status: 200, body: { reply: "We offer the following services: cars", model: "scripted", why: "${why}" } }`;
+  const spent = ask({ CHATS_LIST: CHATS, PICK: "5" }, facts("quota"));
+  assert.equal(spent.code, 1);
+  assert.match(spent.out, /FAILED: shop\d+\.com chat: the AI model was out/);
+  assert.match(spent.out, /free AI allowance is used up: it comes back about 24 hours after it was spent/);
+  assert.doesNotMatch(spent.out, /Ask another question/);
+  const down = ask({ CHATS_LIST: CHATS, PICK: "5" }, facts("upstream"));
+  assert.equal(down.code, 1);
+  assert.match(down.out, /FAILED: shop\d+\.com chat: the AI model was out \(no model answered\)/);
+  const byHand = ask({ SITES: CHATS[0], QUESTIONS: "What kind of work do you do?" }, facts("quota"));
+  assert.equal(byHand.code, 0, byHand.out);
+  assert.match(byHand.out, /^PASS .*\| 200 from its facts, the AI model was out \(the free AI allowance is used up/m);
+});
+
 test("no chat on any site fails the daily question", () => {
   const r = ask({ CHATS_LIST: [], PICK: "5" }, `{ status: 200, body: {} }`);
   assert.equal(r.code, 1);
