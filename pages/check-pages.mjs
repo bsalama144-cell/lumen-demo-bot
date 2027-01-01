@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Runs the phone check (scripts/check-phone.mjs), the layout check (scripts/check-layout.mjs) and the colour check
-// (check-colour.mjs: words too faint to read) on every page of a built site, a few at a time, and fails with every
-// hit. The first two were written for a homepage; a page in a folder is measured the same way. The hidden review
-// page is left out: it has no menu, page top or call bar to measure.
+// Runs the phone check (scripts/check-phone.mjs), the layout check (scripts/check-layout.mjs), the colour check
+// (check-colour.mjs: words too faint to read) and the box check (check-box.mjs: words that run out of their card on a
+// tablet or a computer) on every page of a built site, a few at a time, and fails with every hit. The first two were
+// written for a homepage; a page in a folder is measured the same way. The hidden review page is left out: it has no
+// menu, page top or call bar to measure.
 // The bar at the top is the same on every page, so its own check (check-header.mjs) runs on the home page and on the
 // first page after it.
 // usage: node pages/check-pages.mjs <siteDir> [how many at a time, 4 by default]
@@ -43,8 +44,8 @@ const pages = [];
 })(root, "");
 pages.sort();
 
-const OWN = { header: "check-header.mjs", colour: "check-colour.mjs" };   // the checks kept in this folder
-const jobs = [...pages.flatMap((p) => ["phone", "layout", "colour"].map((kind) => ({ p, kind }))), ...[pages[0], pages.find((p) => p)].filter((p) => p != null).map((p) => ({ p, kind: "header" }))];
+const OWN = { header: "check-header.mjs", colour: "check-colour.mjs", box: "check-box.mjs" };   // the checks kept in this folder
+const jobs = [...pages.flatMap((p) => ["phone", "layout", "colour", "box"].map((kind) => ({ p, kind }))), ...[pages[0], pages.find((p) => p)].filter((p) => p != null).map((p) => ({ p, kind: "header" }))];
 const noise = /agent-proxy|If you need a host|Use the Read tool|connect_rejected|^\s*$/;
 const run = ({ p, kind }) => new Promise((done) => {
   const kid = spawn(process.execPath, [OWN[kind] ? path.join(HERE, OWN[kind]) : path.join(HERE, "..", "scripts", `check-${kind}.mjs`), parent, p ? `${base}/${p}` : base], { env: { ...process.env, ALL: "1" } });
@@ -52,7 +53,7 @@ const run = ({ p, kind }) => new Promise((done) => {
   kid.stdout.on("data", (d) => { out += d; });
   kid.stderr.on("data", (d) => { out += d; });
   const timer = setTimeout(() => { out += "\ntimed out after 5 minutes"; kid.kill("SIGKILL"); }, 300000);
-  kid.on("close", (code) => { clearTimeout(timer); done({ p, kind, code, lines: out.split("\n").filter((l) => !noise.test(l) && !/^(phone|layout|header|colour) ok$/.test(l.trim())) }); });
+  kid.on("close", (code) => { clearTimeout(timer); done({ p, kind, code, lines: out.split("\n").filter((l) => !noise.test(l) && !/^(phone|layout|header|colour|box) ok$/.test(l.trim())) }); });
 });
 
 const results = [];
@@ -61,4 +62,4 @@ await Promise.all(Array.from({ length: Math.min(atOnce, jobs.length) }, async ()
 const bad = results.filter((r) => r.code !== 0).sort((a, b) => a.p.localeCompare(b.p) || a.kind.localeCompare(b.kind));
 for (const r of bad) { console.error(`== /${r.p ? r.p + "/" : ""} (${r.kind})`); for (const l of r.lines) console.error("   " + l); }
 if (bad.length) { console.error(`FAIL: ${bad.length} of ${jobs.length} checks failed on ${new Set(bad.map((r) => r.p)).size} page(s)`); process.exit(1); }
-console.log(`pages ok: ${pages.length} pages, phone, layout and colour, and the bar at the top`);
+console.log(`pages ok: ${pages.length} pages, phone, layout, colour and box, and the bar at the top`);

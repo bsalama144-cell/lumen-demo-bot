@@ -17,7 +17,7 @@ open neither.
 ## What it takes and what it writes
 
     node pages/multipage.mjs <finished site> <pages.json> <output folder>
-    node pages/check-pages.mjs <output folder>        # phone, layout and colour checks on every page, and the bar at the top (Chrome, Playwright, sharp)
+    node pages/check-pages.mjs <output folder>        # phone, layout, colour and box checks on every page, and the bar at the top (Chrome, Playwright, sharp)
 
 - `<finished site>`: his v2 site as it stands: home, a page for each service, `review/`, `404.html`, legal pages.
 - `pages.json`: his words and pictures for the new pages (below).
@@ -39,7 +39,9 @@ fine), the menus differ between pages, or a call link carries a number that is n
 
 `check-pages.mjs` then measures what only a browser shows: the phone check and the layout check on every page,
 `check-colour.mjs` on every page (words under 4.5 to 1 against the solid colour behind them, such as an outlined
-button drawn for a dark band that landed on a light section; words over a picture are not measured), and
+button drawn for a dark band that landed on a light section; words over a picture are not measured),
+`check-box.mjs` on every page (words that run out of the card, button or column they stand in, or off the screen, on a
+tablet and two computer widths: an e-mail address is one long word, so give it a `<wbr>` after its @), and
 `check-header.mjs` on the bar at the top (the business name cut short, a part pressed to nothing, words that wrap, the
 bar running past the screen, or a menu button that opens nothing to tap, tried at the top of the page and scrolled
 down it), at a phone, a tablet and three computer widths. A long name beside the longer menu is the usual cause of the
