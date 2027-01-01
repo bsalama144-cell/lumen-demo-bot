@@ -17,8 +17,3 @@ jobs:
           node-version: 24
       - run: npm i --no-save --no-audit --no-fund sharp@0.34.5 playwright@1.49
       - run: node look/live.cjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: look
-          path: out
-          retention-days: 2
